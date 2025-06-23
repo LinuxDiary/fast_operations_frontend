@@ -1,0 +1,77 @@
+@use 'element-plus/theme-chalk/src/index.scss' as *;
+
+// 菜单栏
+// .el-menu-item.is-active {
+//   color: $primary;
+// }
+
+// .el-menu-item:hover,
+// .el-sub-menu__title:hover {
+//   background-color: rgba($primary, 0.1);
+// }
+
+// .el-sub-menu.is-active .el-sub-menu__title {
+//   color: $primary;
+// }
+
+//.el-sub-menu__title,
+//.el-menu-item {
+//  font-size: 14px;
+//  font-family: PingFang SC;
+//  font-weight: 600;
+//  color: #5b6975;
+//
+//  padding-left: 0 !important;
+//  padding-right: 0 !important;
+//}
+
+// 弹窗
+.el-dialog {
+  border-radius: 10px;
+}
+.yx_dialog {
+  .el-dialog__body {
+    padding-top: 10px;
+  }
+}
+
+// 抽屉
+.yx_drawer {
+  .el-drawer__header {
+    margin-bottom: 0;
+  }
+  .el-drawer__footer {
+    text-align: center;
+  }
+}
+
+
+// 分页器
+// .el-pager li.is-active,
+// .el-pager li:hover,
+// .el-pagination button:hover {
+//   color: $primary;
+// }
+
+// 输入框
+// .el-input__wrapper.is-focus {
+//   box-shadow: 0 0 0 1px $primary inset !important;
+// }
+// .el-button.is-link:focus {
+//   color: transparent;
+// }
+// 表格
+
+.el-button:focus {
+  //color: #fff;
+  background-color: var(--el-button-bg-color);
+}
+
+// 消息通知弹窗
+.el-notification__group {
+  flex: 1;
+}
+
+.el-menu{
+  border-right: none;
+}

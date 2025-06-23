@@ -1,0 +1,74 @@
+import axios from "axios";
+import { ElLoading, ElMessage } from "element-plus";
+import type { AxiosInstance } from "axios";
+import router from "@/router/index.ts";
+
+
+// function getSimpleTimezoneOffset() {
+// 	const offset = new Date().getTimezoneOffset(); // 获取时区偏移，单位是分钟
+// 	const hours = Math.floor(Math.abs(offset) / 60);
+
+// 	const sign = offset > 0 ? "-" : "+"; // 确定时区符号
+// 	return sign + hours;
+// }
+const getBaseURL = (): string => {
+	// 在开发环境下使用代理，生产环境使用环境变量
+	if (import.meta.env.DEV) {
+		return '/api'
+	}
+	return import.meta.env.VITE_API_BASE_URL || '/api'
+}
+const service: AxiosInstance = axios.create({
+	// baseURL: 'http://test.dev07plugin.com/api/admin',
+	baseURL: getBaseURL(),
+	timeout: 60 * 1000,
+});
+let loading: any;
+const apiUrl = ["/testSendMessage"];
+service.interceptors.request.use((config) => {
+	// 如果是 FormData，不设置 Content-Type，让浏览器自动设置
+	if (!(config.data instanceof FormData)) {
+		config.headers["Content-Type"] = config.headers["Content-Type"] ?? `application/json;charset=UTF-8`;
+	}
+	if (config?.url && apiUrl.includes(config?.url)) {
+		loading = ElLoading.service({
+			lock: true,
+			text: "Loading",
+			body: true,
+			background: "rgba(0, 0, 0, 0.7)",
+		});
+	}
+	return config;
+});
+
+service.interceptors.response.use(
+	(response: {
+		config: any; data: any
+	}) => {
+		const { data } = response;
+		// if (config.responseType == 'blob') return Promise.resolve(data);
+		if (loading) loading.close();
+		if (data.code == -1) {
+			ElMessage.warning("登录超时，请重新登录！");
+			router.push({
+				path: "/login",
+			});
+			return Promise.reject(data);
+		}
+		if (response.config.responseType == "blob") {
+			return Promise.resolve(data);
+		}
+		if (![1, 200, "1", "200"].includes(data.code)) {
+			ElMessage.warning(data.message ?? data.msg ?? data.data.msg ?? data.data.message);
+			return Promise.reject(data);
+		}
+
+		return Promise.resolve(data.data);
+	},
+	(error) => {
+		ElMessage.warning(error.response.data.message ?? error.msg ?? error.data.msg ?? error.data.message);
+		return Promise.reject(error);
+	}
+);
+
+export default service;
