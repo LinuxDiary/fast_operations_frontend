@@ -1,0 +1,84 @@
+<template>
+  <!-- <el-header height="50px" class="admin-header"> -->
+  <div class="header-left">
+    <div class="logo">
+      <!-- <img src="@/assets/image/login/login-logo.png" alt="Logo" /> -->
+    </div>
+  </div>
+  <div class="header-right">
+    <el-icon size="24" color="#8890A1" style="margin-right: 20px; cursor: pointer">
+      <Search />
+    </el-icon>
+    <el-icon size="24" color="#8890A1" style="margin-right: 40px; cursor: pointer">
+      <Bell />
+    </el-icon>
+    <!-- <el-dropdown>
+        <span class="user-info">
+          <el-avatar :size="32" :src="userAvatar" />
+          <span>{{ userName }}</span>
+        </span>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item @click="handleProfile">个人信息</el-dropdown-item>
+            <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+</el-dropdown> -->
+  </div>
+  <!-- </el-header> -->
+</template>
+
+<script setup lang="ts">
+const userName = 'admin'
+
+const userAvatar = 'https://cube.elemecdn.com/3/7c/3ea6b9d883876c0b300c35b12b6d8jpeg.jpeg'
+
+const handleProfile = () => {
+  window.location.href = '/profile'
+}
+
+const handleLogout = async () => {
+  window.location.href = '/login'
+}
+</script>
+
+<style scoped lang="scss">
+.header-left {
+  display: flex;
+  align-items: center;
+
+  .logo {
+    height: 50px;
+    display: flex;
+    align-items: center;
+    padding: 10px;
+
+    img {
+      height: 40px;
+    }
+  }
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+
+  .user-language {
+    margin-right: 40px;
+  }
+
+  .time-zone {
+    margin-right: 20px;
+  }
+
+  .user-info {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+
+    span {
+      margin-left: 8px;
+    }
+  }
+}
+</style>
