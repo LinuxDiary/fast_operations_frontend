@@ -27,16 +27,17 @@ export const updateConfig = (data: any): Promise<any> => { return request.post(`
 export const deleteConfig = (data: any): Promise<any> => { return request.post(`/configs/delete/${data}`) }
 
 
-export const getServerList = (data:any): Promise<any> => { return request.post('/host/list', data) }
+export const getServerList = (data: any): Promise<any> => { return request.post('/host/findByTags', data) }
 export const createServer = (data: any): Promise<any> => { return request.post('/host', data) }
-export const updateServer = (data: any): Promise<any> => { return request.post(`/host/${data.id}`, data) }
+export const updateServer = (data: any): Promise<any> => { return request.post(`/host/update/${data.id}`, data) }
 export const deleteServer = (data: any): Promise<any> => { return request.post(`/host/delete/${data}`) }
-export const runScript = (data: any): Promise<any> => { return request.post(`/host/run/${data.id}`,{config_id:data.config_id}) }
+export const runScript = (data: any): Promise<any> => { return request.post(`/host/run/${data.id}`, { config_id: data.config_id }) }
 
-export const getProjectList = (data:any): Promise<any> => { return request.post('/project/list', data) }
+export const getProjectList = (data: any): Promise<any> => { return request.post('/project/list', data) }
 export const createProject = (data: any): Promise<any> => { return request.post('/project', data) }
 export const updateProject = (data: any): Promise<any> => { return request.post(`/project/${data.id}`, data) }
 export const deleteProject = (data: any): Promise<any> => { return request.post(`/project/delete/${data}`) }
+export const Login = (data: any): Promise<any> => { return request.post(`/login`, data) }
 
 /**
  * 上传模板文件

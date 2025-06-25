@@ -53,7 +53,7 @@ const objectPairs = ref<Array<{ key: string; value: string }>>([])
 /**
  * 防抖定时器
  */
-let updateTimer: NodeJS.Timeout | null = null
+let updateTimer: ReturnType<typeof setTimeout> | null = null
 
 /**
  * 是否正在内部更新（避免循环更新）
@@ -86,7 +86,7 @@ const isPairsMatchModelValue = (): boolean => {
 
     // 检查每个键值对是否一致
     for (const key of modelValueKeys) {
-      if (currentObj[key] !== String(props.modelValue[key])) {
+      if (currentObj[key] !== String((props.modelValue as Record<string, unknown>)[key])) {
         return false
       }
     }
@@ -182,7 +182,7 @@ const updateValue = () => {
   let isChanged = currentKeys.length !== newKeys.length
   if (!isChanged) {
     for (const key of newKeys) {
-      if (obj[key] !== String(currentModelValue[key])) {
+      if (obj[key] !== String((currentModelValue as Record<string, unknown>)[key])) {
         isChanged = true
         break
       }

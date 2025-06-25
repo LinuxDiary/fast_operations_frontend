@@ -6,8 +6,8 @@ import 'element-plus/dist/index.css'
 import './style/index.scss'
 import App from './App.vue'
 import "md-editor-v3/lib/style.css";
-
 import router from './router'
+import { createTerminal } from 'vue-web-terminal'
 import {
     install as VueMonacoEditorPlugin,
     loader,
@@ -42,15 +42,16 @@ monaco.languages.typescript.typescriptDefaults.setEagerModelSync(true);
 
 loader.config({ monaco });
 const app = createApp(App)
-
+import piniaPluginPersistence from 'pinia-plugin-persistedstate'
 app.use(VueMonacoEditorPlugin);
-
+const pinia = createPinia()
+pinia.use(piniaPluginPersistence)
 // 全局引入图标
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
     app.component(key, component)
 }
-app.use(createPinia())
-app.use(router).use(ElementPlus)
+app.use(pinia)
+app.use(router).use(ElementPlus).use(createTerminal())
 
 app.mount('#app')
