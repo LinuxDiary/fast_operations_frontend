@@ -16,6 +16,7 @@
           placeholder="请输入要执行的命令，支持多行命令"
           maxlength="1000"
           show-word-limit
+          resize="none"
         />
       </el-form-item>
     </el-form>
@@ -112,7 +113,7 @@ const handleSendCommand = async () => {
       command: commandContent.value
     })
     
-    ElMessage.success(`命令已发送到 ${props.selectedServers.length} 台服务器`)
+    // ElMessage.success(`命令已发送到 ${props.selectedServers.length} 台服务器`)
     handleClose()
     
   } catch (error) {

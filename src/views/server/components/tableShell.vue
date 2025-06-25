@@ -385,11 +385,55 @@ const handleClose = () => {
     dialogVisible.value = false
 }
 
+/**
+ * 检查SSH连接状态
+ * @returns SSH是否已连接
+ */
+const isSSHConnected = () => {
+    return isConnected && socket && socket.connected
+}
+
+/**
+ * 发送命令到SSH连接
+ * @param command 要发送的命令
+ * @returns 是否发送成功
+ */
+const sendCommand = (command: string) => {
+    if (!terminal || !socket || !socket.connected) {
+        console.warn('终端未连接，无法发送命令')
+        return false
+    }
+
+    if (!isConnected) {
+        console.warn('SSH未连接，无法发送命令')
+        return false
+    }
+
+    try {
+        // 在终端显示命令
+        terminal.writeln(`\x1b[36m> ${command}\x1b[0m`)
+        
+        // 发送命令到SSH
+        socket.emit('ssh_input', command + '\r')
+        
+        // 添加到命令历史
+        if (command.trim() && !commandHistory.includes(command.trim())) {
+            commandHistory.push(command.trim())
+            historyIndex = commandHistory.length
+        }
+        
+        return true
+    } catch (error) {
+        console.error('发送命令失败:', error)
+        return false
+    }
+}
+
 // 组件卸载时清理资源
 onUnmounted(() => {
     handleClose()
 })
-defineExpose({ open ,close:handleClose})
+defineExpose({ open, close: handleClose, sendCommand, isSSHConnected })
 </script>
 
 <style scoped>

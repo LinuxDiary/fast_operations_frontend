@@ -2,22 +2,27 @@
   <div class="page_client_config">
 
     <div class="table_date">
+      <div>
+        <el-form inline>
+          <el-form-item label="标签" prop="tag">
+            <TagSelector width="200px" v-model="query.tags" placeholder="请选择或输入新标签" @change="handleTagChange">
+            </TagSelector>
+          </el-form-item>
+          <el-form-item label="全部匹配" prop="all">
+            <el-checkbox v-model="query.all" @change="getData">全部匹配</el-checkbox>
+          </el-form-item>
+
+        </el-form>
+      </div>
       <div class="create_btn">
         <el-button type="primary" @click="createClientHandler" style="text-align: right;">创建服务器</el-button>
         <div class="left_buttons">
           <el-button type="success" @click="handleBatchCommand"
-            :disabled="selectedServers.length === 0">发送命令</el-button>
+            :disabled="selectedServers.length === 0">批量发送命令</el-button>
           <span v-if="selectedServers.length > 0" class="selected_count">已选择 {{ selectedServers.length }} 台服务器</span>
         </div>
-        <div class="left_buttons">
-          <el-form-item label="标签" prop="tag">
-            <TagSelector v-model="tags" placeholder="请选择或输入新标签" @change="handleTagChange">
-            </TagSelector>
-
-          </el-form-item>
-        </div>
       </div>
-      <el-table border style="height: calc(100vh - 240px);" :data="listData" ref="tableRef" row-key="id"
+      <el-table border style="height: calc(100vh - 250px);" :data="listData" ref="tableRef" row-key="id"
         v-loading="tableLoading" @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
         <el-table-column type="selection" width="55"></el-table-column>
         <el-table-column type="expand" width="120" label="终端">
@@ -177,8 +182,6 @@ const handleExpandChange = (row: any, expandedRows: any[]) => {
 const { copy } = useClipboard({ legacy: true });    // 复制
 const total = ref(0);
 const query = ref({
-  // page: 1,
-  // size: 100,
   tags: [],
   all: false
 })
@@ -274,6 +277,7 @@ const tagFormRef = ref()
  */
 const handleTagChange = (values: string[]) => {
   console.log('标签已更改:', values)
+  getData()
 }
 
 
@@ -323,22 +327,101 @@ const handleBatchCommand = () => {
  * @param data 包含服务器列表和命令内容的对象
  */
 const handleSendCommand = async (data: { servers: any[], command: string }) => {
+  console.log('批量发送命令:', data)
+  
+  if (!data.servers || data.servers.length === 0) {
+    ElMessage.warning('请先选择要发送命令的服务器')
+    return
+  }
+  
+  if (!data.command || !data.command.trim()) {
+    ElMessage.warning('请输入要发送的命令')
+    return
+  }
+  
   try {
-    // 这里可以根据实际需求调用API发送命令
-    // 示例：遍历选中的服务器，发送命令
+    let successCount = 0
+    let failCount = 0
+    
+    // 遍历选中的服务器，先展开行并等待SSH连接建立，然后发送命令
     const promises = data.servers.map(async (server) => {
-      // 假设有一个发送命令的API
-      // await sendCommandToServer(server.id, data.command)
-      console.log(`发送命令到服务器 ${server.name} (${server.ip}): ${data.command}`)
+      try {
+        // 先检查服务器行是否已展开
+        let shellRef = getTableShellRef(server.id)
+        
+        if (!shellRef) {
+           // 如果未展开，先展开对应的服务器行
+           console.log(`展开服务器 ${server.name} 的终端...`)
+           
+           // 使用Element Plus表格的toggleRowExpansion方法展开行
+           if (tableRef.value) {
+             tableRef.value.toggleRowExpansion(server, true)
+           }
+           
+           // 等待组件渲染和初始化
+           await new Promise(resolve => setTimeout(resolve, 1000))
+           
+           // 重新获取shell组件引用
+           shellRef = getTableShellRef(server.id)
+         }
+        
+        if (!shellRef) {
+          failCount++
+          console.warn(`✗ 服务器 ${server.name} 的终端组件未找到`)
+          return
+        }
+        
+        // 等待SSH连接建立（最多等待15秒）
+         let retryCount = 0
+         const maxRetries = 30 // 15秒，每次等待500ms
+         
+         console.log(`等待服务器 ${server.name} SSH连接建立...`)
+         
+         while (retryCount < maxRetries) {
+           // 检查SSH连接状态
+           if (shellRef.isSSHConnected && shellRef.isSSHConnected()) {
+             // SSH已连接，发送命令
+             const success = shellRef.sendCommand(data.command)
+             if (success) {
+               successCount++
+               console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${data.command}`)
+               return
+             } else {
+               failCount++
+               console.warn(`✗ 发送命令到服务器 ${server.name} 失败`)
+               return
+             }
+           }
+           
+           // 等待500ms后重试
+           await new Promise(resolve => setTimeout(resolve, 500))
+           retryCount++
+         }
+         
+         // 超时未连接
+         failCount++
+         console.warn(`✗ 服务器 ${server.name} SSH连接超时，无法发送命令`)
+        
+      } catch (error) {
+        failCount++
+        console.error(`✗ 发送命令到服务器 ${server.name} 失败:`, error)
+      }
     })
 
     await Promise.all(promises)
 
-    console.log(`命令已成功发送到 ${data.servers.length} 台服务器`)
+    // 显示执行结果
+    if (failCount === 0) {
+      ElMessage.success(`命令已成功发送到 ${successCount} 台服务器`)
+    } else if (successCount === 0) {
+      ElMessage.error(`所有 ${failCount} 台服务器命令发送失败，请确保目标服务器的终端已展开并连接`)
+    } else {
+      ElMessage.warning(`${successCount} 台成功，${failCount} 台失败。失败的服务器可能终端未展开或未连接`)
+    }
 
   } catch (error) {
-    console.error('发送命令失败:', error)
-    ElMessage.error('发送命令失败，请重试')
+    console.error('批量发送命令失败:', error)
+    ElMessage.error('批量发送命令失败，请重试')
   }
 }
 
@@ -374,6 +457,10 @@ const handleTag = (row: any) => {
   tabDilogVisible.value = true
 }
 
+const searchData = reactive({
+  tags: [],
+  all: false
+})
 </script>
 <style lang="scss" scoped>
 .log-warp {

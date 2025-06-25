@@ -14,9 +14,8 @@ export interface Tag {
  */
 export const useTagsStore = defineStore('tags', () => {
   // 标签列表
-  const tags = ref<Tag[]>([
-    { id: '1', label: '主机', value: 'host', createdAt: Date.now() },
-    { id: '2', label: '集群', value: 'cluster', createdAt: Date.now() }
+  const tags = ref<string[]>([
+
   ])
 
   /**
@@ -25,21 +24,16 @@ export const useTagsStore = defineStore('tags', () => {
    * @param value 标签值（可选，默认使用label）
    * @returns 新创建的标签
    */
-  const addTag = (label: string, value?: string): Tag => {
-    const tagValue = value || label.toLowerCase().replace(/\s+/g, '_')
-    
+  const addTag = (label: string): string => {
+    const tagValue = label.toLowerCase().replace(/\s+/g, '_')
+
     // 检查是否已存在相同的标签
-    const existingTag = tags.value.find(tag => tag.value === tagValue || tag.label === label)
+    const existingTag = tags.value.find(tag => tag === tagValue || tag === label)
     if (existingTag) {
       return existingTag
     }
 
-    const newTag: Tag = {
-      id: Date.now().toString(),
-      label,
-      value: tagValue,
-      createdAt: Date.now()
-    }
+    const newTag = label
 
     tags.value.push(newTag)
     return newTag
@@ -50,7 +44,7 @@ export const useTagsStore = defineStore('tags', () => {
    * @param tagId 标签ID
    */
   const removeTag = (tagId: string) => {
-    const index = tags.value.findIndex(tag => tag.id === tagId)
+    const index = tags.value.findIndex(tag => tag === tagId)
     if (index > -1) {
       tags.value.splice(index, 1)
     }
@@ -61,8 +55,8 @@ export const useTagsStore = defineStore('tags', () => {
    * @param value 标签值
    * @returns 标签对象或undefined
    */
-  const getTagByValue = (value: string): Tag | undefined => {
-    return tags.value.find(tag => tag.value === value)
+  const getTagByValue = (value: string): string | undefined => {
+    return tags.value.find(tag => tag === value)
   }
 
   /**
@@ -70,13 +64,13 @@ export const useTagsStore = defineStore('tags', () => {
    * @param query 搜索关键词
    * @returns 匹配的标签列表
    */
-  const searchTags = (query: string): Tag[] => {
+  const searchTags = (query: string): string[] => {
     if (!query.trim()) return tags.value
-    
+
     const lowerQuery = query.toLowerCase()
-    return tags.value.filter(tag => 
-      tag.label.toLowerCase().includes(lowerQuery) ||
-      tag.value.toLowerCase().includes(lowerQuery)
+    return tags.value.filter(tag =>
+      tag.toLowerCase().includes(lowerQuery) ||
+      tag.toLowerCase().includes(lowerQuery)
     )
   }
 
@@ -92,9 +86,9 @@ export const useTagsStore = defineStore('tags', () => {
    * @param limit 返回数量限制
    * @returns 最近的标签列表
    */
-  const getRecentTags = (limit: number = 10): Tag[] => {
+  const getRecentTags = (limit: number = 10): string[] => {
     return [...tags.value]
-      .sort((a, b) => b.createdAt - a.createdAt)
+
       .slice(0, limit)
   }
 

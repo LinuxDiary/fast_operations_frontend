@@ -39,6 +39,7 @@ export const updateProject = (data: any): Promise<any> => { return request.post(
 export const deleteProject = (data: any): Promise<any> => { return request.post(`/project/delete/${data}`) }
 export const Login = (data: any): Promise<any> => { return request.post(`/login`, data) }
 
+export const getAllTags = (): Promise<any> => { return request.get(`/host/allTags`) }
 /**
  * 上传模板文件
  * @param data 模板相关数据
