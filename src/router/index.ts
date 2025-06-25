@@ -33,6 +33,11 @@ const router = createRouter({
           component: () => import('@/views/config/index.vue'),
         },
         {
+          path: '/log',
+          name: 'log',
+          component: () => import('@/views/logList/index.vue'),
+        },
+        {
           path: '/serverManage',
           name: 'serverManage',
           component: () => import('@/views/server/index.vue'),

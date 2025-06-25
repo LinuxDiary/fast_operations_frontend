@@ -58,7 +58,6 @@ const initTerminal = () => {
             background: '#1e1e1e',
             foreground: '#ffffff',
             cursor: '#ffffff',
-            selection: '#3a3a3a'
         },
         cols: 80,
         rows: 24

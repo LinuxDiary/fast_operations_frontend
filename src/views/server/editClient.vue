@@ -275,7 +275,7 @@ const handlePortChange = (selectedPorts: (string | number)[]): void => {
           </ElCol>
           <ElCol :span="12">
             <el-form-item label="密码" prop="passwd">
-              <el-input v-model="serverData.passwd" placeholder="请输入密码" style="width: 20rem" clearable />
+              <el-input v-model="serverData.passwd" type="password" placeholder="请输入密码" style="width: 20rem" clearable />
             </el-form-item>
           </ElCol>
           <ElCol :span="12">

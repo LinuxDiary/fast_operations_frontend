@@ -38,6 +38,8 @@ export const createProject = (data: any): Promise<any> => { return request.post(
 export const updateProject = (data: any): Promise<any> => { return request.post(`/project/${data.id}`, data) }
 export const deleteProject = (data: any): Promise<any> => { return request.post(`/project/delete/${data}`) }
 export const Login = (data: any): Promise<any> => { return request.post(`/login`, data) }
+export const getCommandLogs = (data: any): Promise<any> => { return request.post('/command-logs/list', data) }
+export const getCommandDetail = (data: any): Promise<any> => { return request.get(`/command-logs/${data}`) }
 
 export const getAllTags = (): Promise<any> => { return request.get(`/host/allTags`) }
 /**
