@@ -40,7 +40,8 @@ const templateData = {
     {
       script: [{
         parameters: {},
-        index: 1
+        index: 1,
+        type:'ansible'
       }]
     }
   ]
@@ -54,6 +55,7 @@ const previewComponentRef = ref()
 const open = (row: any) => {
   drawer.value = true;
   formData.value = row ? deepClone(row) : deepClone(templateData)
+  formRef.value.resetFields();
 }
 
 // 确定设置模板
@@ -126,6 +128,9 @@ defineExpose({
 })
 onMounted(() => {
 })
+const typeList = [
+  'action', 'npm', 'go', 'python', 'shell', 'javascript', 'file', 'ansible'
+]
 </script>
 
 <template>
@@ -177,7 +182,10 @@ onMounted(() => {
                         <el-input-number :min="1" v-model="item.index" placeholder="请输入" clearable />
                       </el-form-item>
                       <el-form-item label="类型" prop="type">
-                        <el-input v-model="item.type" placeholder="请输入类型" clearable style="width: 20rem;" />
+                        <el-select v-model="item.type" placeholder="请输入类型" clearable style="width: 20rem;">
+                          <el-option v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
+                            }}</el-option>
+                        </el-select>
                       </el-form-item>
                       <el-form-item label="描述" prop="description">
                         <el-input v-model="item.description" placeholder="请输入描述" clearable style="width: 20rem;" />

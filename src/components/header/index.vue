@@ -12,23 +12,24 @@
     <el-icon size="24" color="#8890A1" style="margin-right: 40px; cursor: pointer">
       <Bell />
     </el-icon>
-    <!-- <el-dropdown>
-        <span class="user-info">
-          <el-avatar :size="32" :src="userAvatar" />
-          <span>{{ userName }}</span>
-        </span>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item @click="handleProfile">个人信息</el-dropdown-item>
-            <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-</el-dropdown> -->
+    <el-dropdown>
+      <span class="user-info">
+        <el-avatar :size="32" :src="userAvatar" />
+        <span>{{ userName }}</span>
+      </span>
+      <template #dropdown>
+        <el-dropdown-menu>
+          <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
+        </el-dropdown-menu>
+      </template>
+    </el-dropdown>
   </div>
   <!-- </el-header> -->
 </template>
 
 <script setup lang="ts">
+import { useUserStore } from '@/stores/user'
+
 const userName = 'admin'
 
 const userAvatar = 'https://cube.elemecdn.com/3/7c/3ea6b9d883876c0b300c35b12b6d8jpeg.jpeg'
@@ -36,8 +37,9 @@ const userAvatar = 'https://cube.elemecdn.com/3/7c/3ea6b9d883876c0b300c35b12b6d8
 const handleProfile = () => {
   window.location.href = '/profile'
 }
-
+const userStore = useUserStore()
 const handleLogout = async () => {
+  userStore.logout()
   window.location.href = '/login'
 }
 </script>

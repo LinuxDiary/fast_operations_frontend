@@ -1,0 +1,178 @@
+<template>
+  <el-select v-model="selectedTags" :placeholder="placeholder" multiple filterable allow-create default-first-option
+    collapse-tags collapse-tags-tooltip :max-collapse-tags="3" style="width: 300px;" :reserve-keyword="false"
+    :disabled="disabled" :size="size" clearable @change="handleTagChange">
+    <template #header>
+      <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange"
+        :disabled="availableTags.length === 0">
+        全选
+      </el-checkbox>
+    </template>
+    <el-option v-for="tag in availableTags" :key="tag" :label="tag" :value="tag" />
+  </el-select>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, watch, onMounted } from 'vue'
+import { useTagsStore } from '@/stores/tags'
+import { getAllTags } from '@/api'
+
+/**
+ * 组件属性定义
+ */
+interface Props {
+  modelValue?: string[] // v-model绑定值
+  placeholder?: string // 占位符
+  disabled?: boolean // 是否禁用
+  size?: 'large' | 'default' | 'small' // 尺寸
+  maxTags?: number // 最大显示标签数量
+  isShowHeader?: boolean // 是否显示header
+}
+
+/**
+ * 设置默认值
+ */
+const props = withDefaults(defineProps<Props>(), {
+  placeholder: '请选择或输入标签',
+  disabled: false,
+  size: 'default',
+  maxTags: 20,
+  isShowHeader: false
+})
+
+/**
+ * 定义事件
+ */
+interface Emits {
+  'update:modelValue': [value: string[]]
+  'change': [value: string[]]
+}
+
+const emit = defineEmits<Emits>()
+
+// 初始化store
+const tagsStore = useTagsStore()
+
+// 响应式数据
+const selectedTags = ref<string[]>(props.modelValue || [])
+
+/**
+ * 计算属性：是否全选
+ */
+const isAllSelected = computed({
+  get: () => {
+    if (availableTags.value.length === 0) return false
+    return availableTags.value.every(tag => selectedTags.value.includes(tag))
+  },
+  set: (value: boolean) => {
+    if (value) {
+      // 全选：选中所有可用标签
+      selectedTags.value = availableTags.value
+    } else {
+      // 取消全选：清空选中的标签
+      selectedTags.value = []
+    }
+  }
+})
+
+/**
+ * 计算属性：是否为半选状态
+ */
+const isIndeterminate = computed(() => {
+  const selectedCount = selectedTags.value.filter(value =>
+    availableTags.value.some((tag: any) => tag === value)
+  ).length
+  return selectedCount > 0 && selectedCount < availableTags.value.length
+})
+
+/**
+ * 计算属性：获取可用标签列表（合并API和store中的标签并去重）
+ */
+const availableTags = computed(() => {
+  // 获取store中的标签
+  const storeTags = tagsStore.getRecentTags(props.maxTags)
+
+  // 将API获取的标签转换为Tag格式
+  const apiTags: string[] = allTags.value
+
+  // 合并两个数组
+  const combinedTags = [...storeTags, ...apiTags]
+
+  // 去重（基于value字段）
+  const uniqueTags = combinedTags.reduce((acc: string[], current: string) => {
+    const exists = acc.find(tag => tag === current)
+    if (!exists) {
+      acc.push(current)
+    }
+    return acc
+  }, [])
+
+  // 按创建时间排序并限制数量
+  return uniqueTags
+    .slice(0, props.maxTags)
+})
+
+/**
+ * 监听modelValue变化
+ */
+watch(
+  () => props.modelValue,
+  (newValue) => {
+    selectedTags.value = newValue || []
+  },
+  { immediate: true }
+)
+
+/**
+ * 监听selectedTags变化，同步到父组件
+ */
+watch(
+  selectedTags,
+  (newValue) => {
+    emit('update:modelValue', newValue)
+  },
+  { deep: true }
+)
+
+/**
+ * 处理标签变化事件
+ * @param values 选中的标签值数组
+ */
+const handleTagChange = (values: string[]) => {
+  values.forEach(value => {
+    if (value) {
+      // 检查是否是新创建的标签
+      const existingTag = tagsStore.getTagByValue(value)
+      if (!existingTag) {
+        // 自动保存新创建的标签
+        tagsStore.addTag(value)
+      }
+    }
+  })
+
+  emit('change', values)
+}
+
+/**
+ * 处理全选checkbox变化
+ * @param value 是否选中
+ */
+const handleSelectAllChange = (value: boolean) => {
+  isAllSelected.value = value
+}
+
+const allTags = ref<any>([])
+const getTags = async () => {
+  const res = await getAllTags()
+  allTags.value = res.tags
+}
+onMounted(async () => {
+  await getTags()
+})
+</script>
+
+<style scoped>
+.el-select {
+  width: 100%;
+}
+</style>

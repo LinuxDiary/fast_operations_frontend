@@ -4,9 +4,18 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/login/index.vue'),
+      meta: {
+        title: '登录',
+        hideInMenu: true
+      }
+    },
+    {
       path: '/',
       component: Layout,
-      redirect: '/project',
+      redirect: '/serverManage',
       children: [
         {
           path: '/project',
@@ -22,6 +31,11 @@ const router = createRouter({
           path: '/config',
           name: 'config',
           component: () => import('@/views/config/index.vue'),
+        },
+        {
+          path: '/log',
+          name: 'log',
+          component: () => import('@/views/logList/index.vue'),
         },
         {
           path: '/serverManage',

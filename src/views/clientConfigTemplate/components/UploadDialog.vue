@@ -95,16 +95,8 @@ const progressText = ref('')
  * 上传成功处理
  */
 const handleSuccess: UploadProps['onSuccess'] = (response, uploadFile, uploadFiles) => {
-  console.log('上传成功:', response)
-  ElMessage.success('文件上传成功')
-  progressStatus.value = 'success'
-  progressText.value = '上传完成'
+  console.log('上传成功:11111', response)
 
-  // 延迟关闭进度条
-  setTimeout(() => {
-    uploading.value = false
-    uploadProgress.value = 0
-  }, 1000)
 }
 
 /**
@@ -164,10 +156,20 @@ const handleConfirm = () => {
 const handleHttpRequest = async (options: UploadRequestOptions) => {
   try {
     await uploadTemplateList(props.relatedId, options.file as File)
+      ElMessage.success('文件上传成功')
+  progressStatus.value = 'success'
+  progressText.value = '上传完成'
+
+  // 延迟关闭进度条
+  setTimeout(() => {
+    uploading.value = false
+    uploadProgress.value = 0
+  }, 1000)
     emit('success')
   } catch (error) {
+    uploadRef.value.clearFiles()
     // emit('error', error)
-    ElMessage.error('文件上传失败，请重试')
+    // ElMessage.error('文件上传失败，请重试')
   }
 }
 /**

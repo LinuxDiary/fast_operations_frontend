@@ -2,6 +2,7 @@ import axios from "axios";
 import { ElLoading, ElMessage } from "element-plus";
 import type { AxiosInstance } from "axios";
 import router from "@/router/index.ts";
+import { useUserStore } from "@/stores/user";
 
 
 // function getSimpleTimezoneOffset() {
@@ -27,9 +28,11 @@ let loading: any;
 const apiUrl = ["/testSendMessage"];
 service.interceptors.request.use((config) => {
 	// 如果是 FormData，不设置 Content-Type，让浏览器自动设置
+	const store = useUserStore()
 	if (!(config.data instanceof FormData)) {
 		config.headers["Content-Type"] = config.headers["Content-Type"] ?? `application/json;charset=UTF-8`;
 	}
+	config.headers["Authorization"] = config.headers["token"] ?? store.token;
 	if (config?.url && apiUrl.includes(config?.url)) {
 		loading = ElLoading.service({
 			lock: true,
@@ -48,7 +51,7 @@ service.interceptors.response.use(
 		const { data } = response;
 		// if (config.responseType == 'blob') return Promise.resolve(data);
 		if (loading) loading.close();
-		if (data.code == -1) {
+		if (data.statusCode == 401) {
 			ElMessage.warning("登录超时，请重新登录！");
 			router.push({
 				path: "/login",
@@ -66,8 +69,16 @@ service.interceptors.response.use(
 		return Promise.resolve(data.data);
 	},
 	(error) => {
-		ElMessage.warning(error.response.data.message ?? error.msg ?? error.data.msg ?? error.data.message);
-		return Promise.reject(error);
+		if (error.status === 401) {
+			ElMessage.warning("登录超时，请重新登录！");
+			router.push({
+				path: "/login",
+			});
+		} else {
+
+			ElMessage.warning(error.response.data.message ?? error.msg ?? error.data.msg ?? error.data.message);
+			return Promise.reject(error);
+		}
 	}
 );
 
