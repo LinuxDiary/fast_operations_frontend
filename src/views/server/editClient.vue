@@ -274,8 +274,18 @@ const handlePortChange = (selectedPorts: (string | number)[]): void => {
             </el-form-item>
           </ElCol>
           <ElCol :span="12">
+            <el-form-item label="密码" prop="passwd">
+              <el-input v-model="serverData.passwd" placeholder="请输入密码" style="width: 20rem" clearable />
+            </el-form-item>
+          </ElCol>
+          <ElCol :span="12">
             <el-form-item label="服务器IP" prop="ip">
               <el-input v-model="serverData.ip" placeholder="请输入服务器IP" style="width: 20rem" clearable />
+            </el-form-item>
+          </ElCol>
+          <ElCol :span="12">
+            <el-form-item label="ssh端口" prop="sshport">
+              <el-input v-model="serverData.sshport" placeholder="请输入ssh端口" style="width: 20rem" clearable />
             </el-form-item>
           </ElCol>
           <ElCol :span="12">
