@@ -85,6 +85,7 @@ const typeChange = (obj: any): any => {
         </div>
         <div v-if="typeObj.type === 'array'">
             <el-card>
+
                 <div v-if="!disabled" style="display: flex;justify-content: space-between;">
                     <el-button type="primary" @click="addItem">添加</el-button>
                     <el-button type="primary"
@@ -120,5 +121,6 @@ const typeChange = (obj: any): any => {
 
 .analysis-component {
     width: 100%;
+    // overflow: auto;
 }
 </style>

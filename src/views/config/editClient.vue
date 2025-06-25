@@ -229,7 +229,7 @@ const isTypeMatch = computed(() => {
               <el-input v-model="projectData.name" placeholder="请输入配置名称" style="width: 20rem" clearable />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :span="24">
             <el-form-item label="配置参数" class="config_box">
               <div style="width: 100%;" :class="isTypeMatch ? 'is_config' : 'config'">
                 <analysisComponent v-model="projectData.config" :typeObj="typeObj" />

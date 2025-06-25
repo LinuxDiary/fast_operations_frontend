@@ -328,80 +328,80 @@ const handleBatchCommand = () => {
  */
 const handleSendCommand = async (data: { servers: any[], command: string }) => {
   console.log('批量发送命令:', data)
-  
+
   if (!data.servers || data.servers.length === 0) {
     ElMessage.warning('请先选择要发送命令的服务器')
     return
   }
-  
+
   if (!data.command || !data.command.trim()) {
     ElMessage.warning('请输入要发送的命令')
     return
   }
-  
+
   try {
     let successCount = 0
     let failCount = 0
-    
+
     // 遍历选中的服务器，先展开行并等待SSH连接建立，然后发送命令
     const promises = data.servers.map(async (server) => {
       try {
         // 先检查服务器行是否已展开
         let shellRef = getTableShellRef(server.id)
-        
+
         if (!shellRef) {
-           // 如果未展开，先展开对应的服务器行
-           console.log(`展开服务器 ${server.name} 的终端...`)
-           
-           // 使用Element Plus表格的toggleRowExpansion方法展开行
-           if (tableRef.value) {
-             tableRef.value.toggleRowExpansion(server, true)
-           }
-           
-           // 等待组件渲染和初始化
-           await new Promise(resolve => setTimeout(resolve, 1000))
-           
-           // 重新获取shell组件引用
-           shellRef = getTableShellRef(server.id)
-         }
-        
+          // 如果未展开，先展开对应的服务器行
+          console.log(`展开服务器 ${server.name} 的终端...`)
+
+          // 使用Element Plus表格的toggleRowExpansion方法展开行
+          if (tableRef.value) {
+            tableRef.value.toggleRowExpansion(server, true)
+          }
+
+          // 等待组件渲染和初始化
+          await new Promise(resolve => setTimeout(resolve, 1000))
+
+          // 重新获取shell组件引用
+          shellRef = getTableShellRef(server.id)
+        }
+
         if (!shellRef) {
           failCount++
           console.warn(`✗ 服务器 ${server.name} 的终端组件未找到`)
           return
         }
-        
+
         // 等待SSH连接建立（最多等待15秒）
-         let retryCount = 0
-         const maxRetries = 30 // 15秒，每次等待500ms
-         
-         console.log(`等待服务器 ${server.name} SSH连接建立...`)
-         
-         while (retryCount < maxRetries) {
-           // 检查SSH连接状态
-           if (shellRef.isSSHConnected && shellRef.isSSHConnected()) {
-             // SSH已连接，发送命令
-             const success = shellRef.sendCommand(data.command)
-             if (success) {
-               successCount++
-               console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${data.command}`)
-               return
-             } else {
-               failCount++
-               console.warn(`✗ 发送命令到服务器 ${server.name} 失败`)
-               return
-             }
-           }
-           
-           // 等待500ms后重试
-           await new Promise(resolve => setTimeout(resolve, 500))
-           retryCount++
-         }
-         
-         // 超时未连接
-         failCount++
-         console.warn(`✗ 服务器 ${server.name} SSH连接超时，无法发送命令`)
-        
+        let retryCount = 0
+        const maxRetries = 30 // 15秒，每次等待500ms
+
+        console.log(`等待服务器 ${server.name} SSH连接建立...`)
+
+        while (retryCount < maxRetries) {
+          // 检查SSH连接状态
+          if (shellRef.isSSHConnected && shellRef.isSSHConnected()) {
+            // SSH已连接，发送命令
+            const success = shellRef.sendCommand(data.command)
+            if (success) {
+              successCount++
+              console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${data.command}`)
+              return
+            } else {
+              failCount++
+              console.warn(`✗ 发送命令到服务器 ${server.name} 失败`)
+              return
+            }
+          }
+
+          // 等待500ms后重试
+          await new Promise(resolve => setTimeout(resolve, 500))
+          retryCount++
+        }
+
+        // 超时未连接
+        failCount++
+        console.warn(`✗ 服务器 ${server.name} SSH连接超时，无法发送命令`)
+
       } catch (error) {
         failCount++
         console.error(`✗ 发送命令到服务器 ${server.name} 失败:`, error)
@@ -438,11 +438,11 @@ const handleRunConfrim = async () => {
   }
   try {
 
-    await runScript({ config_id: scriptContent.value, id: currentCheckId.value })
+    runScript({ config_id: scriptContent.value, id: currentCheckId.value })
     ElMessage.success("执行成功");
     runDialogVisible.value = false
   } catch (error) {
-
+    // ElMessage.error("执行失败");
   }
 }
 const shellRef = ref<any>(null)
