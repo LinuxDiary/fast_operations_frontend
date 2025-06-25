@@ -56,7 +56,10 @@
         {{ rowDetail.errout }}
       </el-descriptions-item>
       <el-descriptions-item label="stdout">
-        {{ rowDetail.stdout }}
+        <pre style="width: 100%">
+
+          {{ rowDetail.stdout }}
+        </pre>
       </el-descriptions-item>
     </el-descriptions>
   </el-dialog>
