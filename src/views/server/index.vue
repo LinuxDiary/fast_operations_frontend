@@ -116,7 +116,7 @@ import { ref, reactive, onMounted, onUnmounted, watch, computed, nextTick } from
 import editClient from './editClient.vue';
 import {
   deleteServer,
-  getConfigList,
+  getProjectList,
   getServerList,
   runScript,
   updateServer
@@ -199,7 +199,7 @@ const getData = () => {
 };
 const configList = ref<any>([])
 const getConfigData = async () => {
-  const res = await getConfigList({ page: 1, size: 999 })
+  const res = await getProjectList({ page: 1, size: 999 })
   configList.value = res.data
 }
 const getList = async () => {

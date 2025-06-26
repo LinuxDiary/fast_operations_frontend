@@ -18,14 +18,17 @@ export type * from './type'
 
 export const getTemplateList = (data: any): Promise<any> => { return request.post('/template/list', data) }
 export const createTemlateList = (data: any): Promise<any> => { return request.post('/template', data) }
-export const updateTemlateList = (data: any): Promise<any> => { return request.post(`/template/${data.id}`, data) }
+export const updateTemlateList = (data: any): Promise<any> => { return request.post(`/template/update/${data.id}`, data) }
 export const deleteTemplateList = (data: any): Promise<any> => { return request.post(`/template/delete/${data}`) }
+export const getTemplateDetail = (data: any): Promise<any> => { return request.get(`/template/${data}`) }
 
-export const getConfigList = (data: any): Promise<any> => { return request.post('/configs/list', data) }
-export const createConfig = (data: any): Promise<any> => { return request.post('/configs', data) }
-export const updateConfig = (data: any): Promise<any> => { return request.post(`/configs/${data.id}`, data) }
-export const deleteConfig = (data: any): Promise<any> => { return request.post(`/configs/delete/${data}`) }
+export const getProjectList = (data: any): Promise<any> => { return request.post('/project/list', data) }
+export const createProject = (data: any): Promise<any> => { return request.post('/project', data) }
+export const updateProject = (data: any): Promise<any> => { return request.post(`/project/update/${data.id}`, data) }
+export const deleteProject = (data: any): Promise<any> => { return request.post(`/project/delete/${data}`) }
 
+
+export const runProject = (data:any):Promise<any> => { return request.post(`/project/run/${data.id}`, data) }
 
 export const getServerList = (data: any): Promise<any> => { return request.post('/host/findByTags', data) }
 export const createServer = (data: any): Promise<any> => { return request.post('/host', data) }
@@ -33,10 +36,21 @@ export const updateServer = (data: any): Promise<any> => { return request.post(`
 export const deleteServer = (data: any): Promise<any> => { return request.post(`/host/delete/${data}`) }
 export const runScript = (data: any): Promise<any> => { return request.post(`/host/run/${data.id}`, { config_id: data.config_id }) }
 
-export const getProjectList = (data: any): Promise<any> => { return request.post('/project/list', data) }
-export const createProject = (data: any): Promise<any> => { return request.post('/project', data) }
-export const updateProject = (data: any): Promise<any> => { return request.post(`/project/${data.id}`, data) }
-export const deleteProject = (data: any): Promise<any> => { return request.post(`/project/delete/${data}`) }
+export const getProject = (data: any): Promise<any> => { return request.get(`/project/${data}`) }
+
+export const createActionButtom = (data: any): Promise<any> => { return request.post(`/action-button`, data) }
+export const createActionScript = (data: any): Promise<any> => { return request.post(`/action-script`, data) }
+export const getActionButtom = (data: any): Promise<any> => { return request.get(`/action-button/${data.id}`) }
+
+export const updataActionButtom = (data: any): Promise<any> => { return request.post(`/action-button/update/${data.id}`, data) }
+
+export const updateScript = (data: any): Promise<any> => { return request.post(`/action-script/update/${data.id}`, data) }
+export const deleteScript = (data: any): Promise<any> => { return request.post(`/action-script/delete/${data}`) }
+export const getFileList = (data: any): Promise<any> => { return request.post(`/template/files/${data}`) }
+// export const getProjectList = (data: any): Promise<any> => { return request.post('/project/list', data) }
+// export const createProject = (data: any): Promise<any> => { return request.post('/project', data) }
+// export const updateProject = (data: any): Promise<any> => { return request.post(`/project/${data.id}`, data) }
+// export const deleteProject = (data: any): Promise<any> => { return request.post(`/project/delete/${data}`) }
 export const Login = (data: any): Promise<any> => { return request.post(`/login`, data) }
 export const getCommandLogs = (data: any): Promise<any> => { return request.post('/command-logs/list', data) }
 export const getCommandDetail = (data: any): Promise<any> => { return request.get(`/command-logs/${data}`) }

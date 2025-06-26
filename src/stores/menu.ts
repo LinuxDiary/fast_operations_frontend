@@ -42,14 +42,6 @@ export const useMenuStore = defineStore(
         }
       },
       {
-        path: '/config',
-        name: 'config',
-        meta: {
-          title: '配置管理',
-          icon: 'Edit'
-        }
-      },
-      {
         path: '/clientConfigTemplate',
         name: 'clientConfigTemplate',
         meta: {

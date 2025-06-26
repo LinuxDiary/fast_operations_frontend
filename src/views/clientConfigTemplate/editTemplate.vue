@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
-import { setClientTemplate, getUserList, createTemlateList, updateTemlateList } from '@/api';
+import { ref, onMounted, reactive, nextTick } from "vue";
+import { createActionButtom, createActionScript, createTemlateList, deleteScript, getActionButtom, getFileList, getTemplateDetail, updataActionButtom, updateScript, updateTemlateList } from '@/api';
 import { deepClone } from "../../utils/index";
-import analysisType from "./components/analysisType.vue";
-import previewComponent from "../clientConfig/previewComponent/index.vue";
-import { MdEditor } from "md-editor-v3";
-import { ElMessage } from "element-plus";
-import { getCallTemplateList } from "@/api/index";
+import previewComponent from "./components/previewCustomField/index.vue";
+import { ElMessage, ElMessageBox } from "element-plus";
 import ObjectInput from "./components/ObjectInput.vue";
+import CustomFieldBuilder from "@/components/CustomFieldBuilder/index.vue"
+import UploadDialog from "./components/UploadDialog.vue";
+
 interface FormDataType {
   id?: number
   name?: string,
@@ -26,36 +26,51 @@ const rulesDataRules = {
   config_template: { required: true, message: '请输入配置模板' }
 }
 
-const analysisTypeRef = ref();
 const drawer = ref(false)
 // 项目模板的值
 const formData = ref<any>({
-
+  action_script: []
 });
 const updateRequestParam = () => {
 
 }
 const templateData = {
   action_script: [
-    {
-      script: [{
-        parameters: {},
-        index: 1,
-        type:'ansible'
-      }]
-    }
   ]
 }
 // form表单实例
 const formRef = ref();
 //
 const previewComponentRef = ref()
-
+const isEditTemplate = ref(false)
+const fileList = ref<any>([])
 // 开启
-const open = (row: any) => {
+const open = async (row: any) => {
   drawer.value = true;
-  formData.value = row ? deepClone(row) : deepClone(templateData)
-  formRef.value.resetFields();
+  rightScript.value = {}
+  fileList.value = []
+  isEditTemplate.value = !!row
+  if (row) {
+    const res = await getTemplateDetail(row.id)
+    console.log(res)
+    formData.value = deepClone(res)
+    actionScript.value = res.actionDetails
+    // fileList.value = res.files
+    getFileListData(res.id)
+    // getFileListData(res.id)
+  } else {
+    try {
+      const res = await createTemlateList({})
+      if (res) {
+        formData.value = deepClone(res)
+        getActionScript()
+      }
+      formRef.value.resetFields();
+    } catch (error) {
+
+    }
+
+  }
 }
 
 // 确定设置模板
@@ -63,11 +78,12 @@ const handleConfirm = async () => {
   console.log(formData.value)
   try {
     await formRef.value.validate();
-    if (formData.value.id) {
-      await updateTemlateList(formData.value);
-    } else {
-      await createTemlateList(formData.value);
-    }
+
+    await updateTemlateList({ ...formData.value, form_str: JSON.stringify(formData.value.form_str) });
+    // if (isEditTemplate.value) {
+    // } else {
+    //   await createTemlateList(formData.value);
+    // }
     // await setClientTemplate(formData.value);
     drawer.value = false;
     emit('callback');
@@ -78,6 +94,7 @@ const handleConfirm = async () => {
 
 
 const configOptionHandler = (config_template: any) => {
+  console.log(config_template)
   if (!config_template) {
     ElMessage({
       message: '请先填写配置模板',
@@ -85,146 +102,423 @@ const configOptionHandler = (config_template: any) => {
     return
   }
 
-  previewComponentRef.value.open({ type: config_template, value: {} })
+  previewComponentRef.value.open(JSON.stringify(config_template))
 }
 
 
 const emit = defineEmits(['callback'])
 
-
-const handleOpenAna = (index: number) => {
-  // openIndex.value = index;
-  analysisTypeRef.value.open()
-
+const addActionDialogVisible = ref(false)
+const handleAddScript = () => {
+  isEditAction.value = false
+  addActionDialogVisible.value = true
+  actionForm.value = deepClone(defaultActionRow)
 }
 
-const handleAddScript = () => {
-  formData.value.action_script.push({
-    script: [{
-      parameters: {},
-      index: 1
-    }]
+const actionScript = ref<any>([])
+const handleAddActionConfirm = async () => {
+  const valid = await actionFormRef.value.validate((valid: any) => valid)
+  if (!valid) {
+    return
+  }
+  if (isEditAction.value) {
+    const params = {
+      ...actionForm.value,
+      template_id: formData.value.id
+    }
+    const res = await updataActionButtom(params)
+    // formData.value.
+    // getActionScript()
+    actionScript.value[actionScript.value.findIndex((item: any) => item.id === res.id)] = res
+    rightScript.value = res
+    // currentActionRow.value.name = actionForm.value.name
+    // currentActionRow.value.description = actionForm.value.description
+    addActionDialogVisible.value = false
+    return
+  }
+  // formData.value.action_script = []
+  const params = {
+    name: actionForm.value.name,
+    description: actionForm.value.description,
+    template_id: formData.value.id
+  }
+  const res = await createActionButtom(params)
+  actionScript.value.push({
+    ...res,
+    scripts: []
+  })
+  addActionDialogVisible.value = false
+}
+const getActionScript = async () => {
+  const res = await getActionButtom({ id: formData.value.id })
+  actionScript.value = res.scripts
+}
+
+
+const defaultActionRow = {
+  name: '',
+  description: ''
+}
+const actionForm = ref<any>()
+
+
+const addScriptDialogVisible = ref(false)
+const scriptForm = ref<any>({})
+
+const handleDelete = () => {
+  ElMessageBox.confirm('确认删除吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(async () => {
+    // formData.value.action_script.splice(row.$inde, 1);
   })
 }
-const handleDelete = (index: number) => {
-  if (formData.value.action_script.length > 1) {
-    formData.value.action_script.splice(index, 1);
+// 表格ref和展开状态管理
+const actionTableRef = ref<any>()
+const expandedRows = ref<any[]>([])
+
+/**
+ * 处理表格展开状态变化
+ * @param row 当前行数据
+ * @param expanded 展开状态列表
+ */
+const handleExpandChange = (row: any, expanded: any[]) => {
+  console.log('展开状态变化:', row.name, '当前展开的行:', expanded.map(r => r.name))
+  expandedRows.value = expanded
+}
+
+/**
+ * 手动切换行的展开状态
+ * @param row 要切换的行数据
+ */
+const toggleRowExpansion = (row: any) => {
+  if (actionTableRef.value) {
+    actionTableRef.value.toggleRowExpansion(row)
   }
 }
+
+/**
+ * 收起所有展开的行
+ */
+const collapseAllRows = () => {
+  if (actionTableRef.value && expandedRows.value.length > 0) {
+    expandedRows.value.forEach(row => {
+      actionTableRef.value.toggleRowExpansion(row, false)
+    })
+  }
+}
+
+const currentActionRow = ref<any>()
+/**
+ * 添加子脚本处理函数
+ * @param row 当前指令行数据
+ */
 const handleAddScriptChildren = (row: any) => {
-  // row.script.push({ parameter: undefined })
-  row.script.push({
+  isEditScript.value = false
+  scriptForm.value = {
     parameter: undefined,
-    index: row.script.length + 1
-  })
+    index: rightScript.value.scripts.length + 1
+  }
+  currentActionRow.value = row
+  addScriptDialogVisible.value = true
+}
+const handleEditScript = (row: any, index: number) => {
+  addScriptDialogVisible.value = true
+  isEditScript.value = true
+  scriptForm.value = { ...row }
+  currentActionRow.value = rightScript.value
+
+  currentScriptIndex.value = index
+}
+const currentScriptIndex = ref<any>()
+const isEditScript = ref(false)
+
+const handleEditAction = () => {
+
+  actionForm.value = { ...rightScript.value }
+  isEditAction.value = true
+  currentActionRow.value = rightScript.value
+  addActionDialogVisible.value = true
+
+}
+const scriptFormRef = ref()
+/**
+ * 确认添加/编辑脚本
+ */
+const handleAddScriptConfirm = async () => {
+  const valid = await scriptFormRef.value.validate((valid: any) => valid)
+  if (!valid) { return }
+
+  if (isEditScript.value) {
+    try {
+      const res = await updateScript({
+        ...scriptForm.value,
+        button_id: rightScript.value.id
+      })
+
+      rightScript.value.scripts[currentScriptIndex.value] = res
+
+      addScriptDialogVisible.value = false
+    } catch (error) {
+
+    }
+    return
+  }
+  const params = {
+    ...scriptForm.value,
+    button_id: rightScript.value.id
+  }
+  const res = await createActionScript(params)
+  scriptList.value.push(res)
+  addScriptDialogVisible.value = false
 }
 const handleDeleteChildren = (row: any, index: number) => {
-  if (row.script.length > 1) {
-    row.script.splice(index, 1);
-  }
+  ElMessageBox.confirm('确认删除吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(async () => {
+    try {
+      await deleteScript(row.id)
+      scriptList.value.splice(index, 1)
+      rightScript.value.scripts = scriptList.value
+
+    } catch (error) {
+
+    }
+    // rightScript.value
+    // row.script.splice(index, 1);
+
+  })
 }
+const isEditAction = ref(false)
 defineExpose({
   open
 })
 onMounted(() => {
 })
 const typeList = [
-  'action', 'npm', 'go', 'python', 'shell', 'javascript', 'file', 'ansible'
+  'shell', 'javascript', 'ansible'
 ]
+// 上传弹窗相关状态
+const uploadDialogVisible = ref(false);
+const currentUploadId = ref('');
+
+/**
+ * 上传成功回调
+ * @param files - 上传成功的文件列表
+ */
+const handleUploadSuccess = () => {
+  ElMessage.success('文件上传成功');
+  uploadDialogVisible.value = false;
+  // 可以在这里刷新列表或执行其他操作
+  // getData();
+  getFileListData(formData.value.id)
+};
+const getFileListData = async (id: any) => {
+  const res = await getFileList(id)
+  fileList.value = res
+  console.log(fileList.value)
+}
+/**
+ * 上传失败回调
+ * @param error - 错误信息
+ */
+const handleUploadError = (error: any) => {
+  console.error('上传失败:', error);
+  ElMessage.error('文件上传失败');
+};
+
+
+/**
+ * 打开上传弹窗
+ * @param id - 关联的模板ID
+ */
+const uploadFile = () => {
+  currentUploadId.value = formData.value.id;
+  uploadDialogVisible.value = true;
+};
+
+
+
+const actionFormRef = ref()
+const actionRules = {
+  name: [{ required: true, message: '请输入名称' }]
+}
+const rightScript = ref<any>({})
+const handleMenuSelect = (row: any) => {
+  if (row) {
+    console.log(row)
+    rightScript.value = row
+    scriptList.value = row.scripts
+  }
+}
+
+const scriptList = ref<any>([])
 </script>
 
 <template>
   <div>
-    <el-drawer v-model="drawer" title="添加模板" size="40%">
-      <el-form :model="formData" ref="formRef" label-width="auto" require-asterisk-position="right"
-        :rules="rulesDataRules">
-        <div style="margin-bottom: 20px;">
-          <el-form-item label="模板名称" prop="name">
-            <el-input v-model="formData.name" placeholder="请输入模板名称" style="width: 20rem;" clearable />
-          </el-form-item>
-          <el-form-item label="版本" prop="version">
-            <el-input v-model="formData.version" placeholder="请输入版本" style="width: 20rem;" clearable />
-          </el-form-item>
-          <el-form-item label="类型" prop="type">
-            <el-input v-model="formData.type" placeholder="请输入类型" clearable style="width: 20rem;" />
-          </el-form-item>
-          <el-form-item label="执行脚本">
-            <div style="width: 100%;" v-for="(item1, index) in formData.action_script">
-              <div class="script-run">
-                <div class="script-title"> 执行脚本</div>
-                <div>
-                  <el-button size="small" type="primary" @click="handleAddScript()">添加</el-button>
-                  <el-button size="small" style="margin-left: 10px;" type="warning"
-                    @click="handleDelete(index)">删除</el-button>
-                </div>
-              </div>
-              <el-form ref="formRef" label-width="auto" require-asterisk-position="right">
-                <el-form-item label="名称" prop="name">
-                  <el-input v-model="item1.name" placeholder="请输入" clearable style="width: 20rem;" />
-                </el-form-item>
-                <el-form-item label="描述" prop="description">
-                  <el-input v-model="item1.description" placeholder="请输入描述" clearable style="width: 20rem;" />
-                </el-form-item>
-                <el-form-item label="">
-                  <div style="width: 100%;" v-for="(item, index1) in item1.script" :key="index1">
-                    <div class="script-run">
+    <el-drawer v-model="drawer" title="添加模板" size="100%">
+      <el-row style="height: 100%;">
+        <el-col :span="10">
+          <el-form :model="formData" ref="formRef" label-width="auto" require-asterisk-position="right"
+            :rules="rulesDataRules">
+            <div style="margin-bottom: 20px;">
+              <el-form-item label="模板名称" prop="name">
+                <el-input v-model="formData.name" placeholder="请输入模板名称" style="width: 20rem;" clearable />
+              </el-form-item>
+              <el-form-item label="版本" prop="version">
+                <el-input v-model="formData.version" placeholder="请输入版本" style="width: 20rem;" clearable />
+              </el-form-item>
+              <el-form-item label="类型" prop="type">
+                <el-input v-model="formData.type" placeholder="请输入类型" clearable style="width: 20rem;" />
+              </el-form-item>
+              <el-form-item label="全局变量" prop="description">
+                <CustomFieldBuilder v-model="formData.form_str" :show-validation="true" />
+                <el-button type="primary" style="margin-left: 10px;"
+                  @click="configOptionHandler(formData.form_str)">预览</el-button>
+              </el-form-item>
 
-                      <div class="script-title"> 脚本</div>
-                      <div>
-                        <el-button size="small" type="primary" @click="handleAddScriptChildren(item1)">添加</el-button>
-                        <el-button size="small" style="margin-left: 10px;" type="warning"
-                          @click="handleDeleteChildren(item1, index1)">删除</el-button>
-                      </div>
-                    </div>
-
-                    <div style="margin-bottom: 8px;">
-                      <el-form-item label="排序" prop="index">
-                        <el-input-number :min="1" v-model="item.index" placeholder="请输入" clearable />
-                      </el-form-item>
-                      <el-form-item label="类型" prop="type">
-                        <el-select v-model="item.type" placeholder="请输入类型" clearable style="width: 20rem;">
-                          <el-option v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
-                            }}</el-option>
-                        </el-select>
-                      </el-form-item>
-                      <el-form-item label="描述" prop="description">
-                        <el-input v-model="item.description" placeholder="请输入描述" clearable style="width: 20rem;" />
-                      </el-form-item>
-                      <el-form-item label="命令" prop="scirpt">
-                        <el-input v-model="item.scirpt" placeholder="请输入命令" clearable style="width: 20rem;" />
-                      </el-form-item>
-                      <el-form-item label="环境" prop="env">
-                        <el-input v-model="item.env" placeholder="请输入环境" clearable style="width: 20rem;" />
-                      </el-form-item>
-                      <el-form-item label="配置文件名称" prop="env">
-                        <el-input v-model="item.cfg" placeholder="请输入" clearable style="width: 20rem;" />
-                      </el-form-item>
-                      <el-form-item label="配置字段" prop="env">
-                        <ObjectInput :model-value="item.parameters" @update:model-value="(val) => {
-                          item.parameters = val
-                        }" />
-                        <!-- <el-input v-model="item.env" placeholder="请输入环境" clearable /> -->
-                      </el-form-item>
-                    </div>
-                  </div>
-                </el-form-item>
-              </el-form>
             </div>
+          </el-form>
+        </el-col>
+        <el-col :span="14" style="height: 100%;">
+          <div class="templat-right">
+            <div class="templat-right-top">
+              <!-- <el-form>
+                  <el-form-item>
+                    <el-button size="small" type="primary" @click="handleAddScript()">添加</el-button>
+                  </el-form-item>
+                </el-form> -->
+              <!-- <el-table :data="formData.action_script" row-key="name" border style="width: 100%;" ref="actionTableRef"
+                  @expand-change="handleExpandChange">
+                  <el-table-column label="脚本" type="expand" width="100">
+                    <template #default="{ row, $index }">
+                      <div style="margin:0 40px;">
+                        <el-table :data="row.script" border style="width: 100%;" :row-key="(row, index) => index">
+                          <el-table-column label="排序" prop="index" />
+                          <el-table-column label="类型" prop="type" />
+                          <el-table-column label="描述" prop="description" />
+                          <el-table-column label="命令" prop="scirpt" />
+                          <el-table-column label="环境" prop="env" />
+                          <el-table-column label="配置文件名称" prop="cfg" />
+                          <el-table-column label="局部变量" prop="parameters">
+                            <template #default="{ row }">
+                              {{ JSON.stringify(row.parameters) }}
+                            </template>
+</el-table-column>
+<el-table-column label="操作" width="150">
+  <template #default="{ row: row1, $index: index }">
+                              <el-button size="small" style="margin-left: 10px;" type="warning"
+                                @click="handleDeleteChildren(row, index)">删除</el-button>
+                              <el-button size="small" style="margin-left: 10px;" type="primary"
+                                @click="handleEditScript(row1, index, row)">编辑</el-button>
+                            </template>
+</el-table-column>
+</el-table>
+</div>
+</template>
+</el-table-column>
 
-          </el-form-item>
+<el-table-column label="名称" prop="name" />
+<el-table-column label="描述" prop="description" />
+<el-table-column label="脚本数">
+  <template #default="{ row }">
+                      {{ row.script.length }}
+                    </template>
+</el-table-column>
+<el-table-column label="操作" width="250">
+  <template #default="scope">
+                      <el-button size="small" style="margin-left: 10px;" type="warning"
+                        @click="handleDelete(scope)">删除</el-button>
+                      <el-button size="small" type="primary" @click="handleEditAction(scope.row)">编辑</el-button>
+                      <el-button size="small" type="primary" @click="handleAddScriptChildren(scope.row)">添加</el-button>
+                    </template>
+</el-table-column>
+</el-table> -->
 
-          <el-form-item label="配置模板" prop="description">
-            <el-input v-model="formData.form_str" placeholder="请输入配置模板" style="width: 20rem;" clearable />
-            <el-button type="primary" style="margin-left: 10px;" @click="handleOpenAna">类型解析</el-button>
-            <el-button type="primary" style="margin-left: 10px;"
-              @click="configOptionHandler(formData.form_str)">配置解析</el-button>
-          </el-form-item>
-          <!-- <el-form-item label="配置模板说明" prop="description">
-            <md-editor v-model="formData.description" noUploadImg noPrettier :preview="false"
-              :toolbarsExclude="['github', 'preview', 'previewOnly', 'htmlPreview', 'catalog']" />
-          </el-form-item> -->
-        </div>
-      </el-form>
+              <el-container style="height: 100%">
+                <el-aside width="200px">
+                  <el-form-item label="指令">
+                    <el-button size="small" type="primary" @click="handleAddScript()">添加</el-button>
+                  </el-form-item>
+                  <el-menu :default-active="rightScript.id" active-text-color="#03bf8a">
+                    <el-menu-item @click="handleMenuSelect(item)" v-for="item in actionScript" :key="item.id"
+                      :index="item.id">
+                      <div class="menu-item">
+                        <div class="menu-item-title">{{ item.name }}</div>
+                        <div class="menu-item-desc">{{ item.description }}</div>
+                      </div>
+                    </el-menu-item>
+                  </el-menu>
+                </el-aside>
+                <el-main style="padding: 6px;border-left: 1px solid #eee;">
+                  <template v-if="rightScript.name">
+                    <div class="script-right-title">
+                      <div class="right-card">
+                        <span> {{ rightScript.name }}</span>
+                        <el-icon color="#ff0505" size="20" @click="handleDelete()">
+                          <Delete />
+                        </el-icon>
+                        <el-icon @click="handleEditAction" color="#03bf8a" size="20">
+                          <Edit />
+                        </el-icon>
+                      </div>
+
+                      <el-button type="primary" style="margin-left: 20px;" size=""
+                        @click="handleAddScriptChildren">添加脚本</el-button>
+                    </div>
+                    <el-card style="margin-bottom: 10px;" v-for="(scirpt, index) in scriptList">
+                      <div class="script-list-warp">
+                        <div class="script-list-left">
+                          <div class="script-list-warp-list">
+                            <span>{{ scirpt.index }}</span>
+                          </div>
+                          <div class="script-list-warp-title">
+                            <div class="script-list-name">{{ scirpt.name }}</div>
+                            <div class="script-list-desc">{{ scirpt.description }}</div>
+                          </div>
+
+                        </div>
+                        <div class="script-list-right">
+                          <el-icon color="#ff0505" size="20" @click="handleDeleteChildren(scirpt, index)">
+                            <Delete />
+                          </el-icon>
+                          <el-icon @click="handleEditScript(scirpt, index)" color="#03bf8a" size="20">
+                            <Edit />
+                          </el-icon>
+                        </div>
+                      </div>
+                    </el-card>
+
+                  </template>
+                  <template v-else>
+                    <el-empty description="请选择指令">
+                    </el-empty>
+                  </template>
+                </el-main>
+              </el-container>
+            </div>
+            <div class="templat-right-bottom">
+              <el-form-item label="文件列表">
+                <el-form>
+                  <el-form-item>
+                    <el-button size="small" type="primary" @click="uploadFile()">上传</el-button>
+                  </el-form-item>
+                </el-form>
+                <el-table :data="fileList" border style="width: 100%;">
+                  <el-table-column label="文件名" prop="name" />
+                  <el-table-column label="path" prop="path" />
+                </el-table>
+              </el-form-item>
+            </div>
+          </div>
+
+        </el-col>
+      </el-row>
+
 
       <template #footer>
         <el-button @click="drawer = false">取消</el-button>
@@ -232,9 +526,71 @@ const typeList = [
       </template>
     </el-drawer>
 
-    <analysisType ref="analysisTypeRef" @close="(e) => formData.form_str = e" />
-    <previewComponent ref="previewComponentRef" />
   </div>
+  <previewComponent ref="previewComponentRef" />
+  <el-dialog v-model="addActionDialogVisible" :title="isEditAction ? '编辑脚本' : '添加脚本'" width="500px">
+    <el-form ref="actionFormRef" :model="actionForm" :rules="actionRules" label-width="100px" class="demo-form">
+      <el-form-item label="名称" prop="name">
+        <el-input v-model="actionForm.name" placeholder="请输入" clearable style="width: 20rem;" />
+      </el-form-item>
+      <el-form-item label="描述" prop="description">
+        <el-input v-model="actionForm.description" placeholder="请输入描述" clearable style="width: 20rem;" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="addActionDialogVisible = false">取消</el-button>
+      <el-button type="primary" @click="handleAddActionConfirm">确定</el-button>
+    </template>
+  </el-dialog>
+  <el-dialog v-model="addScriptDialogVisible" :title="isEditAction ? '编辑脚本' : '添加脚本'">
+    <el-form ref="scriptFormRef" :model="scriptForm" :rules="actionRules" label-width="100px" class="demo-form">
+      <el-form-item label="名称" prop="name">
+        <el-input v-model="scriptForm.name" placeholder="请输入名称" clearable style="width: 20rem;" />
+      </el-form-item>
+      <el-form-item label="排序" prop="index">
+        <el-input-number :min="1" v-model="scriptForm.index" placeholder="请输入" clearable />
+      </el-form-item>
+      <el-form-item label="类型" prop="script_type">
+        <el-select v-model="scriptForm.script_type" placeholder="请输入类型" clearable style="width: 20rem;">
+          <el-option v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
+          }}</el-option>
+        </el-select>
+      </el-form-item>
+      <el-form-item label="描述" prop="description">
+        <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 20rem;" />
+      </el-form-item>
+      <el-form-item label="命令" prop="scirpt">
+        <el-input v-model="scriptForm.scirpt" placeholder="请输入命令" clearable style="width: 20rem;" />
+      </el-form-item>
+      <el-form-item label="环境" prop="env">
+        <el-input v-model="scriptForm.env" placeholder="请输入环境" clearable style="width: 20rem;" />
+      </el-form-item>
+      <el-form-item label="工作目录" prop="work_dir">
+        <el-input v-model="scriptForm.work_dir" placeholder="请输入工作目录" clearable style="width: 20rem;" />
+      </el-form-item>
+      <el-form-item label="配置文件名称" prop="cfg">
+        <el-select v-model="scriptForm.cfg" style="width: 20rem;">
+          <el-option v-for="item in fileList" :key="item.name" :value="item.name" :label="item.name">{{ item.name
+          }}</el-option>
+        </el-select>
+      </el-form-item>
+      <el-form-item label="局部变量" prop="env">
+        <ObjectInput :model-value="scriptForm.parameters" @update:modelValue="(val: any) => {
+          scriptForm.parameters = val
+        }" />
+        <!-- <el-input v-model="item.env" placeholder="请输入环境" clearable /> -->
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="addScriptDialogVisible = false">取消</el-button>
+      <el-button type="primary" @click="handleAddScriptConfirm">确定</el-button>
+    </template>
+  </el-dialog>
+
+
+  <!-- 上传弹窗 -->
+  <UploadDialog v-model="uploadDialogVisible" :related-id="currentUploadId" @success="handleUploadSuccess"
+    @error="handleUploadError" />
 </template>
 
 <style lang="scss" scoped>
@@ -251,6 +607,100 @@ const typeList = [
     font-weight: 800;
     font-size: 16px;
     color: #000000;
+  }
+}
+
+.templat-right {
+  height: 100%;
+  border-left: 1px solid #eee;
+  padding: 20px;
+
+  &-top {
+    height: 50%;
+    overflow: auto;
+  }
+
+  &-bottom {
+    overflow: auto;
+    padding-top: 20px;
+    height: 50%;
+  }
+}
+
+.menu-warp {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  align-items: center;
+}
+
+.menu-item {
+  display: flex;
+  flex-direction: column;
+  line-height: 20px;
+
+  .menu-item-title {
+    font-size: 16px;
+    // color: #000000;
+  }
+
+  .menu-item-desc {
+    font-size: 12px;
+    // color: #666666;
+  }
+}
+
+.script-right-title {
+  font-size: 24px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  .right-card {
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    padding: 10px;
+    border-radius: 4px;
+
+  }
+
+  .el-icon {
+    cursor: pointer;
+    margin-left: 10px;
+  }
+}
+
+.script-list-warp {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  .script-list-left {
+    display: flex;
+    align-items: center;
+
+    .script-list-warp-title {
+      .script-list-name {
+        font-size: 16px;
+      }
+
+      .script-list-desc {
+        font-size: 12px;
+        color: #666666;
+      }
+    }
+
+    .script-list-warp-list {
+      font-size: 24px;
+      margin-right: 12px;
+    }
+  }
+
+  .script-list-right {
+    .el-icon {
+      cursor: pointer;
+      margin-right: 10px;
+    }
   }
 }
 </style>

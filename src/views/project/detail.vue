@@ -1,0 +1,188 @@
+<template>
+    <el-drawer v-model="drawer" title="添加模板" size="60%">
+        <template #header>
+            <div>
+                <span>项目详情</span>
+            </div>
+        </template>
+        <div class="table-warp">
+            <div class="tabel-top">
+
+                <div>按钮列表</div>
+                <el-form-item label="关联服务器" prop="hosts">
+                    <!-- <el-input v-model="projectData.hosts" placeholder="请输入配置名称" style="width: 20rem" clearable /> -->
+                    <el-select v-model="hostId" placeholder="请选择关联服务器" style="width: 20rem">
+                        <el-option v-for="item in hostList" :key="item.id" :label="item.name" :value="item.id" />
+                    </el-select>
+                </el-form-item>
+                <el-button size="large" type="primary" plain v-for="item in buttonList"
+                    @click="handleButtonClick(item)">
+                    {{ item.name }}
+                </el-button>
+            </div>
+            <div class="tabel-bottom">
+                <el-card>
+                    <template #header>
+                        <div class="header-flex">
+                            <div>
+                                <el-tag v-if="currentButton.name">{{ currentButton.name }} </el-tag>日志
+                            </div>
+                            <el-button type="primary" size="small" @click="handleRefesh">刷新</el-button>
+                        </div>
+                    </template>
+                    <el-table :data="logList" v-loading="loading">
+                        <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
+                        <el-table-column prop="id" label="ID" fixed="left">
+                            <template #default="{ row }">
+                                <el-tag type="primary">{{ row.id }}</el-tag>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="cmd" label="cmd"></el-table-column>
+                        <el-table-column prop="start_time" label="开始时间">
+                            <template #default="{ row }">
+                                {{ formatTime(row.start_time) }}
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="end_time" label="结束时间">
+                            <template #default="{ row }">
+                                {{ formatTime(row.end_time) }}
+                            </template>
+                        </el-table-column>
+                        <el-table-column label="操作" :width="100" fixed="right">
+                            <template #default="{ row }">
+                                <el-button type="primary" plain size="small" @click="handleDetail(row)">详情</el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+                </el-card>
+            </div>
+        </div>
+    </el-drawer>
+
+    <el-dialog v-model="dialogVisible" title="按钮执行日志">
+        <template #header>
+
+            <el-tag>{{ currentButton.name }} </el-tag> 按钮执行日志详情
+
+        </template>
+        <el-descriptions :column="1" :border="true" label-width="100px">
+            <el-descriptions-item label="cmd">
+                {{ rowDetail.cmd || '' }}
+            </el-descriptions-item>
+            <el-descriptions-item label="开始时间">
+                {{ formatTime(rowDetail.start_time) }}
+            </el-descriptions-item>
+            <el-descriptions-item label="结束时间">
+                {{ formatTime(rowDetail.end_time) }}
+            </el-descriptions-item>
+            <el-descriptions-item label="更新时间">
+                {{ formatTime(rowDetail.update_time) }}
+            </el-descriptions-item>
+            <el-descriptions-item label="errout">
+                {{ rowDetail.errout }}
+            </el-descriptions-item>
+            <el-descriptions-item label="stdout">
+                <pre style="width: 100%">
+
+                {{ rowDetail.stdout }}
+            </pre>
+            </el-descriptions-item>
+        </el-descriptions>
+    </el-dialog>
+</template>
+<script setup lang="ts">
+import { getCommandDetail, getCommandLogs, getProject, getServerList, runProject } from '@/api';
+import { dayjs, ElMessage } from 'element-plus';
+import { onMounted, ref } from 'vue';
+const formData = ref()
+const buttonList = ref<any>([])
+const drawer = ref(false)
+const open = async (row: any) => {
+    drawer.value = true
+    hostId.value = ''
+    logList.value = []
+    // formData.value=row
+    const res = await getProject(row.id)
+    formData.value = res
+    buttonList.value = res.actionDetails
+}
+const hostId = ref('')
+const handleButtonClick = async (item: any) => {
+    // console.log(item)
+    if (!hostId.value) {
+        ElMessage.error('请选择关联服务器')
+        return
+    }
+    const params = {
+        button_id: item.id,
+        id: formData.value.id,
+        host_id: hostId.value,
+    }
+    currentButton.value = item
+    await runProject(params)
+    ElMessage.success('执行成功')
+    getLogList()
+}
+
+const currentButton = ref<any>({})
+const hostList = ref<any>([])
+const getHostList = async () => {
+    const res = await getServerList({ tags: [], all: false });
+    hostList.value = res.list;
+}
+onMounted(() => {
+    getHostList()
+})
+
+const logList = ref<any>([])
+const getLogList = async () => {
+    loading.value=true
+    const res = await getCommandLogs({ page: 1, size: 10, button_id: currentButton.value.id });
+    logList.value = res.data;
+    loading.value = false
+
+}
+
+const handleDetail = async (row) => {
+    currentRow.value = row;
+    const res = await getCommandDetail(
+        row.id
+    )
+    rowDetail.value = res
+    dialogVisible.value = true
+}
+defineExpose({ open })
+
+
+const formatTime = (time: string) => {
+    if (!time || time === '0') return ''
+    return dayjs(Number(time)).format('YYYY-MM-DD HH:mm:ss')
+}
+const handleRefesh = () => {
+    getLogList()
+}
+const rowDetail = ref<any>({})
+const dialogVisible = ref(false)
+const loading=ref(false)
+const currentRow = ref<any>({});
+</script>
+<style lang="scss">
+.table-warp {
+    // display: flex;
+    // flex-direction: column;
+    height: 100%;
+
+    .tabel-top {
+        height: 50%;
+    }
+
+    .tabel-bottom {
+        height: 50%;
+    }
+}
+
+.header-flex {
+    display: flex;
+    justify-content: space-between;
+}
+</style>

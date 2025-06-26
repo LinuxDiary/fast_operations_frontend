@@ -6,7 +6,7 @@ import analysisComponent from "@/components/analysisComponent/index.vue";
 import { ElForm, ElMessage, ElMessageBox, ElSelect } from "element-plus";
 import { Refresh } from "@element-plus/icons-vue";
 import { MdPreview } from "md-editor-v3";
-import { createConfig, createServer, getCallTemplateList, getConfigList, getFollowUpList, getTemplateList, updateServer } from "@/api/index";
+import { createProject, createServer, getCallTemplateList, getProjectList, getFollowUpList, getTemplateList, updateServer } from "@/api/index";
 import {
   clearFollowUpCache,
 } from "@/api";
@@ -129,7 +129,7 @@ const getInit = async () => {
   });
   clientTemplate.value = templateData;
 
-  const { data: serverGroupData } = await getConfigList({
+  const { data: serverGroupData } = await getProjectList({
     page: 1,
     size: 999999,
   });
@@ -275,7 +275,8 @@ const handlePortChange = (selectedPorts: (string | number)[]): void => {
           </ElCol>
           <ElCol :span="12">
             <el-form-item label="密码" prop="passwd">
-              <el-input v-model="serverData.passwd" type="password" placeholder="请输入密码" style="width: 20rem" clearable />
+              <el-input v-model="serverData.passwd" type="password" placeholder="请输入密码" style="width: 20rem"
+                clearable />
             </el-form-item>
           </ElCol>
           <ElCol :span="12">

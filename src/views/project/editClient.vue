@@ -3,13 +3,14 @@ import { ref, onMounted, computed, nextTick } from "vue";
 import TypeParser from "@/utils/analysisType";
 import { deepClone } from "@/utils";
 import analysisComponent from "@/components/analysisComponent/index.vue";
-import { ElForm, ElMessage, ElMessageBox, ElSelect } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { Refresh } from "@element-plus/icons-vue";
 import { MdPreview } from "md-editor-v3";
-import { createConfig, createProject, createServer, getCallTemplateList, getConfigList, getFollowUpList, getTemplateList, updateProject, updateServer } from "@/api/index";
+import { createProject, getCallTemplateList, getFollowUpList, getServerList, getTemplateList, updateProject } from "@/api/index";
 import {
   clearFollowUpCache,
 } from "@/api";
+import CustomFieldRenderer from '@/components/CustomFieldRenderer/index.vue'
 let originData: any;
 const drawer = ref(false);
 const projectData = ref<any>({}); // 配置数据
@@ -20,48 +21,37 @@ const clientTemplate = ref<any[]>([]); // 配置模板列表
 const typeObj = ref<any>({}); // 类型对象
 const config_template = ref<any>();
 const title = ref('修改');
-/**
- * IP地址格式验证
- * @param {any} rule 验证规则
- * @param {string} value 输入值
- * @param {Function} callback 回调函数
- */
-const validateIP = (rule: any, value: string, callback: Function) => {
-  if (!value) {
-    callback(new Error('请输入项目IP地址'))
-    return
-  }
-
-  // IPv4 正则表达式
-  const ipv4Regex = /^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/
-
-  if (!ipv4Regex.test(value)) {
-    callback(new Error('请输入有效的IPv4地址格式（如：192.168.1.1）'))
-    return
-  }
-
-  callback()
-}
-
-const serveRules = {
+// 表单校验
+const projectDataRules = {
+  model_id: {
+    required: true,
+    message: "请选择模型配置",
+  },
+  template_id: {
+    required: true,
+    message: "请选择配置模板",
+  },
+  user_id: {
+    required: true,
+    message: "请输入用户名称",
+  },
   name: {
     required: true,
-    message: "请输入项目名称",
+    message: "请输入配置名称",
   },
-  ip: {
+  desc: {
     required: true,
-    validator: validateIP,
-    trigger: 'blur'
+    message: "请输入描述",
   },
-  ports: {
+  client_server_group_id: {
     required: true,
-    message: "请选择项目端口",
+    message: "请选择机房配置",
   },
-  configs: {
-    required: false,
-    message: "请选择关联配置",
-  }
-}
+  call_template_id: {
+    required: true,
+    message: "请选择调用方式",
+  },
+};
 
 const callList = ref<Array<{ label: string, value: number }>>([]);
 const followUpList = ref<Array<{ label: string, value: number }>>([]);
@@ -83,42 +73,98 @@ const userServerGroupList = computed(() => {
 const userCallList = computed(() => {
   return callList.value.filter((item: any) => item.user_list?.includes(projectData.value.user_id))
 });
-
+const configString = ref('')
+const rendererData = ref()
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ id: row.id } } : {};
+  projectData.value = row ? { ...deepClone(row), ...{ id: row?.id } } : {};
   title.value = row ? '修改' : '保存';
   typeObj.value = {};
+  rendererData.value = {}
+  // const followUpData = await getFollowUpList({ page: 1, pageSize: 99999, });
+  // followUpList.value = followUpData.list.map((item: any) => ({ ...item, label: item.name, value: item.id }));
+  // const variableData = await getVariableList({ page: 1, pageSize: 9999999 });
+  // variableList.value = variableData.list.map((item: any) => ({ ...item, label: item.name, value: item.id }));
+  // const serverGroupData = await getClientServerGroupList({ page: 1, pageSize: 9999999 });
+  // serverGroupList.value = serverGroupData.list.map((item: any) => ({ ...item, label: item.name, value: item.id }));
+  if (row) {
+    const data = clientTemplate.value.find(
+      (item: any) => item.id == row.template_id
+    );
+    configString.value = data.form_str;
+    projectData.value.template_id = data ? data.id : "";
+    projectData.value.config_spec = data?.config_spec;
+    config_template.value = data.form_str;
+
+    if (!data) return;
+    typeObj.value = TypeParser.parseType(data.form_str);
+    projectData.value.followup_id = userFollowUpList.value.find((item: any) => item.value === row.followup_id) ? row.followup_id : "";
+    projectData.value.variable_id = userVariableList.value.find((item: any) => item.value === row.variable_id) ? row.variable_id : "";
+    projectData.value.client_server_group_id = userServerGroupList.value.find((item: any) => item.value === row.client_server_group_id) ? row.client_server_group_id : "";
+    projectData.value.call_template_id = userCallList.value.find((item: any) => item.value === row.call_template_id) ? row.call_template_id : "";
+    originData = deepClone(projectData.value);
+  } else {
+    configString.value = ''
+  }
 };
 
 
-const serverRef = ref()
+async function updateProjectData() {
+  let res: any = null;
+  for (let i in originData) {
+    if (i == 'config' || i == 'ClientTemplate') continue;
+    if (originData[i] && (typeof originData[i] === 'object' || Array.isArray(originData[i]))) continue;
+    console.log(originData[i], projectData.value?.[i], i, '2');
+    if (originData[i] != projectData.value?.[i]) {
+      try {
+        // if (originData.template_id != projectData.value?.template_id) {
+        //   res = await ElMessageBox.alert('修改配置类型可能导致开机异常', '提示', {
+        //     confirmButtonText: '确定',
+        //     cancelButtonText: '取消',
+        //   });
+        // } else {
+        //   res = await ElMessageBox.alert('确定修改内容？', '提示', {
+        //     confirmButtonText: '确定',
+        //     cancelButtonText: '取消',
+        //   });
+        // }
+        // break;
+        // 用户点击了“确定”按钮后的逻辑
+        console.log('用户确认了修改');
+      } catch (error) {
+        // 用户关闭了消息框或点击了取消（如果有取消按钮）
+        console.error('用户取消了操作', error);
+        // 如果需要中断循环，可以在这里添加 break 语句
+        return res;
+      }
+    }
+  }
+}
 // 确认提交
 const handleConfirm = async () => {
   try {
-
-    const valid = await serverRef.value.validate((valid: any) => valid)
-    if (!valid) return
-
-    if (serverData.value.id) {
-      await updateProject(serverData.value)
-      ElMessage.success("修改成功");
-    } else {
-      await createProject(serverData.value)
-      ElMessage.success("创建成功");
+    if (title.value == '修改') {
+      await updateProjectData();
     }
+    // const valid=await projectDataRef.value.validate((valid: any)=>valid);
+    // if (valid) {
+    //   return
+    // }
+    console.log(rendererData.value)
+    const params = {
+      ...projectData.value,
+      config: rendererData.value
+    }
+    if (projectData.value.id) {
+      await updateProject(params);
+    } else {
+
+      await createProject(params)
+    }
+    ElMessage.success("设置成功");
     emit('close')
     drawer.value = false;
-
-    // if (title.value == '修改') {
-    //   await updateProjectData();
-    // }
-    // await projectDataRef.value.validate();
-    // await createConfig(projectData.value)
-    // ElMessage.success("设置成功");
-    // emit('close')
-    // drawer.value = false;
   } catch (error) {
     console.log(error);
   }
@@ -131,14 +177,8 @@ const getInit = async () => {
     size: 999999,
   });
   clientTemplate.value = templateData;
-
-  const { data: serverGroupData } = await getConfigList({
-    page: 1,
-    size: 999999,
-  });
-  configList.value = serverGroupData;
 };
-const configList = ref<any>([])
+
 const typeChange = (obj: any): any => {
   switch (obj.type) {
     case "array":
@@ -157,6 +197,8 @@ const typeChange = (obj: any): any => {
 //选择模板
 const selectClientConfig = async (e: any) => {
   const data = clientTemplate.value.find((item: any) => item.id == e);
+  configString.value = data.form_str
+  console.log(configString.value)
   projectData.value.config = typeChange(
     TypeParser.parseType(data.form_str)
   );
@@ -166,8 +208,14 @@ const selectClientConfig = async (e: any) => {
 
 onMounted(() => {
   getInit();
+  getHostList()
 });
 
+const hostList = ref<any>([])
+const getHostList = async () => {
+  const res = await getServerList({ tags: [], all:false });
+  hostList.value = res.list;
+}
 const emit = defineEmits(["close"]);
 defineExpose({
   open,
@@ -175,133 +223,47 @@ defineExpose({
 const isTypeMatch = computed(() => {
   const validTypes = ['string', 'number', 'boolean', 'date', 'custom', 'object'];
   return validTypes.includes(typeObj.value.type);
-})
-
-const serverData = ref<any>({
-  name: '',
-  ip: '',
-  ports: [] as number[],
-  remark: '',
-  // configs: [],
-  type: 0
-})
-
-// 项目端口列表缓存key
-const SERVER_PORT_CACHE_KEY = 'server_port_list'
-
-/**
- * 从本地缓存获取项目端口列表
- * @returns {number[]} 端口列表
- */
-const getServerPortListFromCache = (): number[] => {
-  try {
-    const cached = localStorage.getItem(SERVER_PORT_CACHE_KEY)
-    return cached ? JSON.parse(cached) : [22, 80, 443, 3306, 6379, 8080, 9000]
-  } catch (error) {
-    console.error('读取端口缓存失败:', error)
-    return [22, 80, 443, 3306, 6379, 8080, 9000]
-  }
-}
-
-/**
- * 保存项目端口列表到本地缓存
- * @param {number[]} portList 端口列表
- */
-const saveServerPortListToCache = (portList: number[]): void => {
-  try {
-    localStorage.setItem(SERVER_PORT_CACHE_KEY, JSON.stringify(portList))
-  } catch (error) {
-    console.error('保存端口缓存失败:', error)
-  }
-}
-
-// 项目端口列表
-const serverPortList = ref<number[]>(getServerPortListFromCache())
-
-/**
- * 处理端口选择变化
- * @param {(string|number)[]} selectedPorts 选中的端口列表
- */
-const handlePortChange = (selectedPorts: (string | number)[]): void => {
-  // 将所有端口转换为number类型
-  const numberPorts: number[] = []
-  const invalidPorts: string[] = []
-
-  selectedPorts.forEach(port => {
-    const portStr = String(port)
-    const portNum = parseInt(portStr)
-
-    // 验证端口格式（1-65535）
-    if (portNum >= 1 && portNum <= 65535 && !isNaN(portNum)) {
-      numberPorts.push(portNum)
-
-      // 如果是新端口，添加到列表并保存缓存
-      if (!serverPortList.value.includes(portNum)) {
-        serverPortList.value.push(portNum)
-        saveServerPortListToCache(serverPortList.value)
-        ElMessage.success(`端口 ${portNum} 已添加到列表`)
-      }
-    } else {
-      invalidPorts.push(portStr)
-      ElMessage.warning(`端口 ${portStr} 无效，请输入1-65535之间的数字`)
-    }
-  })
-
-  // 更新serverData.port为有效的number数组
-  serverData.value.ports = numberPorts
-}
-
+});
 </script>
 
 <template>
   <div>
-    <el-drawer v-model="drawer" title="设置项目" size="65%">
-      <ElForm :model="serverData" label-width="100px" :rules="serveRules" ref="serverRef">
-        <ElRow>
-          <ElCol :span="12">
-            <el-form-item label="项目名称" prop="name">
-              <el-input v-model="serverData.name" placeholder="请输入项目名称" style="width: 20rem" clearable />
-            </el-form-item>
-          </ElCol>
-          <ElCol :span="12">
-            <el-form-item label="项目类型" prop="type">
-              <el-radio-group v-model="serverData.type" placeholder="请输入项目名称" style="width: 20rem" clearable>
-                <el-radio :label="0">主机</el-radio>
-                <el-radio :label="1">集群</el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </ElCol>
-          <ElCol :span="12">
-            <el-form-item label="项目IP" prop="ip">
-              <el-input v-model="serverData.ip" placeholder="请输入项目IP" style="width: 20rem" clearable />
-            </el-form-item>
-          </ElCol>
-          <ElCol :span="12">
-            <el-form-item label="项目端口" prop="port">
-              <!-- <el-input v-model="serverData.port" placeholder="请输入项目端口" style="width: 20rem" clearable /> -->
-              <ElSelect v-model="serverData.ports" multiple filterable allow-create default-first-option
-                placeholder="请选择或输入项目端口" no-match-text="按回车创建新端口" @change="handlePortChange" style="width: 20rem">
-                <el-option v-for="item in serverPortList" :key="item" :label="item" :value="item" />
-              </ElSelect>
-            </el-form-item>
-          </ElCol>
-
-          <ElCol :span="12">
-            <el-form-item label="关联配置" prop="config">
-              <!-- <el-input v-model="serverData.remark" placeholder="请输入备注" style="width: 20rem" clearable /> -->
-              <el-select v-model="serverData.configs" placeholder="请选择关联配置" multiple style="width: 20rem">
-                <el-option v-for="item in configList" :key="item.id" :label="item.name" :value="item.id" />
+    <el-drawer v-model="drawer" title="设置" size="65%">
+      <el-form :model="projectData" ref="projectDataRef" :rules="projectDataRules" require-asterisk-position="right"
+        label-width="auto" label-align="right">
+        <el-row :gutter="24">
+          <el-col :lg="24">
+            <el-form-item label="配置模板" prop="template_id">
+              <el-select v-model="projectData.template_id" placeholder="请选择配置模板" style="width: 20rem"
+                @change="selectClientConfig">
+                <el-option v-for="item in clientTemplate" :key="item.id" :label="item.name" :value="item.id" />
               </el-select>
             </el-form-item>
-          </ElCol>
-
-          <ElCol :span="12">
-            <el-form-item label="备注" prop="remark">
-              <el-input v-model="serverData.remark" placeholder="请输入备注" style="width: 20rem" clearable />
+          </el-col>
+          <el-col :lg="24">
+            <el-form-item label="配置名称" prop="name">
+              <el-input v-model="projectData.name" placeholder="请输入配置名称" style="width: 20rem" clearable />
             </el-form-item>
-          </ElCol>
-        </ElRow>
-      </ElForm>
+          </el-col>
+          <el-col :lg="24">
+            <el-form-item label="关联服务器" prop="hosts">
+              <!-- <el-input v-model="projectData.hosts" placeholder="请输入配置名称" style="width: 20rem" clearable /> -->
+              <el-select v-model="projectData.hosts" placeholder="请选择关联服务器" style="width: 20rem" multiple>
+                <el-option v-for="item in hostList" :key="item.id" :label="item.name" :value="item.id" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="配置参数" class="config_box">
+              <div style="width: 100%;" :class="isTypeMatch ? 'is_config' : 'config'">
+                <!-- <analysisComponent v-model="projectData.config" :typeObj="typeObj" /> -->
+                <CustomFieldRenderer ref="rendererRef" :config="configString" v-model="rendererData"
+                  :show-actions="false" :validate-on-change="true" />
+              </div>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
 
 
       <template #footer>

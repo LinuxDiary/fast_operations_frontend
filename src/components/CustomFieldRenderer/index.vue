@@ -1,0 +1,657 @@
+<template>
+  <div class="custom-field-renderer">
+    <div v-if="parsedFields.length === 0" class="empty-state">
+      <el-empty description="暂无字段配置" />
+    </div>
+    
+    <div v-else class="field-list">
+      <div v-for="field in parsedFields" :key="field.key" class="field-item">
+        <div class="field-label">
+          <label v-if="field.label">{{ field.label }}:</label>
+          <span v-if="field.required" class="required">*</span>
+        </div>
+        
+        <div class="field-control">
+          <!-- 文本输入 -->
+          <el-input 
+            v-if="field.type === 'string'"
+            v-model="formData[field.key]"
+            :placeholder="field.placeholder"
+            :disabled="field.disabled || disabled"
+            clearable
+            @blur="validateField(field)"
+          />
+          
+          <!-- 文本域 -->
+          <el-input 
+            v-else-if="field.type === 'textarea'"
+            v-model="formData[field.key]"
+            type="textarea"
+            :placeholder="field.placeholder"
+            :disabled="field.disabled || disabled"
+            :rows="field.rows || 4"
+            clearable
+            @blur="validateField(field)"
+          />
+          
+          <!-- 数字输入 -->
+          <el-input-number 
+            v-else-if="field.type === 'number'"
+            v-model="formData[field.key]"
+            :placeholder="field.placeholder"
+            :disabled="field.disabled || disabled"
+            :min="field.min"
+            :max="field.max"
+            :step="field.step || 1"
+            style="width: 100%"
+            @blur="validateField(field)"
+          />
+          
+          <!-- 密码输入 -->
+          <el-input 
+            v-else-if="field.type === 'password'"
+            v-model="formData[field.key]"
+            type="password"
+            :placeholder="field.placeholder"
+            :disabled="field.disabled || disabled"
+            show-password
+            clearable
+            @blur="validateField(field)"
+          />
+          
+          <!-- 单选下拉 -->
+          <el-select 
+            v-else-if="field.type === 'select'"
+            v-model="formData[field.key]"
+            :placeholder="field.placeholder"
+            :disabled="field.disabled || disabled"
+            clearable
+            style="width: 100%"
+            @change="validateField(field)"
+          >
+            <el-option 
+              v-for="option in field.options" 
+              :key="option.value" 
+              :label="option.label" 
+              :value="option.value"
+            />
+          </el-select>
+          
+          <!-- 多选下拉 -->
+          <el-select 
+            v-else-if="field.type === 'multiSelect'"
+            v-model="formData[field.key]"
+            :placeholder="field.placeholder"
+            :disabled="field.disabled || disabled"
+            multiple
+            clearable
+            style="width: 100%"
+            @change="validateField(field)"
+          >
+            <el-option 
+              v-for="option in field.options" 
+              :key="option.value" 
+              :label="option.label" 
+              :value="option.value"
+            />
+          </el-select>
+          
+          <!-- 开关 -->
+          <el-switch 
+            v-else-if="field.type === 'switch'"
+            v-model="formData[field.key]"
+            :disabled="field.disabled || disabled"
+            @change="validateField(field)"
+          />
+          
+          <!-- 单选框组 -->
+          <el-radio-group 
+            v-else-if="field.type === 'radio'"
+            v-model="formData[field.key]"
+            :disabled="field.disabled || disabled"
+            @change="validateField(field)"
+          >
+            <el-radio 
+              v-for="option in field.options" 
+              :key="option.value" 
+              :label="option.value"
+            >
+              {{ option.label }}
+            </el-radio>
+          </el-radio-group>
+          
+          <!-- 复选框组 -->
+          <el-checkbox-group 
+            v-else-if="field.type === 'checkbox'"
+            v-model="formData[field.key]"
+            :disabled="field.disabled || disabled"
+            @change="validateField(field)"
+          >
+            <el-checkbox 
+              v-for="option in field.options" 
+              :key="option.value" 
+              :label="option.value"
+            >
+              {{ option.label }}
+            </el-checkbox>
+          </el-checkbox-group>
+          
+          <!-- 日期选择 -->
+          <el-date-picker 
+            v-else-if="field.type === 'date'"
+            v-model="formData[field.key]"
+            type="date"
+            :placeholder="field.placeholder"
+            :disabled="field.disabled || disabled"
+            :value-format="field.valueFormat || 'YYYY-MM-DD'"
+            :format="field.format || 'YYYY-MM-DD'"
+            clearable
+            style="width: 100%"
+            @change="validateField(field)"
+          />
+          
+          <!-- 日期时间选择 -->
+          <el-date-picker 
+            v-else-if="field.type === 'datetime'"
+            v-model="formData[field.key]"
+            type="datetime"
+            :placeholder="field.placeholder"
+            :disabled="field.disabled || disabled"
+            :value-format="field.valueFormat || 'YYYY-MM-DD HH:mm:ss'"
+            clearable
+            style="width: 100%"
+            @change="validateField(field)"
+          />
+          
+          <!-- 日期范围选择 -->
+          <el-date-picker 
+            v-else-if="field.type === 'daterange'"
+            v-model="formData[field.key]"
+            type="daterange"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            :disabled="field.disabled || disabled"
+            :value-format="field.valueFormat || 'YYYY-MM-DD'"
+            clearable
+            style="width: 100%"
+            @change="validateField(field)"
+          />
+          
+          <!-- 时间选择 -->
+          <el-time-picker 
+            v-else-if="field.type === 'time'"
+            v-model="formData[field.key]"
+            :placeholder="field.placeholder"
+            :disabled="field.disabled || disabled"
+            value-format="HH:mm:ss"
+            clearable
+            style="width: 100%"
+            @change="validateField(field)"
+          />
+          
+          <!-- 评分 -->
+          <el-rate 
+            v-else-if="field.type === 'rate'"
+            v-model="formData[field.key]"
+            :disabled="field.disabled || disabled"
+            @change="validateField(field)"
+          />
+          
+          <!-- 滑块 -->
+          <el-slider 
+            v-else-if="field.type === 'slider'"
+            v-model="formData[field.key]"
+            :disabled="field.disabled || disabled"
+            :min="field.min || 0"
+            :max="field.max || 100"
+            :step="field.step || 1"
+            @change="validateField(field)"
+          />
+          
+          <!-- 颜色选择 -->
+          <el-color-picker 
+            v-else-if="field.type === 'color'"
+            v-model="formData[field.key]"
+            :disabled="field.disabled || disabled"
+            @change="validateField(field)"
+          />
+          
+          <!-- 默认文本输入 -->
+          <el-input 
+            v-else
+            v-model="formData[field.key]"
+            :placeholder="field.placeholder"
+            :disabled="field.disabled || disabled"
+            clearable
+            @blur="validateField(field)"
+          />
+        </div>
+        
+        <!-- 字段描述 -->
+        <div v-if="field.description" class="field-description">
+          {{ field.description }}
+        </div>
+        
+        <!-- 验证错误信息 -->
+        <div v-if="fieldErrors[field.key]" class="field-error">
+          {{ fieldErrors[field.key] }}
+        </div>
+      </div>
+    </div>
+    
+    <!-- 表单操作按钮 -->
+    <div v-if="showActions && parsedFields.length > 0" class="form-actions">
+      <el-button type="primary" @click="validateAndSubmit">
+        提交
+      </el-button>
+      <el-button @click="resetForm">
+        重置
+      </el-button>
+      <el-button @click="validateAll">
+        验证表单
+      </el-button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, computed, watch, nextTick } from 'vue'
+import { ElMessage } from 'element-plus'
+
+/**
+ * 字段配置接口
+ */
+interface FieldConfig {
+  id: string
+  type: string
+  key: string
+  label?: string
+  placeholder?: string
+  required?: boolean
+  disabled?: boolean
+  description?: string
+  options?: Array<{ label: string; value: any }>
+  min?: number
+  max?: number
+  step?: number
+  rows?: number
+  valueFormat?: string
+  format?: string
+  defaultValue?: any
+  [key: string]: any
+}
+
+/**
+ * 配置数据接口
+ */
+interface ConfigData {
+  fields: FieldConfig[]
+  version?: string
+}
+
+/**
+ * 组件属性
+ */
+interface Props {
+  config?: string
+  modelValue?: Record<string, any>
+  disabled?: boolean
+  showActions?: boolean
+  validateOnChange?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  disabled: false,
+  showActions: true,
+  validateOnChange: true
+})
+
+const emit = defineEmits<{
+  'update:modelValue': [value: Record<string, any>]
+  'submit': [value: Record<string, any>]
+  'validate': [isValid: boolean, errors: Record<string, string>]
+}>()
+
+// 表单数据
+const formData = ref<Record<string, any>>({})
+
+// 字段验证错误
+const fieldErrors = ref<Record<string, string>>({})
+
+/**
+ * 解析配置字符串
+ */
+const parsedFields = computed(() => {
+  if (!props.config) return []
+  
+  try {
+    const configData: ConfigData = JSON.parse(props.config)
+    return configData.fields || []
+  } catch (error) {
+    console.error('解析配置失败:', error)
+    ElMessage.error('配置格式错误')
+    return []
+  }
+})
+
+/**
+ * 获取字段默认值
+ */
+const getDefaultValue = (field: FieldConfig) => {
+  // 优先使用字段配置中的defaultValue
+  if (field.defaultValue !== undefined) {
+    return field.defaultValue
+  }
+  
+  // 如果没有配置defaultValue，使用类型默认值
+  switch (field.type) {
+    case 'number':
+      return field.min || 0
+    case 'switch':
+      return false
+    case 'multiSelect':
+    case 'checkbox':
+      return []
+    case 'rate':
+      return 0
+    case 'slider':
+      return field.min || 0
+    default:
+      return ''
+  }
+}
+
+/**
+ * 获取字段的输出键名（优先使用label，回退到key）
+ */
+const getFieldOutputKey = (field: FieldConfig): string => {
+  return field.label || field.key
+}
+
+/**
+ * 初始化表单数据
+ */
+const initFormData = () => {
+  const newFormData: Record<string, any> = {}
+  
+  parsedFields.value.forEach(field => {
+    const outputKey = getFieldOutputKey(field)
+    // 优先使用modelValue中的值，否则使用默认值
+    if (props.modelValue) {
+      const convertedData = convertFromLabelKeys(props.modelValue)
+      if (convertedData.hasOwnProperty(field.key)) {
+        newFormData[field.key] = convertedData[field.key]
+      } else {
+        newFormData[field.key] = getDefaultValue(field)
+      }
+    } else {
+      newFormData[field.key] = getDefaultValue(field)
+    }
+  })
+  
+  formData.value = newFormData
+  fieldErrors.value = {}
+}
+
+/**
+ * 验证单个字段
+ */
+const validateField = (field: FieldConfig) => {
+  const value = formData.value[field.key]
+  let error = ''
+  
+  // 必填验证
+  if (field.required) {
+    if (value === null || value === undefined || value === '') {
+      error = `${field.label || field.key} 为必填项`
+    } else if (Array.isArray(value) && value.length === 0) {
+      error = `${field.label || field.key} 为必填项`
+    }
+  }
+  
+  // 数字范围验证
+  if (field.type === 'number' && value !== null && value !== undefined && value !== '') {
+    if (field.min !== undefined && value < field.min) {
+      error = `${field.label || field.key} 不能小于 ${field.min}`
+    } else if (field.max !== undefined && value > field.max) {
+      error = `${field.label || field.key} 不能大于 ${field.max}`
+    }
+  }
+  
+  // 更新错误状态
+  if (error) {
+    fieldErrors.value[field.key] = error
+  } else {
+    delete fieldErrors.value[field.key]
+  }
+  
+  return !error
+}
+
+/**
+ * 验证所有字段
+ */
+const validateAll = () => {
+  let isValid = true
+  const errors: Record<string, string> = {}
+  
+  parsedFields.value.forEach(field => {
+    const fieldValid = validateField(field)
+    if (!fieldValid) {
+      isValid = false
+      errors[field.key] = fieldErrors.value[field.key]
+    }
+  })
+  
+  emit('validate', isValid, errors)
+  
+  if (isValid) {
+    ElMessage.success('表单验证通过')
+  } else {
+    ElMessage.error('表单验证失败，请检查必填项')
+  }
+  
+  return isValid
+}
+
+/**
+ * 验证并提交
+ */
+const validateAndSubmit = () => {
+  if (validateAll()) {
+    const outputData = convertToLabelKeys(formData.value)
+    emit('submit', outputData)
+  }
+}
+
+/**
+ * 重置表单
+ */
+const resetForm = () => {
+  initFormData()
+  ElMessage.success('表单已重置')
+}
+
+/**
+ * 监听配置变化，重新初始化表单
+ */
+watch(
+  () => props.config,
+  () => {
+    nextTick(() => {
+      initFormData()
+    })
+  },
+  { immediate: true }
+)
+
+/**
+ * 监听配置变化，重新初始化表单数据
+ */
+watch(
+  parsedFields,
+  () => {
+    initFormData()
+  },
+  { deep: true }
+)
+
+/**
+ * 将以label为key的输入数据转换为内部field.key格式
+ */
+const convertFromLabelKeys = (data: Record<string, any>): Record<string, any> => {
+  const result: Record<string, any> = {}
+  
+  parsedFields.value.forEach(field => {
+    const outputKey = getFieldOutputKey(field)
+    // 优先匹配label，然后匹配key
+    if (data.hasOwnProperty(outputKey)) {
+      result[field.key] = data[outputKey]
+    } else if (data.hasOwnProperty(field.key)) {
+      result[field.key] = data[field.key]
+    }
+  })
+  
+  return result
+}
+
+/**
+ * 监听modelValue变化
+ */
+watch(
+  () => props.modelValue,
+  (newValue) => {
+    if (newValue) {
+      const convertedData = convertFromLabelKeys(newValue)
+      Object.keys(convertedData).forEach(key => {
+        if (formData.value.hasOwnProperty(key)) {
+          formData.value[key] = convertedData[key]
+        }
+      })
+    }
+  },
+  { deep: true }
+)
+
+/**
+ * 将内部formData转换为以label为key的输出格式
+ */
+const convertToLabelKeys = (data: Record<string, any>): Record<string, any> => {
+  const result: Record<string, any> = {}
+  
+  parsedFields.value.forEach(field => {
+    const outputKey = getFieldOutputKey(field)
+    if (data.hasOwnProperty(field.key)) {
+      result[outputKey] = data[field.key]
+    }
+  })
+  
+  return result
+}
+
+/**
+ * 监听表单数据变化，向父组件发送更新
+ */
+watch(
+  formData,
+  (newValue) => {
+    const outputData = convertToLabelKeys(newValue)
+    emit('update:modelValue', outputData)
+    
+    // 如果开启了实时验证
+    if (props.validateOnChange) {
+      // 延迟验证，避免频繁触发
+      setTimeout(() => {
+        parsedFields.value.forEach(field => {
+          if (fieldErrors.value[field.key]) {
+            validateField(field)
+          }
+        })
+      }, 300)
+    }
+  },
+  { deep: true }
+)
+
+// 暴露方法给父组件
+defineExpose({
+  validateAll,
+  validateField,
+  resetForm,
+  getFormData: () => ({ ...formData.value }),
+  setFormData: (data: Record<string, any>) => {
+    Object.assign(formData.value, data)
+  }
+})
+</script>
+
+<style lang="scss" scoped>
+.custom-field-renderer {
+  width: 100%;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.field-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.field-label {
+  font-weight: 500;
+  color: #303133;
+  font-size: 14px;
+  .required {
+    color: #f56c6c;
+    margin-left: 4px;
+  }
+}
+
+.field-control {
+  width: 100%;
+}
+
+.field-description {
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.4;
+  margin-top: 4px;
+}
+
+.field-error {
+  color: #f56c6c;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.form-actions {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #e4e7ed;
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+// 响应式设计
+@media (max-width: 768px) {
+  .form-actions {
+    flex-direction: column;
+    
+    .el-button {
+      width: 100%;
+    }
+  }
+}
+</style>

@@ -10,13 +10,6 @@
         <el-table-column prop="version" label="版本"></el-table-column>
         <el-table-column prop="type" label="类型"></el-table-column>
         <el-table-column prop="config_template" label="模板类型"></el-table-column>
-        <el-table-column prop="files.filename" label="上传文件"></el-table-column>
-        <!-- <el-table-column prop="enable" label="是否开启" width="100">
-          <template #default="{ row }">
-            <el-switch v-model="row.enable" :active-value="1" :inactive-value="0"
-              @change="changeEnableHandler(row)"></el-switch>
-          </template>
-</el-table-column> -->
         <el-table-column label="操作" width="230">
           <template #default="{ row }">
             <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
@@ -25,7 +18,6 @@
               </template>
             </el-popconfirm>
             <el-button type="primary" size="small" plain @click="updateClientConfigHandler(row)">修改</el-button>
-            <el-button type="primary" size="small" plain @click="uploadFile(row.id)">上传</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -38,9 +30,6 @@
   <!-- 添加模板 -->
   <editTemplate ref="editTemplateRef" @callback="getCloseCallBack" />
 
-  <!-- 上传弹窗 -->
-  <UploadDialog v-model="uploadDialogVisible" :related-id="currentUploadId" @success="handleUploadSuccess"
-    @error="handleUploadError" />
 
 </template>
 <script setup lang="ts">
@@ -48,7 +37,6 @@ import { ref, reactive, onMounted } from 'vue';
 import editTemplate from './editTemplate.vue';
 import { getTemplateList, deleteTemplateList } from '@/api';
 import { ElMessage, ElMessageBox } from "element-plus";
-import UploadDialog from "./components/UploadDialog.vue";
 
 const querySearch = reactive({
   username: '',
@@ -115,34 +103,6 @@ const handleDelete = async (id: string) => {
 const uploadDialogVisible = ref(false);
 const currentUploadId = ref('');
 
-/**
- * 打开上传弹窗
- * @param id - 关联的模板ID
- */
-const uploadFile = (id: string) => {
-  currentUploadId.value = id;
-  uploadDialogVisible.value = true;
-};
-
-/**
- * 上传成功回调
- * @param files - 上传成功的文件列表
- */
-const handleUploadSuccess = () => {
-  ElMessage.success('文件上传成功');
-  uploadDialogVisible.value = false;
-  // 可以在这里刷新列表或执行其他操作
-  getData();
-};
-
-/**
- * 上传失败回调
- * @param error - 错误信息
- */
-const handleUploadError = (error: any) => {
-  console.error('上传失败:', error);
-  ElMessage.error('文件上传失败');
-};
 </script>
 <style lang="scss">
 .page_client_config {

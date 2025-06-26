@@ -58,8 +58,8 @@
       <el-descriptions-item label="stdout">
         <pre style="width: 100%">
 
-          {{ rowDetail.stdout }}
-        </pre>
+        {{ rowDetail.stdout }}
+      </pre>
       </el-descriptions-item>
     </el-descriptions>
   </el-dialog>
@@ -70,10 +70,10 @@
 import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
 import editClient from './editClient.vue';
 import {
-  deleteConfig,
+  deleteProject,
   getCommandDetail,
   getCommandLogs,
-  getConfigList
+  getProjectList
 } from '@/api';
 import { useClipboard, useWebSocket } from '@vueuse/core'
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
@@ -127,7 +127,7 @@ const getCloseCallBack = () => {
 
 
 const handleDelete = async (key: string) => {
-  await deleteConfig(key);
+  await deleteProject(key);
   ElMessage.success("删除成功");
   getData();
 };

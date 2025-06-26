@@ -28,11 +28,6 @@ const router = createRouter({
           component: () => import('@/views/clientConfigTemplate/index.vue'),
         },
         {
-          path: '/config',
-          name: 'config',
-          component: () => import('@/views/config/index.vue'),
-        },
-        {
           path: '/log',
           name: 'log',
           component: () => import('@/views/logList/index.vue'),
@@ -44,6 +39,24 @@ const router = createRouter({
           meta: {
             title: '服务端管理',
             icon: 'el-icon-setting'
+          }
+        },
+        {
+          path: '/fieldConfigDemo',
+          name: 'fieldConfigDemo',
+          component: () => import('@/views/fieldConfigDemo/index.vue'),
+          meta: {
+            title: '字段配置生成器',
+            icon: 'el-icon-edit'
+          }
+        },
+        {
+          path: '/customFieldDemo',
+          name: 'customFieldDemo',
+          component: () => import('@/views/customFieldDemo/index.vue'),
+          meta: {
+            title: '自定义字段演示',
+            icon: 'el-icon-document'
           }
         },
       ]

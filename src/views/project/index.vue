@@ -7,7 +7,7 @@
       </div>
 
 
-      <el-table border style="height: calc(100vh - 240px);" :data="listData" ref="tableRef" row-key="key"
+      <el-table border style="height: calc(100vh - 240px);" :data="clientConfigDate" ref="tableRef" row-key="key"
         v-loading="tableLoading">
         <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
         <el-table-column prop="id" label="ID" fixed="left">
@@ -15,25 +15,17 @@
             <el-tag type="primary" @click="handleCopy(row.id)">{{ row.id }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="name" label="名称"></el-table-column>
-        <el-table-column prop="ip" label="IP"></el-table-column>
-        <el-table-column prop="ports" label="端口"></el-table-column>
-        <el-table-column prop="type" label="类型">
-          <template #default="{ row }">
-            {{ row.type === 0 ? '主机' : '集群' }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="remark" label="备注"></el-table-column>
+        <el-table-column prop="name" label="项目名称"></el-table-column>
+        <!-- <el-table-column prop="desc" label="项目描述"></el-table-column> -->
         <el-table-column label="操作" :width="380" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" @click="updateClientConfigHandler(row)">修改</el-button>
             <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
               <template #reference>
-                <el-button type="danger" size="small">删除</el-button>
+                <el-button type="primary" size="small">删除</el-button>
               </template>
             </el-popconfirm>
-            <el-button type="primary" size="small" @click="handleRunClick(row)">执行脚本</el-button>
-            <!-- <el-button type="success" size="small" @click="handleCopyClient(row.key)">复制</el-button> -->
+            <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
+            <el-button type="primary" plain size="small" @click="handleOpenDetail(row)">详情</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -46,17 +38,15 @@
   <!-- 创建项目 -->
   <editClient ref="editClientConfigRef" @close="getCloseCallBack" />
 
-
+  <PrrojectDetail ref="detailRef" />
 </template>
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
 import editClient from './editClient.vue';
+import PrrojectDetail from './detail.vue'
 import {
   deleteProject,
-  deleteServer,
-  getConfigList,
-  getProjectList,
-  getServerList
+  getProjectList
 } from '@/api';
 import { useClipboard, useWebSocket } from '@vueuse/core'
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -72,8 +62,8 @@ const query = ref({
 })
 const editClientConfigRef = ref();
 
-const listData = ref<any>([]);
-
+const clientConfigDate = ref<any>([]);
+const detailRef = ref()
 const previewComponentRef = ref();
 
 const copyClientRef = ref();
@@ -82,10 +72,14 @@ const getData = () => {
   getList()
 
 };
+
+const handleOpenDetail = (row: any) => {
+  detailRef.value.open(row)
+}
 const getList = async () => {
   tableLoading.value = true;
   await getProjectList({ ...query.value }).then(res => {
-    listData.value = res.data;
+    clientConfigDate.value = res.data;
   })
   tableLoading.value = false;
 }
@@ -94,7 +88,7 @@ const getList = async () => {
 const createClientHandler = () => {
   editClientConfigRef.value.open()
 };
-//修改项目
+//修改项目项目
 const updateClientConfigHandler = (row: any) => {
   editClientConfigRef.value.open(row)
 
@@ -106,7 +100,8 @@ const getCloseCallBack = () => {
 
 
 const handleDelete = async (key: string) => {
-  await deleteProject(key)
+  await deleteProject(key);
+  ElMessage.success("删除成功");
   getData();
 };
 
@@ -119,11 +114,6 @@ const handleCopy = async (key: string) => {
 const handleCopyClient = (key: string) => {
   copyClientRef.value.open(key, getList);
 };
-
-const handleRunClick = (row: any) => {
-  console.log(row)
-}
-
 
 onMounted(async () => {
   getData()
