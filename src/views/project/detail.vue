@@ -8,7 +8,7 @@
         <div class="table-warp">
             <div class="tabel-top">
                 <el-row style="height: 100%;">
-                    <el-col :span="12">
+                    <el-col :span="12" v-loading="loadingButtion">
                         <p>按钮列表</p>
                         <el-form-item label="关联服务器" prop="hosts">
                             <!-- <el-input v-model="projectData.hosts" placeholder="请输入配置名称" style="width: 20rem" clearable /> -->
@@ -17,8 +17,9 @@
                                     :value="item.id" />
                             </el-select>
                         </el-form-item>
-                        <el-button size="large" type="primary" style="margin-bottom: 8px;" plain
-                            v-for="item in buttonList" @click="handleButtonClick(item)">
+                        <el-button :loading="loadingButtion === item.id" size="large" type="primary"
+                            style="margin-bottom: 8px;" plain v-for="item in buttonList"
+                            @click="handleButtonClick(item)">
                             {{ item.name }}
                         </el-button>
                     </el-col>
@@ -130,19 +131,23 @@ const open = async (row: any) => {
     buttonList.value = res.actionDetails
 }
 const hostId = ref('')
+const loadingButtion = ref<any>(false)
 const handleButtonClick = async (item: any) => {
     // console.log(item)
     // if (!hostId.value) {
     //     ElMessage.error('请选择关联服务器')
     //     return
     // }
+    loadingButtion.value = true
     const params = {
         button_id: item.id,
         id: formData.value.id,
         host_id: hostId.value,
     }
     currentButton.value = item
-    runProject(params)
+    runProject(params).then(() => {
+        loadingButtion.value = false
+    })
     ElMessage.success('执行成功')
     getLogList()
 }
