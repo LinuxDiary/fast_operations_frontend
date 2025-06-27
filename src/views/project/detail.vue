@@ -1,5 +1,5 @@
 <template>
-    <el-drawer v-model="drawer" title="添加模板" size="60%">
+    <el-drawer v-model="drawer" title="添加模板" size="80%">
         <template #header>
             <div>
                 <span>项目详情</span>
@@ -7,18 +7,34 @@
         </template>
         <div class="table-warp">
             <div class="tabel-top">
-
-                <div>按钮列表</div>
-                <el-form-item label="关联服务器" prop="hosts">
-                    <!-- <el-input v-model="projectData.hosts" placeholder="请输入配置名称" style="width: 20rem" clearable /> -->
-                    <el-select v-model="hostId" placeholder="请选择关联服务器" style="width: 20rem">
-                        <el-option v-for="item in hostList" :key="item.id" :label="item.name" :value="item.id" />
-                    </el-select>
-                </el-form-item>
-                <el-button size="large" type="primary" plain v-for="item in buttonList"
-                    @click="handleButtonClick(item)">
-                    {{ item.name }}
-                </el-button>
+                <el-row style="height: 100%;">
+                    <el-col :span="12">
+                        <p>按钮列表</p>
+                        <el-form-item label="关联服务器" prop="hosts">
+                            <!-- <el-input v-model="projectData.hosts" placeholder="请输入配置名称" style="width: 20rem" clearable /> -->
+                            <el-select v-model="hostId" placeholder="请选择关联服务器" style="width: 20rem">
+                                <el-option v-for="item in hostList" :key="item.id" :label="item.name"
+                                    :value="item.id" />
+                            </el-select>
+                        </el-form-item>
+                        <el-button size="large" type="primary" style="margin-bottom: 8px;" plain v-for="item in buttonList"
+                            @click="handleButtonClick(item)">
+                            {{ item.name }}
+                        </el-button>
+                    </el-col>
+                    <el-col :span="12" style="border-left: 1px solid #eee;padding-left: 20px;">
+                        <p>文件列表</p>
+                        <el-form>
+                            <el-form-item>
+                                <el-button size="small" type="primary" @click="uploadFile()">上传</el-button>
+                            </el-form-item>
+                        </el-form>
+                        <el-table :data="fileList" border style="width: 100%;">
+                            <el-table-column label="文件名" prop="name" />
+                            <el-table-column label="path" prop="path" />
+                        </el-table>
+                    </el-col>
+                </el-row>
             </div>
             <div class="tabel-bottom">
                 <el-card>
@@ -89,11 +105,15 @@
             </el-descriptions-item>
         </el-descriptions>
     </el-dialog>
+    <!-- 上传弹窗 -->
+    <UploadDialog v-model="uploadDialogVisible" :related-id="currentUploadId" @success="handleUploadSuccess"
+        @error="handleUploadError" />
 </template>
 <script setup lang="ts">
-import { getCommandDetail, getCommandLogs, getProject, getServerList, runProject } from '@/api';
+import { getCommandDetail, getCommandLogs, getProject, getProjectFileList, getServerList, runProject } from '@/api';
 import { dayjs, ElMessage } from 'element-plus';
 import { onMounted, ref } from 'vue';
+import UploadDialog from "./UploadDialog.vue"
 const formData = ref()
 const buttonList = ref<any>([])
 const drawer = ref(false)
@@ -101,9 +121,12 @@ const open = async (row: any) => {
     drawer.value = true
     hostId.value = ''
     logList.value = []
+    fileList.value=[]
     // formData.value=row
     const res = await getProject(row.id)
     formData.value = res
+    getFileListData(formData.value.id)
+
     buttonList.value = res.actionDetails
 }
 const hostId = ref('')
@@ -165,6 +188,46 @@ const rowDetail = ref<any>({})
 const dialogVisible = ref(false)
 const loading = ref(false)
 const currentRow = ref<any>({});
+
+
+// 上传弹窗相关状态
+const uploadDialogVisible = ref(false);
+const currentUploadId = ref('');
+/**
+ * 上传成功回调
+ * @param files - 上传成功的文件列表
+ */
+const handleUploadSuccess = () => {
+    // ElMessage.success('文件上传成功');
+    uploadDialogVisible.value = false;
+    // 可以在这里刷新列表或执行其他操作
+    // getData();
+    getFileListData(formData.value.id)
+};
+const getFileListData = async (id: any) => {
+    const res = await getProjectFileList(id)
+    fileList.value = res
+}
+/**
+ * 上传失败回调
+ * @param error - 错误信息
+ */
+const handleUploadError = (error: any) => {
+    console.error('上传失败:', error);
+    ElMessage.error('文件上传失败');
+};
+
+
+/**
+ * 打开上传弹窗
+ * @param id - 关联的模板ID
+ */
+const uploadFile = () => {
+    currentUploadId.value = formData.value.id;
+    uploadDialogVisible.value = true;
+};
+
+const fileList = ref<any>([])
 </script>
 <style lang="scss">
 .table-warp {

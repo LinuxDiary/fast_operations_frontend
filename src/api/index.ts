@@ -47,6 +47,7 @@ export const updataActionButtom = (data: any): Promise<any> => { return request.
 export const updateScript = (data: any): Promise<any> => { return request.post(`/action-script/update/${data.id}`, data) }
 export const deleteScript = (data: any): Promise<any> => { return request.post(`/action-script/delete/${data}`) }
 export const getFileList = (data: any): Promise<any> => { return request.post(`/template/files/${data}`) }
+export const getProjectFileList = (data: any): Promise<any> => { return request.post(`/project/files/${data}`) }
 // export const getProjectList = (data: any): Promise<any> => { return request.post('/project/list', data) }
 // export const createProject = (data: any): Promise<any> => { return request.post('/project', data) }
 // export const updateProject = (data: any): Promise<any> => { return request.post(`/project/${data.id}`, data) }
@@ -66,6 +67,16 @@ export const uploadTemplateList = (data: any, file: File): Promise<any> => {
   const formData = new FormData();
   formData.append('file', file);
   return request.post(`/template/upload/${data}`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  });
+}
+// 上传项目文件
+export const uploadProjectFile = (data: any, file: File): Promise<any> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return request.post(`/project/upload/${data}`, formData, {
     headers: {
       'Content-Type': 'multipart/form-data'
     }
