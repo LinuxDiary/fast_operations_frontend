@@ -10,10 +10,10 @@
                 <el-row style="height: 100%;">
                     <el-col :span="12" v-loading="loadingButtion">
                         <p>按钮列表</p>
-                        <el-form-item label="关联服务器" prop="hosts">
+                        <el-form-item label="目标服务器" prop="hosts">
                             <!-- <el-input v-model="projectData.hosts" placeholder="请输入配置名称" style="width: 20rem" clearable /> -->
-                            <el-select v-model="hostId" placeholder="请选择关联服务器" style="width: 20rem">
-                                <el-option v-for="item in hostList" :key="item.id" :label="item.name"
+                            <el-select v-model="hostId" placeholder="请选择关联服务器" style="width: 20rem" clearable>
+                                <el-option v-for="item in projectHostList" :key="item.id" :label="item.name"
                                     :value="item.id" />
                             </el-select>
                         </el-form-item>
@@ -52,7 +52,7 @@
                             <el-button type="primary" size="small" @click="handleRefesh">刷新</el-button>
                         </div>
                     </template>
-                    <el-table :data="logList" v-loading="loading">
+                    <el-table :data="logList" v-loading="loading" height="440px">
                         <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
                         <el-table-column prop="id" label="ID" fixed="left">
                             <template #default="{ row }">
@@ -76,6 +76,11 @@
                             </template>
                         </el-table-column>
                     </el-table>
+                    <!-- 分页器 -->
+                    <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page"
+                        v-model:page-size="query.size" :total="query.total" background
+                        layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"
+                        @change="getLogList" />
                 </el-card>
             </div>
         </div>
@@ -118,9 +123,9 @@
 <script setup lang="ts">
 import { deleteProjectFile, getCommandDetail, getCommandLogs, getProject, getProjectFileList, getServerList, runProject } from '@/api';
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import UploadDialog from "./UploadDialog.vue"
-const formData = ref()
+const formData = ref<any>({})
 const buttonList = ref<any>([])
 const drawer = ref(false)
 const open = async (row: any) => {
@@ -158,6 +163,11 @@ const handleButtonClick = async (item: any) => {
 }
 
 const currentButton = ref<any>({})
+const projectHostList = computed(() => {
+    console.log(formData.value, hostList.value)
+    const res = hostList.value.filter((filter: { id: any; }) => formData.value.hosts?.find((item: any) => item === filter.id))
+    return res
+})
 const hostList = ref<any>([])
 const getHostList = async () => {
     const res = await getServerList({ tags: [], all: false });
@@ -166,11 +176,18 @@ const getHostList = async () => {
 onMounted(() => {
     getHostList()
 })
-
+const query = ref({
+    page: 1,
+    size: 10,
+    total: 0
+})
 const logList = ref<any>([])
 const getLogList = async () => {
     loading.value = true
-    const res = await getCommandLogs({ page: 1, size: 10, button_id: currentButton.value.id });
+    const res = await getCommandLogs({ page: query.value.page, size: query.value.size, button_id: currentButton.value.id });
+    query.value.page = res.page
+    query.value.size = res.size
+    query.value.total = res.total
     logList.value = res.data;
     loading.value = false
 
