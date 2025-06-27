@@ -81,7 +81,6 @@ const open = async (row: any) => {
   projectData.value = row ? { ...deepClone(row), ...{ id: row?.id } } : {};
   title.value = row ? '修改' : '保存';
   typeObj.value = {};
-  rendererData.value = {}
   // const followUpData = await getFollowUpList({ page: 1, pageSize: 99999, });
   // followUpList.value = followUpData.list.map((item: any) => ({ ...item, label: item.name, value: item.id }));
   // const variableData = await getVariableList({ page: 1, pageSize: 9999999 });
@@ -96,6 +95,7 @@ const open = async (row: any) => {
     projectData.value.template_id = data ? data.id : "";
     projectData.value.config_spec = data?.config_spec;
     config_template.value = data.form_str;
+    rendererData.value = row.config
 
     if (!data) return;
     typeObj.value = TypeParser.parseType(data.form_str);
@@ -106,6 +106,8 @@ const open = async (row: any) => {
     originData = deepClone(projectData.value);
   } else {
     configString.value = ''
+    rendererData.value = {}
+
   }
 };
 
