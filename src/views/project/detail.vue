@@ -157,6 +157,8 @@ const handleButtonClick = async (item: any) => {
     currentButton.value = item
     runProject(params).then(() => {
         loadingButtion.value = false
+    }).finally(() => {
+        loadingButtion.value = false
     })
     ElMessage.success('执行成功')
     getLogList()
