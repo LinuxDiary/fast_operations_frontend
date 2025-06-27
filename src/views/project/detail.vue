@@ -109,10 +109,10 @@ const open = async (row: any) => {
 const hostId = ref('')
 const handleButtonClick = async (item: any) => {
     // console.log(item)
-    if (!hostId.value) {
-        ElMessage.error('请选择关联服务器')
-        return
-    }
+    // if (!hostId.value) {
+    //     ElMessage.error('请选择关联服务器')
+    //     return
+    // }
     const params = {
         button_id: item.id,
         id: formData.value.id,
@@ -136,7 +136,7 @@ onMounted(() => {
 
 const logList = ref<any>([])
 const getLogList = async () => {
-    loading.value=true
+    loading.value = true
     const res = await getCommandLogs({ page: 1, size: 10, button_id: currentButton.value.id });
     logList.value = res.data;
     loading.value = false
@@ -163,7 +163,7 @@ const handleRefesh = () => {
 }
 const rowDetail = ref<any>({})
 const dialogVisible = ref(false)
-const loading=ref(false)
+const loading = ref(false)
 const currentRow = ref<any>({});
 </script>
 <style lang="scss">

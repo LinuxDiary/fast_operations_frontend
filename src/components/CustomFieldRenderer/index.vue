@@ -612,6 +612,8 @@ defineExpose({
   font-weight: 500;
   color: #303133;
   font-size: 14px;
+  min-width: 60px;
+  text-align: right;
   .required {
     color: #f56c6c;
     margin-left: 4px;

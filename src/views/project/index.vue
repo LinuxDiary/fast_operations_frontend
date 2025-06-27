@@ -25,7 +25,7 @@
               </template>
             </el-popconfirm>
             <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
-            <el-button type="primary" plain size="small" @click="handleOpenDetail(row)">详情</el-button>
+            <el-button type="primary" plain size="small" @click="handleOpenDetail(row)">按钮详情</el-button>
           </template>
         </el-table-column>
       </el-table>

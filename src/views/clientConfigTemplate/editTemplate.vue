@@ -310,7 +310,7 @@ const currentUploadId = ref('');
  * @param files - 上传成功的文件列表
  */
 const handleUploadSuccess = () => {
-  ElMessage.success('文件上传成功');
+  // ElMessage.success('文件上传成功');
   uploadDialogVisible.value = false;
   // 可以在这里刷新列表或执行其他操作
   // getData();
@@ -502,7 +502,7 @@ const scriptList = ref<any>([])
       <el-form-item label="类型" prop="script_type">
         <el-select v-model="scriptForm.script_type" placeholder="请输入类型" clearable style="width: 20rem;">
           <el-option v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
-            }}</el-option>
+          }}</el-option>
         </el-select>
       </el-form-item>
       <el-form-item label="描述" prop="description">
@@ -522,11 +522,13 @@ const scriptList = ref<any>([])
           <template #default>
 
             <el-option v-for="item in fileList" :key="item.name" :value="item.name" :label="item.name">{{ item.name
-              }}</el-option>
+            }}</el-option>
           </template>
 
           <template #empty>
-            <el-empty description="请先上传文件"></el-empty>
+            <el-empty description="请先上传文件">
+              <el-button size="small" type="primary" @click="uploadFile()">上传</el-button>
+            </el-empty>
           </template>
         </el-select>
       </el-form-item>

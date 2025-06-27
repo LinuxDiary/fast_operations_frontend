@@ -525,6 +525,9 @@ watch(
 watch(
   () => props.modelValue,
   (newValue) => {
+    if (newValue && typeof newValue !== 'object') {
+      newValue = JSON.parse(newValue)
+    }
     if (newValue && newValue.fields && Array.isArray(newValue.fields)) {
       // 避免递归更新，比较字段数组是否真正发生变化
       const hasChanged = newValue.fields.length !== fields.value.length ||
@@ -532,7 +535,7 @@ watch(
           const currentField = fields.value[index]
           return !currentField || JSON.stringify(field) !== JSON.stringify(currentField)
         })
-      
+
       if (hasChanged) {
         fields.value = [...newValue.fields]
         // 根据字段配置初始化字段值
@@ -607,7 +610,10 @@ if (!props.modelValue || !props.modelValue.fields || props.modelValue.fields.len
   display: flex;
   gap: 4px;
   align-items: center;
-  .el-icon{cursor: pointer;}
+
+  .el-icon {
+    cursor: pointer;
+  }
 }
 
 .field-description {
