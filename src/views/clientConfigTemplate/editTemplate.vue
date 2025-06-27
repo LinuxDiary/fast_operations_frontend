@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive, nextTick } from "vue";
-import { createActionButtom, createActionScript, createTemlateList, deleteScript, deleteTemplateFile, getActionButtom, getFileList, getTemplateDetail, updataActionButtom, updateScript, updateTemlateList } from '@/api';
+import { createActionButtom, createActionScript, createTemlateList, deleteActionButtom, deleteScript, deleteTemplateFile, getActionButtom, getFileList, getTemplateDetail, updataActionButtom, updateScript, updateTemlateList } from '@/api';
 import { deepClone } from "../../utils/index";
 import previewComponent from "./components/previewCustomField/index.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
@@ -169,7 +169,10 @@ const handleDelete = () => {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
-    // formData.value.action_script.splice(row.$inde, 1);
+    await deleteActionButtom(rightScript.value.id)
+    // formData.value.action_script.splice(row.$index, 1);
+    actionScript.value.splice(actionScript.value.findIndex((item: any) => item.id === rightScript.value.id), 1)
+    rightScript.value = {}
   })
 }
 // 表格ref和展开状态管理

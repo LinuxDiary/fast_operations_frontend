@@ -22,7 +22,7 @@ export const updateTemlateList = (data: any): Promise<any> => { return request.p
 export const deleteTemplateList = (data: any): Promise<any> => { return request.post(`/template/delete/${data}`) }
 export const getTemplateDetail = (data: any): Promise<any> => { return request.get(`/template/${data}`) }
 export const deleteTemplateFile = (data: any): Promise<any> => { return request.post(`/template/files/delete/${data.id}`, data) }
-
+export const deleteActionButtom = (data: any): Promise<any> => { return request.post(`/action-button/delete/${data}`) }
 
 export const getProjectList = (data: any): Promise<any> => { return request.post('/project/list', data) }
 export const createProject = (data: any): Promise<any> => { return request.post('/project', data) }
