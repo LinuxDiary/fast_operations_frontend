@@ -17,8 +17,8 @@
                                     :value="item.id" />
                             </el-select>
                         </el-form-item>
-                        <el-button size="large" type="primary" style="margin-bottom: 8px;" plain v-for="item in buttonList"
-                            @click="handleButtonClick(item)">
+                        <el-button size="large" type="primary" style="margin-bottom: 8px;" plain
+                            v-for="item in buttonList" @click="handleButtonClick(item)">
                             {{ item.name }}
                         </el-button>
                     </el-col>
@@ -121,7 +121,7 @@ const open = async (row: any) => {
     drawer.value = true
     hostId.value = ''
     logList.value = []
-    fileList.value=[]
+    fileList.value = []
     // formData.value=row
     const res = await getProject(row.id)
     formData.value = res
@@ -142,7 +142,7 @@ const handleButtonClick = async (item: any) => {
         host_id: hostId.value,
     }
     currentButton.value = item
-    await runProject(params)
+    runProject(params)
     ElMessage.success('执行成功')
     getLogList()
 }
