@@ -133,6 +133,7 @@ const open = async (row: any) => {
     hostId.value = ''
     logList.value = []
     fileList.value = []
+    currentButton.value = {}
     // formData.value=row
     const res = await getProject(row.id)
     formData.value = res
