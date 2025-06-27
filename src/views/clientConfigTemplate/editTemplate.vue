@@ -387,57 +387,6 @@ const scriptList = ref<any>([])
         <el-col :span="14" style="height: 100%;">
           <div class="templat-right">
             <div class="templat-right-top">
-              <!-- <el-form>
-                  <el-form-item>
-                    <el-button size="small" type="primary" @click="handleAddScript()">添加</el-button>
-                  </el-form-item>
-                </el-form> -->
-              <!-- <el-table :data="formData.action_script" row-key="name" border style="width: 100%;" ref="actionTableRef"
-                  @expand-change="handleExpandChange">
-                  <el-table-column label="脚本" type="expand" width="100">
-                    <template #default="{ row, $index }">
-                      <div style="margin:0 40px;">
-                        <el-table :data="row.script" border style="width: 100%;" :row-key="(row, index) => index">
-                          <el-table-column label="排序" prop="index" />
-                          <el-table-column label="类型" prop="type" />
-                          <el-table-column label="描述" prop="description" />
-                          <el-table-column label="命令" prop="scirpt" />
-                          <el-table-column label="环境" prop="env" />
-                          <el-table-column label="配置文件名称" prop="cfg" />
-                          <el-table-column label="局部变量" prop="parameters">
-                            <template #default="{ row }">
-                              {{ JSON.stringify(row.parameters) }}
-                            </template>
-</el-table-column>
-<el-table-column label="操作" width="150">
-  <template #default="{ row: row1, $index: index }">
-                              <el-button size="small" style="margin-left: 10px;" type="warning"
-                                @click="handleDeleteChildren(row, index)">删除</el-button>
-                              <el-button size="small" style="margin-left: 10px;" type="primary"
-                                @click="handleEditScript(row1, index, row)">编辑</el-button>
-                            </template>
-</el-table-column>
-</el-table>
-</div>
-</template>
-</el-table-column>
-
-<el-table-column label="名称" prop="name" />
-<el-table-column label="描述" prop="description" />
-<el-table-column label="脚本数">
-  <template #default="{ row }">
-                      {{ row.script.length }}
-                    </template>
-</el-table-column>
-<el-table-column label="操作" width="250">
-  <template #default="scope">
-                      <el-button size="small" style="margin-left: 10px;" type="warning"
-                        @click="handleDelete(scope)">删除</el-button>
-                      <el-button size="small" type="primary" @click="handleEditAction(scope.row)">编辑</el-button>
-                      <el-button size="small" type="primary" @click="handleAddScriptChildren(scope.row)">添加</el-button>
-                    </template>
-</el-table-column>
-</el-table> -->
 
               <el-container style="height: 100%">
                 <el-aside width="200px">
@@ -553,14 +502,14 @@ const scriptList = ref<any>([])
       <el-form-item label="类型" prop="script_type">
         <el-select v-model="scriptForm.script_type" placeholder="请输入类型" clearable style="width: 20rem;">
           <el-option v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
-          }}</el-option>
+            }}</el-option>
         </el-select>
       </el-form-item>
       <el-form-item label="描述" prop="description">
         <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 20rem;" />
       </el-form-item>
       <el-form-item label="命令" prop="scirpt">
-        <el-input v-model="scriptForm.scirpt" placeholder="请输入命令" clearable style="width: 20rem;" />
+        <el-input v-model="scriptForm.cmd" placeholder="请输入命令" clearable style="width: 20rem;" />
       </el-form-item>
       <el-form-item label="环境" prop="env">
         <el-input v-model="scriptForm.env" placeholder="请输入环境" clearable style="width: 20rem;" />
@@ -570,8 +519,15 @@ const scriptList = ref<any>([])
       </el-form-item>
       <el-form-item label="配置文件名称" prop="cfg">
         <el-select v-model="scriptForm.cfg" style="width: 20rem;">
-          <el-option v-for="item in fileList" :key="item.name" :value="item.name" :label="item.name">{{ item.name
-          }}</el-option>
+          <template #default>
+
+            <el-option v-for="item in fileList" :key="item.name" :value="item.name" :label="item.name">{{ item.name
+              }}</el-option>
+          </template>
+
+          <template #empty>
+            <el-empty description="请先上传文件"></el-empty>
+          </template>
         </el-select>
       </el-form-item>
       <el-form-item label="局部变量" prop="env">
