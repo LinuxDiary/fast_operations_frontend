@@ -525,6 +525,7 @@ watch(
 watch(
   () => props.modelValue,
   (newValue) => {
+    console.log('构建器字段发生变化', newValue)
     if (newValue && typeof newValue !== 'object') {
       newValue = JSON.parse(newValue)
     }
@@ -546,6 +547,9 @@ watch(
         })
         fieldValues.value = newFieldValues
       }
+    } else {
+      fields.value = []
+      addField()
     }
   },
   { immediate: true, deep: true }

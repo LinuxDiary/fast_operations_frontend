@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive, nextTick } from "vue";
-import { createActionButtom, createActionScript, createTemlateList, deleteScript, getActionButtom, getFileList, getTemplateDetail, updataActionButtom, updateScript, updateTemlateList } from '@/api';
+import { createActionButtom, createActionScript, createTemlateList, deleteScript, deleteTemplateFile, getActionButtom, getFileList, getTemplateDetail, updataActionButtom, updateScript, updateTemlateList } from '@/api';
 import { deepClone } from "../../utils/index";
 import previewComponent from "./components/previewCustomField/index.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
@@ -50,19 +50,17 @@ const open = async (row: any) => {
   rightScript.value = {}
   fileList.value = []
   isEditTemplate.value = !!row
+  formData.value = {}
   if (row) {
     const res = await getTemplateDetail(row.id)
-    console.log(res)
     formData.value = deepClone(res)
     actionScript.value = res.actionDetails
-    // fileList.value = res.files
     getFileListData(res.id)
-    // getFileListData(res.id)
   } else {
     try {
       const res = await createTemlateList({})
       if (res) {
-        formData.value = deepClone(res)
+        formData.value = deepClone({ ...res, form_str: {} })
         getActionScript()
       }
       formRef.value.resetFields();
@@ -355,6 +353,26 @@ const handleMenuSelect = (row: any) => {
   }
 }
 
+
+const handleDeleteFile = (row: any) => {
+  ElMessageBox.confirm('确认删除吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(async () => {
+    try {
+      const params = {
+        id: formData.value.id,
+        path: row.path
+      }
+      await deleteTemplateFile(params)
+      fileList.value = fileList.value.filter((item: any) => item.path !== row.path)
+      ElMessage.success('删除成功')
+    } catch (error) {
+      ElMessage.error('删除失败')
+    }
+  })
+}
 const scriptList = ref<any>([])
 </script>
 
@@ -460,6 +478,11 @@ const scriptList = ref<any>([])
                 <el-table :data="fileList" border style="width: 100%;">
                   <el-table-column label="文件名" prop="name" />
                   <el-table-column label="path" prop="path" />
+                  <el-table-column label="操作" prop="path">
+                    <template #default="{ row }">
+                      <el-button type="danger" size="small" @click="handleDeleteFile(row)">删除</el-button>
+                    </template>
+                  </el-table-column>
                 </el-table>
               </el-form-item>
             </div>

@@ -21,14 +21,17 @@ export const createTemlateList = (data: any): Promise<any> => { return request.p
 export const updateTemlateList = (data: any): Promise<any> => { return request.post(`/template/update/${data.id}`, data) }
 export const deleteTemplateList = (data: any): Promise<any> => { return request.post(`/template/delete/${data}`) }
 export const getTemplateDetail = (data: any): Promise<any> => { return request.get(`/template/${data}`) }
+export const deleteTemplateFile = (data: any): Promise<any> => { return request.post(`/template/files/delete/${data.id}`, data) }
+
 
 export const getProjectList = (data: any): Promise<any> => { return request.post('/project/list', data) }
 export const createProject = (data: any): Promise<any> => { return request.post('/project', data) }
 export const updateProject = (data: any): Promise<any> => { return request.post(`/project/update/${data.id}`, data) }
 export const deleteProject = (data: any): Promise<any> => { return request.post(`/project/delete/${data}`) }
+export const deleteProjectFile = (data: any): Promise<any> => { return request.post(`/project/files/delete/${data.id}`, data) }
 
 
-export const runProject = (data:any):Promise<any> => { return request.post(`/project/run/${data.id}`, data) }
+export const runProject = (data: any): Promise<any> => { return request.post(`/project/run/${data.id}`, data) }
 
 export const getServerList = (data: any): Promise<any> => { return request.post('/host/findByTags', data) }
 export const createServer = (data: any): Promise<any> => { return request.post('/host', data) }

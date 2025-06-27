@@ -33,6 +33,11 @@
                         <el-table :data="fileList" border style="width: 100%;">
                             <el-table-column label="文件名" prop="name" />
                             <el-table-column label="path" prop="path" />
+                            <el-table-column label="操作" prop="path">
+                                <template #default="{ row }">
+                                    <el-button type="danger" size="small" @click="handleDeleteFile(row)">删除</el-button>
+                                </template>
+                            </el-table-column>
                         </el-table>
                     </el-col>
                 </el-row>
@@ -111,8 +116,8 @@
         @error="handleUploadError" />
 </template>
 <script setup lang="ts">
-import { getCommandDetail, getCommandLogs, getProject, getProjectFileList, getServerList, runProject } from '@/api';
-import { dayjs, ElMessage } from 'element-plus';
+import { deleteProjectFile, getCommandDetail, getCommandLogs, getProject, getProjectFileList, getServerList, runProject } from '@/api';
+import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
 import { onMounted, ref } from 'vue';
 import UploadDialog from "./UploadDialog.vue"
 const formData = ref()
@@ -233,6 +238,25 @@ const uploadFile = () => {
 };
 
 const fileList = ref<any>([])
+const handleDeleteFile = (row: any) => {
+    ElMessageBox.confirm('确认删除吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+    }).then(async () => {
+        try {
+            const params = {
+                id: formData.value.id,
+                path: row.path
+            }
+            await deleteProjectFile(params)
+            fileList.value = fileList.value.filter((item: any) => item.path !== row.path)
+            ElMessage.success('删除成功')
+        } catch (error) {
+            ElMessage.error('删除失败')
+        }
+    })
+}
 </script>
 <style lang="scss">
 .table-warp {

@@ -89,7 +89,7 @@
   <el-dialog v-model="tabDilogVisible" title="打标签" width="500px">
     <el-form ref="tagFormRef" label-width="100px">
       <el-form-item label="标签" prop="tag">
-        <TagSelector v-model="tags" placeholder="请选择或输入新标签" @change="handleTagChange">
+        <TagSelector v-model="tags" placeholder="请选择或输入新标签">
         </TagSelector>
 
       </el-form-item>
@@ -277,7 +277,11 @@ const tagFormRef = ref()
  */
 const handleTagChange = (values: string[]) => {
   console.log('标签已更改:', values)
-  getData()
+  nextTick(() => {
+    console.log(query.value)
+    getData()
+  })
+
 }
 
 
@@ -285,10 +289,10 @@ const handleTagChange = (values: string[]) => {
  * 保存标签
  */
 const handleSaveTag = async () => {
-  if (tags.value.length === 0) {
-    ElMessage.warning('请选择或输入标签')
-    return
-  }
+  // if (tags.value.length === 0) {
+  //   ElMessage.warning('请选择或输入标签')
+  //   return
+  // }
   if (currentServer.value) {
     await updateServer({
       id: currentServer.value.id,
