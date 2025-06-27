@@ -184,7 +184,7 @@ const query = ref({
 const logList = ref<any>([])
 const getLogList = async () => {
     loading.value = true
-    const res = await getCommandLogs({ page: query.value.page, size: query.value.size, button_id: currentButton.value.id });
+    const res = await getCommandLogs({ page: query.value.page, size: query.value.size, button_id: currentButton.value.id, project_id: formData.value.id });
     query.value.page = res.page
     query.value.size = res.size
     query.value.total = res.total
