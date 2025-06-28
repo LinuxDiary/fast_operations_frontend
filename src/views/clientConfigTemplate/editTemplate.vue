@@ -7,7 +7,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import ObjectInput from "./components/ObjectInput.vue";
 import CustomFieldBuilder from "@/components/CustomFieldBuilder/index.vue"
 import UploadDialog from "./components/UploadDialog.vue";
-
+import analysisType from "./components/analysisType.vue";
 interface FormDataType {
   id?: number
   name?: string,
@@ -377,6 +377,18 @@ const handleDeleteFile = (row: any) => {
   })
 }
 const scriptList = ref<any>([])
+
+const handleOpenAna = (index: number) => {
+  // openIndex.value = index;
+  analysisTypeRef.value.open()
+
+}
+const analysisTypeRef = ref();
+const CustomFieldBuilderRef=ref()
+const handleClose = (data: any) => {
+  CustomFieldBuilderRef.value.generateConfigFromString(data)
+  // console.log(data, typeof data)
+}
 </script>
 
 <template>
@@ -397,7 +409,8 @@ const scriptList = ref<any>([])
                 <el-input v-model="formData.type" placeholder="请输入类型" clearable style="width: 20rem;" />
               </el-form-item>
               <el-form-item label="全局变量" prop="description">
-                <CustomFieldBuilder v-model="formData.form_str" :show-validation="true" />
+                <CustomFieldBuilder ref="CustomFieldBuilderRef" v-model="formData.form_str" :show-validation="true" />
+                <el-button type="primary" style="margin-left: 10px;" @click="handleOpenAna">类型解析</el-button>
                 <el-button type="primary" style="margin-left: 10px;"
                   @click="configOptionHandler(formData.form_str)">预览</el-button>
               </el-form-item>
@@ -528,7 +541,7 @@ const scriptList = ref<any>([])
       <el-form-item label="类型" prop="script_type">
         <el-select v-model="scriptForm.script_type" placeholder="请输入类型" clearable style="width: 20rem;">
           <el-option v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
-          }}</el-option>
+            }}</el-option>
         </el-select>
       </el-form-item>
       <el-form-item label="描述" prop="description">
@@ -544,11 +557,11 @@ const scriptList = ref<any>([])
         <el-input v-model="scriptForm.work_dir" placeholder="请输入工作目录" clearable style="width: 20rem;" />
       </el-form-item>
       <el-form-item label="配置文件名称" prop="cfg">
-        <el-select v-model="scriptForm.cfg" style="width: 20rem;">
+        <el-select v-model="scriptForm.cfg" style="width: 20rem;" filterable allow-create default-first-option>
           <template #default>
 
             <el-option v-for="item in fileList" :key="item.name" :value="item.name" :label="item.name">{{ item.name
-            }}</el-option>
+              }}</el-option>
           </template>
 
           <template #empty>
@@ -575,6 +588,8 @@ const scriptList = ref<any>([])
   <!-- 上传弹窗 -->
   <UploadDialog v-model="uploadDialogVisible" :related-id="currentUploadId" @success="handleUploadSuccess"
     @error="handleUploadError" />
+
+  <analysisType ref="analysisTypeRef" @close="handleClose" />
 </template>
 
 <style lang="scss" scoped>

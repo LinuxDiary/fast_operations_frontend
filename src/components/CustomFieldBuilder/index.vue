@@ -33,6 +33,8 @@
                 :value="option.value" />
             </el-select>
 
+
+
             <!-- 其他组件 -->
             <component v-else :is="getFieldComponent(field.type)" v-model="fieldValues[field.key]"
               v-bind="getFieldProps(field)" :disabled="disabled" />
@@ -68,7 +70,18 @@
       </el-button>
     </div>
 
-
+    <!-- 配置输入框 -->
+    <div class="config-input">
+      <el-form-item label="配置JSON:">
+        <el-input
+          v-model="configJsonString"
+          type="textarea"
+          :rows="10"
+          placeholder="请输入字段配置的JSON格式数据"
+          @input="onConfigJsonChange"
+        />
+      </el-form-item>
+    </div>
 
   </div>
   <!-- 字段配置弹窗 -->
@@ -185,18 +198,10 @@ interface FieldConfig {
 }
 
 /**
- * 配置数据结构
- */
-interface ConfigData {
-  fields: FieldConfig[]
-  version?: string
-}
-
-/**
  * 组件属性
  */
 interface Props {
-  modelValue?: ConfigData
+  modelValue?: FieldConfig[]
   disabled?: boolean
   showValidation?: boolean
 }
@@ -207,7 +212,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<{
-  'update:modelValue': [value: ConfigData]
+  'update:modelValue': [value: FieldConfig[]]
 }>()
 
 // 字段列表
@@ -220,6 +225,9 @@ const fieldValues = ref<Record<string, any>>({})
 const configDialogVisible = ref(false)
 const currentField = ref<FieldConfig | null>(null)
 const currentFieldIndex = ref(-1)
+
+// 配置JSON字符串
+const configJsonString = ref('')
 
 // 字段类型选项
 const fieldTypes = [
@@ -368,6 +376,8 @@ const removeField = (index: number) => {
   }
 }
 
+
+
 /**
  * 更新字段Label
  */
@@ -505,16 +515,12 @@ const clearAll = async () => {
 }
 
 /**
- * 监听字段配置变化，实现双向绑定
+ * 监听字段变化，直接输出字段数组
  */
 watch(
   fields,
   (newFields) => {
-    const config: ConfigData = {
-      fields: [...newFields],
-      version: '1.0.0'
-    }
-    emit('update:modelValue', config)
+    emit('update:modelValue', [...newFields])
   },
   { deep: true }
 )
@@ -526,26 +532,25 @@ watch(
   () => props.modelValue,
   (newValue) => {
     console.log('构建器字段发生变化', newValue)
-    if (newValue && typeof newValue !== 'object') {
-      newValue = JSON.parse(newValue)
-    }
-    if (newValue && newValue.fields && Array.isArray(newValue.fields)) {
+    if (newValue && Array.isArray(newValue)) {
       // 避免递归更新，比较字段数组是否真正发生变化
-      const hasChanged = newValue.fields.length !== fields.value.length ||
-        newValue.fields.some((field, index) => {
+      const hasChanged = newValue.length !== fields.value.length ||
+        newValue.some((field, index) => {
           const currentField = fields.value[index]
           return !currentField || JSON.stringify(field) !== JSON.stringify(currentField)
         })
 
       if (hasChanged) {
-        fields.value = [...newValue.fields]
+        fields.value = [...newValue]
         // 根据字段配置初始化字段值
         const newFieldValues: Record<string, any> = {}
-        newValue.fields.forEach(field => {
+        newValue.forEach(field => {
           // 优先使用字段的defaultValue，否则使用类型默认值
           newFieldValues[field.key] = field.defaultValue !== undefined ? field.defaultValue : getDefaultValue(field.type)
         })
         fieldValues.value = newFieldValues
+        // 同步更新配置JSON字符串
+        updateConfigJsonString()
       }
     } else {
       fields.value = []
@@ -571,8 +576,174 @@ watch(
   { deep: true }
 )
 
+/**
+ * 更新配置JSON字符串
+ */
+const updateConfigJsonString = () => {
+  try {
+    configJsonString.value = JSON.stringify(fields.value, null, 2)
+  } catch (error) {
+    console.error('序列化配置失败:', error)
+  }
+}
+
+/**
+ * 处理配置JSON输入变化
+ */
+const onConfigJsonChange = (value: string) => {
+  try {
+    if (!value.trim()) {
+      return
+    }
+    
+    const parsedConfig = JSON.parse(value)
+    
+    if (Array.isArray(parsedConfig)) {
+      // 验证配置格式
+      const isValidConfig = parsedConfig.every(field => 
+        field && typeof field === 'object' && field.key && field.type
+      )
+      
+      if (isValidConfig) {
+        fields.value = [...parsedConfig]
+        
+        // 根据新配置初始化字段值
+        const newFieldValues: Record<string, any> = {}
+        parsedConfig.forEach(field => {
+          newFieldValues[field.key] = field.defaultValue !== undefined ? field.defaultValue : getDefaultValue(field.type)
+        })
+        fieldValues.value = newFieldValues
+        
+        ElMessage.success('配置已更新')
+      } else {
+        ElMessage.error('配置格式不正确，请检查字段是否包含必要的key和type属性')
+      }
+    } else {
+      ElMessage.error('配置必须是数组格式')
+    }
+  } catch (error) {
+    // JSON解析错误时不显示错误信息，允许用户继续编辑
+    console.warn('JSON解析失败:', error)
+  }
+}
+
+// 监听字段变化，同步更新配置JSON字符串
+watch(
+  fields,
+  () => {
+    updateConfigJsonString()
+  },
+  { deep: true, immediate: true }
+)
+
+/**
+ * 从JSON字符串或普通字符串生成字段配置
+ * @param input - JSON格式字符串或普通字符串
+ */
+const generateConfigFromString = (input: string) => {
+  try {
+    // 尝试解析为JSON
+    const parsedData = JSON.parse(input)
+    
+    if (typeof parsedData === 'object' && parsedData !== null) {
+      // 如果是对象，将key作为label生成字段配置
+      const newFields: FieldConfig[] = Object.keys(parsedData).map((key, index) => {
+        const value = parsedData[key]
+        let fieldType = 'string'
+        
+        // 根据值的类型推断字段类型
+        if (typeof value === 'number') {
+          fieldType = 'number'
+        } else if (typeof value === 'boolean') {
+          fieldType = 'switch'
+        } else if (Array.isArray(value)) {
+          fieldType = 'select'
+        } else if (typeof value === 'string' && value.length > 50) {
+          fieldType = 'textarea'
+        }
+        
+        const fieldConfig: FieldConfig = {
+          id: `field_${Date.now()}_${index}`,
+          key: key,
+          label: key, // 使用key作为label
+          type: fieldType,
+          placeholder: `请输入${key}`,
+          required: false,
+          defaultValue: value
+        }
+        
+        // 如果是数组类型，生成选项
+        if (Array.isArray(value)) {
+          fieldConfig.options = value.map((item, idx) => ({
+            label: String(item),
+            value: String(item)
+          }))
+        }
+        
+        return fieldConfig
+      })
+      
+      // 更新字段配置
+      fields.value = newFields
+      
+      // 初始化字段值
+      const newFieldValues: Record<string, any> = {}
+      newFields.forEach(field => {
+        newFieldValues[field.key] = field.defaultValue !== undefined ? field.defaultValue : getDefaultValue(field.type)
+      })
+      fieldValues.value = newFieldValues
+      
+      ElMessage.success(`成功生成${newFields.length}个字段配置`)
+      return newFields
+    } else {
+      throw new Error('解析的数据不是对象格式')
+    }
+  } catch (error) {
+    // 如果JSON解析失败，当作普通字符串处理
+    console.warn('JSON解析失败，当作普通字符串处理:', error)
+    
+    // 将字符串按行分割，每行作为一个字段
+    const lines = input.split('\n').filter(line => line.trim())
+    const newFields: FieldConfig[] = lines.map((line, index) => {
+      const trimmedLine = line.trim()
+      return {
+        id: `field_${Date.now()}_${index}`,
+        key: `field_${index + 1}`,
+        label: trimmedLine, // 使用行内容作为label
+        type: 'string',
+        placeholder: `请输入${trimmedLine}`,
+        required: false,
+        defaultValue: ''
+      }
+    })
+    
+    if (newFields.length > 0) {
+      // 更新字段配置
+      fields.value = newFields
+      
+      // 初始化字段值
+      const newFieldValues: Record<string, any> = {}
+      newFields.forEach(field => {
+        newFieldValues[field.key] = getDefaultValue(field.type)
+      })
+      fieldValues.value = newFieldValues
+      
+      ElMessage.success(`成功生成${newFields.length}个字段配置`)
+      return newFields
+    } else {
+      ElMessage.error('输入内容为空或格式不正确')
+      return []
+    }
+  }
+}
+
+// 对外暴露方法
+defineExpose({
+  generateConfigFromString
+})
+
 // 如果没有外部配置传入，初始化一个默认字段
-if (!props.modelValue || !props.modelValue.fields || props.modelValue.fields.length === 0) {
+if (!props.modelValue || props.modelValue.length === 0) {
   addField()
 }
 </script>
@@ -613,12 +784,9 @@ if (!props.modelValue || !props.modelValue.fields || props.modelValue.fields.len
 .field-actions {
   display: flex;
   gap: 4px;
-  align-items: center;
-
-  .el-icon {
-    cursor: pointer;
-  }
 }
+
+
 
 .field-description {
   margin-top: 4px;
@@ -635,6 +803,21 @@ if (!props.modelValue || !props.modelValue.fields || props.modelValue.fields.len
 
 .add-field {
   margin-bottom: 16px;
+}
+
+.config-input {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #ebeef5;
+  
+  .el-form-item {
+    margin-bottom: 0;
+  }
+  
+  .el-textarea {
+    font-family: 'Courier New', Consolas, monospace;
+    font-size: 12px;
+  }
 }
 
 .field-config {

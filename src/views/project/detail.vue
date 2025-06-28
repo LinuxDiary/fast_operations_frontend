@@ -8,37 +8,32 @@
         <div class="table-warp">
             <div class="tabel-top">
                 <el-row style="height: 100%;">
-                    <el-col :span="12" v-loading="loadingButtion">
-                        <p>按钮列表</p>
-                        <el-form-item label="目标服务器" prop="hosts">
-                            <!-- <el-input v-model="projectData.hosts" placeholder="请输入配置名称" style="width: 20rem" clearable /> -->
-                            <el-select v-model="hostId" placeholder="请选择关联服务器" style="width: 20rem" clearable>
-                                <el-option v-for="item in projectHostList" :key="item.id" :label="item.name"
-                                    :value="item.id" />
-                            </el-select>
-                        </el-form-item>
-                        <el-button :loading="loadingButtion === item.id" size="large" type="primary"
-                            style="margin-bottom: 8px;" plain v-for="item in buttonList"
-                            @click="handleButtonClick(item)">
-                            {{ item.name }}
-                        </el-button>
+                    <el-col :span="3" v-loading="loadingButtion">
+                        <p>分组列表</p>
+                        <el-menu active-text-color="#03bf8a" :default-active="currentMenuIndex">
+                            <el-menu-item @click="handleMenuSelect(item, index)"
+                                v-for="(item, index) in formData.action_groups" :key="index" :index="index">
+                                {{ item.name }}分组{{ index + 1 }}
+                            </el-menu-item>
+                        </el-menu>
                     </el-col>
-                    <el-col :span="12" style="border-left: 1px solid #eee;padding-left: 20px;">
-                        <p>文件列表</p>
-                        <el-form>
-                            <el-form-item>
-                                <el-button size="small" type="primary" @click="uploadFile()">上传</el-button>
-                            </el-form-item>
-                        </el-form>
-                        <el-table :data="fileList" border style="width: 100%;">
-                            <el-table-column label="文件名" prop="name" />
-                            <el-table-column label="path" prop="path" />
-                            <el-table-column label="操作" prop="path">
-                                <template #default="{ row }">
-                                    <el-button type="danger" size="small" @click="handleDeleteFile(row)">删除</el-button>
-                                </template>
-                            </el-table-column>
-                        </el-table>
+                    <el-col :span="21" style="border-left: 1px solid #eee;padding-left: 20px;">
+                        <template v-if="rightGroup">
+                            <p>服务器</p>
+                            <div>
+                                <el-checkbox-group v-model="hostId" @change="handleHostChange">
+                                    <el-checkbox v-for="(item, index) in projectHosts" :key="item.id" :label="item.id"
+                                        size="large" border>{{ item.name }}</el-checkbox>
+                                </el-checkbox-group>
+                            </div>
+                            <p>指令</p>
+                            <el-button :loading="loadingButtion === item.id" size="large" 
+                                style="margin-bottom: 8px;" plain v-for="item in buttonList"
+                                @click="handleButtonClick(item)">
+                                {{ item.name }}
+                            </el-button>
+                        </template>
+                        <el-empty v-else description="请选择分组"></el-empty>
                     </el-col>
                 </el-row>
             </div>
@@ -116,32 +111,45 @@
             </el-descriptions-item>
         </el-descriptions>
     </el-dialog>
-    <!-- 上传弹窗 -->
-    <UploadDialog v-model="uploadDialogVisible" :related-id="currentUploadId" @success="handleUploadSuccess"
-        @error="handleUploadError" />
 </template>
 <script setup lang="ts">
-import { deleteProjectFile, getCommandDetail, getCommandLogs, getProject, getProjectFileList, getServerList, runProject } from '@/api';
+import { deleteProjectFile, getCommandDetail, getCommandLogs, getProject, getProjectFileList, getServerList, getTemplateDetail, runProject } from '@/api';
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
 import { computed, onMounted, ref } from 'vue';
 import UploadDialog from "./UploadDialog.vue"
 const formData = ref<any>({})
-const buttonList = ref<any>([])
 const drawer = ref(false)
 const open = async (row: any) => {
+    rightGroup.value = undefined
     drawer.value = true
-    hostId.value = ''
+    hostId.value = []
     logList.value = []
     fileList.value = []
     currentButton.value = {}
     // formData.value=row
     const res = await getProject(row.id)
     formData.value = res
-    getFileListData(formData.value.id)
+    // buttonList.value = res.actionDetails
 
-    buttonList.value = res.actionDetails
+    // const res1 = await getTemplateDetail(row.template_id)
+    actionScript.value = res.tpl_detail.actionDetails
+
 }
-const hostId = ref('')
+const buttonList = computed(() => {
+    if (rightGroup.value) {
+        return actionScript.value.filter((item: { id: any; }) => rightGroup.value.action_ids.find((item1: any) => item1 === item.id))
+    }
+    return []
+})
+const projectHosts = computed(() => {
+    if (rightGroup.value.host_ids && hostList.value.length > 0) {
+        return hostList.value.filter((item: { id: any; }) => rightGroup.value.host_ids.find((item1: any) => item1 === item.id))
+    }
+    return []
+})
+const actionScript = ref<any>([])
+
+const hostId = ref<any>([])
 const loadingButtion = ref<any>(false)
 const handleButtonClick = async (item: any) => {
     // console.log(item)
@@ -153,7 +161,7 @@ const handleButtonClick = async (item: any) => {
     const params = {
         button_id: item.id,
         id: formData.value.id,
-        host_id: hostId.value,
+        host_id: hostId.value[0],
     }
     currentButton.value = item
     runProject(params).then(() => {
@@ -163,6 +171,24 @@ const handleButtonClick = async (item: any) => {
     })
     ElMessage.success('执行成功')
     getLogList()
+}
+
+/**
+ * 处理服务器选择变化 - 实现单选行为
+ * 选中新项时取消其他勾选，重复点击取消勾选
+ */
+const handleHostChange = (value: any[]) => {
+    if (value.length === 0) {
+        // 如果没有选中任何项，保持空数组
+        hostId.value = []
+    } else if (value.length === 1) {
+        // 如果只选中一项，保持该项
+        hostId.value = value
+    } else {
+        // 如果选中多项，只保留最新选中的项
+        const lastSelected = value[value.length - 1]
+        hostId.value = [lastSelected]
+    }
 }
 
 const currentButton = ref<any>({})
@@ -256,7 +282,14 @@ const uploadFile = () => {
     currentUploadId.value = formData.value.id;
     uploadDialogVisible.value = true;
 };
+const currentMenuIndex = ref()
+const handleMenuSelect = (item: any, index: any) => {
 
+    console.log(item)
+    rightGroup.value = item
+    currentMenuIndex.value = index
+}
+const rightGroup = ref<any>({})
 const fileList = ref<any>([])
 const handleDeleteFile = (row: any) => {
     ElMessageBox.confirm('确认删除吗？', '提示', {

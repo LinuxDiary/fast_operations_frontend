@@ -6,11 +6,13 @@ import analysisComponent from "@/components/analysisComponent/index.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Refresh } from "@element-plus/icons-vue";
 import { MdPreview } from "md-editor-v3";
-import { createProject, getCallTemplateList, getFollowUpList, getServerList, getTemplateList, updateProject } from "@/api/index";
+import { createProject, deleteProjectFile, getCallTemplateList, getFollowUpList, getProjectFileList, getServerList, getTemplateDetail, getTemplateList, updateProject } from "@/api/index";
 import {
   clearFollowUpCache,
 } from "@/api";
 import CustomFieldRenderer from '@/components/CustomFieldRenderer/index.vue'
+import UploadDialog from "./UploadDialog.vue"
+
 let originData: any;
 const drawer = ref(false);
 const projectData = ref<any>({}); // 配置数据
@@ -78,7 +80,7 @@ const rendererData = ref()
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  projectData.value = row ? { ...deepClone(row), ...{ id: row?.id } } : {};
+  projectData.value = row ? { ...deepClone(row), ...{ id: row?.id } } : { action_groups: [] };
   title.value = row ? '修改' : '保存';
   typeObj.value = {};
   // const followUpData = await getFollowUpList({ page: 1, pageSize: 99999, });
@@ -87,10 +89,15 @@ const open = async (row: any) => {
   // variableList.value = variableData.list.map((item: any) => ({ ...item, label: item.name, value: item.id }));
   // const serverGroupData = await getClientServerGroupList({ page: 1, pageSize: 9999999 });
   // serverGroupList.value = serverGroupData.list.map((item: any) => ({ ...item, label: item.name, value: item.id }));
+  isEdit.value = !!row;
   if (row) {
     const data = clientTemplate.value.find(
       (item: any) => item.id == row.template_id
     );
+    const res = await getTemplateDetail(row.template_id)
+    actionScript.value = res.actionDetails
+    projectData.value.action_groups = row.action_groups
+    getFileListData(row.id)
     configString.value = data.form_str;
     projectData.value.template_id = data ? data.id : "";
     projectData.value.config_spec = data?.config_spec;
@@ -105,12 +112,13 @@ const open = async (row: any) => {
     projectData.value.call_template_id = userCallList.value.find((item: any) => item.value === row.call_template_id) ? row.call_template_id : "";
     originData = deepClone(projectData.value);
   } else {
+
     configString.value = ''
     rendererData.value = {}
 
   }
 };
-
+const isEdit = ref(false)
 
 async function updateProjectData() {
   let res: any = null;
@@ -171,7 +179,16 @@ const handleConfirm = async () => {
     console.log(error);
   }
 };
+const addGroup = () => {
+  if (!projectData.value.template_id) {
+    ElMessage.error('请先选择模板')
+    return
+  }
+  currentIndex.value = -1
+  groupForm.value = {}
+  groupvisible.value = true;
 
+}
 const getInit = async () => {
   // 获取基础数据
   const { data: templateData } = await getTemplateList({
@@ -180,7 +197,21 @@ const getInit = async () => {
   });
   clientTemplate.value = templateData;
 };
+const groupFormRef = ref()
+const handlegroupConfirm = async () => {
 
+  const valid = await groupFormRef.value.validate((valid: any) => valid)
+  if (!valid) return
+  if (currentIndex.value > -1) {
+    projectData.value.action_groups[currentIndex.value] = groupForm.value
+    groupvisible.value = false;
+
+    return
+  }
+  // groupList.value.push(groupForm.value)
+  projectData.value.action_groups.push(groupForm.value)
+  groupvisible.value = false;
+}
 const typeChange = (obj: any): any => {
   switch (obj.type) {
     case "array":
@@ -195,17 +226,20 @@ const typeChange = (obj: any): any => {
       return "";
   }
 };
-
+const actionScript = ref<any>([])
 //选择模板
 const selectClientConfig = async (e: any) => {
-  const data = clientTemplate.value.find((item: any) => item.id == e);
-  configString.value = data.form_str
-  console.log(configString.value)
-  projectData.value.config = typeChange(
-    TypeParser.parseType(data.form_str)
-  );
-  config_template.value = data.form_str;
-  typeObj.value = TypeParser.parseType(data.form_str);
+  // const data = clientTemplate.value.find((item: any) => item.id == e);
+  const res = await getTemplateDetail(e)
+  // formData.value = deepClone(res)
+  actionScript.value = res.actionDetails
+  configString.value = res.form_str
+  // console.log(configString.value)
+  // projectData.value.config = typeChange(
+  //   TypeParser.parseType(data.form_str)
+  // );
+  // config_template.value = data.form_str;
+  // typeObj.value = TypeParser.parseType(data.form_str);
 };
 
 onMounted(() => {
@@ -215,7 +249,7 @@ onMounted(() => {
 
 const hostList = ref<any>([])
 const getHostList = async () => {
-  const res = await getServerList({ tags: [], all:false });
+  const res = await getServerList({ tags: [], all: false });
   hostList.value = res.list;
 }
 const emit = defineEmits(["close"]);
@@ -226,6 +260,86 @@ const isTypeMatch = computed(() => {
   const validTypes = ['string', 'number', 'boolean', 'date', 'custom', 'object'];
   return validTypes.includes(typeObj.value.type);
 });
+const groupList = ref<any>([])
+const groupvisible = ref(false)
+
+const groupForm = ref<any>({})
+
+const groupFormRules = ref<any>({
+  name: [
+    { required: true, message: '请输入分组名称', trigger: 'blur' }
+  ],
+})
+const currentIndex = ref(-1)
+const handleEditGroup = (row: any, index: number) => {
+  currentIndex.value = index;
+  groupForm.value = { ...row }
+  groupvisible.value = true;
+}
+
+const handleDeleteGroup = (index: number) => {
+
+  projectData.value.action_groups.splice(index, 1)
+}
+
+
+// 上传弹窗相关状态
+const uploadDialogVisible = ref(false);
+const currentUploadId = ref('');
+/**
+ * 上传成功回调
+ * @param files - 上传成功的文件列表
+ */
+const handleUploadSuccess = () => {
+  // ElMessage.success('文件上传成功');
+  uploadDialogVisible.value = false;
+  // 可以在这里刷新列表或执行其他操作
+  // getData();
+  getFileListData(projectData.value.id)
+};
+const getFileListData = async (id: any) => {
+  const res = await getProjectFileList(id)
+  fileList.value = res
+}
+/**
+ * 上传失败回调
+ * @param error - 错误信息
+ */
+const handleUploadError = (error: any) => {
+  console.error('上传失败:', error);
+  ElMessage.error('文件上传失败');
+};
+
+
+/**
+ * 打开上传弹窗
+ * @param id - 关联的模板ID
+ */
+const uploadFile = () => {
+  currentUploadId.value = projectData.value.id;
+  uploadDialogVisible.value = true;
+};
+
+const fileList = ref<any>([])
+const handleDeleteFile = (row: any) => {
+  ElMessageBox.confirm('确认删除吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(async () => {
+    try {
+      const params = {
+        id: projectData.value.id,
+        path: row.path
+      }
+      await deleteProjectFile(params)
+      fileList.value = fileList.value.filter((item: any) => item.path !== row.path)
+      ElMessage.success('删除成功')
+    } catch (error) {
+      ElMessage.error('删除失败')
+    }
+  })
+}
 </script>
 
 <template>
@@ -248,11 +362,42 @@ const isTypeMatch = computed(() => {
             </el-form-item>
           </el-col>
           <el-col :lg="24">
+            <el-form-item label="项目路径" prop="path">
+              <el-input v-model="projectData.path" placeholder="请输入项目路径" style="width: 20rem" clearable />
+            </el-form-item>
+          </el-col>
+          <!-- <el-col :lg="24">
             <el-form-item label="关联服务器" prop="hosts">
-              <!-- <el-input v-model="projectData.hosts" placeholder="请输入配置名称" style="width: 20rem" clearable /> -->
               <el-select v-model="projectData.hosts" placeholder="请选择关联服务器" style="width: 20rem" multiple>
                 <el-option v-for="item in hostList" :key="item.id" :label="item.name" :value="item.id" />
               </el-select>
+            </el-form-item>
+          </el-col> -->
+          <el-col :span="24">
+            <el-form-item label="分组" prop="hosts">
+              <div style="margin-bottom: 10px;">
+
+                <el-button type="primary" size="small" @click="addGroup">新增分组</el-button>
+              </div>
+              <el-table :data="projectData.action_groups" border style="width: 100%">
+                <el-table-column label="分组名称" prop="name" />
+                <el-table-column label="服务器" prop="host_ids">
+                  <template #default="{ row }">
+                    {{row.host_ids.map((item: any) => hostList.find((i: any) => i.id == item)?.name).join(',')}}
+                  </template>
+                </el-table-column>
+                <el-table-column label="指令" prop="action_ids">
+                  <template #default="{ row }">
+                    {{row.action_ids.map((item: any) => actionScript.find((i: any) => i.id == item)?.name).join(',')}}
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" prop="">
+                  <template #default="{ row, $index }">
+                    <el-button type="primary" size="small" @click="handleEditGroup(row, $index)">编辑</el-button>
+                    <el-button type="danger" size="small" @click="handleDeleteGroup($index)">删除</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -264,18 +409,60 @@ const isTypeMatch = computed(() => {
               </div>
             </el-form-item>
           </el-col>
-        </el-row>
-      </el-form>
+          <el-col :span="24" v-if="isEdit" style="border-left: 1px solid #eee;padding-left: 20px;">
+            <el-form-item label="文件列表" class="config_box">
+              <div style="margin-bottom: 10px;">
 
-
-      <template #footer>
-        <el-button @click="drawer = false">取消</el-button>
-        <el-button type="primary" @click="handleConfirm">确定</el-button>
-      </template>
-    </el-drawer>
-
-    <!-- <editAnalysis ref="editAnalysisRef" @close="getEditAnalysisClose" /> -->
+                <el-button size="small" type="primary" @click="uploadFile()">上传</el-button>
   </div>
+  <el-table :data="fileList" border style="width: 100%;">
+    <el-table-column label="文件名" prop="name" />
+    <el-table-column label="path" prop="path" />
+    <el-table-column label="操作" prop="path">
+      <template #default="{ row }">
+        <el-button type="danger" size="small" @click="handleDeleteFile(row)">删除</el-button>
+      </template>
+    </el-table-column>
+  </el-table>
+  </el-form-item>
+
+  </el-col>
+  </el-row>
+  </el-form>
+
+
+  <template #footer>
+    <el-button @click="drawer = false">取消</el-button>
+    <el-button type="primary" @click="handleConfirm">确定</el-button>
+  </template>
+  </el-drawer>
+
+  <!-- <editAnalysis ref="editAnalysisRef" @close="getEditAnalysisClose" /> -->
+  </div>
+  <el-dialog v-model="groupvisible" width="500px">
+    <el-form :model="groupForm" ref="groupFormRef" :rules="groupFormRules" label-position="right" label-width="100px">
+      <el-form-item label="分组名称" prop="name">
+        <el-input v-model="groupForm.name" placeholder="请输入分组名称" style="width: 20rem" clearable />
+      </el-form-item>
+      <el-form-item label="选择服务器" prop="hosts">
+        <el-select v-model="groupForm.host_ids" placeholder="请选择关联服务器" style="width: 20rem" multiple>
+          <el-option v-for="item in hostList" :key="item.id" :label="item.name" :value="item.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="选择指令" prop="action">
+        <el-select v-model="groupForm.action_ids" placeholder="请选择关联指令" style="width: 20rem" multiple>
+          <el-option v-for="item in actionScript" :key="item.id" :label="item.name" :value="item.id" />
+        </el-select>
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="groupvisible = false">取消</el-button>
+      <el-button type="primary" @click="handlegroupConfirm">确定</el-button>
+    </template>
+  </el-dialog>
+  <!-- 上传弹窗 -->
+  <UploadDialog v-model="uploadDialogVisible" :related-id="currentUploadId" @success="handleUploadSuccess"
+    @error="handleUploadError" />
 </template>
 
 <style lang="scss" scoped>

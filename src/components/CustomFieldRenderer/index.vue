@@ -282,18 +282,10 @@ interface FieldConfig {
 }
 
 /**
- * 配置数据接口
- */
-interface ConfigData {
-  fields: FieldConfig[]
-  version?: string
-}
-
-/**
  * 组件属性
  */
 interface Props {
-  config?: string
+  config?: string | FieldConfig[]
   modelValue?: Record<string, any>
   disabled?: boolean
   showActions?: boolean
@@ -319,19 +311,30 @@ const formData = ref<Record<string, any>>({})
 const fieldErrors = ref<Record<string, string>>({})
 
 /**
- * 解析配置字符串
+ * 解析配置数据
  */
 const parsedFields = computed(() => {
   if (!props.config) return []
   
-  try {
-    const configData: ConfigData = JSON.parse(props.config)
-    return configData.fields || []
-  } catch (error) {
-    console.error('解析配置失败:', error)
-    ElMessage.error('配置格式错误')
-    return []
+  // 如果config是数组，直接返回
+  if (Array.isArray(props.config)) {
+    return props.config
   }
+  
+  // 如果config是字符串，尝试解析JSON
+  if (typeof props.config === 'string') {
+    try {
+      const parsed = JSON.parse(props.config)
+      // 兼容旧格式：如果解析结果有fields字段，使用fields；否则直接使用解析结果
+      return Array.isArray(parsed) ? parsed : (parsed.fields || [])
+    } catch (error) {
+      console.error('解析配置失败:', error)
+      ElMessage.error('配置格式错误')
+      return []
+    }
+  }
+  
+  return []
 })
 
 /**
