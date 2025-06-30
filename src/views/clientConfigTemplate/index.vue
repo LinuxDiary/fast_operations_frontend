@@ -5,7 +5,7 @@
         <el-button type="primary" @click="editTempHandler" style="text-align: right;">添加模板</el-button>
         <el-button type="primary" @click="handleImport" style="text-align: right;">导入</el-button>
       </div>
-      <el-table border :data="clientConfigTemplateData" style="height: calc(100vh - 240px);">
+      <el-table border :data="clientConfigTemplateData" v-loading="loading" style="height: calc(100vh - 240px);">
         <el-table-column prop="id" label="id"></el-table-column>
         <el-table-column prop="name" label="模板名称"></el-table-column>
         <el-table-column prop="version" label="版本"></el-table-column>
@@ -60,12 +60,15 @@ const userSelect = () => {
   console.log('userSelect');
 };
 //
+const loading=ref(false)
 const getData = () => {
-
+  loading.value=true
   getTemplateList(query.value).then(res => {
     console.log(res, 'res');
     clientConfigTemplateData.value = res.data;
 
+  }).finally(()=>{
+    loading.value=false
   })
   // getClientTemplate(query.value).then(res => {
   //   clientConfigTemplateData.value = res.list;
