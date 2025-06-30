@@ -55,14 +55,26 @@ const open = async (row: any) => {
   formData.value = {}
   if (row) {
     const res = await getTemplateDetail(row.id)
-    formData.value = deepClone(res)
+    // 处理从服务器获取的JSON字符串格式的form_str
+    const processedRes = { ...res }
+    if (typeof res.form_str === 'string' && res.form_str) {
+      try {
+        processedRes.form_str = JSON.parse(res.form_str)
+      } catch (error) {
+        console.error('解析form_str JSON失败:', error)
+        processedRes.form_str = []
+      }
+    } else if (!res.form_str) {
+      processedRes.form_str = []
+    }
+    formData.value = deepClone(processedRes)
     actionScript.value = res.actionDetails
     getFileListData(res.id)
   } else {
     try {
       const res = await createTemlateList({})
       if (res) {
-        formData.value = deepClone({ ...res, form_str: {} })
+        formData.value = deepClone({ ...res, form_str: [] })
         getActionScript()
       }
       formRef.value.resetFields();
