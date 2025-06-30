@@ -47,7 +47,9 @@ const previewComponentRef = ref()
 const isEditTemplate = ref(false)
 const fileList = ref<any>([])
 // 开启
+const loading=ref(false)
 const open = async (row: any) => {
+  loading.value=true
   drawer.value = true;
   rightScript.value = {}
   fileList.value = []
@@ -55,6 +57,7 @@ const open = async (row: any) => {
   formData.value = {}
   if (row) {
     const res = await getTemplateDetail(row.id)
+    loading.value=false
     // 处理从服务器获取的JSON字符串格式的form_str
     const processedRes = { ...res }
     if (typeof res.form_str === 'string' && res.form_str) {
@@ -73,6 +76,8 @@ const open = async (row: any) => {
   } else {
     try {
       const res = await createTemlateList({})
+      loading.value = false
+
       if (res) {
         formData.value = deepClone({ ...res, form_str: [] })
         getActionScript()
@@ -414,7 +419,7 @@ const handleClose = (data: any) => {
 <template>
   <div>
     <el-drawer v-model="drawer" title="添加模板" size="100%" class="tmp-drawer">
-      <el-row style="height: 100%;">
+      <el-row style="height: 100%;" v-loading="loading">
         <el-col :span="10" class="tmp-drawer-left">
           <el-form :model="formData" ref="formRef" label-width="auto" require-asterisk-position="right"
             :rules="rulesDataRules">
