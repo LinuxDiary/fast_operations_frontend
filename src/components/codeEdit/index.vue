@@ -94,7 +94,7 @@ defineExpose({
 </script>
 
 <template>
-    <div>
+    <div style="width:100%">
         <div id="monacoEditor" :style="{ height: `${codeHeight}px` }"></div>
     </div>
 </template>

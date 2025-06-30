@@ -2,10 +2,10 @@
     <div class="custom-field">
         <div v-for="field in parsedFields" :key="field.key" class="field-item">
             <div class="field-label">
-                <label>{{ field.label || field.key }}</label>
+                <label v-if="field.label">{{ field.label }}</label>
                 <span v-if="field.required" class="required">*</span>
             </div>
-            <div class="field-desc" v-if="field.desc">{{ field.desc }}</div>
+
             <div class="field-control">
                 <!-- 输入框 -->
                 <el-input v-if="field.type === 'string' || field.type === 'input'" v-model="model"
@@ -116,6 +116,7 @@
                 <!-- 默认文本输入 -->
                 <el-input v-else v-model="model" :placeholder="field.placeholder" :disabled="disabled" clearable />
             </div>
+            <div class="field-desc" v-if="field.desc">{{ field.desc }}</div>
         </div>
     </div>
 </template>
@@ -250,28 +251,28 @@ const parsedFields = computed(() => {
 
     if (typeof props.fields === 'string') {
         // 如果是字符串，尝试解析为JSON数组或单个字段
-        try {
-            // 尝试解析为JSON数组
-            const parsed = JSON.parse(props.fields)
-            if (Array.isArray(parsed)) {
-                return parsed.map((field, index) => {
-                    if (typeof field === 'string') {
-                        const parsedField = parseFieldString(field)
-                        parsedField.key = parsedField.key || `field_${index}`
-                        return parsedField
-                    }
-                    return field
-                })
-            }
-        } catch {
-            // 如果不是JSON格式，按分号或换行符分割多个字段
-            const fieldStrings = props.fields.split(/[;\n]/).filter(str => str.trim())
-            return fieldStrings.map((fieldStr, index) => {
-                const parsedField = parseFieldString(fieldStr.trim())
-                parsedField.key = parsedField.key || `field_${index}`
-                return parsedField
-            })
-        }
+        // try {
+        //     // 尝试解析为JSON数组
+        //     const parsed = JSON.parse(props.fields)
+        //     if (Array.isArray(parsed)) {
+        //         return parsed.map((field, index) => {
+        //             if (typeof field === 'string') {
+        //                 const parsedField = parseFieldString(field)
+        //                 parsedField.key = parsedField.key || `field_${index}`
+        //                 return parsedField
+        //             }
+        //             return field
+        //         })
+        //     }
+        // } catch {
+        // 如果不是JSON格式，按分号或换行符分割多个字段
+        const fieldStrings = props.fields.split(/[;\n]/).filter(str => str.trim())
+        return fieldStrings.map((fieldStr, index) => {
+            const parsedField = parseFieldString(fieldStr.trim())
+            parsedField.key = parsedField.key || `field_${index}`
+            return parsedField
+        })
+        // }
     }
 
     // 如果是数组，直接返回

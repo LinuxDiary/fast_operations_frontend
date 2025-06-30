@@ -8,7 +8,7 @@
             <TagSelector width="200px" v-model="query.tags" placeholder="请选择或输入新标签" @change="handleTagChange">
             </TagSelector>
           </el-form-item>
-          <el-form-item label="全部匹配" prop="all">
+          <el-form-item label="" prop="all">
             <el-checkbox v-model="query.all" @change="getData">全部匹配</el-checkbox>
           </el-form-item>
 
@@ -60,7 +60,6 @@
               </template>
             </el-popconfirm>
             <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
-            <el-button type="primary" plain size="small" @click="handleRunClick(row)">执行脚本</el-button>
             <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button>
             <el-button type="primary" plain size="small" @click="handleShell(row)">Shell</el-button>
             <el-button type="primary" plain size="small" @click="handleTag(row)">打标签</el-button>
@@ -89,7 +88,7 @@
   <el-dialog v-model="tabDilogVisible" title="打标签" width="500px">
     <el-form ref="tagFormRef" label-width="100px">
       <el-form-item label="标签" prop="tag">
-        <TagSelector v-model="tags" placeholder="请选择或输入新标签" @change="handleTagChange">
+        <TagSelector v-model="tags" placeholder="请选择或输入新标签">
         </TagSelector>
 
       </el-form-item>
@@ -116,7 +115,7 @@ import { ref, reactive, onMounted, onUnmounted, watch, computed, nextTick } from
 import editClient from './editClient.vue';
 import {
   deleteServer,
-  getConfigList,
+  getProjectList,
   getServerList,
   runScript,
   updateServer
@@ -199,7 +198,7 @@ const getData = () => {
 };
 const configList = ref<any>([])
 const getConfigData = async () => {
-  const res = await getConfigList({ page: 1, size: 999 })
+  const res = await getProjectList({ page: 1, size: 999 })
   configList.value = res.data
 }
 const getList = async () => {
@@ -277,7 +276,11 @@ const tagFormRef = ref()
  */
 const handleTagChange = (values: string[]) => {
   console.log('标签已更改:', values)
-  getData()
+  nextTick(() => {
+    console.log(query.value)
+    getData()
+  })
+
 }
 
 
@@ -285,10 +288,10 @@ const handleTagChange = (values: string[]) => {
  * 保存标签
  */
 const handleSaveTag = async () => {
-  if (tags.value.length === 0) {
-    ElMessage.warning('请选择或输入标签')
-    return
-  }
+  // if (tags.value.length === 0) {
+  //   ElMessage.warning('请选择或输入标签')
+  //   return
+  // }
   if (currentServer.value) {
     await updateServer({
       id: currentServer.value.id,

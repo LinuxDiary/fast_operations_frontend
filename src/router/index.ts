@@ -28,11 +28,6 @@ const router = createRouter({
           component: () => import('@/views/clientConfigTemplate/index.vue'),
         },
         {
-          path: '/config',
-          name: 'config',
-          component: () => import('@/views/config/index.vue'),
-        },
-        {
           path: '/log',
           name: 'log',
           component: () => import('@/views/logList/index.vue'),

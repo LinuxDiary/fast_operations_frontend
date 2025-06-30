@@ -364,3 +364,68 @@ export function deepClone<T>(source: T): T {
 
     return targetObj as T;
 }
+
+/**
+ * 导出对象为JSON文件下载
+ * @param {any} data - 要导出的数据对象
+ * @param {string} filename - 文件名（不包含扩展名）
+ * @returns {void}
+ */
+export function exportToJsonFile(data: any, filename: string = 'export'): void {
+    try {
+        // 将对象转换为JSON字符串
+        const jsonString = JSON.stringify(data, null, 2);
+        
+        // 创建Blob对象
+        const blob = new Blob([jsonString], { type: 'application/json' });
+        
+        // 创建下载链接
+        const url = URL.createObjectURL(blob);
+        
+        // 创建临时a标签进行下载
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${filename}.json`;
+        
+        // 触发下载
+        document.body.appendChild(link);
+        link.click();
+        
+        // 清理
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    } catch (error) {
+        console.error('导出JSON文件失败:', error);
+        throw new Error('导出JSON文件失败');
+    }
+}
+
+/**
+ * 递归删除对象中的所有id字段
+ * @param {any} obj - 要处理的对象或数组
+ * @returns {any} 删除id字段后的新对象
+ */
+export function removeIdFields(obj: any): any {
+    if (obj === null || obj === undefined) {
+        return obj;
+    }
+
+    // 如果是数组，递归处理每个元素
+    if (Array.isArray(obj)) {
+        return obj.map(item => removeIdFields(item));
+    }
+
+    // 如果是对象，递归处理每个属性
+    if (typeof obj === 'object') {
+        const newObj: any = {};
+        for (const key in obj) {
+            if (obj.hasOwnProperty(key) && key !== 'id') {
+                newObj[key] = removeIdFields(obj[key]);
+            }
+        }
+        return newObj;
+    }
+
+    // 基本类型直接返回
+    return obj;
+}

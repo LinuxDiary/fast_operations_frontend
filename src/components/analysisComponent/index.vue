@@ -70,10 +70,8 @@ const typeChange = (obj: any): any => {
             type="datetimerange" value-format="YYYY-MM-DD HH:mm:ss" start-placeholder="请选择开始日期"
             end-placeholder="请选择结束日期" style="width: 380px;" />
         <div v-if="typeObj.type === 'custom'">
-            <el-card>
                 <!-- 自定义属性{{ typeObj.custom }} -->
                 <CustomField :fields="typeObj.custom" v-model="model" />
-            </el-card>
         </div>
         <div v-if="typeObj.type === 'object'">
             <el-card>

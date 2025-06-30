@@ -3,20 +3,14 @@
     <div class="table_date">
       <div class="create_btn">
         <el-button type="primary" @click="editTempHandler" style="text-align: right;">添加模板</el-button>
+        <el-button type="primary" @click="handleImport" style="text-align: right;">导入</el-button>
       </div>
-      <el-table border :data="clientConfigTemplateData" style="height: calc(100vh - 240px);">
+      <el-table border :data="clientConfigTemplateData" v-loading="loading" style="height: calc(100vh - 240px);">
         <el-table-column prop="id" label="id"></el-table-column>
         <el-table-column prop="name" label="模板名称"></el-table-column>
         <el-table-column prop="version" label="版本"></el-table-column>
         <el-table-column prop="type" label="类型"></el-table-column>
         <el-table-column prop="config_template" label="模板类型"></el-table-column>
-        <el-table-column prop="files.filename" label="上传文件"></el-table-column>
-        <!-- <el-table-column prop="enable" label="是否开启" width="100">
-          <template #default="{ row }">
-            <el-switch v-model="row.enable" :active-value="1" :inactive-value="0"
-              @change="changeEnableHandler(row)"></el-switch>
-          </template>
-</el-table-column> -->
         <el-table-column label="操作" width="230">
           <template #default="{ row }">
             <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
@@ -24,8 +18,8 @@
                 <el-button type="primary" size="small">删除</el-button>
               </template>
             </el-popconfirm>
+            <el-button type="primary" size="small" plain @click="handleExport(row)">导出</el-button>
             <el-button type="primary" size="small" plain @click="updateClientConfigHandler(row)">修改</el-button>
-            <el-button type="primary" size="small" plain @click="uploadFile(row.id)">上传</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -37,19 +31,15 @@
     :total="total" background layout="->,total, sizes, prev, pager, next, jumper" @change="getData" />
   <!-- 添加模板 -->
   <editTemplate ref="editTemplateRef" @callback="getCloseCallBack" />
-
-  <!-- 上传弹窗 -->
-  <UploadDialog v-model="uploadDialogVisible" :related-id="currentUploadId" @success="handleUploadSuccess"
-    @error="handleUploadError" />
-
+  <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
 </template>
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import editTemplate from './editTemplate.vue';
-import { getTemplateList, deleteTemplateList } from '@/api';
+import { getTemplateList, deleteTemplateList, getTemplateDetail, importTemplate } from '@/api';
 import { ElMessage, ElMessageBox } from "element-plus";
-import UploadDialog from "./components/UploadDialog.vue";
-
+import { exportToJsonFile, removeIdFields } from '@/utils/index';
+import importCodeDialog from '@/components/importCodeDialog/index.vue'
 const querySearch = reactive({
   username: '',
   type: '',
@@ -70,12 +60,15 @@ const userSelect = () => {
   console.log('userSelect');
 };
 //
+const loading=ref(false)
 const getData = () => {
-
+  loading.value=true
   getTemplateList(query.value).then(res => {
     console.log(res, 'res');
     clientConfigTemplateData.value = res.data;
 
+  }).finally(()=>{
+    loading.value=false
   })
   // getClientTemplate(query.value).then(res => {
   //   clientConfigTemplateData.value = res.list;
@@ -116,33 +109,38 @@ const uploadDialogVisible = ref(false);
 const currentUploadId = ref('');
 
 /**
- * 打开上传弹窗
- * @param id - 关联的模板ID
+ * 导出模板配置为JSON文件
+ * @param {any} item - 模板项数据
  */
-const uploadFile = (id: string) => {
-  currentUploadId.value = id;
-  uploadDialogVisible.value = true;
-};
+const handleExport = async (item: any) => {
+  try {
+    const res = await getTemplateDetail(item.id);
+    if (res) {
+      // 使用模板名称作为文件名，如果没有则使用默认名称
+      const filename = item.name ? `template_${item.name}_${item.id}` : `template_${item.id}`;
+      // 清理数据中的所有id字段后再导出
+      const cleanData = removeIdFields(res);
+      exportToJsonFile(cleanData, filename);
+      ElMessage.success('模板导出成功');
+    } else {
+      ElMessage.error('获取模板详情失败');
+    }
+  } catch (error) {
+    console.error('导出模板失败:', error);
+    ElMessage.error('导出模板失败');
+  }
+}
+const importCodeDialogRef=ref()
+const importCodeSubmit=async(code:string)=>{
+  await importTemplate({content:code})
+  importCodeDialogRef.value.close()
+  getData()
 
-/**
- * 上传成功回调
- * @param files - 上传成功的文件列表
- */
-const handleUploadSuccess = () => {
-  ElMessage.success('文件上传成功');
-  uploadDialogVisible.value = false;
-  // 可以在这里刷新列表或执行其他操作
-  getData();
-};
+}
+const handleImport=()=>{
+  importCodeDialogRef.value.open()
 
-/**
- * 上传失败回调
- * @param error - 错误信息
- */
-const handleUploadError = (error: any) => {
-  console.error('上传失败:', error);
-  ElMessage.error('文件上传失败');
-};
+}
 </script>
 <style lang="scss">
 .page_client_config {

@@ -12,12 +12,15 @@ const open = () => {
 
 const handleConfirm = () => {
     try {
-        const fun = new Function("return " + value.value);
-        let info;
-        info = TypeParser.getType(fun());
-        console.log(info);
-        emit("close", info.type);
+        emit("close", value.value);
         drawer.value = false;
+
+        const fun = new Function("return " + value.value);
+        // let info;
+        // info = TypeParser.getType(fun());
+        // console.log(info);
+        // emit("close", info.type);
+        // drawer.value = false;
     } catch (error) {
         console.log(error);
     }

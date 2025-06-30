@@ -4,36 +4,31 @@
     <div class="table_date">
       <div class="create_btn">
         <el-button type="primary" @click="createClientHandler" style="text-align: right;">创建项目</el-button>
+        <el-button type="primary" @click="handleImport" style="text-align: right;">导入</el-button>
+
       </div>
 
 
-      <el-table border style="height: calc(100vh - 240px);" :data="listData" ref="tableRef" row-key="key"
-        v-loading="tableLoading">
+      <el-table border style="height: calc(100vh - 240px);" :data="clientConfigDate" ref="tableRef" row-key="key"
+        v-loading="tableLoading" @cell-dblclick="handleOpenDetail">
         <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
         <el-table-column prop="id" label="ID" fixed="left">
           <template #default="{ row }">
             <el-tag type="primary" @click="handleCopy(row.id)">{{ row.id }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="name" label="名称"></el-table-column>
-        <el-table-column prop="ip" label="IP"></el-table-column>
-        <el-table-column prop="ports" label="端口"></el-table-column>
-        <el-table-column prop="type" label="类型">
-          <template #default="{ row }">
-            {{ row.type === 0 ? '主机' : '集群' }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="remark" label="备注"></el-table-column>
+        <el-table-column prop="name" label="项目名称"></el-table-column>
+        <!-- <el-table-column prop="desc" label="项目描述"></el-table-column> -->
         <el-table-column label="操作" :width="380" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" @click="updateClientConfigHandler(row)">修改</el-button>
             <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
               <template #reference>
-                <el-button type="danger" size="small">删除</el-button>
+                <el-button type="primary" size="small">删除</el-button>
               </template>
             </el-popconfirm>
-            <el-button type="primary" size="small" @click="handleRunClick(row)">执行脚本</el-button>
-            <!-- <el-button type="success" size="small" @click="handleCopyClient(row.key)">复制</el-button> -->
+            <el-button type="primary" size="small" plain @click="handleExport(row)">导出</el-button>
+            <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
+            <el-button type="primary" plain size="small" @click="handleOpenDetail(row)">详情</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -46,20 +41,24 @@
   <!-- 创建项目 -->
   <editClient ref="editClientConfigRef" @close="getCloseCallBack" />
 
+  <PrrojectDetail ref="detailRef" />
+  <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
 
 </template>
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
 import editClient from './editClient.vue';
+import PrrojectDetail from './detail.vue'
 import {
   deleteProject,
-  deleteServer,
-  getConfigList,
+  getProject,
   getProjectList,
-  getServerList
+  importProject
 } from '@/api';
 import { useClipboard, useWebSocket } from '@vueuse/core'
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { exportToJsonFile, removeIdFields } from '@/utils';
+import importCodeDialog from '@/components/importCodeDialog/index.vue'
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -72,8 +71,8 @@ const query = ref({
 })
 const editClientConfigRef = ref();
 
-const listData = ref<any>([]);
-
+const clientConfigDate = ref<any>([]);
+const detailRef = ref()
 const previewComponentRef = ref();
 
 const copyClientRef = ref();
@@ -82,10 +81,14 @@ const getData = () => {
   getList()
 
 };
+
+const handleOpenDetail = (row: any) => {
+  detailRef.value.open(row)
+}
 const getList = async () => {
   tableLoading.value = true;
   await getProjectList({ ...query.value }).then(res => {
-    listData.value = res.data;
+    clientConfigDate.value = res.data;
   })
   tableLoading.value = false;
 }
@@ -94,7 +97,7 @@ const getList = async () => {
 const createClientHandler = () => {
   editClientConfigRef.value.open()
 };
-//修改项目
+//修改项目项目
 const updateClientConfigHandler = (row: any) => {
   editClientConfigRef.value.open(row)
 
@@ -106,7 +109,8 @@ const getCloseCallBack = () => {
 
 
 const handleDelete = async (key: string) => {
-  await deleteProject(key)
+  await deleteProject(key);
+  ElMessage.success("删除成功");
   getData();
 };
 
@@ -120,14 +124,45 @@ const handleCopyClient = (key: string) => {
   copyClientRef.value.open(key, getList);
 };
 
-const handleRunClick = (row: any) => {
-  console.log(row)
-}
-
-
 onMounted(async () => {
   getData()
 });
+
+/**
+ * 导出模板配置为JSON文件
+ * @param {any} item - 模板项数据
+ */
+ const handleExport = async (item: any) => {
+  try {
+    const res = await getProject(item.id);
+    if (res ) {
+      // 使用模板名称作为文件名，如果没有则使用默认名称
+      const filename = item.name ? `template_${item.name}_${item.id}` : `template_${item.id}`;
+      // 清理数据中的所有id字段后再导出
+      const cleanData = removeIdFields(res);
+      exportToJsonFile(cleanData, filename);
+      ElMessage.success('模板导出成功');
+    } else {
+      ElMessage.error('获取模板详情失败');
+    }
+  } catch (error) {
+    console.error('导出模板失败:', error);
+    ElMessage.error('导出模板失败');
+  }
+ }
+
+const importCodeDialogRef = ref()
+const importCodeSubmit = async (code: string) => {
+  // await importTemplate(code)
+  await importProject({ content: code })
+
+  importCodeDialogRef.value.close()
+  getData()
+
+}
+const handleImport = () => {
+  importCodeDialogRef.value.open()
+}
 </script>
 <style lang="scss" scoped>
 .page_client_config {
@@ -163,7 +198,7 @@ onMounted(async () => {
     .create_btn {
       // text-align: right;
       display: flex;
-      justify-content: space-between;
+      //justify-content: space-between;
       margin-bottom: 20px;
     }
   }

@@ -6,7 +6,7 @@ import analysisComponent from "@/components/analysisComponent/index.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Refresh } from "@element-plus/icons-vue";
 import { MdPreview } from "md-editor-v3";
-import { createConfig, getCallTemplateList, getFollowUpList, getTemplateList, updateConfig } from "@/api/index";
+import { createProject, getCallTemplateList, getFollowUpList, getTemplateList, updateProject } from "@/api/index";
 import {
   clearFollowUpCache,
 } from "@/api";
@@ -148,11 +148,11 @@ const handleConfirm = async () => {
     console.log(projectData)
     if (projectData.value.id) {
       console.log(222)
-      await updateConfig(projectData.value);
+      await updateProject(projectData.value);
     } else {
 
       console.log(333)
-      await createConfig(projectData.value)
+      await createProject(projectData.value)
     }
     ElMessage.success("设置成功");
     emit('close')
