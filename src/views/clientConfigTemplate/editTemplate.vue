@@ -533,51 +533,58 @@ const handleClose = (data: any) => {
   </el-dialog>
   <el-dialog v-model="addScriptDialogVisible" :title="isEditAction ? '编辑脚本' : '添加脚本'">
     <el-form ref="scriptFormRef" :model="scriptForm" :rules="actionRules" label-width="100px" class="demo-form">
-      <el-form-item label="名称" prop="name">
-        <el-input v-model="scriptForm.name" placeholder="请输入名称" clearable style="width: 20rem;" />
-      </el-form-item>
-      <el-form-item label="排序" prop="index">
-        <el-input-number :min="1" v-model="scriptForm.index" placeholder="请输入" clearable />
-      </el-form-item>
-      <el-form-item label="类型" prop="script_type">
-        <el-select v-model="scriptForm.script_type" placeholder="请输入类型" clearable style="width: 20rem;">
-          <el-option v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
-            }}</el-option>
-        </el-select>
-      </el-form-item>
-      <el-form-item label="描述" prop="description">
-        <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 20rem;" />
-      </el-form-item>
-      <el-form-item label="命令" prop="scirpt">
-        <el-input v-model="scriptForm.cmd" placeholder="请输入命令" clearable style="width: 20rem;" />
-      </el-form-item>
-      <el-form-item label="环境" prop="env">
-        <el-input v-model="scriptForm.env" placeholder="请输入环境" clearable style="width: 20rem;" />
-      </el-form-item>
-      <el-form-item label="工作目录" prop="work_dir">
-        <el-input v-model="scriptForm.work_dir" placeholder="请输入工作目录" clearable style="width: 20rem;" />
-      </el-form-item>
-      <el-form-item label="配置文件名称" prop="cfg">
-        <el-select v-model="scriptForm.cfg" style="width: 20rem;" filterable allow-create default-first-option>
-          <template #default>
+      <el-row>
+        <el-col :span="12">
+          <el-form-item label="名称" prop="name">
+            <el-input v-model="scriptForm.name" placeholder="请输入名称" clearable style="width: 20rem;" />
+          </el-form-item>
+          <el-form-item label="排序" prop="index">
+            <el-input-number :min="1" v-model="scriptForm.index" placeholder="请输入" clearable />
+          </el-form-item>
+          <el-form-item label="类型" prop="script_type">
+            <el-select v-model="scriptForm.script_type" placeholder="请输入类型" clearable style="width: 20rem;">
+              <el-option v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
+                }}</el-option>
+            </el-select>
+          </el-form-item>
+          <el-form-item label="描述" prop="description">
+            <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 20rem;" />
+          </el-form-item>
 
-            <el-option v-for="item in fileList" :key="item.name" :value="item.name" :label="item.name">{{ item.name
-              }}</el-option>
-          </template>
+          <el-form-item label="环境" prop="env">
+            <el-input v-model="scriptForm.env" placeholder="请输入环境" clearable style="width: 20rem;" />
+          </el-form-item>
+          <el-form-item label="工作目录" prop="work_dir">
+            <el-input v-model="scriptForm.work_dir" placeholder="请输入工作目录" clearable style="width: 20rem;" />
+          </el-form-item>
+          <el-form-item label="配置文件名称" prop="cfg">
+            <el-select v-model="scriptForm.cfg" style="width: 20rem;" filterable allow-create default-first-option>
+              <template #default>
 
-          <template #empty>
-            <el-empty description="请先上传文件">
-              <el-button size="small" type="primary" @click="uploadFile()">上传</el-button>
-            </el-empty>
-          </template>
-        </el-select>
-      </el-form-item>
-      <el-form-item label="局部变量" prop="env">
-        <ObjectInput :model-value="scriptForm.parameters" @update:modelValue="(val: any) => {
-          scriptForm.parameters = val
-        }" />
-        <!-- <el-input v-model="item.env" placeholder="请输入环境" clearable /> -->
-      </el-form-item>
+                <el-option v-for="item in fileList" :key="item.name" :value="item.name" :label="item.name">{{ item.name
+                  }}</el-option>
+              </template>
+
+              <template #empty>
+                <el-empty description="请先上传文件">
+                  <el-button size="small" type="primary" @click="uploadFile()">上传</el-button>
+                </el-empty>
+              </template>
+            </el-select>
+          </el-form-item>
+          <el-form-item label="局部变量" prop="env">
+            <ObjectInput :model-value="scriptForm.parameters" @update:modelValue="(val: any) => {
+              scriptForm.parameters = val
+            }" />
+            <!-- <el-input v-model="item.env" placeholder="请输入环境" clearable /> -->
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="命令" prop="scirpt">
+            <el-input type="textarea" :rows="5" v-model="scriptForm.cmd" placeholder="请输入命令" clearable style="width: 20rem;" />
+          </el-form-item>
+        </el-col>
+      </el-row>
     </el-form>
     <template #footer>
       <el-button @click="addScriptDialogVisible = false">取消</el-button>
