@@ -8,6 +8,8 @@ import ObjectInput from "./components/ObjectInput.vue";
 import CustomFieldBuilder from "@/components/CustomFieldBuilder/index.vue"
 import UploadDialog from "./components/UploadDialog.vue";
 import analysisType from "./components/analysisType.vue";
+import codeEdit from "@/components/codeEdit/index.vue";
+
 interface FormDataType {
   id?: number
   name?: string,
@@ -581,7 +583,9 @@ const handleClose = (data: any) => {
         </el-col>
         <el-col :span="12">
           <el-form-item label="命令" prop="scirpt">
-            <el-input type="textarea" :rows="5" v-model="scriptForm.cmd" placeholder="请输入命令" clearable style="width: 20rem;" />
+            <!-- <el-input type="textarea" :rows="5" v-model="scriptForm.cmd" placeholder="请输入命令" clearable
+              style="width: 20rem;" /> -->
+            <codeEdit v-model="scriptForm.cmd" :options="{ language: '' }" />
           </el-form-item>
         </el-col>
       </el-row>

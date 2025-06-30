@@ -7,7 +7,7 @@
     <div v-else class="field-list">
       <div v-for="field in parsedFields" :key="field.key" class="field-item">
         <div class="field-label">
-          <label v-if="field.label">{{ field.label }}:</label>
+          <label v-if="field.label">{{ field.label }}：</label>
           <span v-if="field.required" class="required">*</span>
         </div>
         
@@ -216,6 +216,16 @@
             @change="validateField(field)"
           />
           
+          <!-- 数组类型 -->
+          <div v-else-if="field.type === 'array'" class="array-field">
+            <CustomFieldRenderer
+              v-model="formData[field.key]"
+              :config="field.defaultValue || []"
+              :disabled="field.disabled || disabled"
+              :show-actions="false"
+            />
+          </div>
+          
           <!-- 默认文本输入 -->
           <el-input 
             v-else
@@ -257,6 +267,9 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
+defineOptions({
+  name: 'CustomFieldRenderer'
+})
 
 /**
  * 字段配置接口
@@ -341,6 +354,12 @@ const parsedFields = computed(() => {
  * 获取字段默认值
  */
 const getDefaultValue = (field: FieldConfig) => {
+  // 对于数组类型，始终返回空数组作为用户数据的初始值
+  // field.defaultValue 存储的是子字段配置，不是用户数据
+  if (field.type === 'array') {
+    return []
+  }
+  
   // 优先使用字段配置中的defaultValue
   if (field.defaultValue !== undefined) {
     return field.defaultValue
@@ -466,6 +485,8 @@ const validateAndSubmit = () => {
     emit('submit', outputData)
   }
 }
+
+
 
 /**
  * 重置表单
@@ -625,6 +646,49 @@ defineExpose({
 
 .field-control {
   width: 100%;
+}
+
+/* Array字段样式 */
+.array-field {
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  padding: 12px;
+  background-color: #fafafa;
+}
+
+.array-item {
+  margin-bottom: 12px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  background-color: #fff;
+  
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.array-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background-color: #f5f7fa;
+  border-bottom: 1px solid #ebeef5;
+  border-radius: 4px 4px 0 0;
+}
+
+.array-item-label {
+  font-weight: 500;
+  color: #303133;
+}
+
+.array-item-content {
+  padding: 12px;
+}
+
+.add-array-item {
+  width: 100%;
+  margin-top: 8px;
 }
 
 .field-description {
