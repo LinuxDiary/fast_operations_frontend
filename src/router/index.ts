@@ -51,6 +51,15 @@ const router = createRouter({
           }
         },
         {
+          path: '/testArrayField',
+          name: 'testArrayField',
+          component: () => import('@/views/TestArrayField.vue'),
+          meta: {
+            title: '数组字段测试',
+            icon: 'el-icon-document-add'
+          }
+        },
+        {
           path: '/customFieldDemo',
           name: 'customFieldDemo',
           component: () => import('@/views/customFieldDemo/index.vue'),

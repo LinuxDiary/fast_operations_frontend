@@ -218,12 +218,47 @@
           
           <!-- 数组类型 -->
           <div v-else-if="field.type === 'array'" class="array-field">
-            <CustomFieldRenderer
-              v-model="formData[field.key]"
-              :config="field.defaultValue || []"
+            <el-button 
+              class="add-array-item"
+              type="primary"
+              :icon="Plus"
+              @click="addArrayItem(field.key, field.defaultValue || [])"
               :disabled="field.disabled || disabled"
-              :show-actions="false"
-            />
+            >
+              添加
+            </el-button>
+            <div v-if="!formData[field.key] || formData[field.key].length === 0" class="array-empty">
+              暂无数据
+            </div>
+            
+            <div v-else class="array-items">
+              <div 
+                v-for="(item, index) in formData[field.key]" 
+                :key="index" 
+                class="array-item"
+              >
+                <div class="array-item-content">
+                  <CustomFieldRenderer
+                    v-model="formData[field.key][index]"
+                    :config="field.defaultValue || []"
+                    :disabled="field.disabled || disabled"
+                    :show-actions="false"
+                  />
+                  <el-button 
+                    class="array-item-delete"
+                    size="small" 
+                    type="danger" 
+                    :icon="Delete" 
+                    @click="removeArrayItem(field.key, index)"
+                    :disabled="field.disabled || disabled"
+                  >
+                    删除
+                  </el-button>
+                </div>
+              </div>
+            </div>
+            
+
           </div>
           
           <!-- 默认文本输入 -->
@@ -267,6 +302,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Plus, Delete } from '@element-plus/icons-vue'
 defineOptions({
   name: 'CustomFieldRenderer'
 })
@@ -354,9 +390,18 @@ const parsedFields = computed(() => {
  * 获取字段默认值
  */
 const getDefaultValue = (field: FieldConfig) => {
-  // 对于数组类型，始终返回空数组作为用户数据的初始值
+  // 对于数组类型，默认创建一条数据
   // field.defaultValue 存储的是子字段配置，不是用户数据
   if (field.type === 'array') {
+    const fieldConfig = field.defaultValue || []
+    if (fieldConfig.length > 0) {
+      // 创建一条默认数据
+      const defaultItem: Record<string, any> = {}
+      fieldConfig.forEach((subField: any) => {
+        defaultItem[subField.key] = getDefaultValue(subField)
+      })
+      return [defaultItem]
+    }
     return []
   }
   
@@ -494,6 +539,34 @@ const validateAndSubmit = () => {
 const resetForm = () => {
   initFormData()
   ElMessage.success('表单已重置')
+}
+
+/**
+ * 添加数组项
+ */
+const addArrayItem = (fieldKey: string, fieldConfig: any[]) => {
+  if (!formData.value[fieldKey]) {
+    formData.value[fieldKey] = []
+  }
+  
+  // 创建新项的默认值
+  const newItem: Record<string, any> = {}
+  fieldConfig.forEach(field => {
+    newItem[field.key] = getDefaultValue(field)
+  })
+  
+  formData.value[fieldKey].push(newItem)
+  emit('update:modelValue', convertToLabelKeys(formData.value))
+}
+
+/**
+ * 删除数组项
+ */
+const removeArrayItem = (fieldKey: string, index: number) => {
+  if (formData.value[fieldKey] && formData.value[fieldKey].length > index) {
+    formData.value[fieldKey].splice(index, 1)
+    emit('update:modelValue', convertToLabelKeys(formData.value))
+  }
 }
 
 /**
@@ -650,44 +723,51 @@ defineExpose({
 /* Array字段样式 */
 .array-field {
   border: 1px solid #e4e7ed;
-  border-radius: 4px;
-  padding: 12px;
+  border-radius: 6px;
+  padding: 16px;
   background-color: #fafafa;
 }
 
+.array-empty {
+  color: #909399;
+  font-size: 14px;
+  padding: 8px 0;
+}
+
+.array-items {
+  margin-bottom: 16px;
+}
+
 .array-item {
-  margin-bottom: 12px;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
-  background-color: #fff;
-  
-  &:last-child {
-    margin-bottom: 0;
-  }
+  margin-bottom: 16px;
 }
 
-.array-item-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 12px;
-  background-color: #f5f7fa;
-  border-bottom: 1px solid #ebeef5;
-  border-radius: 4px 4px 0 0;
-}
-
-.array-item-label {
-  font-weight: 500;
-  color: #303133;
+.array-item:last-child {
+  margin-bottom: 0;
 }
 
 .array-item-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   padding: 12px;
+  border: 1px solid #e4e7ed;
+  border-radius: 6px;
+  background-color: #ffffff;
+}
+
+.array-item-content > :first-child {
+  flex: 1;
+}
+
+.array-item-delete {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .add-array-item {
-  width: 100%;
-  margin-top: 8px;
+  // width: 100%;
+  margin-bottom:10px
 }
 
 .field-description {

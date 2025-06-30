@@ -551,8 +551,19 @@ watch(
         // 根据字段配置初始化字段值
         const newFieldValues: Record<string, any> = {}
         newValue.forEach(field => {
-          // 优先使用字段的defaultValue，否则使用类型默认值
-          newFieldValues[field.key] = field.defaultValue !== undefined ? field.defaultValue : getDefaultValue(field.type)
+          // 对于array类型字段，需要特殊处理defaultValue
+          if (field.type === 'array' && field.defaultValue && Array.isArray(field.defaultValue)) {
+            // 如果defaultValue是字段配置数组（包含type、key等字段配置属性），则初始化为空数组，避免递归问题
+            if (field.defaultValue.length > 0 && typeof field.defaultValue[0] === 'object' && 
+                field.defaultValue[0].hasOwnProperty('type') && field.defaultValue[0].hasOwnProperty('key')) {
+              newFieldValues[field.key] = []
+            } else {
+              newFieldValues[field.key] = field.defaultValue
+            }
+          } else {
+            // 优先使用字段的defaultValue，否则使用类型默认值
+            newFieldValues[field.key] = field.defaultValue !== undefined ? field.defaultValue : getDefaultValue(field.type)
+          }
         })
         fieldValues.value = newFieldValues
         // 同步更新配置JSON字符串

@@ -8,7 +8,7 @@
             <TagSelector width="200px" v-model="query.tags" placeholder="请选择或输入新标签" @change="handleTagChange">
             </TagSelector>
           </el-form-item>
-          <el-form-item label="全部匹配" prop="all">
+          <el-form-item label="" prop="all">
             <el-checkbox v-model="query.all" @change="getData">全部匹配</el-checkbox>
           </el-form-item>
 
