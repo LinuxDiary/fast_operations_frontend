@@ -238,12 +238,17 @@ const handleAddScriptChildren = (row: any) => {
   currentActionRow.value = row
   addScriptDialogVisible.value = true
 }
+const codeEditRef =ref()
 const handleEditScript = (row: any, index: number) => {
   addScriptDialogVisible.value = true
   isEditScript.value = true
+  // scriptForm.value={}
   scriptForm.value = { ...row }
+  nextTick(() => {
+    codeEditRef.value.setEditValue(row.cmd)
+    
+  })
   currentActionRow.value = rightScript.value
-
   currentScriptIndex.value = index
 }
 const currentScriptIndex = ref<any>()
@@ -626,7 +631,7 @@ const handleClose = (data: any) => {
           <el-form-item label="命令" prop="scirpt">
             <!-- <el-input type="textarea" :rows="5" v-model="scriptForm.cmd" placeholder="请输入命令" clearable
               style="width: 20rem;" /> -->
-            <codeEdit v-model="scriptForm.cmd" :options="{ language: '' }" />
+            <codeEdit v-model="scriptForm.cmd" ref="codeEditRef" :options="{ language: '' }" />
           </el-form-item>
         </el-col>
       </el-row>

@@ -26,9 +26,9 @@
                 <el-button type="primary" size="small">删除</el-button>
               </template>
             </el-popconfirm>
+            <el-button type="primary" size="small" plain @click="handleExport(row)">导出</el-button>
             <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
             <el-button type="primary" plain size="small" @click="handleOpenDetail(row)">详情</el-button>
-            <el-button type="primary" size="small" plain @click="handleExport(row)">导出</el-button>
           </template>
         </el-table-column>
       </el-table>
