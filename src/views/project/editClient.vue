@@ -254,7 +254,12 @@ const getHostList = async () => {
 }
 const bindHostList = computed(() => { 
   return hostList.value.filter((filter:any) => {
-    return projectData.value.hosts.find((item: any) => item === filter.id)
+    return projectData.value.hosts?.find((item: any) => item === filter.id)
+  })
+})
+const bindActionScript = computed(() => {
+  return actionScript.value.filter((filter:any) => {
+    return projectData.value.action_groups?.every((item: any) => item.action_ids?.find((item2: any) => item2 !== filter.id))
   })
 })
 const emit = defineEmits(["close"]);
@@ -274,6 +279,9 @@ const groupFormRules = ref<any>({
   name: [
     { required: true, message: '请输入分组名称', trigger: 'blur' }
   ],
+  action_ids: [
+    { required: true, message: '请选择指令', trigger: 'change' }
+  ]
 })
 const currentIndex = ref(-1)
 const handleEditGroup = (row: any, index: number) => {
@@ -318,7 +326,7 @@ const handleUploadError = (error: any) => {
 const getIsDisable = (item:any) => {
   let flage=false
   projectData.value.action_groups.forEach((item1: any) => {
-    item1.action_ids.forEach((item2: any) => {
+    item1.action_ids?.forEach((item2: any) => {
       if (item2 === item.id) {
         flage = true
       }
@@ -398,12 +406,12 @@ const handleDeleteFile = (row: any) => {
                 <el-table-column label="分组名称" prop="name" />
                 <el-table-column label="服务器" prop="host_ids">
                   <template #default="{ row }">
-                    {{row.host_ids.map((item: any) => hostList.find((i: any) => i.id == item)?.name).join(',')}}
+                    {{row.host_ids?.map((item: any) => hostList.find((i: any) => i.id == item)?.name).join(',')}}
                   </template>
                 </el-table-column>
                 <el-table-column label="指令" prop="action_ids">
                   <template #default="{ row }">
-                    {{row.action_ids.map((item: any) => actionScript.find((i: any) => i.id == item)?.name).join(',')}}
+                    {{row.action_ids?.map((item: any) => actionScript.find((i: any) => i.id == item)?.name).join(',')}}
                   </template>
                 </el-table-column>
                 <el-table-column label="操作" prop="">
@@ -429,44 +437,45 @@ const handleDeleteFile = (row: any) => {
               <div style="margin-bottom: 10px;">
 
                 <el-button size="small" type="primary" @click="uploadFile()">上传</el-button>
-  </div>
-  <el-table :data="fileList" border style="width: 100%;">
-    <el-table-column label="文件名" prop="name" />
-    <el-table-column label="path" prop="path" />
-    <el-table-column label="操作" prop="path">
-      <template #default="{ row }">
-        <el-button type="danger" size="small" @click="handleDeleteFile(row)">删除</el-button>
+              </div>
+              <el-table :data="fileList" border style="width: 100%;">
+                <el-table-column label="文件名" prop="name" />
+                <el-table-column label="path" prop="path" />
+                <el-table-column label="操作" prop="path">
+                  <template #default="{ row }">
+                    <el-button type="danger" size="small" @click="handleDeleteFile(row)">删除</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </el-form-item>
+
+          </el-col>
+        </el-row>
+      </el-form>
+
+
+      <template #footer>
+        <el-button @click="drawer = false">取消</el-button>
+        <el-button type="primary" @click="handleConfirm">确定</el-button>
       </template>
-    </el-table-column>
-  </el-table>
-  </el-form-item>
+    </el-drawer>
 
-  </el-col>
-  </el-row>
-  </el-form>
-
-
-  <template #footer>
-    <el-button @click="drawer = false">取消</el-button>
-    <el-button type="primary" @click="handleConfirm">确定</el-button>
-  </template>
-  </el-drawer>
-
-  <!-- <editAnalysis ref="editAnalysisRef" @close="getEditAnalysisClose" /> -->
+    <!-- <editAnalysis ref="editAnalysisRef" @close="getEditAnalysisClose" /> -->
   </div>
   <el-dialog v-model="groupvisible" width="500px">
     <el-form :model="groupForm" ref="groupFormRef" :rules="groupFormRules" label-position="right" label-width="100px">
       <el-form-item label="分组名称" prop="name">
         <el-input v-model="groupForm.name" placeholder="请输入分组名称" style="width: 20rem" clearable />
       </el-form-item>
-      <el-form-item label="选择服务器" prop="hosts">
-        <el-select v-model="groupForm.host_ids" placeholder="请选择关联服务器" style="width: 20rem" multiple>
+      <el-form-item label="选择服务器" prop="host_ids">
+        <el-select v-model="groupForm.host_ids" placeholder="请选择关联服务器" style="width: 20rem" multiple clearable>
           <el-option v-for="item in bindHostList" :key="item.id" :label="item.name" :value="item.id" />
         </el-select>
       </el-form-item>
-      <el-form-item label="选择指令" prop="action">
-        <el-select v-model="groupForm.action_ids" placeholder="请选择关联指令" style="width: 20rem" multiple>
-          <el-option v-for="item in actionScript" :key="item.id" :label="item.name" :value="item.id" :disabled="getIsDisable(item)"/>
+      <el-form-item label="选择指令" prop="action_ids">
+        <el-select v-model="groupForm.action_ids" placeholder="请选择关联指令" style="width: 20rem" multiple clearable>
+          <el-option v-for="item in bindActionScript" :key="item.id" :label="item.name" :value="item.id"
+            />
         </el-select>
       </el-form-item>
     </el-form>
