@@ -2,19 +2,21 @@
   <template v-if="!item.hidden">
     <el-sub-menu v-if="item.children && item.children.length > 0" :index="item.path">
       <template #title>
-        <el-icon v-if="item.meta?.icon" size="20">
+        <!-- <el-icon v-if="item.meta?.icon" size="20">
           <component :is="item.meta.icon" />
-        </el-icon>
+        </el-icon> -->
+        <img style="width: 18px;height: 18px;margin-right: 5px;" :src="getImageUrl(item)" alt="">
         <span>{{ item.meta?.title }}</span>
       </template>
-      <sidebar-item v-for="child in item.children" :key="child.path" :item="child"
+      <sidebar-item :activeMenu="activeMenu" v-for="child in item.children" :key="child.path" :item="child"
         :base-path="resolvePath(item.path)" />
     </el-sub-menu>
 
     <el-menu-item v-else :index="item.path" @click="handleLink(item)">
-      <el-icon v-if="item.meta?.icon" size="20">
+      <!-- <el-icon v-if="item.meta?.icon" size="20">
         <component :is="item.meta.icon" />
-      </el-icon>
+      </el-icon> -->
+      <img style="width: 18px;height: 18px;margin-right: 5px;" :src="getImageUrl(item)" alt="">
       <template #title>
         <div class="menu-item-content">
           <div class="menu-title">{{ item.meta?.title }}</div>
@@ -41,10 +43,13 @@ interface MenuItem {
     icon?: string
   }
 }
-
+function getImageUrl(item: any) {
+  return new URL(`../../assets/menu/${item?.meta?.icon}${props.activeMenu == item.path ? '-active' : ''}.png`, import.meta.url).href
+}
 const props = defineProps<{
   item: MenuItem
   basePath?: string
+  activeMenu:string
 }>()
 
 const resolvePath = (routePath: string) => {

@@ -30,7 +30,7 @@ export const useMenuStore = defineStore(
         name: 'serverManage',
         meta: {
           title: '服务器管理',
-          icon: 'Monitor'
+          icon: 'server'
         }
       },
       {
@@ -38,7 +38,7 @@ export const useMenuStore = defineStore(
         name: 'project',
         meta: {
           title: '项目管理',
-          icon: 'Menu'
+          icon: 'project'
         }
       },
       {
@@ -46,7 +46,7 @@ export const useMenuStore = defineStore(
         name: 'clientConfigTemplate',
         meta: {
           title: '模板管理',
-          icon: 'Setting'
+          icon: 'template'
         }
       },
       {
@@ -54,7 +54,7 @@ export const useMenuStore = defineStore(
         name: 'log',
         meta: {
           title: '日志管理',
-          icon: 'Setting'
+          icon: 'log'
         }
       },
     ])

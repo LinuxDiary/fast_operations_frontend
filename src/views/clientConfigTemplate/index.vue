@@ -3,6 +3,7 @@
     <div class="table_date">
       <div class="create_btn">
         <el-button type="primary" @click="editTempHandler" style="text-align: right;">添加模板</el-button>
+        <el-button type="primary" @click="handleImport" style="text-align: right;">导入</el-button>
       </div>
       <el-table border :data="clientConfigTemplateData" style="height: calc(100vh - 240px);">
         <el-table-column prop="id" label="id"></el-table-column>
@@ -18,6 +19,7 @@
               </template>
             </el-popconfirm>
             <el-button type="primary" size="small" plain @click="updateClientConfigHandler(row)">修改</el-button>
+            <el-button type="primary" size="small" plain @click="handleExport(row)">导出</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -29,15 +31,15 @@
     :total="total" background layout="->,total, sizes, prev, pager, next, jumper" @change="getData" />
   <!-- 添加模板 -->
   <editTemplate ref="editTemplateRef" @callback="getCloseCallBack" />
-
-
+  <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
 </template>
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import editTemplate from './editTemplate.vue';
-import { getTemplateList, deleteTemplateList } from '@/api';
+import { getTemplateList, deleteTemplateList, getTemplateDetail, importTemplate } from '@/api';
 import { ElMessage, ElMessageBox } from "element-plus";
-
+import { exportToJsonFile, removeIdFields } from '@/utils/index';
+import importCodeDialog from '@/components/importCodeDialog/index.vue'
 const querySearch = reactive({
   username: '',
   type: '',
@@ -103,6 +105,39 @@ const handleDelete = async (id: string) => {
 const uploadDialogVisible = ref(false);
 const currentUploadId = ref('');
 
+/**
+ * 导出模板配置为JSON文件
+ * @param {any} item - 模板项数据
+ */
+const handleExport = async (item: any) => {
+  try {
+    const res = await getTemplateDetail(item.id);
+    if (res) {
+      // 使用模板名称作为文件名，如果没有则使用默认名称
+      const filename = item.name ? `template_${item.name}_${item.id}` : `template_${item.id}`;
+      // 清理数据中的所有id字段后再导出
+      const cleanData = removeIdFields(res);
+      exportToJsonFile(cleanData, filename);
+      ElMessage.success('模板导出成功');
+    } else {
+      ElMessage.error('获取模板详情失败');
+    }
+  } catch (error) {
+    console.error('导出模板失败:', error);
+    ElMessage.error('导出模板失败');
+  }
+}
+const importCodeDialogRef=ref()
+const importCodeSubmit=async(code:string)=>{
+  await importTemplate({content:code})
+  importCodeDialogRef.value.close()
+  getData()
+
+}
+const handleImport=()=>{
+  importCodeDialogRef.value.open()
+
+}
 </script>
 <style lang="scss">
 .page_client_config {

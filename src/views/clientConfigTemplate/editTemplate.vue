@@ -469,7 +469,7 @@ const handleClose = (data: any) => {
                       </el-menu-item>
                     </el-menu>
                   </el-aside>
-                  <el-main style="padding: 6px;border-left: 1px solid #eee;">
+                  <el-main style="padding: 16px;border-left: 1px solid #eee;">
                     <template v-if="rightScript.name">
                       <div class="script-right-title">
                         <el-button type="primary" style="" size="" @click="handleAddScriptChildren">添加脚本</el-button>
@@ -485,7 +485,7 @@ const handleClose = (data: any) => {
                                 <div class="script-list-name">{{ scirpt.name }}</div>
                                 <div class="script-list-desc">{{ scirpt.description }}</div>
                               </div>
-  
+
                             </div>
                             <div class="script-list-right">
                               <el-icon color="#ff0505" size="20" @click="handleDeleteChildren(scirpt, index)">
@@ -499,9 +499,10 @@ const handleClose = (data: any) => {
                         </el-card>
                       </template>
                       <template v-else>
-                        <div class="empty-image">
+                        <el-empty description="暂无脚本"></el-empty>
+                        <!-- <div class="empty-image">
                           <img src="@/assets/action-empty.png" alt="">
-                        </div>
+                        </div> -->
                       </template>
 
                     </template>
@@ -593,6 +594,10 @@ const handleClose = (data: any) => {
           </el-form-item>
           <el-form-item label="工作目录" prop="work_dir">
             <el-input v-model="scriptForm.work_dir" placeholder="请输入工作目录" clearable style="width: 20rem;" />
+          </el-form-item>
+          <el-form-item label="本地执行" prop="local">
+            <!-- <el-input v-model="scriptForm.local"  clearable style="width: 20rem;" /> -->
+            <el-switch v-model="scriptForm.local" active-text="是" inactive-text="否" />
           </el-form-item>
           <el-form-item label="配置文件名称" prop="cfg">
             <el-select v-model="scriptForm.config_file_name" style="width: 20rem;" filterable allow-create
@@ -818,7 +823,7 @@ const handleClose = (data: any) => {
   justify-content: center;
   // img{margin: auto;}
   align-items: center;
-  height: 100%;
+  height: 80%;
   img{
     width: 176px;
 height: auto;

@@ -7,7 +7,7 @@
     class="el-menu-vertical" style="border-right: none" background-color="transparent" text-color="#BFCBD9"
     active-text-color="#fff">
     <template v-for="menu in menus" :key="menu.path">
-      <sidebar-item :item="menu" />
+      <sidebar-item :item="menu" :activeMenu="activeMenu"/>
     </template>
   </el-menu>
 </template>
