@@ -108,10 +108,10 @@ const handleConfirm = async () => {
     if (!valid) return
 
     if (serverData.value.id) {
-      await updateServer(serverData.value)
+      await updateServer({ ...serverData.value, ports: [] })
       ElMessage.success("修改成功");
     } else {
-      await createServer(serverData.value)
+      await createServer({ ...serverData.value, ports: [] })
       ElMessage.success("创建成功");
     }
     emit('close')
@@ -289,9 +289,8 @@ const handlePortChange = (selectedPorts: (string | number)[]): void => {
               <el-input v-model="serverData.sshport" placeholder="请输入ssh端口" style="width: 20rem" clearable />
             </el-form-item>
           </ElCol>
-          <ElCol :span="12">
+          <!-- <ElCol :span="12">
             <el-form-item label="服务器端口" prop="ports">
-              <!-- <el-input v-model="serverData.port" placeholder="请输入服务器端口" style="width: 20rem" clearable /> -->
               <ElSelect v-model="serverData.ports" multiple filterable allow-create default-first-option
                 placeholder="请选择或输入服务器端口" no-match-text="按回车创建新端口" @change="handlePortChange" style="width: 20rem">
                 <el-option v-for="item in serverPortList" :key="item" :label="item" :value="item" />
@@ -301,12 +300,11 @@ const handlePortChange = (selectedPorts: (string | number)[]): void => {
 
           <ElCol :span="12">
             <el-form-item label="关联配置" prop="config">
-              <!-- <el-input v-model="serverData.remark" placeholder="请输入备注" style="width: 20rem" clearable /> -->
               <el-select v-model="serverData.configs" placeholder="请选择关联配置" multiple style="width: 20rem">
                 <el-option v-for="item in configList" :key="item.id" :label="item.name" :value="item.id" />
               </el-select>
             </el-form-item>
-          </ElCol>
+          </ElCol> -->
 
           <ElCol :span="12">
             <el-form-item label="备注" prop="remark">

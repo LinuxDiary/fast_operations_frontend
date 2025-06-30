@@ -60,7 +60,6 @@
               </template>
             </el-popconfirm>
             <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
-            <el-button type="primary" plain size="small" @click="handleRunClick(row)">执行脚本</el-button>
             <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button>
             <el-button type="primary" plain size="small" @click="handleShell(row)">Shell</el-button>
             <el-button type="primary" plain size="small" @click="handleTag(row)">打标签</el-button>
