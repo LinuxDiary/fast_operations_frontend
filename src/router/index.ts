@@ -41,33 +41,6 @@ const router = createRouter({
             icon: 'el-icon-setting'
           }
         },
-        {
-          path: '/fieldConfigDemo',
-          name: 'fieldConfigDemo',
-          component: () => import('@/views/fieldConfigDemo/index.vue'),
-          meta: {
-            title: '字段配置生成器',
-            icon: 'el-icon-edit'
-          }
-        },
-        {
-          path: '/testArrayField',
-          name: 'testArrayField',
-          component: () => import('@/views/TestArrayField.vue'),
-          meta: {
-            title: '数组字段测试',
-            icon: 'el-icon-document-add'
-          }
-        },
-        {
-          path: '/customFieldDemo',
-          name: 'customFieldDemo',
-          component: () => import('@/views/customFieldDemo/index.vue'),
-          meta: {
-            title: '自定义字段演示',
-            icon: 'el-icon-document'
-          }
-        },
       ]
     },
   ],

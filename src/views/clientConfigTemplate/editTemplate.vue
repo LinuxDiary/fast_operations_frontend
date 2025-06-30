@@ -9,7 +9,7 @@ import CustomFieldBuilder from "@/components/CustomFieldBuilder/index.vue"
 import UploadDialog from "./components/UploadDialog.vue";
 import analysisType from "./components/analysisType.vue";
 import codeEdit from "@/components/codeEdit/index.vue";
-
+import actionEmpty from "@/assets/action-empty.png"
 interface FormDataType {
   id?: number
   name?: string,
@@ -177,15 +177,15 @@ const actionForm = ref<any>()
 const addScriptDialogVisible = ref(false)
 const scriptForm = ref<any>({})
 
-const handleDelete = () => {
+const handleDelete = (item: any) => {
   ElMessageBox.confirm('确认删除吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
-    await deleteActionButtom(rightScript.value.id)
+    await deleteActionButtom(item.id)
     // formData.value.action_script.splice(row.$index, 1);
-    actionScript.value.splice(actionScript.value.findIndex((item: any) => item.id === rightScript.value.id), 1)
+    actionScript.value.splice(actionScript.value.findIndex((item: any) => item.id === item.id), 1)
     rightScript.value = {}
   })
 }
@@ -249,11 +249,11 @@ const handleEditScript = (row: any, index: number) => {
 const currentScriptIndex = ref<any>()
 const isEditScript = ref(false)
 
-const handleEditAction = () => {
-
-  actionForm.value = { ...rightScript.value }
+const handleEditAction = (row: any) => {
+  // rightScript.value = row
+  actionForm.value = { ...row }
   isEditAction.value = true
-  currentActionRow.value = rightScript.value
+  currentActionRow.value = row
   addActionDialogVisible.value = true
 
 }
@@ -399,7 +399,7 @@ const handleOpenAna = (index: number) => {
 
 }
 const analysisTypeRef = ref();
-const CustomFieldBuilderRef=ref()
+const CustomFieldBuilderRef = ref()
 const handleClose = (data: any) => {
   CustomFieldBuilderRef.value.generateConfigFromString(data)
   // console.log(data, typeof data)
@@ -408,9 +408,9 @@ const handleClose = (data: any) => {
 
 <template>
   <div>
-    <el-drawer v-model="drawer" title="添加模板" size="100%">
+    <el-drawer v-model="drawer" title="添加模板" size="100%" class="tmp-drawer">
       <el-row style="height: 100%;">
-        <el-col :span="10">
+        <el-col :span="10" class="tmp-drawer-left">
           <el-form :model="formData" ref="formRef" label-width="auto" require-asterisk-position="right"
             :rules="rulesDataRules">
             <div style="margin-bottom: 20px;">
@@ -424,10 +424,14 @@ const handleClose = (data: any) => {
                 <el-input v-model="formData.type" placeholder="请输入类型" clearable style="width: 20rem;" />
               </el-form-item>
               <el-form-item label="全局变量" prop="description">
-                <CustomFieldBuilder ref="CustomFieldBuilderRef" v-model="formData.form_str" :show-validation="true" />
-                <el-button type="primary" style="margin-left: 10px;" @click="handleOpenAna">类型解析</el-button>
-                <el-button type="primary" style="margin-left: 10px;"
-                  @click="configOptionHandler(formData.form_str)">预览</el-button>
+                <div style="width: 100%;">
+                  <div style="margin-bottom: 10px;">
+                    <el-button type="primary" @click="handleOpenAna">类型解析</el-button>
+                    <el-button type="primary" plain style="margin-left: 10px;"
+                      @click="configOptionHandler(formData.form_str)">预览</el-button>
+                  </div>
+                  <CustomFieldBuilder ref="CustomFieldBuilderRef" v-model="formData.form_str" :show-validation="true" />
+                </div>
               </el-form-item>
 
             </div>
@@ -436,86 +440,105 @@ const handleClose = (data: any) => {
         <el-col :span="14" style="height: 100%;">
           <div class="templat-right">
             <div class="templat-right-top">
-
               <el-container style="height: 100%">
-                <el-aside width="200px">
-                  <el-form-item label="指令">
-                    <el-button size="small" type="primary" @click="handleAddScript()">添加</el-button>
-                  </el-form-item>
-                  <el-menu :default-active="rightScript.id" active-text-color="#03bf8a">
-                    <el-menu-item @click="handleMenuSelect(item)" v-for="item in actionScript" :key="item.id"
-                      :index="item.id">
-                      <div class="menu-item">
-                        <div class="menu-item-title">{{ item.name }}</div>
-                        <div class="menu-item-desc">{{ item.description }}</div>
-                      </div>
-                    </el-menu-item>
-                  </el-menu>
-                </el-aside>
-                <el-main style="padding: 6px;border-left: 1px solid #eee;">
-                  <template v-if="rightScript.name">
-                    <div class="script-right-title">
-                      <div class="right-card">
-                        <span> {{ rightScript.name }}</span>
-                        <el-icon color="#ff0505" size="20" @click="handleDelete()">
-                          <Delete />
-                        </el-icon>
-                        <el-icon @click="handleEditAction" color="#03bf8a" size="20">
-                          <Edit />
-                        </el-icon>
-                      </div>
-
-                      <el-button type="primary" style="margin-left: 20px;" size=""
-                        @click="handleAddScriptChildren">添加脚本</el-button>
-                    </div>
-                    <el-card style="margin-bottom: 10px;" v-for="(scirpt, index) in scriptList">
-                      <div class="script-list-warp">
-                        <div class="script-list-left">
-                          <div class="script-list-warp-list">
-                            <span>{{ scirpt.index }}</span>
+                <el-header style="padding:0;">
+                  <div class="action-header">
+                    <span>指令</span>
+                    <el-button size="small" style="margin-left: 10px;" type="primary"
+                      @click="handleAddScript()">添加</el-button>
+                  </div>
+                </el-header>
+                <el-container style="height: 100%">
+                  <el-aside width="200px">
+                    <el-menu :default-active="rightScript.id" active-text-color="#000">
+                      <el-menu-item @click="handleMenuSelect(item)" v-for="item in actionScript" :key="item.id"
+                        :index="item.id">
+                        <div class="menu-item">
+                          <div class="menu-item-title">{{ item.name }}</div>
+                          <div class="menu-item-tools">
+                            <el-icon class="menu-item-tools-delete" color="#ff0505" size="16"
+                              @click="handleDelete(item)">
+                              <Delete />
+                            </el-icon>
+                            <el-icon @click="handleEditAction(item)" color="#03bf8a" size="16">
+                              <Edit />
+                            </el-icon>
                           </div>
-                          <div class="script-list-warp-title">
-                            <div class="script-list-name">{{ scirpt.name }}</div>
-                            <div class="script-list-desc">{{ scirpt.description }}</div>
-                          </div>
-
+                          <!-- <div class="menu-item-desc">{{ item.description }}</div> -->
                         </div>
-                        <div class="script-list-right">
-                          <el-icon color="#ff0505" size="20" @click="handleDeleteChildren(scirpt, index)">
-                            <Delete />
-                          </el-icon>
-                          <el-icon @click="handleEditScript(scirpt, index)" color="#03bf8a" size="20">
-                            <Edit />
-                          </el-icon>
-                        </div>
+                      </el-menu-item>
+                    </el-menu>
+                  </el-aside>
+                  <el-main style="padding: 6px;border-left: 1px solid #eee;">
+                    <template v-if="rightScript.name">
+                      <div class="script-right-title">
+                        <el-button type="primary" style="" size="" @click="handleAddScriptChildren">添加脚本</el-button>
                       </div>
-                    </el-card>
+                      <template v-if="scriptList.length">
+                        <el-card style="margin-bottom: 10px;" v-for="(scirpt, index) in scriptList">
+                          <div class="script-list-warp">
+                            <div class="script-list-left">
+                              <div class="script-list-warp-list">
+                                <span>{{ scirpt.index }}</span>
+                              </div>
+                              <div class="script-list-warp-title">
+                                <div class="script-list-name">{{ scirpt.name }}</div>
+                                <div class="script-list-desc">{{ scirpt.description }}</div>
+                              </div>
+  
+                            </div>
+                            <div class="script-list-right">
+                              <el-icon color="#ff0505" size="20" @click="handleDeleteChildren(scirpt, index)">
+                                <Delete />
+                              </el-icon>
+                              <el-icon @click="handleEditScript(scirpt, index)" color="#03bf8a" size="20">
+                                <Edit />
+                              </el-icon>
+                            </div>
+                          </div>
+                        </el-card>
+                      </template>
+                      <template v-else>
+                        <div class="empty-image">
+                          <img src="@/assets/action-empty.png" alt="">
+                        </div>
+                      </template>
 
-                  </template>
-                  <template v-else>
-                    <el-empty description="请选择指令">
-                    </el-empty>
-                  </template>
-                </el-main>
+                    </template>
+                    <template v-else>
+                      <div class="empty-image">
+                        <img src="@/assets/action-empty.png" alt="">
+                      </div>
+                    </template>
+                  </el-main>
+                </el-container>
               </el-container>
             </div>
             <div class="templat-right-bottom">
-              <el-form-item label="文件列表">
-                <el-form>
-                  <el-form-item>
-                    <el-button size="small" type="primary" @click="uploadFile()">上传</el-button>
-                  </el-form-item>
-                </el-form>
-                <el-table :data="fileList" border style="width: 100%;">
-                  <el-table-column label="文件名" prop="name" />
-                  <el-table-column label="path" prop="path" />
-                  <el-table-column label="操作" prop="path">
-                    <template #default="{ row }">
-                      <el-button type="danger" size="small" @click="handleDeleteFile(row)">删除</el-button>
+              <el-container style="height: 100%">
+                <el-header style="padding:0;">
+                  <div class="action-header">
+                    <span>文件列表</span>
+                    <el-button size="small" style="margin-left: 10px;" type="primary"
+                      @click="uploadFile()">上传</el-button>
+                  </div>
+                </el-header>
+                <div class="upload-warp">
+
+                  <el-table stripe :data="fileList" border style="width: 100%;" height="400px">
+                    <el-table-column label="文件名" prop="name" />
+                    <el-table-column label="path" prop="path" />
+                    <el-table-column label="操作" prop="path">
+                      <template #default="{ row }">
+                        <el-button type="danger" size="small" @click="handleDeleteFile(row)">删除</el-button>
+                      </template>
+                    </el-table-column>
+                    <template #empty>
+                      <img src="@/assets/table-empty.png" alt="">
                     </template>
-                  </el-table-column>
-                </el-table>
-              </el-form-item>
+                  </el-table>
+                </div>
+              </el-container>
             </div>
           </div>
 
@@ -572,7 +595,8 @@ const handleClose = (data: any) => {
             <el-input v-model="scriptForm.work_dir" placeholder="请输入工作目录" clearable style="width: 20rem;" />
           </el-form-item>
           <el-form-item label="配置文件名称" prop="cfg">
-            <el-select v-model="scriptForm.config_file_name" style="width: 20rem;" filterable allow-create default-first-option>
+            <el-select v-model="scriptForm.config_file_name" style="width: 20rem;" filterable allow-create
+              default-first-option>
               <template #default>
 
                 <el-option v-for="item in fileList" :key="item.name" :value="item.name" :label="item.name">{{ item.name
@@ -615,8 +639,30 @@ const handleClose = (data: any) => {
 
   <analysisType ref="analysisTypeRef" @close="handleClose" />
 </template>
+<style lang="scss">
+.tmp-drawer {
 
+  .el-drawer__header {
+    padding-bottom: 20px;
+    margin-bottom: 0;
+  }
+
+  .el-drawer__body {
+    background: #F6F9FA;
+
+    .tmp-drawer-left {
+      background-color: #fff;
+      padding: 20px;
+      border-radius: 8px;
+    }
+  }
+}
+</style>
 <style lang="scss" scoped>
+::deep(.el-drawer__body) {
+  background-color: #000000;
+}
+
 .el-form-item .el-form-item {
   margin-bottom: 18px;
 }
@@ -635,18 +681,32 @@ const handleClose = (data: any) => {
 
 .templat-right {
   height: 100%;
-  border-left: 1px solid #eee;
-  padding: 20px;
+  // border-left: 1px solid #eee;
+  padding:0 20px;
 
   &-top {
     height: 50%;
     overflow: auto;
+    background-color: #fff;
+      border-radius: 8px;
   }
 
   &-bottom {
     overflow: auto;
-    padding-top: 20px;
-    height: 50%;
+    margin-top: 20px;
+    height: calc(50% - 20px);
+    background-color: #fff;
+      border-radius: 8px;
+      .upload-warp{
+        padding: 10px;
+      }
+  }
+  .action-header{
+    padding-left: 20px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #eee;
   }
 }
 
@@ -656,21 +716,47 @@ const handleClose = (data: any) => {
   width: 100%;
   align-items: center;
 }
-
+:deep(.el-menu) {
+  margin-top: 10px;
+  .el-menu-item {
+    border-left: 2px solid transparent;
+      &.is-active {
+        background-color: rgba(3, 191, 138, 0.1);
+        border-left: 2px solid #03bf8a;
+        // --el-menu-bg-color: #ffffff !important;
+        // color: #409eff !important;
+        // margin-left: 54px;
+        // margin-right: 10px;
+        // padding-left: 16px;
+        // border-radius: 8px;
+      }
+  
+      &:hover {
+        // background-color: rgba($color: #fff, $alpha: 0.5) !important;
+      }
+    }
+}
 .menu-item {
   display: flex;
-  flex-direction: column;
-  line-height: 20px;
-
+  // flex-direction: column;
+  justify-content: space-between;
+  // line-height: 20px;
+  width: 100%;
   .menu-item-title {
     font-size: 16px;
+    width: 230px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     // color: #000000;
   }
-
-  .menu-item-desc {
-    font-size: 12px;
-    // color: #666666;
+  .menu-item-tools{
+    color: var(--el-color-primary);
+    &-delete{
+      color: #FF4D4F;
+    }
   }
+
 }
 
 .script-right-title {
@@ -724,6 +810,18 @@ const handleClose = (data: any) => {
       cursor: pointer;
       margin-right: 10px;
     }
+  }
+  
+}
+.empty-image{
+  display: flex;
+  justify-content: center;
+  // img{margin: auto;}
+  align-items: center;
+  height: 100%;
+  img{
+    width: 176px;
+height: auto;
   }
 }
 </style>
