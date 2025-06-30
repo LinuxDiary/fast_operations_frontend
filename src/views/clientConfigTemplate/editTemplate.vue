@@ -345,7 +345,8 @@ const uploadFile = () => {
 
 const actionFormRef = ref()
 const actionRules = {
-  name: [{ required: true, message: '请输入名称' }]
+  name: [{ required: true, message: '请输入名称' }],
+  script_type: [{ required: true, message: '请输入脚本类型' }]
 }
 const rightScript = ref<any>({})
 const handleMenuSelect = (row: any) => {

@@ -8,7 +8,7 @@
 
 
       <el-table border style="height: calc(100vh - 240px);" :data="clientConfigDate" ref="tableRef" row-key="key"
-        v-loading="tableLoading">
+        v-loading="tableLoading" @cell-dblclick="handleOpenDetail">
         <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
         <el-table-column prop="id" label="ID" fixed="left">
           <template #default="{ row }">

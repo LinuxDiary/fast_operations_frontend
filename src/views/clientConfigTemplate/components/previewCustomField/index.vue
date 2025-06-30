@@ -6,10 +6,19 @@ const drawer = ref(false);
 const typeObj = ref<any>({}); // 类型对象
 const formData = ref<any>({}); // 表单数据
 const configString = ref<any>()
+/**
+ * 打开预览抽屉
+ * @param data 配置数据字符串
+ */
 const open = (data: any) => {
     drawer.value = true;
-    configString.value = data
-
+    try {
+        // 如果传入的是字符串，需要解析为对象
+        configString.value = typeof data === 'string' ? JSON.parse(data) : data;
+    } catch (error) {
+        console.error('解析配置数据失败:', error);
+        configString.value = [];
+    }
 };
 defineExpose({
     open,

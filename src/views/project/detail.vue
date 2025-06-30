@@ -19,17 +19,16 @@
                     </el-col>
                     <el-col :span="21" style="border-left: 1px solid #eee;padding-left: 20px;">
                         <template v-if="rightGroup">
-                            <p>服务器</p>
+                            <!-- <p>服务器</p>
                             <div>
                                 <el-checkbox-group v-model="hostId" @change="handleHostChange">
                                     <el-checkbox v-for="(item, index) in projectHosts" :key="item.id" :label="item.id"
                                         size="large" border>{{ item.name }}</el-checkbox>
                                 </el-checkbox-group>
-                            </div>
+                            </div> -->
                             <p>指令</p>
-                            <el-button :loading="loadingButtion === item.id" size="large" 
-                                style="margin-bottom: 8px;" plain v-for="item in buttonList"
-                                @click="handleButtonClick(item)">
+                            <el-button :loading="loadingButtion === item.id" size="large" style="margin-bottom: 8px;"
+                                plain v-for="item in buttonList" @click="handleButtonClick(item)">
                                 {{ item.name }}
                             </el-button>
                         </template>
@@ -47,7 +46,7 @@
                             <el-button type="primary" size="small" @click="handleRefesh">刷新</el-button>
                         </div>
                     </template>
-                    <el-table :data="logList" v-loading="loading" height="440px">
+                    <el-table :data="logList" v-loading="loading" height="440px" @cell-dblclick="handleDetail">
                         <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
                         <el-table-column prop="id" label="ID" fixed="left">
                             <template #default="{ row }">
@@ -129,6 +128,12 @@ const open = async (row: any) => {
     // formData.value=row
     const res = await getProject(row.id)
     formData.value = res
+    if (res.action_groups && res.action_groups.length > 0) {
+        rightGroup.value = res.action_groups[0]
+        currentMenuIndex.value = 0
+        console.log('rightGroup', rightGroup.value)
+    }
+
     // buttonList.value = res.actionDetails
 
     // const res1 = await getTemplateDetail(row.template_id)

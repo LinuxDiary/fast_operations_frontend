@@ -252,6 +252,11 @@ const getHostList = async () => {
   const res = await getServerList({ tags: [], all: false });
   hostList.value = res.list;
 }
+const bindHostList = computed(() => { 
+  return hostList.value.filter((filter:any) => {
+    return projectData.value.hosts.find((item: any) => item === filter.id)
+  })
+})
 const emit = defineEmits(["close"]);
 defineExpose({
   open,
@@ -310,7 +315,17 @@ const handleUploadError = (error: any) => {
   ElMessage.error('文件上传失败');
 };
 
-
+const getIsDisable = (item:any) => {
+  let flage=false
+  projectData.value.action_groups.forEach((item1: any) => {
+    item1.action_ids.forEach((item2: any) => {
+      if (item2 === item.id) {
+        flage = true
+      }
+    })
+  })
+  return flage
+}
 /**
  * 打开上传弹窗
  * @param id - 关联的模板ID
@@ -366,13 +381,13 @@ const handleDeleteFile = (row: any) => {
               <el-input v-model="projectData.path" placeholder="请输入项目路径" style="width: 20rem" clearable />
             </el-form-item>
           </el-col>
-          <!-- <el-col :lg="24">
-            <el-form-item label="关联服务器" prop="hosts">
+          <el-col :lg="24">
+            <el-form-item label="主机" prop="hosts">
               <el-select v-model="projectData.hosts" placeholder="请选择关联服务器" style="width: 20rem" multiple>
                 <el-option v-for="item in hostList" :key="item.id" :label="item.name" :value="item.id" />
               </el-select>
             </el-form-item>
-          </el-col> -->
+          </el-col>
           <el-col :span="24">
             <el-form-item label="分组" prop="hosts">
               <div style="margin-bottom: 10px;">
@@ -446,12 +461,12 @@ const handleDeleteFile = (row: any) => {
       </el-form-item>
       <el-form-item label="选择服务器" prop="hosts">
         <el-select v-model="groupForm.host_ids" placeholder="请选择关联服务器" style="width: 20rem" multiple>
-          <el-option v-for="item in hostList" :key="item.id" :label="item.name" :value="item.id" />
+          <el-option v-for="item in bindHostList" :key="item.id" :label="item.name" :value="item.id" />
         </el-select>
       </el-form-item>
       <el-form-item label="选择指令" prop="action">
         <el-select v-model="groupForm.action_ids" placeholder="请选择关联指令" style="width: 20rem" multiple>
-          <el-option v-for="item in actionScript" :key="item.id" :label="item.name" :value="item.id" />
+          <el-option v-for="item in actionScript" :key="item.id" :label="item.name" :value="item.id" :disabled="getIsDisable(item)"/>
         </el-select>
       </el-form-item>
     </el-form>
