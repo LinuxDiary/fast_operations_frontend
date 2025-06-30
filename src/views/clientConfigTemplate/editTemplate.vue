@@ -560,7 +560,7 @@ const handleClose = (data: any) => {
             <el-input v-model="scriptForm.work_dir" placeholder="请输入工作目录" clearable style="width: 20rem;" />
           </el-form-item>
           <el-form-item label="配置文件名称" prop="cfg">
-            <el-select v-model="scriptForm.cfg" style="width: 20rem;" filterable allow-create default-first-option>
+            <el-select v-model="scriptForm.config_file_name" style="width: 20rem;" filterable allow-create default-first-option>
               <template #default>
 
                 <el-option v-for="item in fileList" :key="item.name" :value="item.name" :label="item.name">{{ item.name
