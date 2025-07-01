@@ -51,13 +51,14 @@ import editClient from './editClient.vue';
 import PrrojectDetail from './detail.vue'
 import {
   deleteProject,
+  exportProject,
   getProject,
   getProjectList,
   importProject
 } from '@/api';
 import { useClipboard, useWebSocket } from '@vueuse/core'
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { exportToJsonFile, removeIdFields } from '@/utils';
+import { downloadBinaryFile, exportToJsonFile, removeIdFields } from '@/utils';
 import importCodeDialog from '@/components/importCodeDialog/index.vue'
 
 const tableRef = ref();
@@ -134,27 +135,25 @@ onMounted(async () => {
  */
  const handleExport = async (item: any) => {
   try {
-    const res = await getProject(item.id);
+    const res = await exportProject(item.id);
     if (res ) {
       // 使用模板名称作为文件名，如果没有则使用默认名称
-      const filename = item.name ? `template_${item.name}_${item.id}` : `template_${item.id}`;
-      // 清理数据中的所有id字段后再导出
-      const cleanData = removeIdFields(res);
-      exportToJsonFile(cleanData, filename);
-      ElMessage.success('模板导出成功');
+      const filename = item.name ? `project_${item.name}_${item.id}` : `project_${item.id}`;
+      downloadBinaryFile(res, filename, 'application/zip');
+      ElMessage.success('项目导出成功');
     } else {
-      ElMessage.error('获取模板详情失败');
+      ElMessage.error('项目导出失败');
     }
   } catch (error) {
-    console.error('导出模板失败:', error);
-    ElMessage.error('导出模板失败');
+    console.error('导出项目失败:', error);
+    ElMessage.error('导出项目失败');
   }
  }
 
 const importCodeDialogRef = ref()
-const importCodeSubmit = async (code: string) => {
+const importCodeSubmit = async (formData: FormData) => {
   // await importTemplate(code)
-  await importProject({ content: code })
+  await importProject(formData)
 
   importCodeDialogRef.value.close()
   getData()

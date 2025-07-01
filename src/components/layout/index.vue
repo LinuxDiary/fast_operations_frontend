@@ -17,6 +17,13 @@
 <script setup lang="ts">
 import Header from '@/components/header/index.vue'
 import CustomMenu from '@/components/menu/index.vue'
+import router from '@/router';
+import { useUserStore } from '@/stores/user';
+
+const store = useUserStore()
+if (!store.token) {
+  router.push('/login')
+}
 </script>
 
 <style scoped lang="scss">
