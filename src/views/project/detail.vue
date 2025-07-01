@@ -86,7 +86,7 @@
             <el-tag>{{ currentButton.name }} </el-tag> 按钮执行日志详情
 
         </template>
-        <el-descriptions :column="1" :border="true" label-width="100px">
+        <el-descriptions :column="1" :border="true" label-width="100px" style="width: 100%">
             <el-descriptions-item label="cmd">
                 {{ rowDetail.cmd || '' }}
             </el-descriptions-item>
@@ -103,7 +103,7 @@
                 {{ rowDetail.errout }}
             </el-descriptions-item>
             <el-descriptions-item label="stdout">
-                <pre style="width: 100%">
+                <pre style="width: 900px;" class="stdout-pre">
 
                 {{ rowDetail.stdout }}
             </pre>
@@ -317,6 +317,9 @@ const handleDeleteFile = (row: any) => {
 }
 </script>
 <style lang="scss">
+.stdout-pre{
+    white-space: pre-wrap;
+}
 .table-warp {
     // display: flex;
     // flex-direction: column;
