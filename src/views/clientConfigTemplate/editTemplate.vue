@@ -55,6 +55,7 @@ const open = async (row: any) => {
   fileList.value = []
   isEditTemplate.value = !!row
   formData.value = {}
+  actionScript.value = []
   if (row) {
     const res = await getTemplateDetail(row.id)
     loading.value=false
