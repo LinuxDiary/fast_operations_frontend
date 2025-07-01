@@ -460,12 +460,12 @@ const handleClose = (data: any) => {
                   </div>
                 </el-header>
                 <el-container style="height: 100%">
-                  <el-aside width="200px">
+                  <el-aside width="300px">
                     <el-menu :default-active="rightScript.id" active-text-color="#000">
                       <el-menu-item @click="handleMenuSelect(item)" v-for="item in actionScript" :key="item.id"
                         :index="item.id">
                         <div class="menu-item">
-                          <div class="menu-item-title">{{ item.name }}</div>
+                          <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
                           <div class="menu-item-tools">
                             <el-icon class="menu-item-tools-delete" color="#ff0505" size="16"
                               @click="handleDelete(item)">
