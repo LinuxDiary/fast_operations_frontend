@@ -80,7 +80,7 @@
         </div>
     </el-drawer>
 
-    <el-dialog v-model="dialogVisible" title="按钮执行日志">
+    <el-dialog v-model="dialogVisible" title="按钮执行日志" width="900px">
         <template #header>
 
             <el-tag>{{ currentButton.name }} </el-tag> 按钮执行日志详情
@@ -103,7 +103,7 @@
                 {{ rowDetail.errout }}
             </el-descriptions-item>
             <el-descriptions-item label="stdout">
-                <pre style="width: 900px;" class="stdout-pre">
+                <pre style="width: 750px;" class="stdout-pre">
 
                 {{ rowDetail.stdout }}
             </pre>
