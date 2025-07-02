@@ -56,7 +56,7 @@ interface Emits {
   /** 更新弹窗显示状态 */
   (e: 'update:modelValue', value: boolean): void
   /** 上传成功回调 */
-  (e: 'success'): void
+  (e: 'success', fileName: string): void
   /** 上传失败回调 */
   (e: 'error', error: any): void
 }
@@ -154,6 +154,7 @@ const handleConfirm = () => {
   uploadRef.value?.submit()
 }
 const handleHttpRequest = async (options: UploadRequestOptions) => {
+  console.log(options)
   try {
     await uploadTemplateList(props.relatedId, options.file as File)
       ElMessage.success('文件上传成功')
@@ -165,7 +166,7 @@ const handleHttpRequest = async (options: UploadRequestOptions) => {
     uploading.value = false
     uploadProgress.value = 0
   }, 1000)
-    emit('success')
+    emit('success',options.file.name)
   } catch (error) {
     uploadRef.value.clearFiles()
     // emit('error', error)

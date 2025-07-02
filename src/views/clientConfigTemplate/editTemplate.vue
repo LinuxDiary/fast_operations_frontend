@@ -160,7 +160,7 @@ const open = async (row: any) => {
 
       if (res) {
         formData.value = deepClone({ ...res, form_str: [] })
-        getActionScript()
+        // getActionScript()
       }
       formRef.value.resetFields();
     } catch (error) {
@@ -240,6 +240,7 @@ const handleAddActionConfirm = async () => {
     template_id: formData.value.id
   }
   const res = await createActionButtom(params)
+  actionScript.value=[]
   actionScript.value.push({
     ...res,
     scripts: []
@@ -416,12 +417,16 @@ const currentUploadId = ref('');
  * 上传成功回调
  * @param files - 上传成功的文件列表
  */
-const handleUploadSuccess = () => {
+const handleUploadSuccess =async (fileName: string) => {
   // ElMessage.success('文件上传成功');
+  console.log('fileName',fileName)
   uploadDialogVisible.value = false;
   // 可以在这里刷新列表或执行其他操作
   // getData();
-  getFileListData(formData.value.id)
+  await getFileListData(formData.value.id)
+  if (isCover.value && !scriptForm.value.config_file_name) {
+    scriptForm.value.config_file_name = fileName
+  }
 };
 const getFileListData = async (id: any) => {
   const res = await getFileList(id)
@@ -437,12 +442,13 @@ const handleUploadError = (error: any) => {
   ElMessage.error('文件上传失败');
 };
 
-
+const isCover = ref(false)
 /**
  * 打开上传弹窗
  * @param id - 关联的模板ID
  */
-const uploadFile = () => {
+const uploadFile = (cover=false) => {
+  isCover.value = cover
   currentUploadId.value = formData.value.id;
   uploadDialogVisible.value = true;
 };
@@ -711,7 +717,7 @@ const handleClose = (data: any) => {
             <el-select v-model="scriptForm.config_file_name" style="width: 20rem;" filterable allow-create
               default-first-option>
               <template #header>
-                <el-button size="small" type="primary" @click="uploadFile()">上传</el-button>
+                <el-button size="small" type="primary" @click="uploadFile(true)">上传</el-button>
               </template>
               <template #default>
 
