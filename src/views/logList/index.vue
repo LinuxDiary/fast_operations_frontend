@@ -38,8 +38,8 @@
   <!-- 创建项目 -->
   <!-- <editClient ref="editClientConfigRef" @close="getCloseCallBack" /> -->
 
-  <el-dialog v-model="dialogVisible" title="详情">
-    <el-descriptions :column="1" :border="true" label-width="100px">
+  <el-dialog v-model="dialogVisible" title="详情" width="900px">
+    <el-descriptions :column="1" :border="true" label-width="100px" style="width: 100%">
       <el-descriptions-item label="cmd">
         {{ rowDetail.cmd || '' }}
       </el-descriptions-item>
@@ -53,13 +53,14 @@
         {{ formatTime(rowDetail.update_time) }}
       </el-descriptions-item>
       <el-descriptions-item label="errout">
-        {{ rowDetail.errout }}
+        <pre style="width: 750px;" class="stdout-pre">
+                {{ rowDetail.errout }}
+            </pre>
       </el-descriptions-item>
       <el-descriptions-item label="stdout">
-        <pre style="width: 100%">
-
-        {{ rowDetail.stdout }}
-      </pre>
+        <pre style="width: 750px;" class="stdout-pre">
+                {{ rowDetail.stdout }}
+            </pre>
       </el-descriptions-item>
     </el-descriptions>
   </el-dialog>
@@ -158,6 +159,11 @@ onMounted(async () => {
 });
 </script>
 <style lang="scss" scoped>
+.stdout-pre{
+    white-space: pre-wrap;
+    height: 300px;
+    overflow: auto;   
+}
 .page_client_config {
   .page_search {
     display: flex;
