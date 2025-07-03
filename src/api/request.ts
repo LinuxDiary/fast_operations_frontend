@@ -86,7 +86,6 @@ service.interceptors.response.use(
 		if (response.config.responseType == "blob") {
 			return Promise.resolve(data);
 		}
-		console.log(response)
 		if (![1, 200, "1", "200"].includes(data.code)) {
 			ElMessage.warning(data.message ?? data.msg ?? data.data.msg ?? data.data.message);
 			return Promise.reject(data);
