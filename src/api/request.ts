@@ -38,7 +38,7 @@ const getBaseURL = (): string => {
 	if (import.meta.env.DEV) {
 		return '/api'
 	}
-	return import.meta.env.VITE_API_BASE_URL || '/api'
+	return import.meta.env.VITE_API_BASE_URL +'/api' 
 }
 const service: AxiosInstance = axios.create({
 	// baseURL: 'http://test.dev07plugin.com/api/admin',
