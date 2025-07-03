@@ -429,3 +429,47 @@ export function removeIdFields(obj: any): any {
     // 基本类型直接返回
     return obj;
 }
+
+/**
+ * 下载二进制文件
+ * @param {Blob | ArrayBuffer | Uint8Array} data - 二进制数据
+ * @param {string} filename - 文件名（包含扩展名）
+ * @param {string} mimeType - MIME类型，默认为 'application/octet-stream'
+ * @returns {void}
+ */
+export function downloadBinaryFile(
+    data: Blob | ArrayBuffer | Uint8Array, 
+    filename: string, 
+    mimeType: string = 'application/octet-stream'
+): void {
+    try {
+        let blob: Blob;
+        
+        // 如果数据已经是Blob，直接使用
+        if (data instanceof Blob) {
+            blob = data;
+        } else {
+            // 将ArrayBuffer或Uint8Array转换为Blob
+            blob = new Blob([data], { type: mimeType });
+        }
+        
+        // 创建下载链接
+        const url = URL.createObjectURL(blob);
+        
+        // 创建临时a标签进行下载
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        
+        // 触发下载
+        document.body.appendChild(link);
+        link.click();
+        
+        // 清理
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    } catch (error) {
+        console.error('下载二进制文件失败:', error);
+        throw new Error('下载二进制文件失败');
+    }
+}

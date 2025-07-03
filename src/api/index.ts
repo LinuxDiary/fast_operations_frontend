@@ -24,8 +24,25 @@ export const getTemplateDetail = (data: any): Promise<any> => { return request.g
 export const deleteTemplateFile = (data: any): Promise<any> => { return request.post(`/template/files/delete/${data.id}`, data) }
 export const deleteActionButtom = (data: any): Promise<any> => { return request.post(`/action-button/delete/${data}`) }
 
-export const importTemplate = (data: any): Promise<any> => { return request.post('/template/import', data) }
-export const importProject = (data: any): Promise<any> => { return request.post('/project/import', data) }
+export const importTemplate = (formData: FormData): Promise<any> => {
+  return request.post('/template/import',  formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
+}
+export const importProject = (formData: FormData): Promise<any> => {
+  return request.post('/project/import', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
+}
+
+export const exportProject = (data: any): Promise<any> => { return request.post(`/project/export/${data}`, {}, { responseType: 'blob' }) }
+export const exportTemplate = (data: any): Promise<any> => { 
+  return request.post(`/template/export/${data}`, {}, { responseType: 'blob' }) 
+}
 
 export const getProjectList = (data: any): Promise<any> => { return request.post('/project/list', data) }
 export const createProject = (data: any): Promise<any> => { return request.post('/project', data) }

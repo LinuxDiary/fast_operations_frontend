@@ -111,7 +111,7 @@ const handleLogin = async () => {
     ElMessage.success('登录成功！')
 
     // 跳转到主页面
-    router.push('/project')
+    router.push('/')
 
   } catch (error) {
     console.error('登录失败:', error)

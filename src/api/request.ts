@@ -4,6 +4,27 @@ import type { AxiosInstance } from "axios";
 import router from "@/router/index.ts";
 import { useUserStore } from "@/stores/user";
 
+// 防抖变量，避免重复显示登录超时提示
+let loginTimeoutMessageShown = false;
+let loginTimeoutTimer: NodeJS.Timeout | null = null;
+
+/**
+ * 显示登录超时提示（带防抖功能）
+ */
+const showLoginTimeoutMessage = () => {
+	if (!loginTimeoutMessageShown) {
+		loginTimeoutMessageShown = true;
+		ElMessage.warning("登录超时，请重新登录！");
+		// 3秒后重置防抖状态
+		if (loginTimeoutTimer) {
+			clearTimeout(loginTimeoutTimer);
+		}
+		loginTimeoutTimer = setTimeout(() => {
+			loginTimeoutMessageShown = false;
+		}, 3000);
+	}
+};
+
 
 // function getSimpleTimezoneOffset() {
 // 	const offset = new Date().getTimezoneOffset(); // 获取时区偏移，单位是分钟
@@ -46,17 +67,21 @@ service.interceptors.request.use((config) => {
 
 service.interceptors.response.use(
 	(response: {
-		config: any; data: any
+		config: any; data: any; headers: any;
 	}) => {
 		const { data } = response;
 		// if (config.responseType == 'blob') return Promise.resolve(data);
 		if (loading) loading.close();
-		if (data.statusCode == 401) {
-			ElMessage.warning("登录超时，请重新登录！");
-			router.push({
-				path: "/login",
-			});
-			return Promise.reject(data);
+		// if (data.statusCode == 401) {
+		// 	ElMessage.warning("登录超时，请重新登录！");
+		// 	router.push({
+		// 		path: "/login",
+		// 	});
+		// 	return Promise.reject(data);
+		// }
+		// if(response)
+		if (response.headers['content-type'] === 'application/zip') {
+			return Promise.resolve(data);
 		}
 		if (response.config.responseType == "blob") {
 			return Promise.resolve(data);
@@ -70,7 +95,9 @@ service.interceptors.response.use(
 	},
 	(error) => {
 		if (error.status === 401) {
-			ElMessage.warning("登录超时，请重新登录！");
+			// 使用防抖机制避免重复提示
+			showLoginTimeoutMessage();
+			useUserStore().logout();
 			router.push({
 				path: "/login",
 			});

@@ -48,6 +48,81 @@ const isEditTemplate = ref(false)
 const fileList = ref<any>([])
 // 开启
 const loading=ref(false)
+// 类型选项相关
+const TYPE_OPTIONS_KEY = 'template_type_options'
+
+// 类型选项数据
+const typeOptions = ref<{ label: string; value: string }[]>([])
+
+/**
+ * 获取类型选项
+ * @returns 类型选项数组
+ */
+const getTypeOptions = (): { label: string; value: string }[] => {
+  try {
+    const options = localStorage.getItem(TYPE_OPTIONS_KEY)
+    return options ? JSON.parse(options) : [
+      { label: 'shell', value: 'shell' },
+      { label: 'javascript', value: 'javascript' },
+      { label: 'ansible', value: 'ansible' }
+    ]
+  } catch (error) {
+    console.error('获取类型选项失败:', error)
+    return [
+      { label: 'shell', value: 'shell' },
+      { label: 'javascript', value: 'javascript' },
+      { label: 'ansible', value: 'ansible' }
+    ]
+  }
+}
+
+/**
+ * 保存类型选项到本地存储
+ * @param options 类型选项数组
+ */
+const saveTypeOptions = (options: { label: string; value: string }[]) => {
+  try {
+    localStorage.setItem(TYPE_OPTIONS_KEY, JSON.stringify(options))
+  } catch (error) {
+    console.error('保存类型选项失败:', error)
+  }
+}
+
+/**
+ * 处理类型变化
+ * @param value 选中的值
+ */
+const handleTypeChange = (value: string) => {
+  if (!value || !value.trim()) return
+  
+  const trimmedValue = value.trim()
+  
+  // 检查是否为新创建的选项
+  const exists = typeOptions.value.some(option => option.value === trimmedValue)
+  if (!exists) {
+    // 添加新选项
+    const newOption = { label: trimmedValue, value: trimmedValue }
+    typeOptions.value.unshift(newOption)
+    
+    // 限制选项数量为30个
+    if (typeOptions.value.length > 30) {
+      typeOptions.value.splice(30)
+    }
+    
+    // 保存到本地存储
+    saveTypeOptions(typeOptions.value)
+  }
+  
+  formData.value.type = trimmedValue
+}
+
+/**
+ * 初始化类型选项
+ */
+const initTypeOptions = () => {
+  typeOptions.value = getTypeOptions()
+}
+
 const open = async (row: any) => {
   loading.value=true
   drawer.value = true;
@@ -55,6 +130,11 @@ const open = async (row: any) => {
   fileList.value = []
   isEditTemplate.value = !!row
   formData.value = {}
+  actionScript.value = []
+  
+  // 初始化类型选项
+  initTypeOptions()
+  
   if (row) {
     const res = await getTemplateDetail(row.id)
     loading.value=false
@@ -80,7 +160,7 @@ const open = async (row: any) => {
 
       if (res) {
         formData.value = deepClone({ ...res, form_str: [] })
-        getActionScript()
+        // getActionScript()
       }
       formRef.value.resetFields();
     } catch (error) {
@@ -160,6 +240,7 @@ const handleAddActionConfirm = async () => {
     template_id: formData.value.id
   }
   const res = await createActionButtom(params)
+  actionScript.value=[]
   actionScript.value.push({
     ...res,
     scripts: []
@@ -182,7 +263,7 @@ const actionForm = ref<any>()
 const addScriptDialogVisible = ref(false)
 const scriptForm = ref<any>({})
 
-const handleDelete = (item: any) => {
+const handleDeleteMenu = (item: any,index:number) => {
   ElMessageBox.confirm('确认删除吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -190,7 +271,7 @@ const handleDelete = (item: any) => {
   }).then(async () => {
     await deleteActionButtom(item.id)
     // formData.value.action_script.splice(row.$index, 1);
-    actionScript.value.splice(actionScript.value.findIndex((item: any) => item.id === item.id), 1)
+    actionScript.value.splice(index, 1)
     rightScript.value = {}
   })
 }
@@ -322,6 +403,8 @@ defineExpose({
   open
 })
 onMounted(() => {
+  // 初始化类型选项
+  initTypeOptions()
 })
 const typeList = [
   'shell', 'javascript', 'ansible'
@@ -334,12 +417,16 @@ const currentUploadId = ref('');
  * 上传成功回调
  * @param files - 上传成功的文件列表
  */
-const handleUploadSuccess = () => {
+const handleUploadSuccess =async (fileName: string) => {
   // ElMessage.success('文件上传成功');
+  console.log('fileName',fileName)
   uploadDialogVisible.value = false;
   // 可以在这里刷新列表或执行其他操作
   // getData();
-  getFileListData(formData.value.id)
+  await getFileListData(formData.value.id)
+  if (isCover.value && !scriptForm.value.config_file_name) {
+    scriptForm.value.config_file_name = fileName
+  }
 };
 const getFileListData = async (id: any) => {
   const res = await getFileList(id)
@@ -355,12 +442,13 @@ const handleUploadError = (error: any) => {
   ElMessage.error('文件上传失败');
 };
 
-
+const isCover = ref(false)
 /**
  * 打开上传弹窗
  * @param id - 关联的模板ID
  */
-const uploadFile = () => {
+const uploadFile = (cover=false) => {
+  isCover.value = cover
   currentUploadId.value = formData.value.id;
   uploadDialogVisible.value = true;
 };
@@ -431,7 +519,23 @@ const handleClose = (data: any) => {
                 <el-input v-model="formData.version" placeholder="请输入版本" style="width: 20rem;" clearable />
               </el-form-item>
               <el-form-item label="类型" prop="type">
-                <el-input v-model="formData.type" placeholder="请输入类型" clearable style="width: 20rem;" />
+                <el-select 
+                  v-model="formData.type" 
+                  placeholder="请选择或输入类型" 
+                  clearable 
+                  filterable
+                  allow-create
+                  default-first-option
+                  style="width: 20rem;"
+                  @change="handleTypeChange"
+                >
+                  <el-option
+                    v-for="item in typeOptions"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
               </el-form-item>
               <el-form-item label="全局变量" prop="description">
                 <div style="width: 100%;">
@@ -459,15 +563,15 @@ const handleClose = (data: any) => {
                   </div>
                 </el-header>
                 <el-container style="height: 100%">
-                  <el-aside width="200px">
+                  <el-aside width="300px">
                     <el-menu :default-active="rightScript.id" active-text-color="#000">
-                      <el-menu-item @click="handleMenuSelect(item)" v-for="item in actionScript" :key="item.id"
+                      <el-menu-item @click="handleMenuSelect(item)" v-for="(item,index) in actionScript" :key="item.id"
                         :index="item.id">
                         <div class="menu-item">
-                          <div class="menu-item-title">{{ item.name }}</div>
+                          <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
                           <div class="menu-item-tools">
                             <el-icon class="menu-item-tools-delete" color="#ff0505" size="16"
-                              @click="handleDelete(item)">
+                              @click="handleDeleteMenu(item,index)">
                               <Delete />
                             </el-icon>
                             <el-icon @click="handleEditAction(item)" color="#03bf8a" size="16">
@@ -485,7 +589,7 @@ const handleClose = (data: any) => {
                         <el-button type="primary" style="" size="" @click="handleAddScriptChildren">添加脚本</el-button>
                       </div>
                       <template v-if="scriptList.length">
-                        <el-card style="margin-bottom: 10px;" v-for="(scirpt, index) in scriptList">
+                        <el-card style="margin-bottom: 10px;" v-for="(scirpt, index) in scriptList" :key="scirpt.id">
                           <div class="script-list-warp">
                             <div class="script-list-left">
                               <div class="script-list-warp-list">
@@ -612,6 +716,9 @@ const handleClose = (data: any) => {
           <el-form-item label="配置文件名称" prop="cfg">
             <el-select v-model="scriptForm.config_file_name" style="width: 20rem;" filterable allow-create
               default-first-option>
+              <template #header>
+                <el-button size="small" type="primary" @click="uploadFile(true)">上传</el-button>
+              </template>
               <template #default>
 
                 <el-option v-for="item in fileList" :key="item.name" :value="item.name" :label="item.name">{{ item.name
@@ -620,7 +727,7 @@ const handleClose = (data: any) => {
 
               <template #empty>
                 <el-empty description="请先上传文件">
-                  <el-button size="small" type="primary" @click="uploadFile()">上传</el-button>
+                  <!-- <el-button size="small" type="primary" @click="uploadFile()">上传</el-button> -->
                 </el-empty>
               </template>
             </el-select>

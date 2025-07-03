@@ -80,13 +80,13 @@
         </div>
     </el-drawer>
 
-    <el-dialog v-model="dialogVisible" title="按钮执行日志">
+    <el-dialog v-model="dialogVisible" title="按钮执行日志" width="900px">
         <template #header>
 
             <el-tag>{{ currentButton.name }} </el-tag> 按钮执行日志详情
 
         </template>
-        <el-descriptions :column="1" :border="true" label-width="100px">
+        <el-descriptions :column="1" :border="true" label-width="100px" style="width: 100%">
             <el-descriptions-item label="cmd">
                 {{ rowDetail.cmd || '' }}
             </el-descriptions-item>
@@ -100,11 +100,13 @@
                 {{ formatTime(rowDetail.update_time) }}
             </el-descriptions-item>
             <el-descriptions-item label="errout">
+                <pre style="width: 750px;" class="stdout-pre">
                 {{ rowDetail.errout }}
+            </pre>
+
             </el-descriptions-item>
             <el-descriptions-item label="stdout">
-                <pre style="width: 100%">
-
+                <pre style="width: 750px;" class="stdout-pre">
                 {{ rowDetail.stdout }}
             </pre>
             </el-descriptions-item>
@@ -131,7 +133,6 @@ const open = async (row: any) => {
     if (res.action_groups && res.action_groups.length > 0) {
         rightGroup.value = res.action_groups[0]
         currentMenuIndex.value = 0
-        console.log('rightGroup', rightGroup.value)
     }
 
     // buttonList.value = res.actionDetails
@@ -227,7 +228,7 @@ const getLogList = async () => {
 
 }
 
-const handleDetail = async (row) => {
+const handleDetail = async (row:any) => {
     currentRow.value = row;
     const res = await getCommandDetail(
         row.id
@@ -317,6 +318,11 @@ const handleDeleteFile = (row: any) => {
 }
 </script>
 <style lang="scss">
+.stdout-pre{
+    white-space: pre-wrap;
+    height: 300px;
+    overflow: auto;   
+}
 .table-warp {
     // display: flex;
     // flex-direction: column;

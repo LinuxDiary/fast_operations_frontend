@@ -359,6 +359,9 @@ const formData = ref<Record<string, any>>({})
 // 字段验证错误
 const fieldErrors = ref<Record<string, string>>({})
 
+// 防止递归更新的标志
+const isUpdatingFromParent = ref(false)
+
 /**
  * 解析配置数据
  */
@@ -601,11 +604,28 @@ const convertFromLabelKeys = (data: Record<string, any>): Record<string, any> =>
   
   parsedFields.value.forEach(field => {
     const outputKey = getFieldOutputKey(field)
+    let value: any
+    
     // 优先匹配label，然后匹配key
     if (data.hasOwnProperty(outputKey)) {
-      result[field.key] = data[outputKey]
+      value = data[outputKey]
     } else if (data.hasOwnProperty(field.key)) {
-      result[field.key] = data[field.key]
+      value = data[field.key]
+    } else {
+      return
+    }
+    
+    // 对于多选下拉，如果接收到的是字符串，转换为数组
+    if (field.type === 'multiSelect' && typeof value === 'string') {
+      try {
+        // 尝试解析JSON字符串
+        result[field.key] = JSON.parse(value)
+      } catch {
+        // 如果解析失败，按逗号分割字符串
+        result[field.key] = value ? value.split(',').map(item => item.trim()) : []
+      }
+    } else {
+      result[field.key] = value
     }
   })
   
@@ -618,12 +638,16 @@ const convertFromLabelKeys = (data: Record<string, any>): Record<string, any> =>
 watch(
   () => props.modelValue,
   (newValue) => {
-    if (newValue) {
+    if (newValue && !isUpdatingFromParent.value) {
+      isUpdatingFromParent.value = true
       const convertedData = convertFromLabelKeys(newValue)
       Object.keys(convertedData).forEach(key => {
         if (formData.value.hasOwnProperty(key)) {
           formData.value[key] = convertedData[key]
         }
+      })
+      nextTick(() => {
+        isUpdatingFromParent.value = false
       })
     }
   },
@@ -639,7 +663,14 @@ const convertToLabelKeys = (data: Record<string, any>): Record<string, any> => {
   parsedFields.value.forEach(field => {
     const outputKey = getFieldOutputKey(field)
     if (data.hasOwnProperty(field.key)) {
-      result[outputKey] = data[field.key]
+      let value = data[field.key]
+      
+      // 对于多选下拉，将数组转换为JSON字符串
+      if (field.type === 'multiSelect' && Array.isArray(value)) {
+        result[outputKey] = value.toString()
+      } else {
+        result[outputKey] = value.toString()
+      }
     }
   })
   
@@ -652,8 +683,10 @@ const convertToLabelKeys = (data: Record<string, any>): Record<string, any> => {
 watch(
   formData,
   (newValue) => {
-    const outputData = convertToLabelKeys(newValue)
-    emit('update:modelValue', outputData)
+    if (!isUpdatingFromParent.value) {
+      const outputData = convertToLabelKeys(newValue)
+      emit('update:modelValue', outputData)
+    }
     
     // 如果开启了实时验证
     if (props.validateOnChange) {
@@ -700,9 +733,11 @@ defineExpose({
 
 .field-item {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
+  // flex-direction: row;
+  // align-items: center;
+  flex-direction: column;
+    align-items: start;
+  // gap: 8px;
 }
 
 .field-label {

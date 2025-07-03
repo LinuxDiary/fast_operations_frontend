@@ -7,7 +7,6 @@ type Type = {
 };
 class TypeParser {
     parseType(typeStr: string): Type {
-        console.log("Parsing type: ", typeStr);  // Debug output
         typeStr = typeStr.trim();
         if (typeStr.startsWith('array<') && typeStr.endsWith('>')) {
             return {

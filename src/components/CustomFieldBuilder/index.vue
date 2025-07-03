@@ -834,7 +834,7 @@ if ((!props.modelValue || props.modelValue.length === 0) && props.showConfig) {
   margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid #ebeef5;
-
+  overflow: hidden;
   .el-form-item {
     margin-bottom: 0;
   }

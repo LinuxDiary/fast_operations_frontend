@@ -36,9 +36,9 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import editTemplate from './editTemplate.vue';
-import { getTemplateList, deleteTemplateList, getTemplateDetail, importTemplate } from '@/api';
+import { getTemplateList, deleteTemplateList, getTemplateDetail, importTemplate, exportTemplate } from '@/api';
 import { ElMessage, ElMessageBox } from "element-plus";
-import { exportToJsonFile, removeIdFields } from '@/utils/index';
+import { exportToJsonFile, removeIdFields, downloadBinaryFile } from '@/utils/index';
 import importCodeDialog from '@/components/importCodeDialog/index.vue'
 const querySearch = reactive({
   username: '',
@@ -109,18 +109,17 @@ const uploadDialogVisible = ref(false);
 const currentUploadId = ref('');
 
 /**
- * 导出模板配置为JSON文件
+ * 导出模板配置为二进制文件
  * @param {any} item - 模板项数据
  */
 const handleExport = async (item: any) => {
   try {
-    const res = await getTemplateDetail(item.id);
+    const res = await exportTemplate(item.id);
     if (res) {
       // 使用模板名称作为文件名，如果没有则使用默认名称
-      const filename = item.name ? `template_${item.name}_${item.id}` : `template_${item.id}`;
-      // 清理数据中的所有id字段后再导出
-      const cleanData = removeIdFields(res);
-      exportToJsonFile(cleanData, filename);
+      const filename = item.name ? `template_${item.name}_${item.id}.zip` : `template_${item.id}.zip`;
+      // 下载二进制文件
+      downloadBinaryFile(res, filename, 'application/zip');
       ElMessage.success('模板导出成功');
     } else {
       ElMessage.error('获取模板详情失败');
@@ -131,8 +130,8 @@ const handleExport = async (item: any) => {
   }
 }
 const importCodeDialogRef=ref()
-const importCodeSubmit=async(code:string)=>{
-  await importTemplate({content:code})
+const importCodeSubmit = async (formData:FormData)=>{
+  await importTemplate(formData)
   importCodeDialogRef.value.close()
   getData()
 
