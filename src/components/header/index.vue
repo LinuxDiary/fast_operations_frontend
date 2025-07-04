@@ -28,8 +28,8 @@
 </template>
 
 <script setup lang="ts">
+import router from '@/router'
 import { useUserStore } from '@/stores/user'
-
 const userName = 'admin'
 
 const userAvatar = 'https://cube.elemecdn.com/3/7c/3ea6b9d883876c0b300c35b12b6d8jpeg.jpeg'
@@ -40,8 +40,9 @@ const handleProfile = () => {
 const userStore = useUserStore()
 const handleLogout = async () => {
   userStore.logout()
-  window.location.href = '/login'
+  router.push('/login')
 }
+
 </script>
 
 <style scoped lang="scss">

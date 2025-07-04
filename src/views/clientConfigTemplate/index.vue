@@ -11,13 +11,14 @@
         <el-table-column prop="version" label="版本"></el-table-column>
         <el-table-column prop="type" label="类型"></el-table-column>
         <el-table-column prop="config_template" label="模板类型"></el-table-column>
-        <el-table-column label="操作" width="230">
+        <el-table-column label="操作" width="260">
           <template #default="{ row }">
             <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
               <template #reference>
                 <el-button type="primary" size="small">删除</el-button>
               </template>
             </el-popconfirm>
+            <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
             <el-button type="primary" size="small" plain @click="handleExport(row)">导出</el-button>
             <el-button type="primary" size="small" plain @click="updateClientConfigHandler(row)">修改</el-button>
           </template>
@@ -36,7 +37,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import editTemplate from './editTemplate.vue';
-import { getTemplateList, deleteTemplateList, getTemplateDetail, importTemplate, exportTemplate } from '@/api';
+import { getTemplateList, deleteTemplateList, getTemplateDetail, importTemplate, exportTemplate, cloneTemplate } from '@/api';
 import { ElMessage, ElMessageBox } from "element-plus";
 import { exportToJsonFile, removeIdFields, downloadBinaryFile } from '@/utils/index';
 import importCodeDialog from '@/components/importCodeDialog/index.vue'
@@ -128,6 +129,25 @@ const handleExport = async (item: any) => {
     console.error('导出模板失败:', error);
     ElMessage.error('导出模板失败');
   }
+}
+
+const handleCloneClick = (row: any) => {
+  ElMessageBox.confirm('确认克隆该模板吗？', '克隆模板', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  }).then(async () => {
+    // 克隆逻辑
+    const res = await cloneTemplate(row.id);
+    if (res) {
+      ElMessage.success('模板克隆成功');
+      getData();
+    } else {
+      // ElMessage.error('模板克隆失败');
+    }
+  }).catch(() => {
+    // 用户取消操作
+  });
 }
 const importCodeDialogRef=ref()
 const importCodeSubmit = async (formData:FormData)=>{

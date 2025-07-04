@@ -90,12 +90,12 @@ const open = async (row: any) => {
   // const serverGroupData = await getClientServerGroupList({ page: 1, pageSize: 9999999 });
   // serverGroupList.value = serverGroupData.list.map((item: any) => ({ ...item, label: item.name, value: item.id }));
   isEdit.value = !!row;
+  await getInit()
   if (row) {
-    const data = clientTemplate.value.find(
-      (item: any) => item.id == row.template_id
-    );
-    const res = await getTemplateDetail(row.template_id)
-    actionScript.value = res.actionDetails
+    console.log(row)
+    const data = row.tpl_detail
+    // const res = await getTemplateDetail(row.template_id)
+    actionScript.value = data.actionDetails
     projectData.value.action_groups = row.action_groups
     getFileListData(row.id)
     configString.value = data.form_str;
@@ -104,13 +104,13 @@ const open = async (row: any) => {
     config_template.value = data.form_str;
     rendererData.value = row.config
 
-    if (!data) return;
-    typeObj.value = TypeParser.parseType(data.form_str);
-    projectData.value.followup_id = userFollowUpList.value.find((item: any) => item.value === row.followup_id) ? row.followup_id : "";
-    projectData.value.variable_id = userVariableList.value.find((item: any) => item.value === row.variable_id) ? row.variable_id : "";
-    projectData.value.client_server_group_id = userServerGroupList.value.find((item: any) => item.value === row.client_server_group_id) ? row.client_server_group_id : "";
-    projectData.value.call_template_id = userCallList.value.find((item: any) => item.value === row.call_template_id) ? row.call_template_id : "";
-    originData = deepClone(projectData.value);
+    // if (!data) return;
+    // typeObj.value = TypeParser.parseType(data.form_str);
+    // projectData.value.followup_id = userFollowUpList.value.find((item: any) => item.value === row.followup_id) ? row.followup_id : "";
+    // projectData.value.variable_id = userVariableList.value.find((item: any) => item.value === row.variable_id) ? row.variable_id : "";
+    // projectData.value.client_server_group_id = userServerGroupList.value.find((item: any) => item.value === row.client_server_group_id) ? row.client_server_group_id : "";
+    // projectData.value.call_template_id = userCallList.value.find((item: any) => item.value === row.call_template_id) ? row.call_template_id : "";
+    // originData = deepClone(projectData.value);
   } else {
 
     configString.value = ''

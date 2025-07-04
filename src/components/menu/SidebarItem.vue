@@ -67,12 +67,7 @@ const resolvePath = (routePath: string) => {
  */
 const handleLink = (item: MenuItem) => {
   const { path } = item
-  // if (path.startsWith("http") || path.startsWith("https")) {
-  //   window.open(path, "_blank");
-  // } else {
-  // 使用 Vue Router 进行导航，保持 SPA 特性
   router.push(path)
-  // }
 }
 </script>
 
