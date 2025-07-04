@@ -23,6 +23,8 @@ export const deleteTemplateList = (data: any): Promise<any> => { return request.
 export const getTemplateDetail = (data: any): Promise<any> => { return request.get(`/template/${data}`) }
 export const deleteTemplateFile = (data: any): Promise<any> => { return request.post(`/template/files/delete/${data.id}`, data) }
 export const deleteActionButtom = (data: any): Promise<any> => { return request.post(`/action-button/delete/${data}`) }
+export const cloneTemplate = (data: any): Promise<any> => { return request.post(`/template/clone/${data}`) }
+export const cloneProject = (data: any): Promise<any> => { return request.post(`/project/clone/${data}`) }
 
 export const importTemplate = (formData: FormData): Promise<any> => {
   return request.post('/template/import',  formData, {

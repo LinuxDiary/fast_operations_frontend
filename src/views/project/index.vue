@@ -26,6 +26,7 @@
                 <el-button type="primary" size="small">删除</el-button>
               </template>
             </el-popconfirm>
+            <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
             <el-button type="primary" size="small" plain @click="handleExport(row)">导出</el-button>
             <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
             <el-button type="primary" plain size="small" @click="handleOpenDetail(row)">详情</el-button>
@@ -50,6 +51,7 @@ import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
 import editClient from './editClient.vue';
 import PrrojectDetail from './detail.vue'
 import {
+  cloneProject,
   deleteProject,
   exportProject,
   getProject,
@@ -161,6 +163,24 @@ const importCodeSubmit = async (formData: FormData) => {
 }
 const handleImport = () => {
   importCodeDialogRef.value.open()
+}
+const handleCloneClick = (row: any) => {
+  ElMessageBox.confirm('确认克隆该项目吗？', '克隆项目', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  }).then(async () => {
+    // 克隆逻辑
+    const res = await cloneProject(row.id);
+    if (res) {
+      ElMessage.success('项目克隆成功');
+      getData();
+    } else {
+      // ElMessage.error('项目克隆失败');
+    }
+  }).catch(() => {
+    // 用户取消操作
+  });
 }
 </script>
 <style lang="scss" scoped>
