@@ -240,7 +240,7 @@ const handleAddActionConfirm = async () => {
     template_id: formData.value.id
   }
   const res = await createActionButtom(params)
-  actionScript.value=[]
+  // actionScript.value=[]
   actionScript.value.push({
     ...res,
     scripts: []
@@ -323,6 +323,10 @@ const handleAddScriptChildren = (row: any) => {
   }
   currentActionRow.value = row
   addScriptDialogVisible.value = true
+  nextTick(() => {
+    codeEditRef.value.setEditValue('')
+
+  })
 }
 const codeEditRef =ref()
 const handleEditScript = (row: any, index: number) => {

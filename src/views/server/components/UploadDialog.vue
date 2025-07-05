@@ -167,6 +167,8 @@ const handleConfirm = () => {
 const handleHttpRequest = async (options: UploadRequestOptions) => {
   try {
     await uploadSecretKey(props.relatedId, options.file as File)
+    dialogVisible.value = false
+    ElMessage.success('文件上传成功')
     emit('success')
   } catch (error) {
     // emit('error', error)

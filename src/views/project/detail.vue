@@ -73,7 +73,7 @@
                     <!-- 分页器 -->
                     <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page"
                         v-model:page-size="query.size" :total="query.total" background
-                        layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"
+                        layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[10, 20, 30, 50]"
                         @change="getLogList" />
                 </el-card>
             </div>
@@ -112,12 +112,21 @@
             </el-descriptions-item>
         </el-descriptions>
     </el-dialog>
+
+    <!-- 实时日志抽屉 -->
+    <!-- <LogDrawer /> -->
 </template>
 <script setup lang="ts">
 import { deleteProjectFile, getCommandDetail, getCommandLogs, getProject, getProjectFileList, getServerList, getTemplateDetail, runProject } from '@/api';
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
 import { computed, onMounted, ref } from 'vue';
 import UploadDialog from "./UploadDialog.vue"
+// import LogDrawer from '@/components/logDrawer/index.vue'
+import { useLogStore } from '@/stores/log'
+
+// 初始化log store
+const logStore = useLogStore()
+
 const formData = ref<any>({})
 const drawer = ref(false)
 const open = async (row: any) => {
@@ -127,6 +136,10 @@ const open = async (row: any) => {
     logList.value = []
     fileList.value = []
     currentButton.value = {}
+    
+    // 初始化Socket连接
+    logStore.initSocket()
+    
     // formData.value=row
     const res = await getProject(row.id)
     formData.value = res
@@ -170,13 +183,42 @@ const handleButtonClick = async (item: any) => {
         host_id: hostId.value[0],
     }
     currentButton.value = item
-    runProject(params).then(() => {
+    
+    try {
+        const result = await runProject(params)
+        console.log(result)
+        // 如果返回了log_id，则添加到log store并打开日志抽屉
+        if (result && result.log_id) {
+            // 确保Socket连接已建立
+            logStore.initSocket()
+            
+            // 添加日志监听，传递按钮信息
+            const buttonInfo = {
+                name: item.name,
+                id: item.id
+            }
+            const success = logStore.addLog(result.log_id, buttonInfo)
+            if (success) {
+                // 切换到当前日志标签页
+                logStore.switchToLog(result.log_id)
+                // 打开日志抽屉
+                logStore.openLogDrawer()
+                ElMessage.success('执行成功，日志已开始记录')
+            } else {
+                ElMessage.warning('执行成功，但日志连接失败')
+            }
+        } else {
+            ElMessage.success('执行成功')
+        }
+        
+        // 刷新日志列表
+        getLogList()
+    } catch (error) {
+        console.error('执行失败:', error)
+        ElMessage.error('执行失败')
+    } finally {
         loadingButtion.value = false
-    }).finally(() => {
-        loadingButtion.value = false
-    })
-    ElMessage.success('执行成功')
-    getLogList()
+    }
 }
 
 /**

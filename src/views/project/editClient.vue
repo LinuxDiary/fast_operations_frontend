@@ -92,7 +92,6 @@ const open = async (row: any) => {
   isEdit.value = !!row;
   await getInit()
   if (row) {
-    console.log(row)
     const data = row.tpl_detail
     // const res = await getTemplateDetail(row.template_id)
     actionScript.value = data.actionDetails
@@ -125,7 +124,7 @@ async function updateProjectData() {
   for (let i in originData) {
     if (i == 'config' || i == 'ClientTemplate') continue;
     if (originData[i] && (typeof originData[i] === 'object' || Array.isArray(originData[i]))) continue;
-    console.log(originData[i], projectData.value?.[i], i, '2');
+    // console.log(originData[i], projectData.value?.[i], i, '2');
     if (originData[i] != projectData.value?.[i]) {
       try {
         // if (originData.template_id != projectData.value?.template_id) {
@@ -259,7 +258,10 @@ const bindHostList = computed(() => {
 })
 const bindActionScript = computed(() => {
   return actionScript.value.filter((filter:any) => {
-    return projectData.value.action_groups?.every((item: any) => item.action_ids?.find((item2: any) => item2 !== filter.id))
+    // 获取所有已选择的action_ids
+    const selectedActionIds = projectData.value.action_groups?.flatMap((item: any) => item.action_ids || []) || []
+    // 排除已选择的项
+    return !selectedActionIds.includes(filter.id)
   })
 })
 const emit = defineEmits(["close"]);
