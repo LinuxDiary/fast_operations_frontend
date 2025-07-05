@@ -393,6 +393,14 @@ const isSSHConnected = () => {
 }
 
 /**
+ * 获取Socket实例
+ * @returns Socket.IO实例
+ */
+const getSocket = () => {
+    return socket
+}
+
+/**
  * 发送命令到SSH连接
  * @param command 要发送的命令
  * @returns 是否发送成功
@@ -432,7 +440,7 @@ const sendCommand = (command: string) => {
 onUnmounted(() => {
     handleClose()
 })
-defineExpose({ open, close: handleClose, sendCommand, isSSHConnected })
+defineExpose({ open, close: handleClose, sendCommand, isSSHConnected, getSocket })
 </script>
 
 <style scoped>

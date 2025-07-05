@@ -43,7 +43,17 @@
         <el-table-column prop="sshport" label="端口"></el-table-column>
         <el-table-column prop="tags" label="标签">
           <template #default="{ row }">
-            <el-tag v-for="tag in row.tags" :key="tag" type="primary" style="margin-left: 4px;">{{ tag }}</el-tag>
+            <div class="tags-container">
+              <el-tag 
+                v-for="(tag, index) in row.tags" 
+                :key="tag" 
+                type="primary" 
+                size="small"
+                :style="{ marginRight: index < row.tags.length - 1 ? '6px' : '0', marginBottom: '4px' }"
+              >
+                {{ tag }}
+              </el-tag>
+            </div>
           </template>
         </el-table-column>
         <el-table-column prop="type" label="类型">
@@ -394,26 +404,76 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
           return
         }
 
-        // 等待SSH连接建立（最多等待15秒）
+        // 等待SSH连接建立并收到初始消息（最多等待15秒）
         let retryCount = 0
         const maxRetries = 30 // 15秒，每次等待500ms
+        let messageCount = 0
+        let lastMessageTime = 0
 
         console.log(`等待服务器 ${server.name} SSH连接建立...`)
+
+        // 监听SSH消息以计算收到的消息数量
+        const originalSocket = shellRef.getSocket && shellRef.getSocket()
+        let messageHandler = null
+        
+        if (originalSocket) {
+          messageHandler = () => {
+            messageCount++
+            lastMessageTime = Date.now()
+          }
+          originalSocket.on('ssh_ready', messageHandler)
+          originalSocket.on('ssh_output', messageHandler)
+        }
 
         while (retryCount < maxRetries) {
           // 检查SSH连接状态
           if (shellRef.isSSHConnected && shellRef.isSSHConnected()) {
-            // SSH已连接，发送命令
-            const success = shellRef.sendCommand(data.command)
-            if (success) {
-              successCount++
-              console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${data.command}`)
-              return
-            } else {
-              failCount++
-              console.warn(`✗ 发送命令到服务器 ${server.name} 失败`)
-              return
-            }
+            console.log(`服务器 ${server.name} SSH已连接，收到 ${messageCount} 条消息`)
+            
+            // 如果收到了两条或更多消息，立即发送命令
+             if (messageCount >= 2) {
+               // 清理事件监听器
+               if (originalSocket && messageHandler) {
+                 originalSocket.off('ssh_ready', messageHandler)
+                 originalSocket.off('ssh_output', messageHandler)
+               }
+               
+               const success = shellRef.sendCommand(data.command)
+               if (success) {
+                 successCount++
+                 console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${data.command}`)
+                 return
+               } else {
+                 failCount++
+                 console.warn(`✗ 发送命令到服务器 ${server.name} 失败`)
+                 return
+               }
+             }
+             // 如果只收到一条消息，检查是否已等待足够时间
+             else if (messageCount === 1) {
+               const timeSinceLastMessage = Date.now() - lastMessageTime
+               // 如果距离最后一条消息已超过2秒，则发送命令
+               if (timeSinceLastMessage > 2000) {
+                 console.log(`服务器 ${server.name} 等待超时，仅收到1条消息，继续发送命令`)
+                 
+                 // 清理事件监听器
+                 if (originalSocket && messageHandler) {
+                   originalSocket.off('ssh_ready', messageHandler)
+                   originalSocket.off('ssh_output', messageHandler)
+                 }
+                 
+                 const success = shellRef.sendCommand(data.command)
+                 if (success) {
+                   successCount++
+                   console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${data.command}`)
+                   return
+                 } else {
+                   failCount++
+                   console.warn(`✗ 发送命令到服务器 ${server.name} 失败`)
+                   return
+                 }
+               }
+             }
           }
 
           // 等待500ms后重试
@@ -421,7 +481,12 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
           retryCount++
         }
 
-        // 超时未连接
+        // 超时未连接 - 清理事件监听器
+        if (originalSocket && messageHandler) {
+          originalSocket.off('ssh_ready', messageHandler)
+          originalSocket.off('ssh_output', messageHandler)
+        }
+        
         failCount++
         console.warn(`✗ 服务器 ${server.name} SSH连接超时，无法发送命令`)
 
@@ -556,5 +621,14 @@ const searchData = reactive({
   .el-radio {
     margin-right: 0px;
   }
+}
+
+.tags-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 6px;
+  max-width: 200px;
+  line-height: 1.2;
 }
 </style>
