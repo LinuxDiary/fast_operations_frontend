@@ -140,10 +140,10 @@ const addPair = () => {
  * @param index 索引
  */
 const removePair = (index: number) => {
-  if (objectPairs.value.length > 1) {
+  // if (objectPairs.value.length > 1) {
     objectPairs.value.splice(index, 1)
     updateValue()
-  }
+  // }
 }
 
 /**

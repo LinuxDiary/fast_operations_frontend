@@ -40,7 +40,7 @@
         </el-table-column>
         <el-table-column prop="name" label="名称"></el-table-column>
         <el-table-column prop="ip" label="IP"></el-table-column>
-        <el-table-column prop="ports" label="端口"></el-table-column>
+        <el-table-column prop="sshport" label="端口"></el-table-column>
         <el-table-column prop="tags" label="标签">
           <template #default="{ row }">
             <el-tag v-for="tag in row.tags" :key="tag" type="primary" style="margin-left: 4px;">{{ tag }}</el-tag>
@@ -59,6 +59,8 @@
                 <el-button type="primary" size="small">删除</el-button>
               </template>
             </el-popconfirm>
+            <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
+
             <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
             <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button>
             <el-button type="primary" plain size="small" @click="handleShell(row)">Shell</el-button>
@@ -114,6 +116,7 @@ import TagSelector from '@/components/TagSelector/index.vue'
 import { ref, reactive, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
 import editClient from './editClient.vue';
 import {
+  cloneServer,
   deleteServer,
   getProjectList,
   getServerList,
@@ -194,7 +197,6 @@ const copyClientRef = ref();
 //默认查询
 const getData = () => {
   getList()
-
 };
 const configList = ref<any>([])
 const getConfigData = async () => {
@@ -269,6 +271,24 @@ const tabDilogVisible = ref(false)
 const tags = ref<string[]>([])
 const tagFormRef = ref()
 
+const handleCloneClick = (row:any) => {
+  ElMessageBox.confirm('确认克隆该服务器吗？', '克隆服务器', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  }).then(async () => {
+    // 克隆逻辑
+    const res = await cloneServer(row.id);
+    if (res) {
+      ElMessage.success('服务器克隆成功');
+      getData();
+    } else {
+      // ElMessage.error('项目克隆失败');
+    }
+  }).catch(() => {
+    // 用户取消操作
+  });
+}
 // 获取可用标签列表（按最近使用排序）
 /**
  * 处理标签变化事件

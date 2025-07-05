@@ -274,6 +274,20 @@ const handlePortChange = (selectedPorts: (string | number)[]): void => {
             </el-form-item>
           </ElCol>
           <ElCol :span="12">
+            <el-form-item label="验证方式" prop="authType">
+              <el-radio-group v-model="serverData.authType" placeholder="请选择验证方式" style="width: 20rem" clearable>
+                <el-radio :value="0">密码</el-radio>
+                <el-radio :value="1">密钥</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </ElCol>
+          <ElCol :span="12" v-if="serverData.authType===1">
+            <el-form-item label="密钥文件" prop="privateKey">
+              <el-input v-model="serverData.privateKey" type="file" placeholder="请输入私钥" style="width: 20rem"
+                clearable />
+            </el-form-item>
+          </ElCol>
+          <ElCol :span="12" v-else>
             <el-form-item label="密码" prop="passwd">
               <el-input v-model="serverData.passwd" type="password" placeholder="请输入密码" style="width: 20rem"
                 clearable />

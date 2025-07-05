@@ -6,12 +6,12 @@
     </div>
   </div>
   <div class="header-right">
-    <el-icon size="24" color="#8890A1" style="margin-right: 20px; cursor: pointer">
-      <Search />
+    <el-icon size="24" color="#8890A1" style="margin-right: 20px; cursor: pointer" @click="handleDocumentClick">
+      <Document />
     </el-icon>
-    <el-icon size="24" color="#8890A1" style="margin-right: 40px; cursor: pointer">
+    <!-- <el-icon size="24" color="#8890A1" style="margin-right: 40px; cursor: pointer">
       <Bell />
-    </el-icon>
+    </el-icon> -->
     <el-dropdown>
       <span class="user-info">
         <el-avatar :size="32" :src="userAvatar" />
@@ -24,14 +24,22 @@
       </template>
     </el-dropdown>
   </div>
+  <LogDrawer />
   <!-- </el-header> -->
 </template>
 
 <script setup lang="ts">
 import router from '@/router'
 import { useUserStore } from '@/stores/user'
+import LogDrawer from '../logDrawer/index.vue'
+import {useLogStore} from '@/stores/log'
+import { storeToRefs } from 'pinia'
+const logStore = useLogStore()
+const {logDrawerVisibel} = storeToRefs(logStore)
 const userName = 'admin'
-
+const handleDocumentClick = () => {
+  logDrawerVisibel.value=true
+}
 const userAvatar = 'https://cube.elemecdn.com/3/7c/3ea6b9d883876c0b300c35b12b6d8jpeg.jpeg'
 
 const handleProfile = () => {
