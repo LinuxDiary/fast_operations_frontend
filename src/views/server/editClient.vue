@@ -10,6 +10,8 @@ import { createProject, createServer, getCallTemplateList, getProjectList, getFo
 import {
   clearFollowUpCache,
 } from "@/api";
+import UploadDialog from './components/UploadDialog.vue';
+
 let originData: any;
 const drawer = ref(false);
 const projectData = ref<any>({}); // 配置数据
@@ -92,7 +94,7 @@ const userCallList = computed(() => {
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ id: row.id } } : { type: 0 };
+  serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { type: 0,authType:0 };
   // projectData.value = row ? { ...deepClone(row), ...{ id: row.ClientTemplate?.id } } : {};
   title.value = row ? '修改' : '保存';
   typeObj.value = {};
@@ -106,12 +108,21 @@ const handleConfirm = async () => {
 
     const valid = await serverRef.value.validate((valid: any) => valid)
     if (!valid) return
-
+    const params = {
+      ...serverData.value,
+      ports: [],
+    }
+    if (serverData.value.authType===0){
+      params.secret_filename=''
+    }
+    if (serverData.value.authType===1){
+      params.passwd =''
+    }
     if (serverData.value.id) {
-      await updateServer({ ...serverData.value, ports: [] })
+      await updateServer(params)
       ElMessage.success("修改成功");
     } else {
-      await createServer({ ...serverData.value, ports: [] })
+      await createServer(params)
       ElMessage.success("创建成功");
     }
     emit('close')
@@ -180,7 +191,8 @@ const serverData = ref<any>({
   ports: [] as number[],
   remark: '',
   // configs: [],
-  type: 0
+  type: 0,
+  authType:0
 })
 
 // 服务器端口列表缓存key
@@ -248,6 +260,15 @@ const handlePortChange = (selectedPorts: (string | number)[]): void => {
   serverData.value.ports = numberPorts
 }
 
+const uploadDialogVisible=ref(false)
+const handleUploadKey = () => {
+  uploadDialogVisible.value = true
+}
+
+const handleUploadKeySuccess = (filename: string) => {
+  console.log(filename)
+  serverData.value.secret_filename = filename
+}
 </script>
 
 <template>
@@ -282,9 +303,11 @@ const handlePortChange = (selectedPorts: (string | number)[]): void => {
             </el-form-item>
           </ElCol>
           <ElCol :span="12" v-if="serverData.authType===1">
-            <el-form-item label="密钥文件" prop="privateKey">
-              <el-input v-model="serverData.privateKey" type="file" placeholder="请输入私钥" style="width: 20rem"
-                clearable />
+            <el-form-item label="密钥文件">
+              <!-- <el-input v-model="serverData.privateKey" type="file" placeholder="请输入私钥" style="width: 20rem"
+                clearable /> -->
+                <el-tag :type="serverData.secret_filename?'success':'info'">{{ serverData.secret_filename?'已上传':'未上传' }}</el-tag>
+              <el-button style="margin-left: 10px;" type="primary" plain size="small" @click="handleUploadKey">上传密钥</el-button>
             </el-form-item>
           </ElCol>
           <ElCol :span="12" v-else>
@@ -337,6 +360,8 @@ const handlePortChange = (selectedPorts: (string | number)[]): void => {
 
     <!-- <editAnalysis ref="editAnalysisRef" @close="getEditAnalysisClose" /> -->
   </div>
+  <UploadDialog v-model="uploadDialogVisible" @success="handleUploadKeySuccess" />
+
 </template>
 
 <style lang="scss" scoped>

@@ -50,6 +50,22 @@ export const useMenuStore = defineStore(
         }
       },
       {
+        path: '/cloudHost',
+        name: 'cloudHost',
+        meta: {
+          title: '云主机',
+          icon: 'cloud-serve'
+        }
+      },
+      {
+        path: '/cloudBuild',
+        name: 'cloudBuild',
+        meta: {
+          title: '云打包',
+          icon: 'cloud-build'
+        }
+      },
+      {
         path: '/log',
         name: 'log',
         meta: {

@@ -19,6 +19,7 @@
         <div class="left_buttons">
           <el-button type="success" @click="handleBatchCommand"
             :disabled="selectedServers.length === 0">批量发送命令</el-button>
+          <el-button type="success" @click="handleBatchFile" :disabled="selectedServers.length === 0">批量发送文件</el-button>
           <span v-if="selectedServers.length > 0" class="selected_count">已选择 {{ selectedServers.length }} 台服务器</span>
         </div>
       </div>
@@ -44,13 +45,8 @@
         <el-table-column prop="tags" label="标签">
           <template #default="{ row }">
             <div class="tags-container">
-              <el-tag 
-                v-for="(tag, index) in row.tags" 
-                :key="tag" 
-                type="primary" 
-                size="small"
-                :style="{ marginRight: index < row.tags.length - 1 ? '6px' : '0', marginBottom: '4px' }"
-              >
+              <el-tag v-for="(tag, index) in row.tags" :key="tag" type="primary" size="small"
+                :style="{ marginRight: index < row.tags.length - 1 ? '6px' : '0', marginBottom: '4px' }">
                 {{ tag }}
               </el-tag>
             </div>
@@ -72,7 +68,7 @@
             <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
 
             <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
-            <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button>
+            <!-- <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button> -->
             <el-button type="primary" plain size="small" @click="handleShell(row)">Shell</el-button>
             <el-button type="primary" plain size="small" @click="handleTag(row)">打标签</el-button>
           </template>
@@ -115,7 +111,8 @@
     @send-command="handleSendCommand" />
   <!-- 创建项目 -->
   <editClient ref="editClientConfigRef" @close="getCloseCallBack" />
-  <UploadDialog v-model="uploadDialogVisible" :related-id="currentCheckId" />
+  <!-- <UploadDialog v-model="uploadDialogVisible" :related-id="currentCheckId" /> -->
+  <batchUploadFileDialog v-model="uploadDialogVisible" :related-id="selectedServers" @success="handleUploadSuccess"/>
   <Shell ref="shellRef" />
 </template>
 <script setup lang="ts">
@@ -124,7 +121,12 @@ import Shell from './components/shell.vue'
 import BatchCommandDialog from './components/BatchCommandDialog.vue'
 import TagSelector from '@/components/TagSelector/index.vue'
 import { ref, reactive, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
+import batchUploadFileDialog from './components/BatchUploadFileDialog.vue';
 import editClient from './editClient.vue';
+const handleUploadSuccess = () => {
+  uploadDialogVisible.value = false
+  getData()
+}
 import {
   cloneServer,
   deleteServer,
@@ -249,27 +251,6 @@ const handleDelete = async (key: string) => {
   getData();
 };
 
-// 复制
-const handleCopy = async (key: string) => {
-  await copy(key);
-  ElMessage.success("复制成功");
-};
-// 复制项目
-const handleCopyClient = (key: string) => {
-  copyClientRef.value.open(key, getList);
-};
-
-const handleRunClick = (row: any) => {
-  scriptContent.value = undefined
-  serverConfigList.value = row.configs
-  currentCheckId.value = row.id
-  runDialogVisible.value = true
-
-}
-const handleUpload = (row: any) => {
-  currentCheckId.value = row.id
-  uploadDialogVisible.value = true
-}
 const currentCheckId = ref()
 
 // 多选相关状态
@@ -549,6 +530,14 @@ const searchData = reactive({
   tags: [],
   all: false
 })
+
+const handleBatchFile = async () => {
+  if (selectedServers.value.length === 0) {
+    ElMessage.error('请选择服务器')
+    return
+  }
+  uploadDialogVisible.value=true
+}
 </script>
 <style lang="scss" scoped>
 .log-warp {
@@ -603,12 +592,13 @@ const searchData = reactive({
         margin-left: 10px;
         display: flex;
         align-items: center;
-        gap: 15px;
+        // gap: 10px;
 
         .selected_count {
           color: #409eff;
           font-size: 14px;
           font-weight: 500;
+          margin-left: 10px;
         }
       }
     }
