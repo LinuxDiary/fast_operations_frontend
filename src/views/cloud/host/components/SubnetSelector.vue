@@ -1,11 +1,7 @@
 <template>
   <div class="subnet-selector">
     <el-select v-model="selectedValue" placeholder="请选择子网">
-      <el-option v-for="item in subnetsList" :key="item.SubnetId" :label="item.SubnetName" :value="item">
-        <div class="subnet-option">
-          <div class="subnet-name">{{ item.SubnetName }}</div>
-          <div class="subnet-desc">{{ item.CidrBlock }} - {{ item.AvailabilityZone }}</div>
-        </div>
+      <el-option v-for="item in subnetsList" :key="item.subnet_id" :label="item.az" :value="item.subnet_id">
       </el-option>
     </el-select>
   </div>
@@ -48,7 +44,6 @@ const getSubnetsList = async () => {
     subnetsList.value = await getSubnets()
   } catch (error) {
     console.error('获取子网列表失败:', error)
-    ElMessage.error('获取子网列表失败')
   }
 }
 

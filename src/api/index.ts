@@ -97,7 +97,22 @@ export const createKeyPairs = (data: any): Promise<any> => { return request.post
 // 创建云主机
 export const createCloudHost = (data: any): Promise<any> => { return request.post('/ec2instance', data) }
 
+// 获取云主机
+export const getCloudHost = (data: any): Promise<any> => { return request.post(`/ec2instance/list`,data) }
+
 export const getAllTags = (): Promise<any> => { return request.get(`/host/allTags`) }
+
+// 启动主机
+export const startServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/start`,data) }
+// 关闭主机
+export const stopServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/stop`,data) }
+// 重启主机
+export const restartServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/reboot`,data) }
+export const terminateServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/terminate`,data) }
+
+// 刷新
+export const refreshServer = (data: any): Promise<any> => { return request.get(`/ec2instance/instance/${data}`) }
+
 /**
  * 上传模板文件
  * @param data 模板相关数据

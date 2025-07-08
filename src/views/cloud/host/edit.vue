@@ -25,12 +25,38 @@ const open = async (row: any) => {
 const serverData = ref<any>()
 
 const serverRef = ref()
+/**
+ * 检测数据完整性
+ * @returns {boolean} 数据是否完整
+ */
+const validateFormData = () => {
+  const requiredFields = [
+    { key: 'key_name', label: '密钥' },
+    { key: 'image_id', label: '系统' },
+    { key: 'instance_type', label: '实例类型' },
+    { key: 'max_count', label: '创建数量' },
+    // { key: 'security_group_ids', label: '策略安全组' },
+    { key: 'subnet_id', label: '子网' }
+  ];
+
+  for (const field of requiredFields) {
+    const value = serverData.value[field.key];
+    if (!value || (Array.isArray(value) && value.length === 0)) {
+      ElMessage.warning(`请选择${field.label}`);
+      return false;
+    }
+  }
+  return true;
+};
+
 // 确认提交
 const handleConfirm = async () => {
   try {
-
-    const valid = await serverRef.value.validate((valid: any) => valid)
-    if (!valid) return
+    // 检测数据完整性
+    if (!validateFormData()) {
+      return;
+    }
+    
     const data = {
       ...serverData.value,
       min_count: serverData.value.max_count || 1,
@@ -75,7 +101,7 @@ defineExpose({
       <div class="form-warp">
         <span class="form-title">实例</span>
         <el-form-item label="实例：">
-          <InstanceTypeSelector v-model="serverData.shili" />
+          <InstanceTypeSelector v-model="serverData.instance_type" />
         </el-form-item>
       </div>
       <div class="form-warp">

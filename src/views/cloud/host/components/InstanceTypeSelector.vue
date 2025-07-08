@@ -1,45 +1,35 @@
 <template>
-  <div class="instance-type-selector">
-    <el-select 
-      v-model="selectedValue" 
-      placeholder="请选择实例类型" 
-      filterable
-      remote
-      :remote-method="remoteMethod"
-      :loading="loading"
-      loading-text="加载中..."
-      no-data-text="暂无数据"
-    >
-      <el-option 
-        v-for="item in systemOption" 
-        :key="item.InstanceType" 
-        :label="item.InstanceType" 
-        :value="item"
-        class="instance-type-option"
-      >
-        <div class="instance-details">
-          <div class="instance-type-name">{{ item.InstanceType }}</div>
-          <el-popover 
-            placement="right" 
-            :width="300" 
-            trigger="hover"
-            :content="getDetailsList(item)"
-          >
+  <!-- <div class="instance-type-selector"> -->
+  <el-select v-model="selectedValue" fit-input-width popper-class="instance-type-option" filterable remote
+    reserve-keyword placeholder="请选择或输入实例类型" :remote-method="remoteMethod" :loading="loading" loading-text="正在加载实例类型..."
+    no-data-text="暂无匹配的实例类型" allow-create default-first-option>
+    <el-option v-for="item in systemOption" :key="item.InstanceType" :value="item.InstanceType"
+      :class="{ 'custom-instance-option': item.isCustom }">
+      <template #default="scoped">
+
+        <div class="system-option-description">
+          <el-popover placement="left" :width="300" trigger="hover">
             <template #reference>
-              <div class="instance-details-compact">
-                {{ getCompactDescription(item) }}
+              <div class="system-option-title" :class="{ 'custom-title': item.isCustom }">
+                {{ item.InstanceType }}
+                <el-tag v-if="item.isCustom" type="success" size="small" style="margin-left: 8px;">自定义</el-tag>
+                <div class="instance-details-compact" :class="{ 'custom-description': item.isCustom }">
+                  {{ getCompactDescription(item) }}
+                </div>
               </div>
             </template>
             <div class="instance-details-full">
-              <div v-for="detail in getDetailsList(item).split('\n')" :key="detail" class="detail-item">
-                {{ detail }}
+              <div class="detail-row" v-for="detail in getDetailsList(item)" :key="detail.label">
+                <span class="detail-label">{{ detail.label }}:</span>
+                <span class="detail-value">{{ detail.value }}</span>
               </div>
             </div>
           </el-popover>
         </div>
-      </el-option>
-    </el-select>
-  </div>
+      </template>
+    </el-option>
+  </el-select>
+  <!-- </div> -->
 </template>
 
 <script setup lang="ts">
@@ -84,7 +74,6 @@ const getInstanceTypeList = async () => {
     systemOption.value = data
   } catch (error) {
     console.error('获取实例类型列表失败:', error)
-    ElMessage.error('获取实例类型列表失败')
   } finally {
     loading.value = false
   }
@@ -92,121 +81,244 @@ const getInstanceTypeList = async () => {
 
 /**
  * 远程搜索方法（本地搜索）
+ * @param query 搜索关键词
  */
 const remoteMethod = (query: string) => {
   if (query) {
-    systemOption.value = allInstanceTypes.value.filter(item => {
-      const searchText = query.toLowerCase()
+    const searchText = query.toLowerCase()
+    const filteredOptions = allInstanceTypes.value.filter(item => {
       return (
         item.InstanceType?.toLowerCase().includes(searchText) ||
         getCompactDescription(item).toLowerCase().includes(searchText)
       )
     })
+    
+    // 如果没有匹配的选项且输入不为空，添加自定义选项
+    if (filteredOptions.length === 0 && query.trim()) {
+      systemOption.value = [{
+        InstanceType: query.trim(),
+        isCustom: true,
+        VCpuInfo: { DefaultVCpus: 0 },
+        MemoryInfo: { SizeInMiB: 0 },
+        ProcessorInfo: { SupportedArchitectures: ['自定义'] },
+        CurrentGeneration: true,
+        InstanceStorageSupported: false,
+        NetworkInfo: { NetworkPerformance: '自定义' }
+      }]
+    } else {
+      systemOption.value = filteredOptions
+    }
   } else {
     systemOption.value = allInstanceTypes.value
   }
 }
 
 /**
- * 获取紧凑描述信息
+ * 生成紧凑的实例描述
+ * @param item 实例信息对象
+ * @returns 格式化的紧凑描述字符串
  */
 const getCompactDescription = (item: any) => {
-  const details = [
-    item.CPU ? `CPU: ${item.CPU}核` : '',
-    item.Memory ? `内存: ${item.Memory}GB` : '',
-    item.NetworkPerformance ? `网络性能: ${item.NetworkPerformance}` : '',
-    item.ProcessorType ? `处理器: ${item.ProcessorType}` : '',
-    item.Frequency ? `主频: ${item.Frequency}` : '',
-    item.VirtualizationType ? `虚拟化: ${item.VirtualizationType}` : '',
-    item.Hypervisor ? `Hypervisor: ${item.Hypervisor}` : '',
-    item.InstanceCategory ? `使用类别: ${item.InstanceCategory}` : '',
-    item.RootDeviceType ? `根设备: ${item.RootDeviceType}` : '',
-    item.HibernationSupported ? `休眠支持: ${item.HibernationSupported ? '是' : '否'}` : '',
-    item.DedicatedHostsSupported ? `专用主机支持: ${item.DedicatedHostsSupported ? '是' : '否'}` : ''
-  ].filter(Boolean)
+  // 如果是自定义实例类型
+  if (item.isCustom) {
+    return '自定义实例类型 - 点击创建'
+  }
   
-  return details.join(' ')
+  const cpu = item.VCpuInfo?.DefaultVCpus || 0
+  const memory = Math.round(item.MemoryInfo?.SizeInMiB / 1024) || 0
+  const arch = item.ProcessorInfo?.SupportedArchitectures?.[0] || ''
+  const currentGen = item.CurrentGeneration ? '最新一代' : '上一代'
+  const freeTier = item.FreeTierEligible ? '免费套餐' : ''
+  const storage = item.InstanceStorageSupported ? `${item.InstanceStorageInfo?.TotalSizeInGB}GB SSD` : 'EBS存储'
+  const networkPerf = item.NetworkInfo?.NetworkPerformance || ''
+  const processor = item.ProcessorInfo?.Manufacturer || ''
+  const clockSpeed = item.ProcessorInfo?.SustainedClockSpeedInGhz || ''
+  const virtualization = item.SupportedVirtualizationTypes?.[0] || ''
+  const hypervisor = item.Hypervisor || ''
+  const usageClass = item.SupportedUsageClasses?.[0] || ''
+  const rootDevice = item.SupportedRootDeviceTypes?.[0] || ''
+  const hibernation = item.HibernationSupported ? '支持休眠' : ''
+  const dedicatedHost = item.DedicatedHostsSupported ? '支持专用主机' : ''
+
+  const parts = [
+    `实例类型: ${item.InstanceType}`,
+    `CPU: ${cpu}vCPU`,
+    `内存: ${memory}GiB`,
+    `架构: ${arch}`,
+    `代次: ${currentGen}`,
+    `存储: ${storage}`,
+    `网络性能: ${networkPerf}`,
+    processor && `处理器: ${processor}`,
+    clockSpeed && `主频: ${clockSpeed}GHz`,
+    `虚拟化: ${virtualization}`,
+    `Hypervisor: ${hypervisor}`,
+    usageClass && `使用类别: ${usageClass}`,
+    rootDevice && `根设备: ${rootDevice}`,
+    freeTier && `套餐: ${freeTier}`,
+    hibernation,
+    dedicatedHost
+  ].filter(Boolean)
+
+  return parts.join(' ')
 }
+
 
 /**
- * 获取详细信息列表
+ * 生成详细信息列表
+ * @param item 实例信息对象
+ * @returns 详细信息数组
  */
 const getDetailsList = (item: any) => {
-  const details = [
-    `实例类型: ${item.InstanceType || 'N/A'}`,
-    `CPU: ${item.CPU || 'N/A'}核`,
-    `内存: ${item.Memory || 'N/A'}GB`,
-    `网络性能: ${item.NetworkPerformance || 'N/A'}`,
-    `处理器类型: ${item.ProcessorType || 'N/A'}`,
-    `主频: ${item.Frequency || 'N/A'}`,
-    `虚拟化类型: ${item.VirtualizationType || 'N/A'}`,
-    `Hypervisor: ${item.Hypervisor || 'N/A'}`,
-    `使用类别: ${item.InstanceCategory || 'N/A'}`,
-    `根设备类型: ${item.RootDeviceType || 'N/A'}`,
-    `休眠支持: ${item.HibernationSupported ? '是' : '否'}`,
-    `专用主机支持: ${item.DedicatedHostsSupported ? '是' : '否'}`
-  ]
+  // 如果是自定义实例类型
+  if (item.isCustom) {
+    return [
+      { label: '实例类型', value: item.InstanceType },
+      { label: '类型', value: '自定义实例类型' },
+      { label: '说明', value: '这是一个自定义的实例类型，具体配置请参考云服务商文档' }
+    ]
+  }
   
-  return details.join('\n')
-}
+  const details = [
+    { label: '实例类型', value: item.InstanceType },
+    { label: 'CPU', value: `${item.VCpuInfo?.DefaultVCpus}核 ${item.VCpuInfo?.DefaultCores}物理核心` },
+    { label: '内存', value: `${Math.round(item.MemoryInfo?.SizeInMiB / 1024)}GB` },
+    { label: '处理器', value: `${item.ProcessorInfo?.Manufacturer} ${item.ProcessorInfo?.SustainedClockSpeedInGhz}GHz` },
+    { label: '架构', value: item.ProcessorInfo?.SupportedArchitectures?.join(', ') },
+    { label: '网络性能', value: item.NetworkInfo?.NetworkPerformance },
+    { label: '虚拟化类型', value: item.SupportedVirtualizationTypes?.join(', ') },
+    { label: '使用类别', value: item.SupportedUsageClasses?.join(', ') },
+    { label: '根设备类型', value: item.SupportedRootDeviceTypes?.join(', ') },
+    { label: 'Hypervisor', value: item.Hypervisor },
+    { label: '当前代', value: item.CurrentGeneration ? '是' : '否' },
+    { label: '免费套餐', value: item.FreeTierEligible ? '符合条件' : '不符合' },
+    { label: '休眠支持', value: item.HibernationSupported ? '支持' : '不支持' },
+    { label: '专用主机支持', value: item.DedicatedHostsSupported ? '支持' : '不支持' }
+  ]
 
+  if (item.InstanceStorageSupported) {
+    details.splice(4, 0, { label: '本地存储', value: `${item.InstanceStorageInfo?.TotalSizeInGB}GB ${item.InstanceStorageInfo?.Disks?.[0]?.Type?.toUpperCase()}` })
+  }
+
+  if (item.EbsInfo) {
+    details.push({ label: 'EBS优化', value: item.EbsInfo.EbsOptimizedSupport })
+    details.push({ label: 'EBS加密', value: item.EbsInfo.EncryptionSupport })
+  }
+
+  return details
+}
 // 组件挂载时获取数据
 onMounted(() => {
   getInstanceTypeList()
 })
 </script>
 
-<style scoped>
-.instance-type-selector {
-  width: 100%;
-}
-
+<style lang="scss">
 .instance-type-option {
   max-width: 100%;
-  height: auto !important;
-  min-height: 60px;
-  padding: 8px 20px;
-  white-space: normal;
-  word-wrap: break-word;
-}
 
-.instance-details {
-  width: 100%;
-}
+  .el-select-dropdown__item {
+    &.is-selected {
+      // height: 100px;
+      color: #000;
+      background: rgba(3, 191, 138, 0.1);
+      border-radius: 4px 4px 4px 4px;
+      border: 1px solid #03BF8A;
+    }
 
-.instance-type-name {
-  font-weight: 500;
-  color: #303133;
-  margin-bottom: 4px;
+    height: 100px;
+    padding: 8px;
+
+    .system-option-title {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 4px;
+      line-height: 1.4;
+      
+      &.custom-title {
+        color: #67c23a;
+        font-weight: 600;
+      }
+    }
+    
+    &.custom-instance-option {
+      background-color: #f0f9ff;
+      border-left: 3px solid #67c23a;
+      
+      &:hover {
+        background-color: #e6f7ff;
+      }
+      
+      &.is-selected {
+        background: rgba(103, 194, 58, 0.1);
+        border: 1px solid #67c23a;
+      }
+    }
+  }
+}
+.system-option-title {
+  height: 16px;
 }
 
 .instance-details-compact {
+  margin-top: 4px;
   font-size: 12px;
-  height: auto;
-  min-height: 20px;
-  max-height: 60px;
+  color: #00000080;
+  height: 51px;
+  overflow: hidden;
+  cursor: pointer;
+  margin: 8px 0;
   line-height: 1.4;
   word-wrap: break-word;
   white-space: normal;
-  overflow: hidden;
   display: -webkit-box;
-  -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  text-overflow: ellipsis;
+
+  &:hover {
+    // color: #409eff;
+  }
+  
+  &.custom-description {
+    color: #67c23a;
+    font-weight: 500;
+    font-style: italic;
+  }
 }
 
 .instance-details-full {
-  font-size: 13px;
-  line-height: 1.6;
-}
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid #f0f0f0;
 
-.detail-item {
-  margin-bottom: 4px;
-  padding: 2px 0;
-  border-bottom: 1px solid #f0f0f0;
-}
+    &:last-child {
+      margin-bottom: 0;
+      border-bottom: none;
+    }
 
-.detail-item:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
+    .detail-label {
+      font-weight: 500;
+      color: #333;
+      min-width: 80px;
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+
+    .detail-value {
+      color: #666;
+      text-align: right;
+      font-size: 12px;
+      word-break: break-all;
+
+      &.eligible {
+        color: #67c23a;
+        font-weight: 500;
+      }
+    }
+  }
 }
 </style>

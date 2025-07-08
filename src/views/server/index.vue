@@ -354,142 +354,120 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
   }
 
   try {
-    let successCount = 0
-    let failCount = 0
-
-    // 遍历选中的服务器，先展开行并等待SSH连接建立，然后发送命令
-    const promises = data.servers.map(async (server) => {
+    console.log('开始独立处理每台服务器...')
+    
+    // 每个服务器独立完成整个流程：展开终端 -> 等待连接 -> 等待输出 -> 发送命令
+    const serverPromises = data.servers.map(async (server) => {
       try {
-        // 先检查服务器行是否已展开
-        let shellRef = getTableShellRef(server.id)
-
-        if (!shellRef) {
-          // 如果未展开，先展开对应的服务器行
-          console.log(`展开服务器 ${server.name} 的终端...`)
-
-          // 使用Element Plus表格的toggleRowExpansion方法展开行
-          if (tableRef.value) {
-            tableRef.value.toggleRowExpansion(server, true)
-          }
-
-          // 等待组件渲染和初始化
-          await new Promise(resolve => setTimeout(resolve, 1000))
-
-          // 重新获取shell组件引用
-          shellRef = getTableShellRef(server.id)
-        }
-
-        if (!shellRef) {
-          failCount++
-          console.warn(`✗ 服务器 ${server.name} 的终端组件未找到`)
-          return
-        }
-
-        // 等待SSH连接建立并收到初始消息（最多等待15秒）
-        let retryCount = 0
-        const maxRetries = 30 // 15秒，每次等待500ms
-        let messageCount = 0
-        let lastMessageTime = 0
-
-        console.log(`等待服务器 ${server.name} SSH连接建立...`)
-
-        // 监听SSH消息以计算收到的消息数量
-        const originalSocket = shellRef.getSocket && shellRef.getSocket()
-        let messageHandler = null
+        console.log(`开始处理服务器 ${server.name}`)
         
-        if (originalSocket) {
-          messageHandler = () => {
-            messageCount++
-            lastMessageTime = Date.now()
-          }
-          originalSocket.on('ssh_ready', messageHandler)
-          originalSocket.on('ssh_output', messageHandler)
+        // 1. 展开终端
+        let shellRef = getTableShellRef(server.id)
+        if (!shellRef && tableRef.value) {
+          console.log(`展开服务器 ${server.name} 的终端`)
+          tableRef.value.toggleRowExpansion(server, true)
+          await nextTick()
+          await new Promise(resolve => setTimeout(resolve, 500))
         }
-
-        while (retryCount < maxRetries) {
-          // 检查SSH连接状态
-          if (shellRef.isSSHConnected && shellRef.isSSHConnected()) {
-            console.log(`服务器 ${server.name} SSH已连接，收到 ${messageCount} 条消息`)
-            
-            // 如果收到了两条或更多消息，立即发送命令
-             if (messageCount >= 2) {
-               // 清理事件监听器
-               if (originalSocket && messageHandler) {
-                 originalSocket.off('ssh_ready', messageHandler)
-                 originalSocket.off('ssh_output', messageHandler)
-               }
-               
-               const success = shellRef.sendCommand(data.command)
-               if (success) {
-                 successCount++
-                 console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${data.command}`)
-                 return
-               } else {
-                 failCount++
-                 console.warn(`✗ 发送命令到服务器 ${server.name} 失败`)
-                 return
-               }
-             }
-             // 如果只收到一条消息，检查是否已等待足够时间
-             else if (messageCount === 1) {
-               const timeSinceLastMessage = Date.now() - lastMessageTime
-               // 如果距离最后一条消息已超过2秒，则发送命令
-               if (timeSinceLastMessage > 2000) {
-                 console.log(`服务器 ${server.name} 等待超时，仅收到1条消息，继续发送命令`)
-                 
-                 // 清理事件监听器
-                 if (originalSocket && messageHandler) {
-                   originalSocket.off('ssh_ready', messageHandler)
-                   originalSocket.off('ssh_output', messageHandler)
-                 }
-                 
-                 const success = shellRef.sendCommand(data.command)
-                 if (success) {
-                   successCount++
-                   console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${data.command}`)
-                   return
-                 } else {
-                   failCount++
-                   console.warn(`✗ 发送命令到服务器 ${server.name} 失败`)
-                   return
-                 }
-               }
-             }
+        
+        // 2. 等待获取shell组件引用
+        let retryCount = 0
+        const maxRetries = 60 // 30秒
+        
+        while (retryCount < maxRetries && !shellRef) {
+          shellRef = getTableShellRef(server.id)
+          if (!shellRef) {
+            await new Promise(resolve => setTimeout(resolve, 500))
+            retryCount++
           }
-
-          // 等待500ms后重试
+        }
+        
+        if (!shellRef) {
+          throw new Error('终端组件未找到')
+        }
+        
+        // 3. 等待SSH连接建立
+        retryCount = 0
+        while (retryCount < maxRetries) {
+          if (shellRef.isSSHConnected && shellRef.isSSHConnected()) {
+            break
+          }
           await new Promise(resolve => setTimeout(resolve, 500))
           retryCount++
         }
-
-        // 超时未连接 - 清理事件监听器
-        if (originalSocket && messageHandler) {
-          originalSocket.off('ssh_ready', messageHandler)
-          originalSocket.off('ssh_output', messageHandler)
+        
+        if (!shellRef.isSSHConnected()) {
+          throw new Error('SSH连接超时')
         }
         
-        failCount++
-        console.warn(`✗ 服务器 ${server.name} SSH连接超时，无法发送命令`)
-
+        // 4. 监听SSH输出消息，收到后立即发送命令
+        console.log(`服务器 ${server.name} SSH连接已建立，监听SSH输出消息...`)
+        const command = data.command // 保存命令到局部变量
+        
+        return new Promise((resolve) => {
+          const socket = shellRef.getSocket()
+          if (!socket) {
+            console.error(`服务器 ${server.name} 无法获取Socket实例`)
+            resolve({ server, success: false, error: '无法获取Socket实例' })
+            return
+          }
+          
+          let hasReceived = false
+          const timeout = setTimeout(() => {
+            if (!hasReceived) {
+              console.warn(`服务器 ${server.name} 等待SSH输出超时`)
+              socket.off('ssh_output', onSSHOutput)
+              resolve({ server, success: false, error: 'SSH输出超时' })
+            }
+          }, 10000) // 10秒超时
+          
+          const onSSHOutput = (data: string) => {
+            if (!hasReceived) {
+              hasReceived = true
+              clearTimeout(timeout)
+              socket.off('ssh_output', onSSHOutput)
+              
+              console.log(`服务器 ${server.name} 收到SSH输出，立即发送命令`)
+              
+              // 立即发送命令
+              const success = shellRef.sendCommand(command)
+              if (!success) {
+                console.error(`服务器 ${server.name} 命令发送失败`)
+                resolve({ server, success: false, error: '命令发送失败' })
+              } else {
+                console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${command}`)
+                resolve({ server, success: true })
+              }
+            }
+          }
+          
+          socket.on('ssh_output', onSSHOutput)
+        })
+        
       } catch (error) {
-        failCount++
-        console.error(`✗ 发送命令到服务器 ${server.name} 失败:`, error)
+        console.error(`服务器 ${server.name} 处理失败:`, error.message)
+        return { server, success: false, error: error.message }
       }
     })
-
-    await Promise.all(promises)
-
-    // 显示执行结果
-    if (failCount === 0) {
+    
+    // 等待所有服务器处理完成
+    const results = await Promise.all(serverPromises)
+    
+    // 统计结果
+    const successCount = results.filter(result => result.success).length
+    const failCount = data.servers.length - successCount
+    
+    // 显示结果消息
+    if (successCount > 0 && failCount === 0) {
       ElMessage.success(`命令已成功发送到 ${successCount} 台服务器`)
-    } else if (successCount === 0) {
-      ElMessage.error(`所有 ${failCount} 台服务器命令发送失败，请确保目标服务器的终端已展开并连接`)
+    } else if (successCount > 0 && failCount > 0) {
+      ElMessage.warning(`命令发送完成：成功 ${successCount} 台，失败 ${failCount} 台`)
     } else {
-      ElMessage.warning(`${successCount} 台成功，${failCount} 台失败。失败的服务器可能终端未展开或未连接`)
+      ElMessage.error(`命令发送失败，请检查服务器连接状态`)
     }
 
   } catch (error) {
-    console.error('批量发送命令失败:', error)
+    console.error('批量发送命令时出错:', error)
     ElMessage.error('批量发送命令失败，请重试')
   }
 }

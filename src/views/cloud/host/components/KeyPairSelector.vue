@@ -73,7 +73,6 @@ const getKeyPairsList = async () => {
     keyPairsList.value = await getKeyPairs()
   } catch (error) {
     console.error('获取密钥列表失败:', error)
-    ElMessage.error('获取密钥列表失败')
   }
 }
 
@@ -94,8 +93,7 @@ const handleCreateKeyPair = async () => {
     if (!valid) return
     
     createKeyPairLoading.value = true
-    // TODO: 调用创建密钥接口
-    // const result = await createKeyPairApi(keyPairForm.value.name)
+   await createKeyPairs({name:keyPairForm.value.name})
     
     ElMessage.success('密钥创建成功')
     createKeyPairDialog.value = false

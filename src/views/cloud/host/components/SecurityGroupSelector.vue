@@ -1,11 +1,7 @@
 <template>
   <div class="security-group-selector">
     <el-select v-model="selectedValue" placeholder="请选择策略安全组" multiple>
-      <el-option v-for="item in securityGroupsList" :key="item.GroupId" :label="item.GroupName" :value="item">
-        <div class="security-group-option">
-          <div class="security-group-name">{{ item.GroupName }}</div>
-          <div class="security-group-desc">{{ item.Description }}</div>
-        </div>
+      <el-option v-for="item in securityGroupsList" :key="item.group_id" :label="item.group_name" :value="item.group_id">
       </el-option>
     </el-select>
   </div>
@@ -48,7 +44,6 @@ const getSecurityGroupsList = async () => {
     securityGroupsList.value = await getSecurityGroups()
   } catch (error) {
     console.error('获取安全组列表失败:', error)
-    ElMessage.error('获取安全组列表失败')
   }
 }
 

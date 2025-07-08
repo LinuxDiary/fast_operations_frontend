@@ -10,8 +10,8 @@
       :reserve-keyword="false"
       @change="handleTagChange"
     >
-      <el-option v-for="item in tagsList" :key="item.key" :label="item.value" :value="item">
-        {{ item.value }}
+      <el-option v-for="item in tagsList" :key="item.Key" :label="item.Value" :value="item">
+        {{ item.Value }}
       </el-option>
     </el-select>
   </div>
@@ -89,16 +89,16 @@ const createTag = (inputValue: string) => {
   const tagName = inputValue.trim()
   
   // 检查是否已存在相同的标签
-  const existingTag = tagsList.value.find(tag => tag.key === tagName || tag.value === tagName)
+  const existingTag = tagsList.value.find(tag => tag.Key === tagName || tag.Value === tagName)
   if (existingTag) {
     ElMessage.warning(`标签 "${tagName}" 已存在`)
     return null
   }
   
-  // 创建标签对象，key和value都使用相同的字符串
+  // 创建标签对象，Key和Value都使用相同的字符串
   const newTag = {
-    key: tagName,
-    value: tagName
+    Key: tagName,
+    Value: tagName
   }
   
   // 添加到标签列表
@@ -107,7 +107,6 @@ const createTag = (inputValue: string) => {
   // 保存到本地存储
   saveLocalTags(tagsList.value)
   
-  ElMessage.success('标签创建成功')
   return newTag
 }
 
