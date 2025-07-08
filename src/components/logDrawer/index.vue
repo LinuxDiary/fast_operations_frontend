@@ -4,12 +4,7 @@
             <!-- 日志切换标签页 -->
             <div class="log-tabs" v-if="logIds.length > 0">
                 <el-tabs v-model="currentLogId" type="card" closable @tab-remove="handleTabRemove">
-                    <el-tab-pane 
-                        v-for="logId in logIds" 
-                        :key="logId" 
-                        :label="getTabLabel(logId)" 
-                        :name="logId"
-                    >
+                    <el-tab-pane v-for="logId in logIds" :key="logId" :label="getTabLabel(logId)" :name="logId">
                         <!-- 日志详情 -->
                         <div class="log-detail" v-if="getCurrentLog()">
                             <!-- 基本信息 -->
@@ -17,29 +12,29 @@
                                 <template #header>
                                     <div class="log-header">
                                         <span class="log-title">日志信息</span>
-                                        <el-tag 
-                                            :type="getStatusType(getCurrentLog()?.status)"
-                                            size="small"
-                                        >
+                                        <el-tag :type="getStatusType(getCurrentLog()?.status)" size="small">
                                             {{ getStatusText(getCurrentLog()?.status) }}
                                         </el-tag>
                                     </div>
                                 </template>
-                                
-                                <el-descriptions :column="2" border>
-                                    <el-descriptions-item label="日志ID">
+
+                                <el-descriptions :column="2" border label-width="130px">
+                                    <el-descriptions-item label="日志ID" width="40%">
                                         <el-text type="primary">{{ getCurrentLog()?.log_id }}</el-text>
                                     </el-descriptions-item>
-                                    <el-descriptions-item label="按钮名称" v-if="getCurrentLog()?.button_name">
+                                    <el-descriptions-item width="40%" label="按钮名称" v-if="getCurrentLog()?.button_name">
                                         <el-tag type="success">{{ getCurrentLog()?.button_name }}</el-tag>
                                     </el-descriptions-item>
-                                    <el-descriptions-item label="命令">
-                                        <el-text class="command-text">{{ getCurrentLog()?.cmd || '无' }}</el-text>
+                                    <el-descriptions-item width="40%" label="命令">
+                                        <el-tooltip :content="getCurrentLog()?.cmd || '无'" placement="top"
+                                            :disabled="!getCurrentLog()?.cmd || getCurrentLog()?.cmd.length <= 50">
+                                            <el-text class="command-text">{{ getCurrentLog()?.cmd || '无' }}</el-text>
+                                        </el-tooltip>
                                     </el-descriptions-item>
-                                    <el-descriptions-item label="开始时间">
+                                    <el-descriptions-item width="40%" label="开始时间">
                                         {{ formatTime(getCurrentLog()?.start_time) }}
                                     </el-descriptions-item>
-                                    <el-descriptions-item label="结束时间">
+                                    <el-descriptions-item width="40%" label="结束时间">
                                         {{ formatTime(getCurrentLog()?.end_time) || '进行中...' }}
                                     </el-descriptions-item>
                                 </el-descriptions>
@@ -48,15 +43,20 @@
                             <!-- 输出内容 -->
                             <div class="log-output">
                                 <!-- 标准输出 -->
-                                <el-card class="output-card" shadow="never" v-if="getCurrentLog()?.stdout">
+                                <el-card class="output-card" shadow="never">
                                     <template #header>
                                         <div class="output-header">
-                                            <el-icon><Document /></el-icon>
+                                            <el-icon>
+                                                <Document />
+                                            </el-icon>
                                             <span>标准输出 (stdout)</span>
                                         </div>
                                     </template>
-                                    <div class="output-content stdout" ref="stdoutRef">
-                                        <pre>{{ getCurrentLog()?.stdout }}</pre>
+                                    <div class="output-content stdout">
+                                        <div v-for="(line, index) in getStdoutLines()" :key="`stdout-${index}`"
+                                            class="log-line">
+                                            {{ line }}
+                                        </div>
                                     </div>
                                 </el-card>
 
@@ -64,21 +64,20 @@
                                 <el-card class="output-card" shadow="never" v-if="getCurrentLog()?.stderr">
                                     <template #header>
                                         <div class="output-header error">
-                                            <el-icon><Warning /></el-icon>
+                                            <el-icon>
+                                                <Warning />
+                                            </el-icon>
                                             <span>错误输出 (stderr)</span>
                                         </div>
                                     </template>
-                                    <div class="output-content stderr" ref="stderrRef">
-                                        <pre>{{ getCurrentLog()?.stderr }}</pre>
+                                    <div class="output-content stderr">
+                                        <div v-for="(line, index) in getStderrLines()" :key="`stderr-${index}`"
+                                            class="log-line">
+                                            {{ line }}
+                                        </div>
                                     </div>
                                 </el-card>
 
-                                <!-- 无输出提示 -->
-                                <el-empty 
-                                    v-if="!getCurrentLog()?.stdout && !getCurrentLog()?.stderr" 
-                                    description="暂无输出内容"
-                                    :image-size="100"
-                                />
                             </div>
                         </div>
                     </el-tab-pane>
@@ -86,11 +85,7 @@
             </div>
 
             <!-- 无日志提示 -->
-            <el-empty 
-                v-else 
-                description="暂无日志数据" 
-                :image-size="120"
-            >
+            <el-empty v-else description="暂无日志数据" :image-size="120">
                 <el-button type="primary" @click="handleRefresh">刷新</el-button>
             </el-empty>
         </div>
@@ -110,7 +105,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, watch, ref } from 'vue'
+import { computed, nextTick, ref, onUnmounted, watch } from 'vue'
 import { useLogStore } from '@/stores/log'
 import { storeToRefs } from 'pinia'
 import { Document, Warning } from '@element-plus/icons-vue'
@@ -119,9 +114,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 const logStore = useLogStore()
 const { logDrawerVisibel, currentLogId, logIds } = storeToRefs(logStore)
 
-// 输出容器的引用
-const stdoutRef = ref<HTMLElement>()
-const stderrRef = ref<HTMLElement>()
+// 简化后不再需要 DOM 引用
 
 /**
  * 获取当前日志数据
@@ -131,38 +124,34 @@ const getCurrentLog = () => {
 }
 
 /**
- * 滚动到底部
- * @param element 要滚动的元素
+ * 获取 stdout 日志行数组（新内容在顶部）
  */
-const scrollToBottom = (element?: HTMLElement) => {
-    if (element) {
-        nextTick(() => {
-            element.scrollTop = element.scrollHeight
-        })
+const getStdoutLines = () => {
+    const stdout = getCurrentLog()?.stdout || ''
+    if (!stdout) return []
+    const lines = stdout.split('\n')
+    // 移除最后的空行（如果存在）
+    if (lines.length > 0 && lines[lines.length - 1] === '') {
+        lines.pop()
     }
+    return lines.reverse()
 }
 
-// 监听当前日志变化，自动滚动到底部
-watch(
-    () => {
-        const log = getCurrentLog()
-        return {
-            stdout: log?.stdout,
-            stderr: log?.stderr,
-            logId: currentLogId.value
-        }
-    },
-    (newVal, oldVal) => {
-        // 当日志内容发生变化时，滚动到底部
-        if (newVal.stdout !== oldVal?.stdout) {
-            scrollToBottom(stdoutRef.value)
-        }
-        if (newVal.stderr !== oldVal?.stderr) {
-            scrollToBottom(stderrRef.value)
-        }
-    },
-    { deep: true, immediate: true }
-)
+/**
+ * 获取 stderr 日志行数组（新内容在顶部）
+ */
+const getStderrLines = () => {
+    const stderr = getCurrentLog()?.stderr || ''
+    if (!stderr) return []
+    const lines = stderr.split('\n')
+    // 移除最后的空行（如果存在）
+    if (lines.length > 0 && lines[lines.length - 1] === '') {
+        lines.pop()
+    }
+    return lines.reverse()
+}
+
+// 简化的日志显示逻辑，无需复杂的滚动控制
 
 /**
  * 设置当前活跃的标签页
@@ -170,11 +159,8 @@ watch(
  */
 const setActiveTab = (logId: string) => {
     logStore.switchToLog(logId)
-    // 切换标签页后，滚动到底部
-    nextTick(() => {
-        scrollToBottom(stdoutRef.value)
-        scrollToBottom(stderrRef.value)
-    })
+    // 切换标签页后，重新初始化滚动监听
+    initScrollListeners()
 }
 
 // 暴露方法给父组件
@@ -349,6 +335,14 @@ const handleClose = () => {
         padding: 4px 8px;
         border-radius: 4px;
         font-size: 12px;
+        // max-width: 50%;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        word-break: break-all;
+        line-height: 2;
     }
 }
 
@@ -376,46 +370,55 @@ const handleClose = () => {
     }
     
     .output-content {
-        height: 600px;
+        padding: 12px;
+        height: 400px;
         overflow-y: auto;
         background-color: #1e1e1e;
-        border-radius: 6px;
-        padding: 12px;
-        scroll-behavior: smooth;
+        color: #d4d4d4;
+        font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        font-size: 12px;
+        line-height: 1.5;
+        border-radius: 4px;
         
-        pre {
-            margin: 0;
-            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-            font-size: 12px;
-            line-height: 1.5;
+        .log-line {
+            margin-bottom: 2px;
             white-space: pre-wrap;
             word-wrap: break-word;
         }
         
         &::-webkit-scrollbar {
-            width: 8px;
+            width: 6px;
         }
         
         &::-webkit-scrollbar-track {
             background: #2d2d2d;
-            border-radius: 4px;
         }
         
         &::-webkit-scrollbar-thumb {
             background: #555;
-            border-radius: 4px;
+            border-radius: 3px;
             
             &:hover {
                 background: #777;
             }
         }
         
-        &.stdout pre {
-            color: #a9dc76;
+        &.stdout .log-line {
+            color: #d4d4d4;
         }
         
-        &.stderr pre {
+        &.stderr .log-line {
             color: #ff6b6b;
+        }
+        
+        pre {
+            margin: 0;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            letter-spacing: 0.5px;
         }
     }
 }

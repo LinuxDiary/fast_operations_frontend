@@ -1,7 +1,46 @@
 import { defineStore } from 'pinia'
 import { ref, reactive } from 'vue'
 import { useUserStore } from './user'
-import { io } from 'socket.io-client'
+import { io, Socket } from 'socket.io-client'
+
+// 滚动事件类型
+type ScrollCallback = (logId: string) => void
+
+// 滚动事件管理器
+class ScrollEventManager {
+    private callbacks: ScrollCallback[] = []
+    
+    /**
+     * 注册滚动回调
+     * @param callback 回调函数
+     */
+    onScroll(callback: ScrollCallback) {
+        this.callbacks.push(callback)
+        return () => {
+            const index = this.callbacks.indexOf(callback)
+            if (index > -1) {
+                this.callbacks.splice(index, 1)
+            }
+        }
+    }
+    
+    /**
+     * 触发滚动事件
+     * @param logId 日志ID
+     */
+    trigger(logId: string) {
+        this.callbacks.forEach(callback => {
+            try {
+                callback(logId)
+            } catch (error) {
+                console.error('滚动回调执行失败:', error)
+            }
+        })
+    }
+}
+
+// 全局滚动事件管理器
+const scrollEventManager = new ScrollEventManager()
 
 /**
  * 日志数据接口定义
@@ -65,6 +104,12 @@ export const useLogStore = defineStore('log', () => {
         socket.on('logs', (data: LogData) => {
             console.log('收到日志数据:', data)
             updateLog(data)
+        })
+
+        // 监听日志完成事件
+        socket.on('complete', (data: { log_id: string, time: string }) => {
+            console.log('收到日志完成事件:', data)
+            completeLog(data.log_id, data.time)
         })
 
         // 监听连接错误
@@ -158,6 +203,29 @@ export const useLogStore = defineStore('log', () => {
         if (!logIds.value.includes(data.log_id)) {
             logIds.value.push(data.log_id)
         }
+
+        // 触发滚动到底部事件
+        triggerScrollToBottom(data.log_id)
+    }
+
+    /**
+     * 完成日志记录
+     * @param logId 日志ID
+     * @param endTime 完成时间
+     */
+    const completeLog = (logId: string, endTime: string) => {
+        const existingLog = logs.get(logId)
+        if (existingLog) {
+            const updatedLog = {
+                ...existingLog,
+                end_time: endTime,
+                status: 'completed' as const
+            }
+            logs.set(logId, updatedLog)
+            console.log(`日志 ${logId} 已完成`)
+        } else {
+            console.warn(`尝试完成不存在的日志: ${logId}`)
+        }
     }
 
     /**
@@ -226,6 +294,14 @@ export const useLogStore = defineStore('log', () => {
     }
 
     /**
+     * 触发滚动到底部事件
+     * @param logId 日志ID
+     */
+    const triggerScrollToBottom = (logId: string) => {
+        scrollEventManager.trigger(logId)
+    }
+
+    /**
      * 断开Socket连接
      */
     const disconnect = () => {
@@ -246,10 +322,14 @@ export const useLogStore = defineStore('log', () => {
         initSocket,
         addLog,
         updateLog,
+        completeLog,
         getCurrentLog,
         getLogById,
         switchToLog,
         removeLog,
+        
+        // 滚动事件管理器
+        scrollEventManager,
         clearAllLogs,
         openLogDrawer,
         closeLogDrawer,

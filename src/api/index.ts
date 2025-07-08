@@ -82,7 +82,37 @@ export const Login = (data: any): Promise<any> => { return request.post(`/login`
 export const getCommandLogs = (data: any): Promise<any> => { return request.post('/command-logs/list', data) }
 export const getCommandDetail = (data: any): Promise<any> => { return request.get(`/command-logs/${data}`) }
 
+//云主机
+export const getInstanceType = (): Promise<any> => { return request.get('/ec2instance/instance_type/list') }
+export const searchAmiList = (): Promise<any> => { return request.get('/ec2instance/ami') }
+// 安全组
+export const getSecurityGroups = (): Promise<any> => { return request.get('/ec2instance/security_groups/list') }
+// 子网
+export const getSubnets = (): Promise<any> => { return request.get('/ec2instance/subnets/list') }
+// 密钥对
+export const getKeyPairs = (): Promise<any> => { return request.get('/ec2instance/key-pairs/list') }
+// 创建密钥对
+export const createKeyPairs = (data: any): Promise<any> => { return request.post('/ec2instance/key-pairs/create', data) }
+
+// 创建云主机
+export const createCloudHost = (data: any): Promise<any> => { return request.post('/ec2instance', data) }
+
+// 获取云主机
+export const getCloudHost = (data: any): Promise<any> => { return request.post(`/ec2instance/list`,data) }
+
 export const getAllTags = (): Promise<any> => { return request.get(`/host/allTags`) }
+
+// 启动主机
+export const startServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/start`,data) }
+// 关闭主机
+export const stopServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/stop`,data) }
+// 重启主机
+export const restartServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/reboot`,data) }
+export const terminateServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/terminate`,data) }
+
+// 刷新
+export const refreshServer = (data: any): Promise<any> => { return request.get(`/ec2instance/instance/${data}`) }
+
 /**
  * 上传模板文件
  * @param data 模板相关数据
@@ -112,14 +142,20 @@ export const uploadProjectFile = (data: any, file: File): Promise<any> => {
 export const uploadSecretKey = (data: any, file: File): Promise<any> => {
   const formData = new FormData();
   formData.append('file', file);
-  return request.post(`/host/upload/${data}`, formData, {
+  return request.post(`/host/upload`, formData, {
     headers: {
       'Content-Type': 'multipart/form-data'
     }
   });
 }
 
-
+export const batchUploadFile = (formData: any,): Promise<any> => {
+  return request.post(`/host/putfiles`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  });
+}
 
 export const login = (data: any): Promise<any> => { return request.post('/login', data) }
 // 用户列表

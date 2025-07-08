@@ -6,7 +6,7 @@
     </div>
   </div>
   <div class="header-right">
-    <el-icon size="24" color="#8890A1" style="margin-right: 20px; cursor: pointer" @click="handleDocumentClick">
+    <el-icon size="24" color="#8890A1" title="日志" style="margin-right: 20px; cursor: pointer" @click="handleDocumentClick">
       <Document />
     </el-icon>
     <!-- <el-icon size="24" color="#8890A1" style="margin-right: 40px; cursor: pointer">

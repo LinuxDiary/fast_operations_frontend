@@ -1,8 +1,8 @@
 <template>
   <el-dialog v-model="dialogVisible" title="文件上传" width="600px" :before-close="handleClose">
     <div class="upload-container">
-      <el-upload ref="uploadRef" class="upload-demo" drag :on-success="handleSuccess" :on-error="handleError"
-        :on-progress="handleProgress" :http-request="handleHttpRequest" multiple :auto-upload="false">
+      <el-upload ref="uploadRef" class="upload-demo" drag  :on-error="handleError"
+        :on-progress="handleProgress" :http-request="handleHttpRequest"  :auto-upload="false">
         <el-icon class="el-icon--upload"><upload-filled /></el-icon>
         <div class="el-upload__text">
           将密钥文件拖拽到此处，或<em>点击上传</em>
@@ -56,7 +56,7 @@ interface Emits {
   /** 更新弹窗显示状态 */
   (e: 'update:modelValue', value: boolean): void
   /** 上传成功回调 */
-  (e: 'success'): void
+  (e: 'success',filename:string): void
   /** 上传失败回调 */
   (e: 'error', error: any): void
 }
@@ -91,24 +91,6 @@ const uploadProgress = ref(0)
 const progressStatus = ref<'success' | 'exception' | 'warning' | ''>('')
 const progressText = ref('')
 
-/**
- * 上传成功处理
- */
-const handleSuccess: UploadProps['onSuccess'] = (response, uploadFile, uploadFiles) => {
-  if (response) {
-    console.log('上传成功:', response)
-    ElMessage.success('文件上传成功')
-    progressStatus.value = 'success'
-    progressText.value = '上传完成'
-
-    // 延迟关闭进度条
-    setTimeout(() => {
-      uploading.value = false
-      uploadProgress.value = 0
-    }, 1000)
-    emit('success')
-  }
-}
 
 /**
  * 上传失败处理
@@ -166,10 +148,11 @@ const handleConfirm = () => {
 }
 const handleHttpRequest = async (options: UploadRequestOptions) => {
   try {
-    await uploadSecretKey(props.relatedId, options.file as File)
+    const { filename }= await uploadSecretKey(props.relatedId, options.file as File)
+
     dialogVisible.value = false
     ElMessage.success('文件上传成功')
-    emit('success')
+    emit('success', filename)
   } catch (error) {
     // emit('error', error)
     // ElMessage.error('文件上传失败，请重试')
