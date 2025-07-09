@@ -49,7 +49,7 @@ const statusOptions = [
 const rules = {
   domain: [
     { required: true, message: '请输入域名', trigger: 'blur' },
-    { 
+    {
       pattern: /^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$/,
       message: '请输入有效的域名格式',
       trigger: 'blur'
@@ -72,13 +72,13 @@ const rules = {
  */
 const open = async (row: any) => {
   drawer.value = true;
-  
+
   if (row) {
     // 编辑模式
     try {
       // 获取最新的域名解析详情
       const response = await getDnsDetail(row.id);
-      
+
       if (response.code === 200) {
         dnsData.value = { ...deepClone(response.data) };
       } else {
@@ -178,16 +178,16 @@ const handleConfirm = async () => {
   try {
     // 表单验证
     await formRef.value.validate();
-    
+
     // 验证记录值格式
     if (!validateRecordValue(dnsData.value.type, dnsData.value.value)) {
       ElMessage.warning(`${dnsData.value.type}记录的值格式不正确`);
       return;
     }
-    
+
     const apiCall = dnsData.value.id ? updateDns(dnsData.value) : createDns(dnsData.value);
     const response = await apiCall;
-    
+
     if (response.code === 200) {
       ElMessage.success(dnsData.value.id ? '修改成功' : '创建成功');
       drawer.value = false;
@@ -202,8 +202,8 @@ const handleConfirm = async () => {
     }
   }
 };
-const handleDelete = (row:any) => {
-  
+const handleDelete = (row: any) => {
+
 }
 const emit = defineEmits(["close"]);
 defineExpose({
@@ -238,7 +238,6 @@ defineExpose({
           <span class="form-title">管理supertest.dpdns.org的DNS</span>
           <div class="form-flex">
             <div class="flex-left">
-
               <el-input v-model="dnsData.username" prefix-icon="Search" clearable />
             </div>
             <div class="flex-right">
@@ -300,22 +299,27 @@ defineExpose({
 .form-warp {
   margin-bottom: 40px;
 }
-.flex-add-box{
+
+.flex-add-box {
   margin-top: 20px;
 }
-.form-flex{
+
+.form-flex {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  .flex-left{
-   flex:1 // display: flex;
+
+  .flex-left {
+    flex: 1 // display: flex;
   }
-  .flex-right{
-   width: 180px; // display: flex;
+
+  .flex-right {
+    width: 180px; // display: flex;
 
   }
 }
+
 .form-title {
   display: inline-block;
   margin-bottom: 20px;

@@ -4,17 +4,18 @@
     <div class="table_date">
       <div class="create_btn">
         <el-button type="primary" @click="createClientHandler" style="text-align: right;">创建项目</el-button>
-        <el-button type="primary" @click="handleImport" style="text-align: right;">导入</el-button>
+        <el-button type="default" @click="handleImport" style="text-align: right;">导入</el-button>
 
       </div>
 
 
-      <el-table border style="height: calc(100vh - 240px);" :data="clientConfigDate" ref="tableRef" row-key="key"
+      <el-table style="height: calc(100vh - 240px);" :data="clientConfigDate" ref="tableRef" row-key="key"
         v-loading="tableLoading" @cell-dblclick="handleOpenDetail">
-        <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
-        <el-table-column prop="id" label="ID" fixed="left">
+        <el-table-column type="index" label="序号" width="100" ></el-table-column>
+        <el-table-column prop="id" label="ID" >
           <template #default="{ row }">
-            <el-tag type="primary" @click="handleCopy(row.id)">{{ row.id }}</el-tag>
+            <el-tag style="cursor: pointer;" type="primary" @dbclick.stop @click.stop="handleCopy(row.id)">{{ row.id
+              }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="name" label="项目名称"></el-table-column>
@@ -23,13 +24,13 @@
           <template #default="{ row }">
             <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
               <template #reference>
-                <el-button type="primary" size="small">删除</el-button>
+                <el-button type="danger" plain size="small">删除</el-button>
               </template>
             </el-popconfirm>
-            <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
-            <el-button type="primary" size="small" plain @click="handleExport(row)">导出</el-button>
             <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
-            <el-button type="primary" plain size="small" @click="handleOpenDetail(row)">详情</el-button>
+            <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
+            <el-button type="default" size="small" plain @click="handleExport(row)">导出</el-button>
+            <el-button type="default" plain size="small" @click="handleOpenDetail(row)">详情</el-button>
           </template>
         </el-table-column>
       </el-table>

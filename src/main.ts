@@ -3,6 +3,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
+import 'animate.css'
 import './style/index.scss'
 import App from './App.vue'
 import "md-editor-v3/lib/style.css";

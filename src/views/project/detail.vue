@@ -10,7 +10,7 @@
                 <el-container style="height: 100%">
                     <el-aside width="300px" v-loading="loadingButtion">
                         <p>分组列表</p>
-                        <el-menu  active-text-color="#000"
+                        <el-menu class="project-menu" active-text-color="#000"
                             :default-active="currentMenuIndex">
                             <el-menu-item @click="handleMenuSelect(item, index)"
                                 v-for="(item, index) in formData.action_groups" :key="index" :index="index">
@@ -401,7 +401,7 @@ const handleDeleteFile = (row: any) => {
     display: flex;
     justify-content: space-between;
 }
-.el-menu {
+.project-menu {
     margin-top: 10px;
 
     .el-menu-item {

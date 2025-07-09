@@ -17,13 +17,13 @@
       <div class="create_btn">
         <el-button type="primary" @click="createClientHandler" style="text-align: right;">创建服务器</el-button>
         <div class="left_buttons">
-          <el-button type="success" @click="handleBatchCommand"
+          <el-button type="default" @click="handleBatchCommand"
             :disabled="selectedServers.length === 0">批量发送命令</el-button>
-          <el-button type="success" @click="handleBatchFile" :disabled="selectedServers.length === 0">批量发送文件</el-button>
+          <el-button type="default" @click="handleBatchFile" :disabled="selectedServers.length === 0">批量发送文件</el-button>
           <span v-if="selectedServers.length > 0" class="selected_count">已选择 {{ selectedServers.length }} 台服务器</span>
         </div>
       </div>
-      <el-table border style="height: calc(100vh - 250px);" :data="listData" ref="tableRef" row-key="id"
+      <el-table style="height: calc(100vh - 250px);" :data="listData" ref="tableRef" row-key="id"
         v-loading="tableLoading" @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
         <el-table-column type="selection" width="55"></el-table-column>
         <el-table-column type="expand" width="120" label="终端">
@@ -45,7 +45,7 @@
         <el-table-column prop="tags" label="标签">
           <template #default="{ row }">
             <div class="tags-container">
-              <el-tag v-for="(tag, index) in row.tags" :key="tag" type="primary" size="small"
+              <el-tag v-for="(tag, index) in row.tags" effect="light" :key="tag" type="primary" size="small"
                 :style="{ marginRight: index < row.tags.length - 1 ? '6px' : '0', marginBottom: '4px' }">
                 {{ tag }}
               </el-tag>
@@ -62,15 +62,15 @@
           <template #default="{ row }">
             <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
               <template #reference>
-                <el-button type="primary" size="small">删除</el-button>
+                <el-button type="danger" plain size="small">删除</el-button>
               </template>
             </el-popconfirm>
-            <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
-
             <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
+            <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
+
             <!-- <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button> -->
-            <el-button type="primary" plain size="small" @click="handleShell(row)">Shell</el-button>
-            <el-button type="primary" plain size="small" @click="handleTag(row)">打标签</el-button>
+            <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
+            <el-button type="default" plain size="small" @click="handleTag(row)">打标签</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -112,7 +112,7 @@
   <!-- 创建项目 -->
   <editClient ref="editClientConfigRef" @close="getCloseCallBack" />
   <!-- <UploadDialog v-model="uploadDialogVisible" :related-id="currentCheckId" /> -->
-  <batchUploadFileDialog v-model="uploadDialogVisible" :related-id="selectedServers" @success="handleUploadSuccess"/>
+  <batchUploadFileDialog v-model="uploadDialogVisible" :related-id="selectedServers" @success="handleUploadSuccess" />
   <Shell ref="shellRef" />
 </template>
 <script setup lang="ts">

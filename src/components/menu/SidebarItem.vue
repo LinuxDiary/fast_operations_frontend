@@ -1,22 +1,22 @@
 <template>
   <template v-if="!item.hidden">
-    <el-sub-menu v-if="item.children && item.children.length > 0" :index="item.path">
+    <el-sub-menu v-if="item.children && item.children.length > 0" :index="item.path" class="menu-item-hover">
       <template #title>
         <!-- <el-icon v-if="item.meta?.icon" size="20">
           <component :is="item.meta.icon" />
         </el-icon> -->
-        <img style="width: 18px;height: 18px;margin-right: 5px;" :src="getImageUrl(item)" alt="">
+        <img style="width: 18px;height: 18px;margin-right: 10px;" :src="getImageUrl(item)" alt="">
         <span>{{ item.meta?.title }}</span>
       </template>
       <sidebar-item :activeMenu="activeMenu" v-for="child in item.children" :key="child.path" :item="child"
         :base-path="resolvePath(item.path)" />
     </el-sub-menu>
 
-    <el-menu-item v-else :index="item.path" @click="handleLink(item)">
+    <el-menu-item v-else :index="item.path" @click="handleLink(item)" class="menu-item-hover">
       <!-- <el-icon v-if="item.meta?.icon" size="20">
         <component :is="item.meta.icon" />
       </el-icon> -->
-      <img style="width: 18px;height: 18px;margin-right: 5px;" :src="getImageUrl(item)" alt="">
+      <img style="width: 18px;height: 18px;margin-right: 10px;" :src="getImageUrl(item)" alt="">
       <template #title>
         <div class="menu-item-content">
           <div class="menu-title">{{ item.meta?.title }}</div>
@@ -49,7 +49,7 @@ function getImageUrl(item: any) {
 const props = defineProps<{
   item: MenuItem
   basePath?: string
-  activeMenu:string
+  activeMenu: string
 }>()
 
 const resolvePath = (routePath: string) => {
@@ -85,8 +85,26 @@ const handleLink = (item: MenuItem) => {
 .el-menu-item {
   font-size: 18px;
   // border-radius: 8px;
-  // margin-top: 28px;
-  // margin-bottom: 28px;
+  height: 44px!important;
+  margin-top: 28px;
+  margin-bottom: 28px;
+  margin-right: 10px;
+  &:hover {
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.2) 100%);
+  }
+
+  &.is-active {
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.2) 100%);
+    &::after {
+      content: '';
+      position: absolute;
+      top: 9px;
+      right:6px;
+      width: 3px;
+        height: 26px;
+      background-color: #03BF8A;
+    }
+  }
 
   .menu-item-content {
     display: flex;
@@ -94,7 +112,7 @@ const handleLink = (item: MenuItem) => {
     align-items: flex-start;
 
     .menu-title {
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 500;
       line-height: 1.2;
     }
@@ -132,8 +150,32 @@ const handleLink = (item: MenuItem) => {
 
 .el-menu-item {
   &.is-active {
-    background-color: rgba($color: #000000, $alpha: .3);
-    // border-radius: 8px;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.2) 100%);
+  }
+}
+
+/* 菜单项悬停弹跳动画 */
+.menu-item-hover {
+  transition: all 0.3s ease;
+  
+  &:hover {
+    animation: bounce 0.6s ease-in-out;
+  }
+}
+
+/* 自定义弹跳动画关键帧 */
+@keyframes bounce {
+  0%, 20%, 53%, 80%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  40%, 43% {
+    transform: translate3d(0, -8px, 0);
+  }
+  70% {
+    transform: translate3d(0, -4px, 0);
+  }
+  90% {
+    transform: translate3d(0, -2px, 0);
   }
 }
 </style>

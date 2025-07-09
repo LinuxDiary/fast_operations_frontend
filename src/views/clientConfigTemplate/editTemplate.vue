@@ -568,7 +568,7 @@ const handleClose = (data: any) => {
                 </el-header>
                 <el-container style="height: 100%">
                   <el-aside width="300px">
-                    <el-menu :default-active="rightScript.id" active-text-color="#000">
+                    <el-menu class="template-menu" :default-active="rightScript.id" active-text-color="#000">
                       <el-menu-item @click="handleMenuSelect(item)" v-for="(item,index) in actionScript" :key="item.id"
                         :index="item.id">
                         <div class="menu-item">
@@ -842,7 +842,7 @@ const handleClose = (data: any) => {
   width: 100%;
   align-items: center;
 }
-:deep(.el-menu) {
+.template-menu {
   margin-top: 10px;
   .el-menu-item {
     border-left: 2px solid transparent;
