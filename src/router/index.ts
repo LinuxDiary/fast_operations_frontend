@@ -43,6 +43,15 @@ const router = createRouter({
           component: () => import('@/views/cloud/build/index.vue'),
         },
         {
+          path: '/cloudDns',
+          name: 'cloudDns',
+          component: () => import('@/views/cloud/dns/index.vue'),
+          meta: {
+            title: '域名解析',
+            icon: 'el-icon-link'
+          }
+        },
+        {
           path: '/serverManage',
           name: 'serverManage',
           component: () => import('@/views/server/index.vue'),

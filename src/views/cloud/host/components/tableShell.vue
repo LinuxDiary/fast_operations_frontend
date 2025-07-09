@@ -17,12 +17,14 @@ const userStore = useUserStore()
 let socket: any = null
 let terminal: Terminal | null = null
 let fitAddon: FitAddon | null = null
-let isConnected = false
+let isSocketConnected = false // Socket连接状态
+let isSSHReady = false // SSH连接就绪状态
 let commandHistory: string[] = []
 let historyIndex = -1
 let currentLine = ''
 let cursorPosition = 0
 let prompt = '$ '
+let hasReceivedOutput = false // SSH输出状态标记
 
 /**
  * 初始化终端
@@ -330,19 +332,25 @@ const connectSSH = () => {
     socket.on('connect', () => {
         terminal?.writeln('\x1b[32m✓ Socket连接成功\x1b[0m')
         terminal?.writeln(`\x1b[36m连接ID: ${socket.id}\x1b[0m`)
-        isConnected = true
+        isSocketConnected = true
         writePrompt()
     })
 
     // 接收SSH输出
     socket.on('ssh_output', (data: string) => {
         terminal?.write(data)
+        // 标记已收到SSH输出，表示SSH连接就绪
+        if (!hasReceivedOutput) {
+            hasReceivedOutput = true
+            isSSHReady = true
+            console.log('首次收到SSH输出，SSH连接就绪')
+        }
     })
 
     // SSH连接成功
     socket.on('ssh_connected', () => {
         terminal?.writeln('\x1b[32m✓ SSH连接成功\x1b[0m')
-        isConnected = true
+        isSSHReady = true
     })
 
     // SSH错误
@@ -358,7 +366,8 @@ const connectSSH = () => {
     // 断开连接
     socket.on('disconnect', (reason: string) => {
         terminal?.writeln(`\x1b[33m⚠ 连接断开: ${reason}\x1b[0m`)
-        isConnected = false
+        isSocketConnected = false
+        isSSHReady = false
     })
 
     // 重连
@@ -418,8 +427,13 @@ const sendCommand = (command: string): boolean => {
         return false
     }
 
-    if (!isConnected) {
-        console.warn('SSH未连接，无法发送命令')
+    if (!isSocketConnected) {
+        console.warn('Socket未连接，无法发送命令')
+        return false
+    }
+
+    if (!isSSHReady) {
+        console.warn('SSH未就绪，无法发送命令')
         return false
     }
 
@@ -546,11 +560,13 @@ const close = () => {
     }
 
     // 重置状态
-    isConnected = false
+    isSocketConnected = false
+    isSSHReady = false
     commandHistory = []
     historyIndex = -1
     currentLine = ''
     cursorPosition = 0
+    hasReceivedOutput = false
 }
 
 // 组件卸载时清理资源
@@ -563,7 +579,7 @@ onUnmounted(() => {
  * @returns 是否已连接
  */
 const isSSHConnected = (): boolean => {
-  return isConnected
+  return isSocketConnected && isSSHReady
 }
 
 /**
@@ -574,7 +590,15 @@ const getSocket = () => {
   return socket
 }
 
-defineExpose({ open, close, sendCommand, isSSHConnected, getSocket, waitForSSHOutput })
+/**
+ * 检查是否已收到SSH输出
+ * @returns 是否已收到输出
+ */
+const hasOutput = (): boolean => {
+  return hasReceivedOutput
+}
+
+defineExpose({ open, close, sendCommand, isSSHConnected, getSocket, waitForSSHOutput, hasOutput })
 </script>
 
 <style scoped>

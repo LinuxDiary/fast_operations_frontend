@@ -94,7 +94,7 @@ const userCallList = computed(() => {
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { type: 0,authType:0 };
+  serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { type: 0, authType: 0, sshport:22 };
   // projectData.value = row ? { ...deepClone(row), ...{ id: row.ClientTemplate?.id } } : {};
   title.value = row ? '修改' : '保存';
   typeObj.value = {};

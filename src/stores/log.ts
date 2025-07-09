@@ -102,13 +102,11 @@ export const useLogStore = defineStore('log', () => {
 
         // 监听日志数据
         socket.on('logs', (data: LogData) => {
-            console.log('收到日志数据:', data)
             updateLog(data)
         })
 
         // 监听日志完成事件
         socket.on('complete', (data: { log_id: string, time: string }) => {
-            console.log('收到日志完成事件:', data)
             completeLog(data.log_id, data.time)
         })
 

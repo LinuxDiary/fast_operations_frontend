@@ -66,6 +66,14 @@ export const useMenuStore = defineStore(
         }
       },
       {
+        path: '/cloudDns',
+        name: 'cloudDns',
+        meta: {
+          title: '域名解析',
+          icon: 'dns'
+        }
+      },
+      {
         path: '/log',
         name: 'log',
         meta: {
