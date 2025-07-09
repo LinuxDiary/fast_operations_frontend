@@ -310,13 +310,17 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
       try {
         console.log(`开始处理服务器 ${server.name || server.instance_id}`);
         
-        // 1. 展开终端
+        // 1. 检查并展开终端
         let shellRef = getTableShellRef(server.id);
+        console.log(`服务器 ${server.name || server.instance_id} 当前shellRef状态:`, !!shellRef);
+        
         if (!shellRef && tableRef.value) {
           console.log(`展开服务器 ${server.name || server.instance_id} 的终端`);
           tableRef.value.toggleRowExpansion(server, true);
           await nextTick();
           await new Promise(resolve => setTimeout(resolve, 500));
+        } else if (shellRef) {
+          console.log(`服务器 ${server.name || server.instance_id} 终端已展开，直接使用现有引用`);
         }
         
         // 2. 等待获取shell组件引用
@@ -346,14 +350,31 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
         }
         
         if (!shellRef.isSSHConnected()) {
-          throw new Error('SSH连接超时');
+          throw new Error('SSH连接失败，无法建立连接');
         }
         
-        // 4. 监听SSH输出消息，收到后立即发送命令
-         console.log(`服务器 ${server.name || server.instance_id} SSH连接已建立，监听SSH输出消息...`);
-         const command = data.command; // 保存命令到局部变量
-         
-         return new Promise((resolve) => {
+        console.log(`服务器 ${server.name || server.instance_id} SSH连接验证成功`);
+        
+        // 4. 检查是否可以直接发送命令或需要等待SSH输出
+        console.log(`服务器 ${server.name || server.instance_id} SSH连接已建立，检查是否可以直接发送命令...`);
+        const command = data.command; // 保存命令到局部变量
+        
+        // 检查终端是否已经有输出历史或者可以直接发送命令
+        if (shellRef.hasOutput && shellRef.hasOutput()) {
+          console.log(`服务器 ${server.name || server.instance_id} 终端已有输出历史，直接发送命令`);
+          const success = shellRef.sendCommand(command);
+          if (success) {
+            console.log(`✓ 命令已发送到云主机 ${server.name || server.instance_id} (${server.private_ip || server.ip}): ${command}`);
+            return { server, success: true };
+          } else {
+            console.error(`服务器 ${server.name || server.instance_id} 命令发送失败`);
+            return { server, success: false, error: '命令发送失败' };
+          }
+        }
+        
+        // 如果没有输出历史，则监听SSH输出消息
+        console.log(`服务器 ${server.name || server.instance_id} 监听SSH输出消息...`);
+        return new Promise((resolve) => {
           const socket = shellRef.getSocket();
           if (!socket) {
             console.error(`服务器 ${server.name || server.instance_id} 无法获取Socket实例`);
@@ -364,11 +385,13 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
           let hasReceived = false;
           const timeout = setTimeout(() => {
             if (!hasReceived) {
-              console.warn(`服务器 ${server.name || server.instance_id} 等待SSH输出超时`);
+              console.warn(`服务器 ${server.name || server.instance_id} 等待SSH输出超时，SSH连接可能异常`);
               socket.off('ssh_output', onSSHOutput);
-              resolve({ server, success: false, error: 'SSH输出超时' });
+              
+              // 超时后不发送命令，直接返回失败
+              resolve({ server, success: false, error: '等待SSH输出超时，连接可能异常' });
             }
-          }, 10000); // 10秒超时
+          }, 5000); // 增加超时时间到5秒，给SSH连接更多时间
           
           const onSSHOutput = (data: string) => {
             if (!hasReceived) {
@@ -379,7 +402,7 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
               console.log(`服务器 ${server.name || server.instance_id} 收到SSH输出，立即发送命令`);
               
               // 立即发送命令
-               const success = shellRef.sendCommand(command);
+              const success = shellRef.sendCommand(command);
               if (!success) {
                 console.error(`服务器 ${server.name || server.instance_id} 命令发送失败`);
                 resolve({ server, success: false, error: '命令发送失败' });

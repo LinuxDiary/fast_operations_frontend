@@ -17,13 +17,13 @@
       <div class="create_btn">
         <el-button type="primary" @click="createClientHandler" style="text-align: right;">创建服务器</el-button>
         <div class="left_buttons">
-          <el-button type="success" @click="handleBatchCommand"
+          <el-button type="default" @click="handleBatchCommand"
             :disabled="selectedServers.length === 0">批量发送命令</el-button>
-          <el-button type="success" @click="handleBatchFile" :disabled="selectedServers.length === 0">批量发送文件</el-button>
+          <el-button type="default" @click="handleBatchFile" :disabled="selectedServers.length === 0">批量发送文件</el-button>
           <span v-if="selectedServers.length > 0" class="selected_count">已选择 {{ selectedServers.length }} 台服务器</span>
         </div>
       </div>
-      <el-table border style="height: calc(100vh - 250px);" :data="listData" ref="tableRef" row-key="id"
+      <el-table style="height: calc(100vh - 250px);" :data="listData" ref="tableRef" row-key="id"
         v-loading="tableLoading" @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
         <el-table-column type="selection" width="55"></el-table-column>
         <el-table-column type="expand" width="120" label="终端">
@@ -45,7 +45,7 @@
         <el-table-column prop="tags" label="标签">
           <template #default="{ row }">
             <div class="tags-container">
-              <el-tag v-for="(tag, index) in row.tags" :key="tag" type="primary" size="small"
+              <el-tag v-for="(tag, index) in row.tags" effect="light" :key="tag" type="primary" size="small"
                 :style="{ marginRight: index < row.tags.length - 1 ? '6px' : '0', marginBottom: '4px' }">
                 {{ tag }}
               </el-tag>
@@ -62,15 +62,15 @@
           <template #default="{ row }">
             <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
               <template #reference>
-                <el-button type="primary" size="small">删除</el-button>
+                <el-button type="danger" plain size="small">删除</el-button>
               </template>
             </el-popconfirm>
-            <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
-
             <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
+            <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
+
             <!-- <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button> -->
-            <el-button type="primary" plain size="small" @click="handleShell(row)">Shell</el-button>
-            <el-button type="primary" plain size="small" @click="handleTag(row)">打标签</el-button>
+            <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
+            <el-button type="default" plain size="small" @click="handleTag(row)">打标签</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -112,7 +112,7 @@
   <!-- 创建项目 -->
   <editClient ref="editClientConfigRef" @close="getCloseCallBack" />
   <!-- <UploadDialog v-model="uploadDialogVisible" :related-id="currentCheckId" /> -->
-  <batchUploadFileDialog v-model="uploadDialogVisible" :related-id="selectedServers" @success="handleUploadSuccess"/>
+  <batchUploadFileDialog v-model="uploadDialogVisible" :related-id="selectedServers" @success="handleUploadSuccess" />
   <Shell ref="shellRef" />
 </template>
 <script setup lang="ts">
@@ -361,13 +361,17 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
       try {
         console.log(`开始处理服务器 ${server.name}`)
         
-        // 1. 展开终端
+        // 1. 检查并展开终端
         let shellRef = getTableShellRef(server.id)
+        console.log(`服务器 ${server.name} 当前shellRef状态:`, !!shellRef)
+        
         if (!shellRef && tableRef.value) {
           console.log(`展开服务器 ${server.name} 的终端`)
           tableRef.value.toggleRowExpansion(server, true)
           await nextTick()
           await new Promise(resolve => setTimeout(resolve, 500))
+        } else if (shellRef) {
+          console.log(`服务器 ${server.name} 终端已展开，直接使用现有引用`)
         }
         
         // 2. 等待获取shell组件引用
@@ -400,51 +404,74 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
           throw new Error('SSH连接超时')
         }
         
-        // 4. 监听SSH输出消息，收到后立即发送命令
-        console.log(`服务器 ${server.name} SSH连接已建立，监听SSH输出消息...`)
-        const command = data.command // 保存命令到局部变量
+        // 4. 检查是否可以直接发送命令或需要等待SSH输出
+         console.log(`服务器 ${server.name} SSH连接已建立，检查是否可以直接发送命令...`)
+         const command = data.command // 保存命令到局部变量
+         
+         // 检查终端是否已经有输出历史或者可以直接发送命令
+         if (shellRef.hasOutput && shellRef.hasOutput()) {
+           console.log(`服务器 ${server.name} 终端已有输出历史，直接发送命令`)
+           const success = shellRef.sendCommand(command)
+           if (success) {
+             console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${command}`)
+             return { server, success: true }
+           } else {
+             console.error(`服务器 ${server.name} 命令发送失败`)
+             return { server, success: false, error: '命令发送失败' }
+           }
+         }
+         
+         // 如果没有输出历史，则监听SSH输出消息
+         console.log(`服务器 ${server.name} 监听SSH输出消息...`)
+         return new Promise((resolve) => {
+           const socket = shellRef.getSocket()
+           if (!socket) {
+             console.error(`服务器 ${server.name} 无法获取Socket实例`)
+             resolve({ server, success: false, error: '无法获取Socket实例' })
+             return
+           }
+           
+           let hasReceived = false
+           const timeout = setTimeout(() => {
+             if (!hasReceived) {
+               console.warn(`服务器 ${server.name} 等待SSH输出超时，尝试直接发送命令`)
+               socket.off('ssh_output', onSSHOutput)
+               
+               // 超时后尝试直接发送命令
+               const success = shellRef.sendCommand(command)
+               if (success) {
+                 console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${command}`)
+                 resolve({ server, success: true })
+               } else {
+                 resolve({ server, success: false, error: 'SSH输出超时且命令发送失败' })
+               }
+             }
+           }, 3000) // 缩短超时时间到3秒
+           
+           const onSSHOutput = (data: string) => {
+             if (!hasReceived) {
+               hasReceived = true
+               clearTimeout(timeout)
+               socket.off('ssh_output', onSSHOutput)
+               
+               console.log(`服务器 ${server.name} 收到SSH输出，立即发送命令`)
+               
+               // 立即发送命令
+               const success = shellRef.sendCommand(command)
+               if (!success) {
+                 console.error(`服务器 ${server.name} 命令发送失败`)
+                 resolve({ server, success: false, error: '命令发送失败' })
+               } else {
+                 console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${command}`)
+                 resolve({ server, success: true })
+               }
+             }
+           }
+           
+           socket.on('ssh_output', onSSHOutput)
+         })
         
-        return new Promise((resolve) => {
-          const socket = shellRef.getSocket()
-          if (!socket) {
-            console.error(`服务器 ${server.name} 无法获取Socket实例`)
-            resolve({ server, success: false, error: '无法获取Socket实例' })
-            return
-          }
-          
-          let hasReceived = false
-          const timeout = setTimeout(() => {
-            if (!hasReceived) {
-              console.warn(`服务器 ${server.name} 等待SSH输出超时`)
-              socket.off('ssh_output', onSSHOutput)
-              resolve({ server, success: false, error: 'SSH输出超时' })
-            }
-          }, 10000) // 10秒超时
-          
-          const onSSHOutput = (data: string) => {
-            if (!hasReceived) {
-              hasReceived = true
-              clearTimeout(timeout)
-              socket.off('ssh_output', onSSHOutput)
-              
-              console.log(`服务器 ${server.name} 收到SSH输出，立即发送命令`)
-              
-              // 立即发送命令
-              const success = shellRef.sendCommand(command)
-              if (!success) {
-                console.error(`服务器 ${server.name} 命令发送失败`)
-                resolve({ server, success: false, error: '命令发送失败' })
-              } else {
-                console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${command}`)
-                resolve({ server, success: true })
-              }
-            }
-          }
-          
-          socket.on('ssh_output', onSSHOutput)
-        })
-        
-      } catch (error) {
+      } catch (error:any) {
         console.error(`服务器 ${server.name} 处理失败:`, error.message)
         return { server, success: false, error: error.message }
       }
@@ -454,7 +481,7 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
     const results = await Promise.all(serverPromises)
     
     // 统计结果
-    const successCount = results.filter(result => result.success).length
+    const successCount = results.filter((result:any) => result.success).length
     const failCount = data.servers.length - successCount
     
     // 显示结果消息

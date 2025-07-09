@@ -54,7 +54,7 @@ if (!store.token) {
     transition: width 0.3s;
     overflow-x: hidden;
     height: 100%;
-    // background-image: url('@/assets/image/layout/menu-bg.png');
+    background-image: url('@/assets/home/menu-bg.png');
     background-position-y: 100%;
     background-position-x: 0;
     background-repeat: no-repeat;

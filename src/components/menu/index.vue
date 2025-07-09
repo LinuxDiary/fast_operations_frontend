@@ -1,13 +1,14 @@
 <template>
   <div class="logo">
-    <img src="@/assets/logo.png" alt="Logo" />
-    <span>快速部署</span>
+    <img class="logo-img" src="@/assets/logo.png" alt="Logo" />
+    <!-- <span>快速部署</span> -->
+    <img class="logo-text" src="@/assets/home/menu-text.png" alt="">
   </div>
   <el-menu :collapse-transition="false" :default-active="activeMenu" :default-openeds="defaultOpeneds"
     class="el-menu-vertical" style="border-right: none" background-color="transparent" text-color="#BFCBD9"
-    active-text-color="#fff">
+    active-text-color="#03BF8A">
     <template v-for="menu in menus" :key="menu.path">
-      <sidebar-item :item="menu" :activeMenu="activeMenu"/>
+      <sidebar-item :item="menu" :activeMenu="activeMenu" />
     </template>
   </el-menu>
 </template>
@@ -61,13 +62,17 @@ const defaultOpeneds = computed(() => {
 
 <style scoped lang="scss">
 .logo {
-  margin: 20px 30px;
+  padding: 20px 30px;
   display: flex;
   align-items: center;
-
-  img {
+  background-image: url('@/assets/home/menu-title.png');
+  background-size: 100% 100%;
+  .logo-img {
     width: 26px;
     margin-right: 10px;
+  }
+  .logo-text{
+    height: 21px;
   }
 
   span {
@@ -78,8 +83,15 @@ const defaultOpeneds = computed(() => {
   }
 }
 
-:deep(.el-menu) {
+// .el-menu-vertical{
 
+//   .el-menu-item {
+//     background: #000!important;
+//       margin-left: 54px;}
+// }
+.el-menu {
+  margin-top: 20px;
+  // background: #000;
   // border-right: none !important;
   .el-menu-item {
     // margin-left: 54px;
@@ -109,5 +121,4 @@ const defaultOpeneds = computed(() => {
       }
     }
   }
-}
-</style>
+}</style>

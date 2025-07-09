@@ -7,7 +7,32 @@
         </template>
         <div class="table-warp">
             <div class="tabel-top">
-                <el-row style="height: 100%;">
+                <el-container style="height: 100%">
+                    <el-aside width="300px" v-loading="loadingButtion">
+                        <p>分组列表</p>
+                        <el-menu class="project-menu" active-text-color="#000"
+                            :default-active="currentMenuIndex">
+                            <el-menu-item @click="handleMenuSelect(item, index)"
+                                v-for="(item, index) in formData.action_groups" :key="index" :index="index">
+                                <!-- {{ item.name }} -->
+                                <div class="menu-item">
+                                    <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
+                                </div>
+                            </el-menu-item>
+                        </el-menu>
+                    </el-aside>
+                    <el-main style="padding: 16px;border-left: 1px solid #eee;">
+                        <template v-if="rightGroup">
+                            <p>指令</p>
+                            <el-button :loading="loadingButtion === item.id" size="large" style="margin-bottom: 8px;"
+                                plain v-for="item in buttonList" @click="handleButtonClick(item)">
+                                {{ item.name }}
+                            </el-button>
+                        </template>
+                        <el-empty v-else description="请选择分组"></el-empty>
+                    </el-main>
+                </el-container>
+                <!-- <el-row style="height: 100%;">
                     <el-col :span="3" v-loading="loadingButtion">
                         <p>分组列表</p>
                         <el-menu active-text-color="#03bf8a" :default-active="currentMenuIndex">
@@ -19,13 +44,6 @@
                     </el-col>
                     <el-col :span="21" style="border-left: 1px solid #eee;padding-left: 20px;">
                         <template v-if="rightGroup">
-                            <!-- <p>服务器</p>
-                            <div>
-                                <el-checkbox-group v-model="hostId" @change="handleHostChange">
-                                    <el-checkbox v-for="(item, index) in projectHosts" :key="item.id" :label="item.id"
-                                        size="large" border>{{ item.name }}</el-checkbox>
-                                </el-checkbox-group>
-                            </div> -->
                             <p>指令</p>
                             <el-button :loading="loadingButtion === item.id" size="large" style="margin-bottom: 8px;"
                                 plain v-for="item in buttonList" @click="handleButtonClick(item)">
@@ -34,7 +52,7 @@
                         </template>
                         <el-empty v-else description="请选择分组"></el-empty>
                     </el-col>
-                </el-row>
+                </el-row> -->
             </div>
             <div class="tabel-bottom">
                 <el-card>
@@ -152,7 +170,7 @@ const open = async (row: any) => {
 
     // const res1 = await getTemplateDetail(row.template_id)
     actionScript.value = res.tpl_detail.actionDetails
-
+    getLogList()
 }
 const buttonList = computed(() => {
     if (rightGroup.value) {
@@ -382,5 +400,53 @@ const handleDeleteFile = (row: any) => {
 .header-flex {
     display: flex;
     justify-content: space-between;
+}
+.project-menu {
+    margin-top: 10px;
+
+    .el-menu-item {
+        border-left: 2px solid transparent;
+
+        &.is-active {
+            background-color: rgba(3, 191, 138, 0.1);
+            border-left: 2px solid #03bf8a;
+            // --el-menu-bg-color: #ffffff !important;
+            // color: #409eff !important;
+            // margin-left: 54px;
+            // margin-right: 10px;
+            // padding-left: 16px;
+            // border-radius: 8px;
+        }
+
+        &:hover {
+            // background-color: rgba($color: #fff, $alpha: 0.5) !important;
+        }
+    }
+}
+
+.menu-item {
+    display: flex;
+    // flex-direction: column;
+    justify-content: space-between;
+    // line-height: 20px;
+    width: 100%;
+
+    .menu-item-title {
+        font-size: 16px;
+        width: 230px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        // color: #000000;
+    }
+
+    .menu-item-tools {
+        color: var(--el-color-primary);
+
+        &-delete {
+            color: #FF4D4F;
+        }
+    }
+
 }
 </style>

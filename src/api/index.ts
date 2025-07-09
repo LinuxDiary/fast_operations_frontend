@@ -340,6 +340,56 @@ export const sendClientServerCommand = (data?: any): Promise<any> => { return re
 export const getClientServerCommandList = (data?: any): Promise<any> => { return request.post('/getClientServerInstructionList', data) }
 
 //获取token列表
+
+// 域名解析相关接口
+/**
+ * 获取域名解析列表
+ * @param data 查询参数
+ * @returns Promise<any>
+ */
+export const getDnsList = (data: any): Promise<any> => { return request.post('/dns/list', data) }
+
+/**
+ * 创建域名解析记录
+ * @param data 域名解析数据
+ * @returns Promise<any>
+ */
+export const createDns = (data: any): Promise<any> => { return request.post('/dns', data) }
+
+/**
+ * 更新域名解析记录
+ * @param data 域名解析数据
+ * @returns Promise<any>
+ */
+export const updateDns = (data: any): Promise<any> => { return request.post(`/dns/update/${data.id}`, data) }
+
+/**
+ * 删除域名解析记录
+ * @param id 记录ID
+ * @returns Promise<any>
+ */
+export const deleteDns = (id: number): Promise<any> => { return request.post(`/dns/delete/${id}`) }
+
+/**
+ * 获取域名解析记录详情
+ * @param id 记录ID
+ * @returns Promise<any>
+ */
+export const getDnsDetail = (id: number): Promise<any> => { return request.get(`/dns/${id}`) }
+
+/**
+ * 批量删除域名解析记录
+ * @param ids 记录ID数组
+ * @returns Promise<any>
+ */
+export const batchDeleteDns = (ids: number[]): Promise<any> => { return request.post('/dns/batch-delete', { ids }) }
+
+/**
+ * 启用/禁用域名解析记录
+ * @param data 包含id和status的对象
+ * @returns Promise<any>
+ */
+export const toggleDnsStatus = (data: { id: number, status: string }): Promise<any> => { return request.post(`/dns/toggle-status/${data.id}`, { status: data.status }) }
 export const getTokenList = (data?: any): Promise<any> => { return request.post('/getUserTokenStatisticsList', data) }
 //获取会话创建列表
 export const getSessionCreateList = (data?: any): Promise<any> => { return request.post('/getUserSessionStatisticsList', data) }

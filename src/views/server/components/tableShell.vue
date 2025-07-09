@@ -21,7 +21,9 @@ let currentLine = '' // 当前输入行缓冲
 let cursorPosition = 0 // 光标位置
 let commandHistory: string[] = [] // 命令历史
 let historyIndex = -1 // 历史记录索引
-let isConnected = false // SSH连接状态
+let isSocketConnected = false // Socket连接状态
+let isSSHReady = false // SSH连接就绪状态
+let hasReceivedOutput = false // SSH输出状态标记
 
 /**
  * 打开SSH终端对话框
@@ -93,7 +95,7 @@ const handleUserInput = (data: string) => {
     const code = data.charCodeAt(0)
 
     // 如果SSH已连接，直接转发所有输入
-    if (isConnected) {
+    if (isSSHReady) {
         socket.emit('ssh_input', data)
         return
     }
@@ -205,7 +207,7 @@ const handleCtrlC = () => {
     currentLine = ''
     cursorPosition = 0
 
-    if (isConnected) {
+    if (isSSHReady) {
         socket.emit('ssh_input', '\x03') // 发送Ctrl+C信号
     }
 }
@@ -319,11 +321,12 @@ const initSocket = () => {
         terminal?.writeln('\x1b[32m✓ Socket连接成功\x1b[0m')
         terminal?.writeln(`\x1b[36m连接ID: ${socket.id}\x1b[0m`)
         terminal?.writeln('\x1b[33m正在建立SSH连接...\x1b[0m')
+        isSocketConnected = true
     })
 
     // SSH准备就绪
     socket.on('ssh_ready', (data: any) => {
-        isConnected = true
+        isSSHReady = true
         terminal?.writeln('\x1b[32m✓ SSH连接已建立\x1b[0m')
         terminal?.writeln(`\x1b[36m服务器: ${currentRow.value.name || currentRow.value.id}\x1b[0m`)
         terminal?.writeln('\x1b[90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\x1b[0m')
@@ -339,6 +342,12 @@ const initSocket = () => {
     socket.on('ssh_output', (data: any) => {
         if (terminal && data) {
             terminal.write(data)
+            // 标记已收到SSH输出，表示SSH连接就绪
+            if (!hasReceivedOutput) {
+                hasReceivedOutput = true
+                isSSHReady = true
+                console.log('首次收到SSH输出，SSH连接就绪')
+            }
         }
     })
 
@@ -354,7 +363,8 @@ const initSocket = () => {
 
     // 断开连接
     socket.on('disconnect', (reason: string) => {
-        isConnected = false
+        isSocketConnected = false
+        isSSHReady = false
         terminal?.writeln(`\x1b[33m⚠ 连接已断开: ${reason}\x1b[0m`)
         terminal?.write('$ ') // 显示本地提示符
     })
@@ -379,7 +389,9 @@ const handleClose = () => {
     cursorPosition = 0
     commandHistory = []
     historyIndex = -1
-    isConnected = false
+    isSocketConnected = false
+    isSSHReady = false
+    hasReceivedOutput = false
 
     dialogVisible.value = false
 }
@@ -389,7 +401,7 @@ const handleClose = () => {
  * @returns SSH是否已连接
  */
 const isSSHConnected = () => {
-    return isConnected && socket && socket.connected
+    return isSocketConnected && isSSHReady && socket && socket.connected
 }
 
 /**
@@ -411,8 +423,13 @@ const sendCommand = (command: string) => {
         return false
     }
 
-    if (!isConnected) {
-        console.warn('SSH未连接，无法发送命令')
+    if (!isSocketConnected) {
+        console.warn('Socket未连接，无法发送命令')
+        return false
+    }
+
+    if (!isSSHReady) {
+        console.warn('SSH未就绪，无法发送命令')
         return false
     }
 
@@ -436,11 +453,19 @@ const sendCommand = (command: string) => {
     }
 }
 
+/**
+ * 检查是否已收到SSH输出
+ * @returns 是否已收到输出
+ */
+const hasOutput = (): boolean => {
+    return hasReceivedOutput
+}
+
 // 组件卸载时清理资源
 onUnmounted(() => {
     handleClose()
 })
-defineExpose({ open, close: handleClose, sendCommand, isSSHConnected, getSocket })
+defineExpose({ open, close: handleClose, sendCommand, isSSHConnected, getSocket, hasOutput })
 </script>
 
 <style scoped>

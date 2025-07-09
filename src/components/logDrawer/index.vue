@@ -52,7 +52,7 @@
                                             <span>标准输出 (stdout)</span>
                                         </div>
                                     </template>
-                                    <div class="output-content stdout">
+                                    <div ref="stdoutContainer" class="output-content stdout">
                                         <div v-for="(line, index) in getStdoutLines()" :key="`stdout-${index}`"
                                             class="log-line">
                                             {{ line }}
@@ -70,7 +70,7 @@
                                             <span>错误输出 (stderr)</span>
                                         </div>
                                     </template>
-                                    <div class="output-content stderr">
+                                    <div ref="stderrContainer" class="output-content stderr">
                                         <div v-for="(line, index) in getStderrLines()" :key="`stderr-${index}`"
                                             class="log-line">
                                             {{ line }}
@@ -114,7 +114,9 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 const logStore = useLogStore()
 const { logDrawerVisibel, currentLogId, logIds } = storeToRefs(logStore)
 
-// 简化后不再需要 DOM 引用
+// DOM 引用
+const stdoutContainer = ref()
+const stderrContainer = ref()
 
 /**
  * 获取当前日志数据
@@ -124,7 +126,7 @@ const getCurrentLog = () => {
 }
 
 /**
- * 获取 stdout 日志行数组（新内容在顶部）
+ * 获取 stdout 日志行数组（从上到下输出）
  */
 const getStdoutLines = () => {
     const stdout = getCurrentLog()?.stdout || ''
@@ -134,11 +136,11 @@ const getStdoutLines = () => {
     if (lines.length > 0 && lines[lines.length - 1] === '') {
         lines.pop()
     }
-    return lines.reverse()
+    return lines
 }
 
 /**
- * 获取 stderr 日志行数组（新内容在顶部）
+ * 获取 stderr 日志行数组（从上到下输出）
  */
 const getStderrLines = () => {
     const stderr = getCurrentLog()?.stderr || ''
@@ -148,10 +150,60 @@ const getStderrLines = () => {
     if (lines.length > 0 && lines[lines.length - 1] === '') {
         lines.pop()
     }
-    return lines.reverse()
+    return lines
 }
 
-// 简化的日志显示逻辑，无需复杂的滚动控制
+/**
+ * 自动滚动到容器底部
+ * @param containerType 容器类型：'stdout' 或 'stderr'
+ */
+const scrollToBottom = (containerType: 'stdout' | 'stderr') => {
+    nextTick(() => {
+        // Element Plus tabs 生成的DOM结构中，活跃的tab面板有 el-tab-pane 类
+        // 并且当前显示的tab面板不会有 display: none 样式
+        const activeTabPane = document.querySelector('.el-tab-pane:not([style*="display: none"])')
+        if (activeTabPane) {
+            const container = activeTabPane.querySelector(`.output-content.${containerType}`)
+            if (container) {
+                container.scrollTop = container.scrollHeight
+            }
+        }
+    })
+}
+
+/**
+ * 监听当前日志数据变化，自动滚动到最新内容
+ */
+watch(
+    () => getCurrentLog(),
+    (newLog, oldLog) => {
+        if (newLog && oldLog && newLog.log_id === currentLogId.value) {
+            // 检查 stdout 是否有新内容
+            if (newLog.stdout !== oldLog.stdout) {
+                scrollToBottom('stdout')
+            }
+            // 检查 stderr 是否有新内容
+            if (newLog.stderr !== oldLog.stderr) {
+                scrollToBottom('stderr')
+            }
+        }
+    },
+    { deep: true }
+)
+
+/**
+ * 监听当前日志ID变化，切换标签页时滚动到底部
+ */
+watch(
+    currentLogId,
+    () => {
+        // 延迟执行，确保tab切换完成
+        setTimeout(() => {
+            scrollToBottom('stdout')
+            scrollToBottom('stderr')
+        }, 100)
+    }
+)
 
 /**
  * 设置当前活跃的标签页
@@ -159,8 +211,11 @@ const getStderrLines = () => {
  */
 const setActiveTab = (logId: string) => {
     logStore.switchToLog(logId)
-    // 切换标签页后，重新初始化滚动监听
-    initScrollListeners()
+    // 切换标签页后，滚动到底部
+    setTimeout(() => {
+        scrollToBottom('stdout')
+        scrollToBottom('stderr')
+    }, 100)
 }
 
 // 暴露方法给父组件
