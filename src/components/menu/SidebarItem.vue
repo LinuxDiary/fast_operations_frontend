@@ -9,10 +9,16 @@
         <span>{{ item.meta?.title }}</span>
       </template>
       <sidebar-item :activeMenu="activeMenu" v-for="child in item.children" :key="child.path" :item="child"
-        :base-path="resolvePath(item.path)" />
+        :base-path="resolvePath(item.path)" :hoveredMenuPath="hoveredMenuPath" @menu-hover="handleMenuHover" />
     </el-sub-menu>
 
-    <el-menu-item v-else :index="item.path" @click="handleLink(item)" class="menu-item-hover">
+    <el-menu-item 
+      v-else 
+      :index="item.path" 
+      @click="handleLink(item)" 
+      @mouseenter="handleMouseEnter"
+      class="menu-item-hover"
+      :class="{ 'keep-hover-style': shouldKeepHoverStyle }">
       <!-- <el-icon v-if="item.meta?.icon" size="20">
         <component :is="item.meta.icon" />
       </el-icon> -->
@@ -33,6 +39,13 @@ import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
+/**
+ * 计算是否应该保持hover样式
+ */
+const shouldKeepHoverStyle = computed(() => {
+  return props.hoveredMenuPath === props.item.path
+})
+
 interface MenuItem {
   path: string
   children?: MenuItem[]
@@ -43,13 +56,24 @@ interface MenuItem {
     icon?: string
   }
 }
+
+/**
+ * 获取菜单项图标URL
+ * @param item 菜单项
+ */
 function getImageUrl(item: any) {
   return new URL(`../../assets/menu/${item?.meta?.icon}${props.activeMenu == item.path ? '-active' : ''}.png`, import.meta.url).href
 }
+
 const props = defineProps<{
   item: MenuItem
   basePath?: string
   activeMenu: string
+  hoveredMenuPath: string
+}>()
+
+const emit = defineEmits<{
+  'menu-hover': [element: HTMLElement, menuPath: string]
 }>()
 
 const resolvePath = (routePath: string) => {
@@ -69,6 +93,28 @@ const handleLink = (item: MenuItem) => {
   const { path } = item
   router.push(path)
 }
+
+/**
+ * 处理鼠标进入菜单项事件
+ * @param event 鼠标事件
+ */
+const handleMouseEnter = (event: MouseEvent) => {
+  const target = event.currentTarget as HTMLElement
+  if (!target) return
+  
+  // 向父组件发送悬浮事件，包含菜单路径
+  emit('menu-hover', target, props.item.path)
+}
+
+/**
+ * 处理子组件的菜单悬停事件
+ * @param element 目标元素
+ * @param menuPath 菜单路径
+ */
+const handleMenuHover = (element: HTMLElement, menuPath: string) => {
+  // 将子组件的悬停事件向上传递给父组件
+  emit('menu-hover', element, menuPath)
+}
 </script>
 
 <style scoped lang="scss">
@@ -86,24 +132,25 @@ const handleLink = (item: MenuItem) => {
   font-size: 18px;
   // border-radius: 8px;
   height: 44px!important;
-  margin-top: 28px;
-  margin-bottom: 28px;
+  margin-top: 16px;
+  margin-bottom: 16px;
   margin-right: 10px;
+  transition: all 0.1s ease;
+  position: relative;
+
   &:hover {
     background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.2) 100%);
+    padding-left: 33px!important;
   }
 
   &.is-active {
     background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.2) 100%);
-    &::after {
-      content: '';
-      position: absolute;
-      top: 9px;
-      right:6px;
-      width: 3px;
-        height: 26px;
-      background-color: #03BF8A;
-    }
+    // padding-left: 33px!important;
+  }
+
+  &.keep-hover-style {
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.2) 100%);
+    padding-left: 33px!important;
   }
 
   .menu-item-content {
@@ -136,14 +183,10 @@ const handleLink = (item: MenuItem) => {
 
   .el-menu-item {
     font-size: 16px;
-    // margin-top: 18px;
-    // margin-bottom: 18px;
   }
 }
 
 :deep(.el-sub-menu__title) {
-  // margin-top: 28px;
-  // margin-bottom: 28px;
   font-size: 18px;
   border-radius: 8px;
 }
@@ -158,9 +201,9 @@ const handleLink = (item: MenuItem) => {
 .menu-item-hover {
   transition: all 0.3s ease;
   
-  &:hover {
-    animation: bounce 0.6s ease-in-out;
-  }
+  // &:hover {
+  //   animation: bounce 0.6s ease-in-out;
+  // }
 }
 
 /* 自定义弹跳动画关键帧 */

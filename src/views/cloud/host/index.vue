@@ -4,7 +4,7 @@
     <div class="table_date">
       <div class="create_btn">
         <el-button type="primary" @click="createClientHandler" style="text-align: right;">创建云主机</el-button>
-        <el-button type="success" @click="handleBatchCommand" :disabled="selectedServers.length === 0">
+        <el-button type="default" plain @click="handleBatchCommand" :disabled="selectedServers.length === 0">
           批量发送命令 ({{ selectedServers.length }})
         </el-button>
       </div>
@@ -20,11 +20,8 @@
         </el-table-column>
         <el-table-column prop="instance_id" label="ID" width="180">
           <template #default="{row}">
-            <el-tag 
-              class="cursor-pointer hover:bg-blue-50" 
-              @click="handleCopyInstanceId(row.instance_id)"
-              title="点击复制实例ID"
-            >
+            <el-tag class="cursor-pointer hover:bg-blue-50" @click="handleCopyInstanceId(row.instance_id)"
+              title="点击复制实例ID">
               {{row.instance_id}}
             </el-tag>
           </template>
@@ -57,9 +54,9 @@
             <el-button type="success" plain size="small" v-if="row.status===48"
               @click="handleStartClick(row)">启动</el-button>
             <el-button type="danger" plain size="small" v-else @click="handleStopClick(row)">关闭</el-button>
-            <el-button type="primary" plain size="small" @click="handleRestartClick(row)">重启</el-button>
-            <el-button type="primary" plain size="small" @click="handleRefreshClick(row)">刷新</el-button>
-                <el-button type="primary" plain size="small" @click="handleShell(row)">Shell</el-button>
+            <el-button type="default" plain size="small" @click="handleRestartClick(row)">重启</el-button>
+            <el-button type="default" plain size="small" @click="handleRefreshClick(row)">刷新</el-button>
+            <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -71,7 +68,8 @@
   </div>
   <editHost ref="editHostRef" @close="getCloseCallBack" />
   <Shell ref="shellRef" />
-  <BatchCommandDialog v-model="commandDialogVisible" :selected-servers="selectedServers" @send-command="handleSendCommand" />
+  <BatchCommandDialog v-model="commandDialogVisible" :selected-servers="selectedServers"
+    @send-command="handleSendCommand" />
 
 </template>
 <script setup lang="ts">
@@ -416,7 +414,7 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
           socket.on('ssh_output', onSSHOutput);
         });
         
-      } catch (error) {
+      } catch (error:any) {
         console.error(`服务器 ${server.name || server.instance_id} 处理失败:`, error.message);
         return { server, success: false, error: error.message };
       }
@@ -426,7 +424,7 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
     const results = await Promise.all(serverPromises);
     
     // 统计结果
-    const successCount = results.filter(result => result.success).length;
+    const successCount = results.filter((result:any) => result.success).length;
     const failCount = data.servers.length - successCount;
     
     // 显示结果消息

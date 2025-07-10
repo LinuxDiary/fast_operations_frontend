@@ -5,14 +5,14 @@
 
 
       <el-table border style="height: calc(100vh - 240px);" :data="clientConfigDate" ref="tableRef" row-key="key"
-        v-loading="tableLoading">
+        v-loading="tableLoading" @cell-dblclick="handleDetail">
         <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
         <el-table-column prop="id" label="ID" fixed="left">
           <template #default="{ row }">
             <el-tag type="primary" @click="handleCopy(row.id)">{{ row.id }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="cmd" label="cmd"></el-table-column>
+        <el-table-column prop="cmd" show-overflow-tooltip label="cmd"></el-table-column>
         <el-table-column prop="start_time" label="开始时间">
           <template #default="{ row }">
             {{ formatTime(row.start_time) }}
@@ -35,13 +35,13 @@
         @change="getData" />
     </div>
   </div>
-  <!-- 创建项目 -->
-  <!-- <editClient ref="editClientConfigRef" @close="getCloseCallBack" /> -->
 
-  <el-dialog v-model="dialogVisible" title="详情" width="900px">
+  <el-dialog v-model="dialogVisible" title="详情" width="900px" align-center>
     <el-descriptions :column="1" :border="true" label-width="100px" style="width: 100%">
       <el-descriptions-item label="cmd">
-        {{ rowDetail.cmd || '' }}
+        <pre style="width: 750px;" class="stdout-pre">
+                {{ rowDetail.cmd }}
+            </pre>
       </el-descriptions-item>
       <el-descriptions-item label="开始时间">
         {{ formatTime(rowDetail.start_time) }}
@@ -69,7 +69,6 @@
 </template>
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
-import editClient from './editClient.vue';
 import {
   deleteProject,
   getCommandDetail,
@@ -145,7 +144,7 @@ const handleCopyClient = (key: string) => {
 const rowDetail = ref<any>({})
 const dialogVisible = ref(false)
 const currentRow = ref<any>({});
-const handleDetail = async (row) => {
+const handleDetail = async (row:any) => {
   currentRow.value = row;
   const res = await getCommandDetail(
     row.id
@@ -161,7 +160,7 @@ onMounted(async () => {
 <style lang="scss" scoped>
 .stdout-pre{
     white-space: pre-wrap;
-    height: 300px;
+    height: 200px;
     overflow: auto;   
 }
 .page_client_config {

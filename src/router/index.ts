@@ -60,6 +60,15 @@ const router = createRouter({
             icon: 'el-icon-setting'
           }
         },
+        {
+          path: '/manual',
+          name: 'manual',
+          component: () => import('@/views/manual/index.vue'),
+          meta: {
+            title: '使用说明',
+            icon: 'el-icon-document'
+          }
+        },
       ]
     },
   ],

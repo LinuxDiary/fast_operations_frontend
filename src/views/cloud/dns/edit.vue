@@ -209,6 +209,10 @@ const emit = defineEmits(["close"]);
 defineExpose({
   open,
 });
+const showAddBox=ref(false)
+const handleAddButtonClick = () => {
+  showAddBox.value = !showAddBox.value
+}
 </script>
 
 <template>
@@ -242,10 +246,10 @@ defineExpose({
             </div>
             <div class="flex-right">
               <el-button plain type="primary">搜索</el-button>
-              <el-button type="primary">添加记录</el-button>
+              <el-button type="primary" @click="handleAddButtonClick">添加记录</el-button>
             </div>
           </div>
-          <div class="flex-add-box">
+          <div class="flex-add-box" v-if="showAddBox">
             <el-form :model="dnsData" :rules="rules" ref="addFormRef" inline>
               <el-form-item label="类型" prop="type">
                 <el-select v-model="dnsData.type" placeholder="请选择记录类型" style="width: 120px;">

@@ -11,8 +11,8 @@
         <el-table-column prop="domain" label="DNS" show-overflow-tooltip></el-table-column>
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button type="danger" size="small" @confirm="handleDelete(row.id)">删除</el-button>
-            <el-button type="primary" plain size="small" @click="updateDnsHandler(row)">编辑</el-button>
+            <el-button type="primary" size="small" @confirm="handleDelete(row.id)">删除</el-button>
+            <el-button type="primary"  plain size="small" @click="updateDnsHandler(row)">修改</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -79,15 +79,16 @@ const getList = async () => {
       size: query.value.size,
       domain: searchName.value || undefined
     };
+    // listData.value = [{}]
 
-    const response = await getDnsList(params);
+    // const response = await getDnsList(params);
 
-    if (response.code === 200) {
-      listData.value = response.data.list || [];
-      total.value = response.data.total || 0;
-    } else {
-      ElMessage.error(response.message || '获取域名解析列表失败');
-    }
+    // if (response.code === 200) {
+      // listData.value = response.data.list || [];
+      // total.value = response.data.total || 0;
+    // } else {
+    //   ElMessage.error(response.message || '获取域名解析列表失败');
+    // }
   } catch (error) {
     console.error('获取域名解析列表失败:', error);
     ElMessage.error('获取域名解析列表失败');

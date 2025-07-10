@@ -1,20 +1,40 @@
 <template>
-  <div class="logo">
-    <img class="logo-img" src="@/assets/logo.png" alt="Logo" />
-    <!-- <span>快速部署</span> -->
-    <img class="logo-text" src="@/assets/home/menu-text.png" alt="">
+  <div class="menu-container">
+    <div class="logo">
+      <img class="logo-img" src="@/assets/logo.png" alt="Logo" />
+      <!-- <span>快速部署</span> -->
+      <img class="logo-text" src="@/assets/home/menu-text.png" alt="">
+    </div>
+    <el-menu 
+      ref="menuRef"
+      :collapse-transition="false" 
+      :default-active="activeMenu" 
+      :default-openeds="defaultOpeneds"
+      class="el-menu-vertical" 
+      style="border-right: none" 
+      background-color="transparent" 
+      text-color="#BFCBD9"
+      active-text-color="#03BF8A"
+      @mouseleave="handleMenuContainerLeave">
+      <template v-for="menu in menus" :key="menu.path">
+        <sidebar-item 
+          :item="menu" 
+          :activeMenu="activeMenu" 
+          :hoveredMenuPath="hoveredMenuPath"
+          @menu-hover="handleMenuHover" />
+      </template>
+    </el-menu>
+    
+    <!-- 移动指示器 -->
+    <div 
+      ref="indicatorRef"
+      class="menu-moving-indicator"
+      :class="{ 'indicator-visible': indicatorVisible }"></div>
   </div>
-  <el-menu :collapse-transition="false" :default-active="activeMenu" :default-openeds="defaultOpeneds"
-    class="el-menu-vertical" style="border-right: none" background-color="transparent" text-color="#BFCBD9"
-    active-text-color="#03BF8A">
-    <template v-for="menu in menus" :key="menu.path">
-      <sidebar-item :item="menu" :activeMenu="activeMenu" />
-    </template>
-  </el-menu>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, inject, watch } from 'vue'
+import { ref, computed, inject, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useMenuStore } from '@/stores/menu'
 import SidebarItem from '@/components/menu/SidebarItem.vue'
@@ -23,6 +43,10 @@ const route = useRoute()
 const menuStore = useMenuStore()
 const activeMenu = ref('')
 const menus = computed(() => menuStore.menus)
+const menuRef = ref<HTMLElement>()
+const indicatorRef = ref()
+const indicatorVisible = ref(false)
+const hoveredMenuPath = ref('')
 
 /**
  * 根据当前路由更新活跃菜单项
@@ -58,9 +82,51 @@ const defaultOpeneds = computed(() => {
   collectOpenedPaths(menus.value)
   return openedPaths
 })
+
+/**
+ * 处理菜单项悬浮事件
+ * @param element 悬浮的菜单元素
+ * @param menuPath 菜单项路径
+ */
+const handleMenuHover = (element: HTMLElement, menuPath: string) => {
+  if (!indicatorRef.value || !menuRef.value) return
+  
+  // 记录当前悬停的菜单项路径
+  hoveredMenuPath.value = menuPath
+  
+  nextTick(() => {
+    const menuContainer = indicatorRef.value?.parentElement
+    if (!menuContainer) return
+    
+    const containerRect = menuContainer.getBoundingClientRect()
+    const elementRect = element.getBoundingClientRect()
+    
+    // 计算指示器位置（相对于menu-container）
+    const top = elementRect.top - containerRect.top + 9
+    const left = 20
+    
+    // 设置指示器位置和显示
+    indicatorRef.value.style.top = `${top}px`
+    indicatorRef.value.style.left = `${left}px`
+    indicatorVisible.value = true
+  })
+}
+
+/**
+ * 处理菜单容器离开事件
+ */
+const handleMenuContainerLeave = () => {
+  // 当鼠标完全离开菜单容器时隐藏指示器并清除悬停状态
+  indicatorVisible.value = false
+  hoveredMenuPath.value = ''
+}
 </script>
 
 <style scoped lang="scss">
+.menu-container {
+  position: relative;
+}
+
 .logo {
   padding: 20px 30px;
   display: flex;
@@ -90,7 +156,7 @@ const defaultOpeneds = computed(() => {
 //       margin-left: 54px;}
 // }
 .el-menu {
-  margin-top: 20px;
+  margin-top: 38px;
   // background: #000;
   // border-right: none !important;
   .el-menu-item {
@@ -120,5 +186,21 @@ const defaultOpeneds = computed(() => {
         // background-color: rgba($color: #fff, $alpha: 0.5) !important;
       }
     }
+  }
+}
+
+// 移动指示器样式
+.menu-moving-indicator {
+  position: absolute;
+  width: 3px;
+  height: 26px;
+  background-color: #03BF8A;
+  opacity: 0;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 1000;
+  pointer-events: none;
+  
+  &.indicator-visible {
+    opacity: 1;
   }
 }</style>

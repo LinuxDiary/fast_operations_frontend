@@ -4,15 +4,15 @@
     <div class="table_date">
       <div class="create_btn">
         <el-button type="primary" @click="createClientHandler" style="text-align: right;">创建项目</el-button>
-        <el-button type="default" @click="handleImport" style="text-align: right;">导入</el-button>
+        <el-button type="default" @click="handleImport" plain style="text-align: right;">导入</el-button>
 
       </div>
 
 
       <el-table style="height: calc(100vh - 240px);" :data="clientConfigDate" ref="tableRef" row-key="key"
         v-loading="tableLoading" @cell-dblclick="handleOpenDetail">
-        <el-table-column type="index" label="序号" width="100" ></el-table-column>
-        <el-table-column prop="id" label="ID" >
+        <el-table-column type="index" label="序号" width="100"></el-table-column>
+        <el-table-column prop="id" label="ID">
           <template #default="{ row }">
             <el-tag style="cursor: pointer;" type="primary" @dbclick.stop @click.stop="handleCopy(row.id)">{{ row.id
               }}</el-tag>

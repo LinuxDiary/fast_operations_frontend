@@ -45,7 +45,7 @@ if (!store.token) {
     align-items: center;
     justify-content: space-between;
     padding: 0 15px;
-    height: 60px;
+    height: 67px;
     box-shadow: 0px 4px 8px 0px rgba(0, 0, 0, 0.08);
   }
 

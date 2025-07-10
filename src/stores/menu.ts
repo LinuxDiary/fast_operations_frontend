@@ -81,6 +81,14 @@ export const useMenuStore = defineStore(
           icon: 'log'
         }
       },
+      {
+        path: '/manual',
+        name: 'manual',
+        meta: {
+          title: '使用说明',
+          icon: 'manual'
+        }
+      },
     ])
     const routes = ref<string[]>([])
 
