@@ -1,90 +1,62 @@
 <template>
   <div class="manual-container">
     <el-tabs v-model="activeTab" type="card" class="manual-tabs" @tab-change="handleTabChange">
-      <el-tab-pane 
-        v-for="file in pdfFiles" 
-        :key="file.key"
-        :label="file.title" 
-        :name="file.key"
-      >
+      <el-tab-pane v-for="file in pdfFiles" :key="file.key" :label="file.title" :name="file.key">
         <div class="pdf-container">
           <div class="pdf-header">
             <h3>{{ file.title }}说明</h3>
             <div class="pdf-controls">
               <el-button-group>
-                <el-button 
-                  @click="zoomOut"
-                  icon="ZoomOut"
-                  :disabled="scale <= 0.5"
-                >
+                <el-button @click="zoomOut" icon="ZoomOut" :disabled="scale <= 0.5">
                   缩小
                 </el-button>
                 <el-button @click="resetZoom">
                   {{ Math.round(scale * 100) }}%
                 </el-button>
-                <el-button 
-                  @click="zoomIn"
-                  icon="ZoomIn"
-                  :disabled="scale >= 3"
-                >
+                <el-button @click="zoomIn" icon="ZoomIn" :disabled="scale >= 3">
                   放大
                 </el-button>
               </el-button-group>
-              <el-button 
-                type="primary" 
-                @click="downloadPdf(file)"
-                icon="Download"
-                style="margin-left: 10px;"
-              >
+              <el-button type="primary" @click="downloadPdf(file)" icon="Download" style="margin-left: 10px;">
                 下载PDF
               </el-button>
             </div>
           </div>
-          
+
           <!-- <div class="pdf-info" v-if="pages && pages > 0">
             <span class="page-count">
               共 {{ pages }} 页
             </span>
           </div> -->
-          
           <div class="pdf-viewer">
             <div v-if="isLoading" class="pdf-loading">
-              <el-icon class="is-loading"><Loading /></el-icon>
+              <el-icon class="is-loading">
+                <Loading />
+              </el-icon>
               <span>正在加载PDF文件...</span>
-            </div>
-            <div v-else-if="loadError" class="pdf-error">
-              <el-icon><WarningFilled /></el-icon>
-              <span>PDF文件加载失败，请稍后重试</span>
-              <el-button 
-                type="primary" 
-                @click="downloadPdf(currentPdfFile)"
-                style="margin-top: 10px;"
-              >
-                直接下载
-              </el-button>
             </div>
             <div v-else-if="pdf && pages && pages > 0" class="pdf-content">
               <div class="pdf-wrapper" ref="pdfWrapper">
-                <div 
-                  v-for="pageNum in pages" 
-                  :key="pageNum"
-                  class="pdf-page-container"
-                >
-                  <VuePDF 
-                    v-if="!isLoading && !loadError"
-                    :pdf="pdf" 
-                    :page="pageNum"
-                    :scale="scale"
-                    text-layer
-                    annotation-layer
-                    class="pdf-page"
-                  />
+                <div v-for="pageNum in pages" :key="pageNum" class="pdf-page-container">
+                  <VuePDF v-if="!isLoading && !loadError" :pdf="pdf" :page="pageNum" :scale="scale" text-layer
+                    annotation-layer class="pdf-page" />
                   <div class="page-number">第 {{ pageNum }} 页</div>
                 </div>
               </div>
             </div>
+            <div v-else-if="loadError" class="pdf-error">
+              <el-icon>
+                <WarningFilled />
+              </el-icon>
+              <span>PDF文件加载失败，请稍后重试</span>
+              <el-button type="primary" @click="downloadPdf(currentPdfFile)" style="margin-top: 10px;">
+                直接下载
+              </el-button>
+            </div>
             <div v-else class="pdf-error">
-              <el-icon><WarningFilled /></el-icon>
+              <el-icon>
+                <WarningFilled />
+              </el-icon>
               <span>暂无PDF内容</span>
             </div>
           </div>
@@ -160,8 +132,8 @@ const { pdf, pages } = usePDF(
     onProgress: (progressData: any) => {
       if (progressData.loaded = progressData.total) {
         console.log('PDF加载成功')
-        loadError.value = false
         isLoading.value = false
+        loadError.value = false
       }
     },
     onError: (error: any) => {
@@ -232,15 +204,15 @@ const handleTabChange = () => {
   loadError.value = false
 }
 
-/**
- * 监听当前PDF文件变化
- */
-watch(currentPdfFile, (newFile) => {
-  if (newFile?.path) {
-    isLoading.value = true
-    loadError.value = false
-  }
-}, { immediate: true })
+// /**
+//  * 监听当前PDF文件变化
+//  */
+// watch(currentPdfFile, (newFile) => {
+//   if (newFile?.path) {
+//     isLoading.value = true
+//     loadError.value = false
+//   }
+// }, { immediate: true })
 
 /**
  * 组件挂载时初始化

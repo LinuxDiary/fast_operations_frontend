@@ -1,6 +1,6 @@
 <template>
   <template v-if="!item.hidden">
-    <el-sub-menu v-if="item.children && item.children.length > 0" :index="item.path" class="menu-item-hover">
+    <el-sub-menu v-if="item.children && item.children.length > 0" :index="item.path" >
       <template #title>
         <!-- <el-icon v-if="item.meta?.icon" size="20">
           <component :is="item.meta.icon" />
@@ -17,7 +17,6 @@
       :index="item.path" 
       @click="handleLink(item)" 
       @mouseenter="handleMouseEnter"
-      class="menu-item-hover"
       :class="{ 'keep-hover-style': shouldKeepHoverStyle }">
       <!-- <el-icon v-if="item.meta?.icon" size="20">
         <component :is="item.meta.icon" />
@@ -199,26 +198,8 @@ const handleMenuHover = (element: HTMLElement, menuPath: string) => {
 
 /* 菜单项悬停弹跳动画 */
 .menu-item-hover {
-  transition: all 0.3s ease;
+  // transition: all 0.2s ease;
   
-  // &:hover {
-  //   animation: bounce 0.6s ease-in-out;
-  // }
 }
 
-/* 自定义弹跳动画关键帧 */
-@keyframes bounce {
-  0%, 20%, 53%, 80%, 100% {
-    transform: translate3d(0, 0, 0);
-  }
-  40%, 43% {
-    transform: translate3d(0, -8px, 0);
-  }
-  70% {
-    transform: translate3d(0, -4px, 0);
-  }
-  90% {
-    transform: translate3d(0, -2px, 0);
-  }
-}
 </style>

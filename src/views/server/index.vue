@@ -24,62 +24,65 @@
         </div>
 
       </div>
-      <el-table style="height: calc(100vh - 250px);" :data="listData" ref="tableRef" row-key="id"
-        v-loading="tableLoading" @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
-        <el-table-column type="selection" width="55"></el-table-column>
-        <el-table-column type="expand" width="120" label="终端">
-          <template #default="{ row }">
-            <div style="height: 300px;">
+      <div style="height: calc(100vh - 250px);overflow: auto;">
 
-              <tableShell :ref="(el) => setTableShellRef(el, row.id)"></tableShell>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column prop="id" label="ID">
-          <!-- <template #default="{ row }">
-            <el-tag type="primary" @click="handleCopy(row.id)">{{ row.id }}</el-tag>
-          </template> -->
-        </el-table-column>
-        <el-table-column prop="name" label="名称"></el-table-column>
-        <el-table-column prop="ip" label="IP"></el-table-column>
-        <el-table-column prop="sshport" label="端口"></el-table-column>
-        <el-table-column prop="tags" label="标签">
-          <template #default="{ row }">
-            <div class="tags-container">
-              <el-tag v-for="(tag, index) in row.tags" effect="light" :key="tag" type="primary" size="small"
-                :style="{ marginRight: index < row.tags.length - 1 ? '6px' : '0', marginBottom: '4px' }">
-                {{ tag }}
-              </el-tag>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column prop="type" label="类型">
-          <template #default="{ row }">
-            {{ row.type === 0 ? '主机' : '集群' }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="remark" label="备注"></el-table-column>
-        <el-table-column label="操作" :width="440" fixed="right">
-          <template #default="{ row }">
-            <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
-              <template #reference>
-                <el-button type="danger" plain size="small">删除</el-button>
-              </template>
-            </el-popconfirm>
-            <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
-            <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
+        <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
+          @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
+          <el-table-column type="selection" width="55"></el-table-column>
+          <el-table-column type="expand" width="120" label="终端">
+            <template #default="{ row }">
+              <div style="height: 300px;">
 
-            <!-- <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button> -->
-            <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
-            <el-button type="default" plain size="small" @click="handleTag(row)">打标签</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <!-- 分页器 -->
-      <!-- <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
+                <tableShell :ref="(el) => setTableShellRef(el, row.id)"></tableShell>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="id" label="ID" align="center">
+            <!-- <template #default="{ row }">
+              <el-tag type="primary" @click="handleCopy(row.id)">{{ row.id }}</el-tag>
+            </template> -->
+          </el-table-column>
+          <el-table-column prop="name" label="名称" align="center"></el-table-column>
+          <el-table-column prop="ip" label="IP" align="center"></el-table-column>
+          <el-table-column prop="sshport" label="端口" align="center"></el-table-column>
+          <el-table-column prop="tags" label="标签" align="center">
+            <template #default="{ row }">
+              <div class="tags-container">
+                <el-tag v-for="(tag, index) in row.tags" effect="light" :key="tag" type="primary" size="small"
+                  :style="{ marginRight: index < row.tags.length - 1 ? '6px' : '0', marginBottom: '4px' }">
+                  {{ tag }}
+                </el-tag>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="type" label="类型" align="center">
+            <template #default="{ row }">
+              {{ row.type === 0 ? '主机' : '集群' }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="remark" label="备注" align="center"></el-table-column>
+          <el-table-column label="操作" :width="440" fixed="right">
+            <template #default="{ row }">
+              <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
+                <template #reference>
+                  <el-button type="danger" plain size="small">删除</el-button>
+                </template>
+              </el-popconfirm>
+              <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
+              <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
+
+              <!-- <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button> -->
+              <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
+              <el-button type="default" plain size="small" @click="handleTag(row)">打标签</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+    </div>
+    <!-- 分页器 -->
+    <!-- <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
         :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"
         @change="getData" /> -->
-    </div>
+  </div>
   </div>
   <el-dialog v-model="runDialogVisible" title="请选择要执行的脚本" width="500px">
     <el-form ref="runFormRef" label-width="100px">

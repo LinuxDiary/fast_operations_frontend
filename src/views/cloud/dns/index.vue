@@ -4,18 +4,23 @@
       <div class="create_btn">
         <el-button type="primary" @click="createDnsHandler">创建域名解析</el-button>
       </div>
-      <el-table border style="height: calc(100vh - 250px);" :data="listData" ref="tableRef" row-key="id"
-        v-loading="tableLoading">
-        <el-table-column prop="domain" label="名称" show-overflow-tooltip></el-table-column>
-        <el-table-column prop="domain" label="域名地址" show-overflow-tooltip></el-table-column>
-        <el-table-column prop="domain" label="DNS" show-overflow-tooltip></el-table-column>
-        <el-table-column label="操作" width="200" fixed="right">
-          <template #default="{ row }">
-            <el-button type="primary" size="small" @confirm="handleDelete(row.id)">删除</el-button>
-            <el-button type="primary"  plain size="small" @click="updateDnsHandler(row)">修改</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+      <div style="height: calc(100vh - 250px);overflow: auto;">
+        <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading">
+          <el-table-column prop="domain" label="名称" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="domain" label="域名DNS" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="domain" label="注册时间" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="domain" label="到期时间" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="domain" label="注册商" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="domain" label="域名状态" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="domain" label="域名分组" show-overflow-tooltip></el-table-column>
+          <el-table-column label="操作" width="200" fixed="right">
+            <template #default="{ row }">
+              <el-button type="primary" size="small" @confirm="handleDelete(row.id)">删除</el-button>
+              <el-button type="primary" plain size="small" @click="updateDnsHandler(row)">修改</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
       <!-- 分页器 -->
       <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
         :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[10, 20, 30, 50]"
@@ -84,8 +89,8 @@ const getList = async () => {
     // const response = await getDnsList(params);
 
     // if (response.code === 200) {
-      // listData.value = response.data.list || [];
-      // total.value = response.data.total || 0;
+    // listData.value = response.data.list || [];
+    // total.value = response.data.total || 0;
     // } else {
     //   ElMessage.error(response.message || '获取域名解析列表失败');
     // }

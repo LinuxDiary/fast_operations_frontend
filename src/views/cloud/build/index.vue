@@ -3,7 +3,7 @@
 
     <div class="table_date">
       <div class="create_btn">
-        <el-input placeholder="按名称搜索" v-model="searchName" suffix-icon="Search" clearable style="width: 200px;">
+        <el-input placeholder="按名称搜索" v-model="searchName" suffix-icon="Search" clearable style="width: 300px;">
         </el-input>
       </div>
       <div class="build-warp">
@@ -82,41 +82,49 @@ onMounted(async () => {
 .build-warp{
   margin-top: 30px;
   .build-list{
-    height: 114px;
-      background: #F6F9FA;
-      border-radius: 4px 4px 4px 4px;
       margin-bottom: 20px;
-      padding: 16px;
+      // padding: 16px;
       cursor: pointer;
-      border: 1px solid transparent;
+      // border: 1px solid transparent;
       &.active{
-        background: rgba(3, 191, 138, 0.1);
+        // background: rgba(3, 191, 138, 0.1);
           box-shadow: 0px 4px 14px 0px rgba(0, 0, 0, 0.08);
-          border: 1px solid #03BF8A;
+          // border: 1px solid #03BF8A;
+          border-radius: 4px;
+      }
+      &:hover{
+        // background: rgba(3, 191, 138, 0.1);
+        box-shadow: 0px 4px 14px 0px rgba(0, 0, 0, 0.08);
       }
       .build-title{
+      border-radius: 4px 4px 0px 0px;
+      padding: 16px 30px;
+        background: #D2F2E7;
         font-weight: 800;
           font-size: 18px;
           color: #000000;
           line-height: 18px;
           position: relative;
-          padding-left: 12px;
+          // padding-left: 12px;
           &::before{
             content: ' ';
             width: 6px;
               height: 6px;
               background: #03BF8A;
-              border-radius: 0px 0px 0px 0px;
               position: absolute;
-              top: 6px;
-              left: 0;
+              top: 45%;
+              left: 16px;
               border-radius: 50%;
           }
       }
       .build-info{
         display: flex;
-        margin-top: 20px;
+      border-radius: 0px 0px 4px 4px;
+        // margin-top: 20px;
+        border: 1px solid #DEDEDE;
         flex-wrap: wrap;
+        padding: 16px 30px;
+        height: 114px;
         .info-box{
           .info-label{
             font-weight: 500;

@@ -2,33 +2,33 @@
   <div class="page_client_config">
 
     <div class="table_date">
-
-
-      <el-table border style="height: calc(100vh - 240px);" :data="clientConfigDate" ref="tableRef" row-key="key"
-        v-loading="tableLoading" @cell-dblclick="handleDetail">
-        <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
-        <el-table-column prop="id" label="ID" fixed="left">
-          <template #default="{ row }">
-            <el-tag type="primary" @click="handleCopy(row.id)">{{ row.id }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="cmd" show-overflow-tooltip label="cmd"></el-table-column>
-        <el-table-column prop="start_time" label="开始时间">
-          <template #default="{ row }">
-            {{ formatTime(row.start_time) }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="end_time" label="结束时间">
-          <template #default="{ row }">
-            {{ formatTime(row.end_time) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" :width="100" fixed="right">
-          <template #default="{ row }">
-            <el-button type="primary" plain size="small" @click="handleDetail(row)">详情</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+      <div style="height: calc(100vh - 250px);overflow: auto;">
+        <el-table :data="clientConfigDate" ref="tableRef" row-key="key" v-loading="tableLoading"
+          @cell-dblclick="handleDetail">
+          <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
+          <el-table-column prop="id" label="ID" fixed="left" align="center">
+            <template #default="{ row }">
+              <el-tag type="primary" @click="handleCopy(row.id)">{{ row.id }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="cmd" show-overflow-tooltip label="cmd"></el-table-column>
+          <el-table-column prop="start_time" label="开始时间">
+            <template #default="{ row }">
+              {{ formatTime(row.start_time) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="end_time" label="结束时间">
+            <template #default="{ row }">
+              {{ formatTime(row.end_time) }}
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" :width="100" fixed="right">
+            <template #default="{ row }">
+              <el-button type="primary" plain size="small" @click="handleDetail(row)">详情</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
       <!-- 分页器 -->
       <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
         :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"

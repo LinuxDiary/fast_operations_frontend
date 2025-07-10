@@ -128,8 +128,10 @@ const handleMenuContainerLeave = () => {
 }
 
 .logo {
-  padding: 20px 30px;
+  // padding: 20px 30px;
   display: flex;
+  justify-content: center;
+  height: 58px;
   align-items: center;
   background-image: url('@/assets/home/menu-title.png');
   background-size: 100% 100%;

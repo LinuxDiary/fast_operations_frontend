@@ -40,12 +40,12 @@ if (!store.token) {
 
   .admin-header {
     background-color: #fff;
-    border-bottom: 1px solid #dcdfe6;
+    // border-bottom: 1px solid #dcdfe6;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 15px;
-    height: 67px;
+    height: 58px;
     box-shadow: 0px 4px 8px 0px rgba(0, 0, 0, 0.08);
   }
 

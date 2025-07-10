@@ -1,18 +1,12 @@
 <template>
-  <!-- <el-header height="50px" class="admin-header"> -->
   <div class="header-left">
     <div class="logo">
-      <!-- <img src="@/assets/image/login/login-logo.png" alt="Logo" /> -->
     </div>
   </div>
   <div class="header-right">
     <el-icon size="24" color="#8890A1" title="日志" style="margin-right: 20px; cursor: pointer" @click="handleDocumentClick">
-      <!-- <Document /> -->
        <img style="width: 24px;" src="@/assets/home/log.png" alt="">
     </el-icon>
-    <!-- <el-icon size="24" color="#8890A1" style="margin-right: 40px; cursor: pointer">
-      <Bell />
-    </el-icon> -->
     <el-dropdown>
       <span class="user-info">
         <el-avatar :size="32" :src="userAvatar" />
