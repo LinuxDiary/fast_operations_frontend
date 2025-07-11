@@ -6,17 +6,18 @@
       </div>
       <div style="height: calc(100vh - 250px);overflow: auto;">
         <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading">
-          <el-table-column prop="domain" label="名称" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="domain" label="域名DNS" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="domain" label="注册时间" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="domain" label="到期时间" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="domain" label="注册商" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="domain" label="域名状态" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="domain" label="域名分组" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="ym" label="名称" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="dns" label="域名DNS" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="zcsj" label="注册时间" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="dqsj" label="到期时间" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="zcs" label="注册商" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="zt_txt" label="域名状态" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="ymfz" label="域名分组" show-overflow-tooltip></el-table-column>
           <el-table-column label="操作" width="200" fixed="right">
             <template #default="{ row }">
-              <el-button type="primary" size="small" @confirm="handleDelete(row.id)">删除</el-button>
+              <!-- <el-button type="primary" size="small" @click="handleDelete(row.id)">删除</el-button> -->
               <el-button type="primary" plain size="small" @click="updateDnsHandler(row)">修改</el-button>
+              <el-button type="default" plain size="small" @click="handleDetail(row)">详情</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -28,12 +29,14 @@
     </div>
   </div>
   <editDns ref="editDnsRef" @close="getCloseCallBack" />
+  <detailDns ref="detailDnsRef" />
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue';
 import { formatTime } from '@/utils';
 import editDns from './edit.vue'
+import detailDns from './detail.vue'
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { getDnsList, deleteDns } from '@/api';
 
@@ -46,6 +49,7 @@ const query = ref({
   size: 10
 });
 const editDnsRef = ref();
+const detailDnsRef = ref();
 const listData = ref<any>([]);
 
 /**
@@ -81,22 +85,13 @@ const getList = async () => {
   try {
     const params = {
       page: query.value.page,
-      size: query.value.size,
-      domain: searchName.value || undefined
+      size: query.value.size
     };
-    // listData.value = [{}]
-
-    // const response = await getDnsList(params);
-
-    // if (response.code === 200) {
-    // listData.value = response.data.list || [];
-    // total.value = response.data.total || 0;
-    // } else {
-    //   ElMessage.error(response.message || '获取域名解析列表失败');
-    // }
+    const response = await getDnsList({ params });
+    listData.value = response.data || [];
+    total.value = response.pagination.count || 0;
   } catch (error) {
     console.error('获取域名解析列表失败:', error);
-    ElMessage.error('获取域名解析列表失败');
   } finally {
     tableLoading.value = false;
   }
@@ -106,7 +101,8 @@ const getList = async () => {
  * 创建域名解析
  */
 const createDnsHandler = () => {
-  editDnsRef.value.open();
+  ElMessage.warning('暂不支持创建');
+  // editDnsRef.value.open();
 };
 
 /**
@@ -122,23 +118,18 @@ const updateDnsHandler = (row: any) => {
  * @param id 记录ID
  */
 const handleDelete = async (id: number) => {
-  try {
-    await ElMessageBox.confirm('确定要删除吗?', '删除提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    });
-    const response = await deleteDns(id);
+  await ElMessageBox.confirm('确定要删除吗?', '删除提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  });
 
-    if (response.code === 200) {
-      ElMessage.success('删除成功');
-      getData();
-    } else {
-      ElMessage.error(response.message || '删除失败');
-    }
+  try {
+    await deleteDns(id);
+    ElMessage.success('删除成功');
+    getData();
   } catch (error) {
-    console.error('删除域名解析失败:', error);
-    ElMessage.error('删除失败');
+
   }
 };
 
@@ -146,13 +137,17 @@ const handleDelete = async (id: number) => {
  * 编辑页面关闭回调
  */
 const getCloseCallBack = () => {
-  getData();
+  // getData();
 };
 
-// 监听搜索条件变化
-watch(searchName, () => {
-  getData();
-});
+
+/**
+ * 查看域名详情
+ * @param row 域名记录
+ */
+const handleDetail = (row: any) => {
+  detailDnsRef.value.open(row);
+}
 
 onMounted(async () => {
   getData();

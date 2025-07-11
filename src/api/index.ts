@@ -167,7 +167,7 @@ export const login = (data: any): Promise<any> => { return request.post('/login'
  * @param data 查询参数
  * @returns Promise<any>
  */
-export const getDnsList = (data: any): Promise<any> => { return request.post('/dns/list', data) }
+export const getDnsList = (data: any): Promise<any> => { return request.get('/dns/domains', data) }
 
 /**
  * 创建域名解析记录
@@ -210,3 +210,26 @@ export const batchDeleteDns = (ids: number[]): Promise<any> => { return request.
  * @returns Promise<any>
  */
 export const toggleDnsStatus = (data: { id: number, status: string }): Promise<any> => { return request.post(`/dns/toggle-status/${data.id}`, { status: data.status }) }
+
+
+export const getTaskList = (): Promise<any> => { return request.get('/task/clients') }
+
+export const getDomainDetail = (domain: string): Promise<any> => { return request.get(`/dns/domains/${domain}`) }
+
+export const getDomainRecords = (domain: string): Promise<any> => { return request.get(`/dns/domains/${domain}/records`) }
+export const createDnsRecord = (domain: string,data:any): Promise<any> => { return request.post(`/dns/domains/${domain}/records`,data) }
+
+export const deleteDnsRecord = (domain: string, data: any): Promise<any> => { return request.delete(`/dns/domains/${domain}/records/${data}`) }
+export const updateDnsRecord = (domain: string, data: any): Promise<any> => { return request.put(`/dns/domains/${domain}/records/${data.id}`, data) }
+export const toggleDnsRecordStatus = (domain: string, data: any): Promise<any> => { return request.put(`/dns/domains/${domain}/records/${data.id}/toggle`,data) }
+
+// 执行任务
+export const execTask = (client_id: string, data: any): Promise<any> => { return request.post(`/task/cmd/${client_id}`,data) }
+
+interface TaskListParams {
+  page: number,
+  size: number,
+  client_id: number
+}
+// 获取任务列表
+export const getClientTaskList = (data: TaskListParams): Promise<any> => { return request.post('/task/tasks',data) }

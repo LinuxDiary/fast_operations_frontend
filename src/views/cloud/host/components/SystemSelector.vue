@@ -55,7 +55,7 @@ const systemTypeList = [
   },
   {
     name: "MacOs",
-    value: "macOs",
+    value: "macos",
     icon: defineAsyncComponent(() => import("@/components/svgIcon/macos.vue"))
   },
   {
@@ -365,7 +365,7 @@ onMounted(() => {
     border-radius: 4px 4px 4px 4px;
     border: 1px solid #00000033;
     padding: 18px 10px;
-    width: 85px;
+    width: 97px;
     text-align: center;
     display: flex;
     flex-direction: column;

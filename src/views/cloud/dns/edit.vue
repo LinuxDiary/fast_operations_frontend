@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick } from "vue";
-import { ElMessage } from "element-plus";
-import { deepClone } from '@/utils';
-import { createDns, updateDns, getDnsDetail } from '@/api';
+import { ElMessage, ElMessageBox } from "element-plus";
+import { deepClone, ElMessageBoxConfirm } from '@/utils';
+import { createDns, updateDns, getDnsDetail, getDomainDetail, getDomainRecords, createDnsRecord, deleteDnsRecord, updateDnsRecord, toggleDnsRecordStatus } from '@/api';
 
 const drawer = ref(false);
 const title = ref('修改');
@@ -55,17 +55,24 @@ const rules = {
       trigger: 'blur'
     }
   ],
-  type: [
+  lx: [
     { required: true, message: '请选择记录类型', trigger: 'change' }
   ],
-  value: [
-    { required: true, message: '请输入记录值', trigger: 'blur' }
+  ip: [
+    { required: true, message: '请输入IPv4地址', trigger: 'blur' }
   ],
-  ttl: [
-    { required: true, message: '请选择TTL', trigger: 'change' }
-  ]
 };
-
+const domainRecords = ref<any>([])
+const filteredDomainRecords = ref<any>([])
+const recordLoading = ref<boolean>(false)
+const getDomainRecordList = async () => {
+  recordLoading.value = true
+  const res = await getDomainRecords(dnsData.value.ym)
+  domainRecords.value = res.data
+  filteredDomainRecords.value = res.data
+  recordLoading.value = false
+}
+const isEdit = ref(false)
 /**
  * 开启抽屉方法
  * @param row 编辑的域名解析记录
@@ -73,25 +80,11 @@ const rules = {
 const open = async (row: any) => {
   drawer.value = true;
 
+  isEdit.value = !!row
   if (row) {
     // 编辑模式
-    try {
-      // 获取最新的域名解析详情
-      const response = await getDnsDetail(row.id);
-
-      if (response.code === 200) {
-        dnsData.value = { ...deepClone(response.data) };
-      } else {
-        // 如果获取详情失败，使用传入的数据
-        dnsData.value = { ...deepClone(row) };
-        ElMessage.warning('获取详情失败，使用当前数据');
-      }
-    } catch (error) {
-      // 如果获取详情失败，使用传入的数据
-      dnsData.value = { ...deepClone(row) };
-      console.error('获取域名解析详情失败:', error);
-      ElMessage.warning('获取详情失败，使用当前数据');
-    }
+    dnsData.value = { ...deepClone(row) };
+    getDomainRecordList()
     title.value = '修改';
   } else {
     // 新建模式
@@ -175,110 +168,177 @@ const getValuePlaceholder = (type: string) => {
  * 确认提交
  */
 const handleConfirm = async () => {
-  try {
-    // 表单验证
-    await formRef.value.validate();
-
-    // 验证记录值格式
-    if (!validateRecordValue(dnsData.value.type, dnsData.value.value)) {
-      ElMessage.warning(`${dnsData.value.type}记录的值格式不正确`);
-      return;
-    }
-
-    const apiCall = dnsData.value.id ? updateDns(dnsData.value) : createDns(dnsData.value);
-    const response = await apiCall;
-
-    if (response.code === 200) {
-      ElMessage.success(dnsData.value.id ? '修改成功' : '创建成功');
-      drawer.value = false;
-      emit('close');
-    } else {
-      ElMessage.error(response.message || (dnsData.value.id ? '修改失败' : '创建失败'));
-    }
-  } catch (error) {
-    if (error !== false) { // 表单验证失败时error为false
-      console.error('提交域名解析失败:', error);
-      ElMessage.error(dnsData.value.id ? '修改失败' : '创建失败');
-    }
-  }
+  emit('close');
+  drawer.value = false;
 };
-const handleDelete = (row: any) => {
+const handleDelete = async (row: any) => {
+  await ElMessageBox.confirm('确定要删除吗?', '删除提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  });
+  const res = await deleteDnsRecord(dnsData.value.ym, row.id)
+  if (res.success) {
+    ElMessage.success('删除成功');
+    getDomainRecordList();
+  } else {
+    ElMessage.error(res.message);
+  }
 
+}
+const isEditRecord = ref(false)
+const handleEditRecords = (row: any) => {
+  isEditRecord.value = true
+  console.log(row)
+  dnsFormData.value = { ...row, ip: row.jxz };
+  showAddBox.value = true;
 }
 const emit = defineEmits(["close"]);
 defineExpose({
   open,
 });
-const showAddBox=ref(false)
+const showAddBox = ref(false)
 const handleAddButtonClick = () => {
+  dnsFormData.value = {}
+  isEditRecord.value = false
   showAddBox.value = !showAddBox.value
+}
+
+const dnsFormData = ref<any>({})
+
+const handleAddConfirmClick = async () => {
+  const valid = await formRef.value.validate((valid: any) => valid);
+  if (!valid) return;
+  try {
+    if (isEditRecord.value) {
+      // TODO: 编辑记录
+      const { data } = await updateDnsRecord(dnsData.value.ym, dnsFormData.value);
+      console.log(data)
+      if (data.message.includes('成功')) {
+        ElMessage.success('修改记录成功');
+        showAddBox.value = false;
+        getDomainRecordList();
+      } else {
+        ElMessage.error(data.message);
+      }
+      return
+    }
+    const { data } = await createDnsRecord(dnsData.value.ym, dnsFormData.value);
+    if (data.message.includes('成功')) {
+      ElMessage.success('添加记录成功');
+      showAddBox.value = false;
+      getDomainRecordList();
+    } else {
+      ElMessage.error(data.message);
+    }
+  } catch (error) {
+  }
+}
+
+/**
+ * 搜索DNS记录
+ */
+const handleSearch = () => {
+  const searchTerm = dnsData.value.username?.trim();
+  if (!searchTerm) {
+    // 如果搜索词为空，显示所有记录
+    filteredDomainRecords.value = domainRecords.value;
+    return;
+  }
+
+  // 在记录中搜索匹配的内容（类型、名称、IP）
+  filteredDomainRecords.value = domainRecords.value.filter((record: any) => {
+    return (
+      record.lx?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      record.zjt?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      record.jxz?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  });
+};
+
+/**
+ * 清空搜索
+ */
+const handleClearSearch = () => {
+  dnsData.value.username = '';
+  filteredDomainRecords.value = domainRecords.value;
+};
+const handleSwitchChange = async (record: any) => {
+  console.log(record)
+  const { data } = await toggleDnsRecordStatus(dnsData.value.ym, record);
+  if (data.message.includes('成功')) {
+    ElMessage.success('修改记录状态成功');
+    // getDomainRecordList();
+  } else {
+    record.zt = record.enabled ? 1 : 0
+    // ElMessage.error(data.message);
+  }
 }
 </script>
 
 <template>
   <div>
-    <el-drawer v-model="drawer" :title="title + '域名解析'" size="40%">
+    <el-drawer v-model="drawer" :title="title + '域名解析'" size="900px">
       <el-form ref="formRef" :model="dnsData">
         <div class="form-warp">
-          <span class="form-title">新域名称：</span>
+          <span class="form-title">域名：</span>
           <el-form-item label="域名" prop="domain">
-            <el-input v-model="dnsData.domain" placeholder="请输入域名，如：www.example.com" clearable />
+            <el-input v-model="dnsData.ym" placeholder="请输入域名" clearable :disabled="isEdit" />
           </el-form-item>
-          <el-radio-group v-model="dnsData.type" style="margin-bottom: 10px;">
-            <el-radio label="快速扫描DNS记录">快速扫描DNS记录</el-radio>
-            <el-radio label="AAAA">手动输入DNS记录</el-radio>
-            <el-radio label="CNAME">上传DNS区域文件</el-radio>
-          </el-radio-group>
-        </div>
-        <div class="form-warp">
-          <span class="form-title">Cloudflare名称服务器</span>
-          <el-table border stripe>
-            <el-table-column label="类型" prop="name" />
-            <el-table-column label="值" prop="ip" />
-          </el-table>
         </div>
 
         <div class="form-warp">
-          <span class="form-title">管理supertest.dpdns.org的DNS</span>
+          <span class="form-title">管理{{ dnsData.ym }}的DNS</span>
           <div class="form-flex">
             <div class="flex-left">
-              <el-input v-model="dnsData.username" prefix-icon="Search" clearable />
+              <el-input v-model="dnsData.username" prefix-icon="Search" clearable placeholder="搜索类型、名称或IP"
+                @clear="handleClearSearch" @keyup.enter="handleSearch" />
             </div>
             <div class="flex-right">
-              <el-button plain type="primary">搜索</el-button>
+              <el-button plain type="primary" @click="handleSearch">搜索</el-button>
               <el-button type="primary" @click="handleAddButtonClick">添加记录</el-button>
             </div>
           </div>
           <div class="flex-add-box" v-if="showAddBox">
-            <el-form :model="dnsData" :rules="rules" ref="addFormRef" inline>
-              <el-form-item label="类型" prop="type">
-                <el-select v-model="dnsData.type" placeholder="请选择记录类型" style="width: 120px;">
+            <el-form :model="dnsFormData" :rules="rules" ref="addFormRef" inline>
+              <el-form-item label="类型" prop="lx">
+                <el-select v-model="dnsFormData.lx" placeholder="请选择记录类型" style="width: 120px;">
                   <el-option label="A" value="A" />
-                  <el-option label="AAAA" value="AAAA" />
                   <el-option label="CNAME" value="CNAME" />
                   <el-option label="MX" value="MX" />
                   <el-option label="TXT" value="TXT" />
-                  <el-option label="NS" value="NS" />
-                  <el-option label="PTR" value="PTR" />
+                  <el-option label="URL" value="URL" />
+                  <el-option label="AAAA" value="AAAA" />
+                  <el-option label="MF" value="MF" />
                 </el-select>
               </el-form-item>
               <el-form-item label="名称" prop="name">
-                <el-input v-model="dnsData.name" placeholder="请输入名称" clearable style="width: 120px;" />
+                <el-input v-model="dnsFormData.zjt" placeholder="请输入名称" clearable style="width: 120px;" />
               </el-form-item>
-              <el-form-item label="IPv4地址：" prop="value">
-                <el-input v-model="dnsData.value" placeholder="请输入IPv4地址" clearable style="width: 120px;" />
+              <el-form-item label="IP：" prop="ip">
+                <el-input v-model="dnsFormData.ip" placeholder="请输入IP" clearable style="width: 120px;" />
+              </el-form-item>
+              <el-form-item label="" prop="value">
+                <el-button type="primary" size="mini" v-if="isEditRecord" @click="handleAddConfirmClick">修改</el-button>
+                <el-button type="primary" size="mini" v-else @click="handleAddConfirmClick">添加</el-button>
               </el-form-item>
             </el-form>
           </div>
           <div style="margin-top: 30px;">
-            <el-table border stripe :data="[{}]">
+            <el-table border stripe :data="filteredDomainRecords" v-loading="recordLoading">
               <el-table-column type="selection" />
-              <el-table-column label="类型" prop="type" />
-              <el-table-column label="名称" prop="name" />
-              <el-table-column label="内容" prop="value" />
+              <el-table-column label="类型" prop="lx" />
+              <el-table-column label="名称" prop="zjt" />
+              <el-table-column label="ip" prop="jxz" />
+              <el-table-column label="状态" prop="zt">
+                <template #default="scope">
+                  <el-switch v-model="scope.row.zt" :active-value="1" :inactive-value="0" @change="handleSwitchChange(scope.row)"></el-switch>
+                </template>
+              </el-table-column>
               <el-table-column label="操作">
                 <template #default="scope">
-                  <el-button type="primary" link size="mini" @click="handleDelete(scope.row)">删除</el-button>
+                  <el-button type="primary" size="small" @click="handleDelete(scope.row)">删除</el-button>
+                  <el-button type="primary" size="small" @click="handleEditRecords(scope.row)">编辑</el-button>
                 </template>
               </el-table-column>
             </el-table>

@@ -19,7 +19,10 @@ import Header from '@/components/header/index.vue'
 import CustomMenu from '@/components/menu/index.vue'
 import router from '@/router';
 import { useUserStore } from '@/stores/user';
-
+// 初始化任务日志WebSocket连接
+import { useTaskLogStore } from '@/stores/tasklog'
+const taskLogStore = useTaskLogStore()
+taskLogStore.initSocket()
 const store = useUserStore()
 if (!store.token) {
   router.push('/login')
