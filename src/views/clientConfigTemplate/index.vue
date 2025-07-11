@@ -3,27 +3,30 @@
     <div class="table_date">
       <div class="create_btn">
         <el-button type="primary" @click="editTempHandler" style="text-align: right;">添加模板</el-button>
-        <el-button type="primary" @click="handleImport" style="text-align: right;">导入</el-button>
+        <el-button type="" @click="handleImport" plain style="text-align: right;">导入</el-button>
       </div>
-      <el-table border :data="clientConfigTemplateData" v-loading="loading" style="height: calc(100vh - 240px);">
-        <el-table-column prop="id" label="id"></el-table-column>
-        <el-table-column prop="name" label="模板名称"></el-table-column>
-        <el-table-column prop="version" label="版本"></el-table-column>
-        <el-table-column prop="type" label="类型"></el-table-column>
-        <el-table-column prop="config_template" label="模板类型"></el-table-column>
-        <el-table-column label="操作" width="260">
-          <template #default="{ row }">
-            <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
-              <template #reference>
-                <el-button type="primary" size="small">删除</el-button>
-              </template>
-            </el-popconfirm>
-            <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
-            <el-button type="primary" size="small" plain @click="handleExport(row)">导出</el-button>
-            <el-button type="primary" size="small" plain @click="updateClientConfigHandler(row)">修改</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+      <div style="height: calc(100vh - 250px);overflow: auto;">
+        <el-table border :data="clientConfigTemplateData" v-loading="loading" >
+          <el-table-column prop="id" label="id"></el-table-column>
+          <el-table-column prop="name" label="模板名称"></el-table-column>
+          <el-table-column prop="version" label="版本"></el-table-column>
+          <el-table-column prop="type" label="类型"></el-table-column>
+          <el-table-column prop="config_template" label="模板类型"></el-table-column>
+          <el-table-column label="操作" width="260">
+            <template #default="{ row }">
+              <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
+                <template #reference>
+                  <el-button type="primary" size="small">删除</el-button>
+                </template>
+              </el-popconfirm>
+              <el-button type="primary" size="small" plain @click="updateClientConfigHandler(row)">修改</el-button>
+              <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
+              <el-button type="default" size="small" plain @click="handleExport(row)">导出</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        </div>
+        
     </div>
 
   </div>

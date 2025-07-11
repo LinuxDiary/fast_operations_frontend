@@ -32,7 +32,7 @@ interface Props {
  * 组件事件定义
  */
 interface Emits {
-  'update:modelValue': (object)
+  (e: 'update:modelValue', value: object): void
 }
 
 /**

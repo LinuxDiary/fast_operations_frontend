@@ -1,17 +1,12 @@
 <template>
-  <!-- <el-header height="50px" class="admin-header"> -->
   <div class="header-left">
     <div class="logo">
-      <!-- <img src="@/assets/image/login/login-logo.png" alt="Logo" /> -->
     </div>
   </div>
   <div class="header-right">
     <el-icon size="24" color="#8890A1" title="日志" style="margin-right: 20px; cursor: pointer" @click="handleDocumentClick">
-      <Document />
+       <img style="width: 24px;" src="@/assets/home/log.png" alt="">
     </el-icon>
-    <!-- <el-icon size="24" color="#8890A1" style="margin-right: 40px; cursor: pointer">
-      <Bell />
-    </el-icon> -->
     <el-dropdown>
       <span class="user-info">
         <el-avatar :size="32" :src="userAvatar" />
@@ -40,7 +35,7 @@ const userName = 'admin'
 const handleDocumentClick = () => {
   logDrawerVisibel.value=true
 }
-const userAvatar = 'https://cube.elemecdn.com/3/7c/3ea6b9d883876c0b300c35b12b6d8jpeg.jpeg'
+const userAvatar = 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'
 
 const handleProfile = () => {
   window.location.href = '/profile'

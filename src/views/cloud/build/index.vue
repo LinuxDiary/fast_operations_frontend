@@ -1,73 +1,190 @@
 <template>
   <div class="page_client_config">
-
-    <div class="table_date">
+    <!-- 客户端列表页面 -->
+    <div class="table_date" v-if="!showTaskList">
       <div class="create_btn">
-        <el-input placeholder="按名称搜索" v-model="searchName" suffix-icon="Search" clearable style="width: 200px;">
+        <el-input placeholder="按名称搜索" v-model="searchName" suffix-icon="Search" clearable style="width: 300px;">
         </el-input>
       </div>
-      <div class="build-warp">
+      <div class="build-warp" v-loading="tableLoading">
         <el-row :gutter="20">
-          <el-col :span="12" v-for="(item,index) in 3">
-            <div class="build-list" :class="activeIndex===index?'active':''" @click="hanldeActiveClick(index)">
-              <div class="build-title">名称</div>
-              <div class="build-info">
-                <div class="info-box"  v-for="item in 8">
-                  <span class="info-label">IP：</span>
-                  <span class="info-value">163.25.13.2</span>
-                </div>
+          <el-col :span="12" v-for="(item, index) in listData">
+            <div class="build-list" :class="activeItem === item.id ? 'active' : ''" @click="hanldeActiveClick(item)">
+              <div class="build-title">
+                <span> {{ item.hostname }}</span>
+                <component v-if="getSystemIcon(item.os)" :is="getSystemIcon(item.os)" class="system-icon" />
               </div>
+              <div class="build-info">
+                <div class="info-box">
+                  <span class="info-label">IP：</span>
+                  <span class="info-value">{{ item.ip }}</span>
+                </div>
+                <div class="info-box">
+                  <span class="info-label">系统：</span>
+                  <span class="info-value">{{ item.os }}</span>
+                </div>
+                <div class="info-box">
+                  <span class="info-label">CPU：</span>
+                  <span class="info-value">{{ item.cpu }}%</span>
+                </div>
+                <div class="info-box">
+                  <span class="info-label">内存：</span>
+                  <span class="info-value">{{ formatMemory(item.memory) }}</span>
+                </div>
+                <div class="info-box">
+                  <span class="info-label">核心数：</span>
+                  <span class="info-value">{{ item.cpuCores }}</span>
+                </div>
+                <div class="info-box">
+                  <span class="info-label">磁盘：</span>
+                  <span class="info-value">{{ formatMemory(item.disk) }}</span>
+                </div>
+                <!-- <div class="info-box">
+                  <span class="info-label">备注：</span>
+                  <span class="info-value">{{ item.remark }}</span>
+                </div> -->
+              </div>
+              <!-- <div class="build-actions">
+                <el-button type="primary" size="small" @click.stop="viewTaskList(item)">任务列表</el-button>
+              </div> -->
             </div>
           </el-col>
         </el-row>
       </div>
     </div>
+    
+    <!-- 任务列表页面 -->
+    <div v-if="showTaskList">
+      <div class="task-list-header">
+        <el-button type="default" @click="backToClientList" icon="ArrowLeft">返回客户端列表</el-button>
+        <span class="client-info">{{ selectedClient?.hostname }} - 任务列表</span>
+      </div>
+      <taskList :client="selectedClient" />
+    </div>
   </div>
-  <editHost ref="editHostRef" @close="getCloseCallBack" />
-
+  
 </template>
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
+import { ref,  onMounted,} from 'vue';
 import {
-  cloneServer,
-  deleteServer,
-  getProjectList,
-  getServerList,
-  updateServer
+  getTaskList,
 } from '@/api';
-import editHost from './edit.vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
-const tableRef = ref();
+import taskList from './taskList.vue';
+const loading=ref(false)
+// 导入系统图标组件
+import AmazonIcon from '@/components/svgIcon/amazon.vue';
+import DebianIcon from '@/components/svgIcon/debian.vue';
+import MacosIcon from '@/components/svgIcon/macos.vue';
+import RedhatIcon from '@/components/svgIcon/redhat.vue';
+import SuseLinuxIcon from '@/components/svgIcon/suse linux.vue';
+import UbuntuIcon from '@/components/svgIcon/ubuntu.vue';
+import WindowsIcon from '@/components/svgIcon/windows.vue';
 const tableLoading = ref(false);
-const total = ref(0);
-const query = ref({
-  page: 1,
-  size: 10
-})
 const searchName = ref('')
-const editHostRef = ref()
 const listData = ref<any>([]);
+
+// 任务列表相关状态
+const showTaskList = ref(false);
+const selectedClient = ref<any>(null);
 
 //默认查询
 const getData = () => {
   getList()
 };
-const configList = ref<any>([])
 const getList = async () => {
   tableLoading.value = true;
-  // await getServerList({ ...query.value }).then(res => {
-  //   listData.value = res.list;
-  // })
-  tableLoading.value = false;
+  try {
+    const res = await getTaskList()
+    listData.value = res;
+
+  } catch (error) {
+
+  } finally {
+    tableLoading.value = false;
+  }
 }
-// 创建项目回调
-const getCloseCallBack = () => {
-  getData()
+// 注意：getCloseCallBack函数已在上面重新定义
+const activeItem = ref()
+const hanldeActiveClick = (row: any) => {
+  selectedClient.value = row;
+  showTaskList.value = true;
+}
+
+/**
+ * 查看任务列表
+ * @param client 客户端数据
+ */
+const viewTaskList = (client: any) => {
+  selectedClient.value = client;
+  showTaskList.value = true;
 };
-const activeIndex=ref()
-const hanldeActiveClick = (index:any) => {
-  activeIndex.value=index
-  editHostRef.value.open()
+
+/**
+ * 返回客户端列表
+ */
+const backToClientList = () => {
+  showTaskList.value = false;
+  selectedClient.value = null;
+};
+
+/**
+ * 格式化内存显示
+ * @param memory 内存值
+ * @returns 格式化后的内存字符串
+ */
+const formatMemory = (memory: any) => {
+  if (!memory && memory !== 0) return '-'
+  
+  const memoryNum = parseFloat(memory)
+  if (isNaN(memoryNum)) return memory
+  
+  // 如果数值大于等于1024，显示为GB，否则显示为MB
+  if (memoryNum >= 1024) {
+    return `${(memoryNum / 1024).toFixed(1)}GB`
+  } else {
+    return `${memoryNum}MB`
+  }
+}
+
+/**
+ * 格式化磁盘显示
+ * @param disk 磁盘值
+ * @returns 格式化后的磁盘字符串
+ */
+const formatDisk = (disk: any) => {
+  if (!disk && disk !== 0) return '-'
+  
+  const diskNum = parseFloat(disk)
+  if (isNaN(diskNum)) return disk
+  
+  // 如果数值大于等于1024，显示为TB，否则显示为GB
+  if (diskNum >= 1024) {
+    return `${(diskNum / 1024).toFixed(1)}TB`
+  } else {
+    return `${diskNum}GB`
+  }
+}
+
+/**
+ * 根据系统名称获取对应的图标组件
+ * @param osName 系统名称
+ * @returns 对应的图标组件
+ */
+const getSystemIcon = (osName: string) => {
+  if (!osName) return null
+  
+  const osLower = osName.toLowerCase()
+  
+  if (osLower.includes('ubuntu')) return UbuntuIcon
+  if (osLower.includes('debian')) return DebianIcon
+  if (osLower.includes('redhat') || osLower.includes('red hat') || osLower.includes('centos') || osLower.includes('rhel')) return RedhatIcon
+  if (osLower.includes('suse') || osLower.includes('opensuse')) return SuseLinuxIcon
+  if (osLower.includes('windows')) return WindowsIcon
+  if (osLower.includes('macos') || osLower.includes('mac os') || osLower.includes('darwin')) return MacosIcon
+  if (osLower.includes('amazon') || osLower.includes('aws')) return AmazonIcon
+  
+  // 默认返回 null，不显示图标
+  return null
 }
 
 
@@ -79,59 +196,109 @@ onMounted(async () => {
 
 </script>
 <style lang="scss" scoped>
-.build-warp{
+.task-list-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 16px;
+  background: #f5f5f5;
+  border-radius: 4px;
+  
+  .client-info {
+    margin-left: 16px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+  }
+}
+
+.build-warp {
   margin-top: 30px;
-  .build-list{
-    height: 114px;
-      background: #F6F9FA;
-      border-radius: 4px 4px 4px 4px;
-      margin-bottom: 20px;
-      padding: 16px;
-      cursor: pointer;
-      border: 1px solid transparent;
-      &.active{
-        background: rgba(3, 191, 138, 0.1);
-          box-shadow: 0px 4px 14px 0px rgba(0, 0, 0, 0.08);
-          border: 1px solid #03BF8A;
+  min-height: 300px;
+  .build-list {
+    margin-bottom: 20px;
+    // padding: 16px;
+    cursor: pointer;
+
+    // border: 1px solid transparent;
+    &.active {
+      // background: rgba(3, 191, 138, 0.1);
+      box-shadow: 0px 4px 14px 0px rgba(0, 0, 0, 0.08);
+      // border: 1px solid #03BF8A;
+      border-radius: 4px;
+    }
+
+    &:hover {
+      // background: rgba(3, 191, 138, 0.1);
+      box-shadow: 0px 4px 14px 0px rgba(0, 0, 0, 0.08);
+    }
+
+    .build-title {
+      border-radius: 4px 4px 0px 0px;
+      padding: 16px 30px;
+      background: #D2F2E7;
+      font-weight: 800;
+      font-size: 18px;
+      color: #000000;
+      line-height: 18px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      // padding-left: 12px;
+      &::before {
+        content: ' ';
+        width: 6px;
+        height: 6px;
+        background: #03BF8A;
+        position: absolute;
+        top: 45%;
+        left: 16px;
+        border-radius: 50%;
       }
-      .build-title{
-        font-weight: 800;
-          font-size: 18px;
+      .system-icon {
+        
+        width: auto!important;
+        height: 20px;
+        flex-shrink: 0;
+        margin-left: 8px;
+      }
+    }
+
+    .build-info {
+      display: flex;
+      // margin-top: 20px;
+      border-left: 1px solid #DEDEDE;
+      border-right: 1px solid #DEDEDE;
+      flex-wrap: wrap;
+      padding: 16px 30px;
+      height: 114px;
+
+      .info-box {
+        .info-label {
+          font-weight: 500;
+          font-size: 16px;
           color: #000000;
-          line-height: 18px;
-          position: relative;
-          padding-left: 12px;
-          &::before{
-            content: ' ';
-            width: 6px;
-              height: 6px;
-              background: #03BF8A;
-              border-radius: 0px 0px 0px 0px;
-              position: absolute;
-              top: 6px;
-              left: 0;
-              border-radius: 50%;
-          }
-      }
-      .build-info{
-        display: flex;
-        margin-top: 20px;
-        flex-wrap: wrap;
-        .info-box{
-          .info-label{
-            font-weight: 500;
-              font-size: 16px;
-              color: #000000;
-              margin-right: 6px;
-          }
-          .info-value{
-            font-weight: 500;
-              font-size: 16px;
-              color: rgba(0, 0, 0, 0.3);
-              margin-right: 16px;
-          }
+          margin-right: 6px;
+        }
+
+        .info-value {
+          font-weight: 500;
+          font-size: 16px;
+          color: rgba(0, 0, 0, 0.3);
+          margin-right: 16px;
         }
       }
+    }
+    
+    .build-actions {
+      padding: 16px 30px;
+      border-top: 1px solid #DEDEDE;
+      text-align: right;
+      background: #fafafa;
+      border-radius: 0px 0px 4px 4px;
+    }
   }
 }
 </style>

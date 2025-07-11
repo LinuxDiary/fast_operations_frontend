@@ -323,7 +323,10 @@ const initSocket = () => {
         terminal?.writeln('\x1b[33m正在建立SSH连接...\x1b[0m')
         isSocketConnected = true
     })
+    // socket.on('connected', (data:any) => {
+    //     terminal?.writeln(`\x1b[32m ${data.msg}x1b[0m`)
 
+    // })
     // SSH准备就绪
     socket.on('ssh_ready', (data: any) => {
         isSSHReady = true
@@ -353,12 +356,12 @@ const initSocket = () => {
 
     // SSH错误
     socket.on('ssh_error', (data: any) => {
-        terminal?.writeln(`\x1b[31m✗ SSH错误: ${data.message || data}\x1b[0m`)
+        terminal?.writeln(`\x1b[31m✗ SSH错误: ${data.msg }\x1b[0m`)
     })
 
     // 连接错误
     socket.on('connect_error', (error: any) => {
-        terminal?.writeln(`\x1b[31m✗ 连接失败: ${error.message}\x1b[0m`)
+        terminal?.writeln(`\x1b[31m✗ 连接失败: ${error.msg}\x1b[0m`)
     })
 
     // 断开连接

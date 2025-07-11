@@ -6,15 +6,18 @@ import { useUserStore } from "@/stores/user";
 
 // 防抖变量，避免重复显示登录超时提示
 let loginTimeoutMessageShown = false;
-let loginTimeoutTimer: NodeJS.Timeout | null = null;
+let loginTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * 显示登录超时提示（带防抖功能）
  */
-const showLoginTimeoutMessage = () => {
+const showLoginTimeoutMessage = (error:any) => {
+	// console.log(error)
 	if (!loginTimeoutMessageShown) {
 		loginTimeoutMessageShown = true;
-		ElMessage.warning("登录超时，请重新登录！");
+		const msg = error.response.data.message ==='Invalid user token'?"登录超时，请重新登录！":error.response.data.message;
+		// if(msg)
+		ElMessage.warning(msg);
 		// 3秒后重置防抖状态
 		if (loginTimeoutTimer) {
 			clearTimeout(loginTimeoutTimer);
@@ -95,8 +98,9 @@ service.interceptors.response.use(
 	},
 	(error) => {
 		if (error.status === 401) {
+
 			// 使用防抖机制避免重复提示
-			showLoginTimeoutMessage();
+			showLoginTimeoutMessage(error);
 			useUserStore().logout();
 			router.push({
 				path: "/login",

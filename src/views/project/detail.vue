@@ -10,8 +10,7 @@
                 <el-container style="height: 100%">
                     <el-aside width="300px" v-loading="loadingButtion">
                         <p>分组列表</p>
-                        <el-menu class="project-menu" active-text-color="#000"
-                            :default-active="currentMenuIndex">
+                        <el-menu class="project-menu" active-text-color="#000" :default-active="currentMenuIndex">
                             <el-menu-item @click="handleMenuSelect(item, index)"
                                 v-for="(item, index) in formData.action_groups" :key="index" :index="index">
                                 <!-- {{ item.name }} -->
@@ -64,14 +63,15 @@
                             <el-button type="primary" size="small" @click="handleRefesh">刷新</el-button>
                         </div>
                     </template>
-                    <el-table :data="logList" v-loading="loading" height="440px" @cell-dblclick="handleDetail">
+                    <el-table :data="logList" v-loading="loading" height="440px" @cell-dblclick="handleDetail"
+                        show-overflow-tooltip>
                         <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
                         <el-table-column prop="id" label="ID" fixed="left">
                             <template #default="{ row }">
                                 <el-tag type="primary">{{ row.id }}</el-tag>
                             </template>
                         </el-table-column>
-                        <el-table-column prop="cmd" label="cmd"></el-table-column>
+                        <el-table-column prop="cmd" label="cmd" show-overflow-tooltip></el-table-column>
                         <el-table-column prop="start_time" label="开始时间">
                             <template #default="{ row }">
                                 {{ formatTime(row.start_time) }}
@@ -98,15 +98,17 @@
         </div>
     </el-drawer>
 
-    <el-dialog v-model="dialogVisible" title="按钮执行日志" width="900px">
+    <el-dialog v-model="dialogVisible" title="按钮执行日志" width="900px" align-center>
         <template #header>
 
-            <el-tag>{{ currentButton.name }} </el-tag> 按钮执行日志详情
+            <el-tag v-if="currentButton.name">{{ currentButton.name }} </el-tag> 按钮执行日志详情
 
         </template>
         <el-descriptions :column="1" :border="true" label-width="100px" style="width: 100%">
             <el-descriptions-item label="cmd">
-                {{ rowDetail.cmd || '' }}
+                <!-- {{ rowDetail.cmd || '' }} -->
+                <pre style="width: 750px;" class="stdout-pre">
+                    {{ rowDetail.cmd }}</pre>
             </el-descriptions-item>
             <el-descriptions-item label="开始时间">
                 {{ formatTime(rowDetail.start_time) }}
@@ -380,7 +382,7 @@ const handleDeleteFile = (row: any) => {
 <style lang="scss">
 .stdout-pre{
     white-space: pre-wrap;
-    height: 300px;
+    height: 200px;
     overflow: auto;   
 }
 .table-warp {

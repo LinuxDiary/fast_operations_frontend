@@ -55,4 +55,6 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 app.use(pinia)
 app.use(router).use(ElementPlus).use(createTerminal())
 
+
+
 app.mount('#app')

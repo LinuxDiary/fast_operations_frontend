@@ -1,70 +1,211 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, nextTick } from "vue";
+import { ref, reactive, onMounted, onUnmounted, computed, nextTick } from "vue";
 import { deepClone } from "@/utils";
 import { ElForm, ElMessage, } from "element-plus";
 
+import ObjectInput from "@/views/clientConfigTemplate/components/ObjectInput.vue";
+import { execTask } from "@/api";
+import { useTaskLogStore } from "@/stores/tasklog";
+
 
 const drawer = ref(false);
+const isEdit = ref(false);
+const taskLogStore = useTaskLogStore();
+const currentTaskId = ref<string>('');
+const logContainer = ref<HTMLElement>();
 
 const title = ref('修改');
-
-
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { type: 0, authType: 0 };
+  await nextTick()
+  serverData.value = row ? { ...deepClone(row) ,...{ workDir:row.work_dir, targetFullPath:row.target_full_path } } : { env: [] };
+  isEdit.value = !!row.task_id
+  switchToTask(row.task_id)
   title.value = row ? '修改' : '创建';
 };
-const serverData = ref<any>()
+
+
+const serverData = ref<any>({
+  config_template: [],
+  env: {}
+})
 
 const serverRef = ref()
 // 确认提交
 const handleConfirm = async () => {
   try {
 
-    const valid = await serverRef.value.validate((valid: any) => valid)
-    if (!valid) return
-    if (serverData.value.id) {
-      // await updateServer()
-      ElMessage.success("修改成功");
+    // const valid = await serverRef.value.validate((valid: any) => valid)
+    // if (!valid) return
+    if (!isEdit.value) {
+      const params = {
+        commandNo: 1001,
+        buildTaskParams: {
+          env: serverData.value.env,
+          script: serverData.value.script,
+          workDir: serverData.value.workDir,
+          targetFullPath: serverData.value.targetFullPath,
+        }
+      }
+      const { taskId } = await execTask(serverData.value.clientId, params)
+      isEdit.value=true
+      if (taskId) {
+        // 保存当前任务ID
+        currentTaskId.value = taskId
+
+        // 发送addlog命令开始监听任务日志（连接检查在addTaskLog内部处理）
+        const success = await taskLogStore.addTaskLog(taskId, '打包任务')
+
+        if (success) {
+          console.log(`开始监听任务日志: ${taskId}`)
+        } else {
+          console.error(`监听任务日志失败: ${taskId}`)
+        }
+      }
+
     } else {
-      // await createServer(params)
-      ElMessage.success("创建成功");
+      emit('close')
+      drawer.value = false;
     }
-    emit('close')
-    drawer.value = false;
   } catch (error) {
     console.log(error);
   }
 };
 
+// 自动滚动到底部
+const scrollToBottom = () => {
+  nextTick(() => {
+    if (logContainer.value) {
+      logContainer.value.scrollTop = logContainer.value.scrollHeight
+    }
+  })
+}
+
+// 滚动事件取消函数
+let unsubscribeScroll: (() => void) | null = null
+
 onMounted(() => {
+  // 初始化时加载本地存储的任务日志
+  taskLogStore.loadFromLocalStorage()
+
+  // 注册滚动事件监听
+  unsubscribeScroll = taskLogStore.scrollEventManager.onScroll((taskId: string) => {
+    if (taskId === currentTaskId.value) {
+      scrollToBottom()
+    }
+  })
 });
+
+onUnmounted(() => {
+  // 组件卸载时断开WebSocket连接
+  taskLogStore.disconnect()
+
+  // 取消滚动事件监听
+  if (unsubscribeScroll) {
+    unsubscribeScroll()
+  }
+});
+
+// 监听当前任务ID变化，切换到新任务时也要滚动到底部
+const switchToTask = (taskId: string) => {
+  currentTaskId.value = taskId
+  taskLogStore.switchToTaskLog(taskId)
+  scrollToBottom()
+}
 
 const emit = defineEmits(["close"]);
 defineExpose({
   open,
 });
+/**
+ * 格式化内存显示
+ * @param memory 内存值
+ * @returns 格式化后的内存字符串
+ */
+const formatMemory = (memory: any) => {
+  if (!memory && memory !== 0) return '-'
 
+  const memoryNum = parseFloat(memory)
+  if (isNaN(memoryNum)) return memory
+
+  // 如果数值大于等于1024，显示为GB，否则显示为MB
+  if (memoryNum >= 1024) {
+    return `${(memoryNum / 1024).toFixed(1)}GB`
+  } else {
+    return `${memoryNum}MB`
+  }
+}
+
+/**
+ * 格式化磁盘显示
+ * @param disk 磁盘值
+ * @returns 格式化后的磁盘字符串
+ */
+const formatDisk = (disk: any) => {
+  if (!disk && disk !== 0) return '-'
+
+  const diskNum = parseFloat(disk)
+  if (isNaN(diskNum)) return disk
+
+  // 如果数值大于等于1024，显示为TB，否则显示为GB
+  if (diskNum >= 1024) {
+    return `${(diskNum / 1024).toFixed(1)}TB`
+  } else {
+    return `${diskNum}GB`
+  }
+}
 
 </script>
 
 <template>
   <div>
-    <el-drawer v-model="drawer" title="详细信息" size="40%">
+    <el-drawer v-model="drawer" title="打包任务" size="900px" destroy-on-close>
       <div class="detil-warp">
         <span class="detil-title">
           详细信息
         </span>
         <div class="detil-box">
-          <div class="detil-item" v-for="item in 8">
-            <span class="detil-label">
-              名称：
-            </span>
-            <span class="detil-value">
-              111111
-            </span>
+          <div class="detil-item">
+            <span class="detil-label">IP：</span>
+            <span class="detil-value">{{ serverData.ip }}</span>
           </div>
+          <div class="detil-item">
+            <span class="detil-label">系统：</span>
+            <span class="detil-value">{{ serverData.os }}</span>
+          </div>
+          <div class="detil-item">
+            <span class="detil-label">CPU：</span>
+            <span class="detil-value">{{ serverData.cpu }}%</span>
+          </div>
+          <div class="detil-item">
+            <span class="detil-label">内存：</span>
+            <span class="detil-value">{{ formatMemory(serverData.memory) }}</span>
+          </div>
+          <div class="detil-item">
+            <span class="detil-label">核心数：</span>
+            <span class="detil-value">{{ serverData.cpuCores }}</span>
+          </div>
+          <div class="detil-item">
+            <span class="detil-label">磁盘：</span>
+            <span class="detil-value">{{ formatMemory(serverData.disk) }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="detil-warp">
+        <span class="detil-title">
+          工作路径
+        </span>
+        <div class="detil-box">
+          <el-input v-model="serverData.workDir" placeholder="请输入工作路径" resize="none" class="script-textarea" />
+        </div>
+      </div>
+      <div class="detil-warp">
+        <span class="detil-title">
+          打包存放路径
+        </span>
+        <div class="detil-box">
+          <el-input v-model="serverData.targetFullPath" placeholder="请输入打包存放路径" resize="none" class="script-textarea" />
         </div>
       </div>
       <div class="detil-warp">
@@ -72,14 +213,9 @@ defineExpose({
           参数
         </span>
         <div class="detil-box">
-          <div class="detil-item" v-for="item in 8">
-            <span class="detil-label">
-              名称：
-            </span>
-            <span class="detil-value">
-              111111
-            </span>
-          </div>
+          <ObjectInput :model-value="serverData.env" @update:modelValue="(val: object) => {
+            serverData.env = val
+          }" />
         </div>
       </div>
       <div class="detil-warp">
@@ -87,7 +223,8 @@ defineExpose({
           脚本
         </span>
         <div class="detil-script">
-
+          <el-input v-model="serverData.script" type="textarea" placeholder="请输入脚本内容" :rows="12" resize="none"
+            class="script-textarea" />
         </div>
       </div>
       <div class="detil-warp">
@@ -95,12 +232,30 @@ defineExpose({
           日志
         </span>
         <div class="detil-log">
-          [mceempov@dany1~]$
+          <div v-if="currentTaskId && taskLogStore.getTaskLogById(currentTaskId)" class="log-content">
+            <div class="log-header">
+              <span class="log-task-id">任务ID: {{ currentTaskId }}</span>
+              <span class="log-status" :class="{ 
+                'running': !taskLogStore.getTaskLogById(currentTaskId)?.finished,
+                'completed': taskLogStore.getTaskLogById(currentTaskId)?.finished
+              }">
+                {{ !taskLogStore.getTaskLogById(currentTaskId)?.finished ? '运行中' : '已完成' }}
+              </span>
+            </div>
+            <div class="log-output" ref="logContainer">
+              <pre
+                v-if="taskLogStore.getTaskLogById(currentTaskId)?.log">{{ taskLogStore.getTaskLogById(currentTaskId)?.log }}</pre>
+            </div>
+          </div>
+          <div v-else class="log-placeholder">
+            [mceempov@dany1~]$ 等待任务开始...
+          </div>
         </div>
       </div>
       <template #footer>
         <el-button @click="drawer = false">取消</el-button>
-        <el-button type="primary" @click="handleConfirm">确定</el-button>
+        <el-button type="primary" v-if="!isEdit" @click="handleConfirm">运行</el-button>
+        <!-- <el-button type="primary" v-else @click="handleConfirm">运行</el-button> -->
       </template>
     </el-drawer>
 
@@ -151,22 +306,122 @@ defineExpose({
   }
 
   .detil-script {
-    height: 320px;
+    height: 90px;
     margin-top: 20px;
     background: #F6F9FA;
     border-radius: 4px 4px 4px 4px;
+    padding: 12px;
+
+    .script-textarea {
+      height: 100%;
+
+      :deep(.el-textarea__inner) {
+        height: 100%;
+        background: #F6F9FA;
+        border: none;
+        resize: none;
+        font-family: 'Courier New', monospace;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      :deep(.el-textarea__inner:focus) {
+        box-shadow: none;
+        background: #F6F9FA;
+      }
+    }
   }
 
   .detil-log {
+    height: 300px;
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 12px;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 14px;
+    line-height: 1.5;
+    border-radius: 4px;
+    overflow-y: auto;
+    border: 1px solid #333;
     margin-top: 20px;
-    padding: 10px;
-    height: 320px;
-    background: #293134;
-    border-radius: 4px 4px 4px 4px;
-    font-family: PingFang SC, PingFang SC;
-      font-weight: 500;
-      font-size: 14px;
-      color: #FFFFFF;
+
+    .log-content {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+
+      .log-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #333;
+        margin-bottom: 8px;
+
+        .log-task-id {
+          color: #00bfff;
+          font-size: 14px;
+        }
+
+        .log-status {
+          padding: 2px 8px;
+          border-radius: 12px;
+          font-size: 12px;
+          font-weight: bold;
+          
+          &.running {
+            background: #ff6b35;
+            color: #fff;
+          }
+          
+          &.completed {
+            background: #28a745;
+            color: #fff;
+          }
+        }
+      }
+
+      .log-output {
+        flex: 1;
+        overflow-y: auto;
+
+        pre {
+          margin: 0;
+          padding: 0;
+          white-space: pre-wrap;
+          word-wrap: break-word;
+          color: #d4d4d4;
+          font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', 'Monaco', 'Courier New', monospace;
+          font-size: 13px;
+          line-height: 1.6;
+          letter-spacing: 0.5px;
+        }
+      }
+    }
+
+    .log-placeholder {
+      color: #888;
+      font-style: italic;
+    }
+
+    /* 自定义滚动条样式 */
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: #2d2d2d;
+      border-radius: 3px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: #555;
+      border-radius: 3px;
+
+      &:hover {
+        background: #777;
+      }
+    }
   }
 }
 </style>

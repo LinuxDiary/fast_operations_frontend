@@ -15,11 +15,12 @@ const drawer = ref(false);
 
 const title = ref('修改');
 
-
+const isEdit = ref(false);
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
   serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { max_count: 1 };
+  isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
 };
 const serverData = ref<any>()
@@ -85,7 +86,7 @@ defineExpose({
 
 <template>
   <div>
-    <el-drawer v-model="drawer" :title="title + '云主机'" size="40%">
+    <el-drawer v-model="drawer" :title="title + '云主机'" size="900px">
       <div class="form-warp">
         <span class="form-title">密钥</span>
         <el-form-item label="密钥：">
@@ -104,7 +105,7 @@ defineExpose({
           <InstanceTypeSelector v-model="serverData.instance_type" />
         </el-form-item>
       </div>
-      <div class="form-warp">
+      <div class="form-warp" v-if="!isEdit">
         <span class="form-title">创建数量</span>
         <el-form-item label="创建数量：">
           <el-input-number v-model="serverData.max_count" style="width: 200px;" step="1" min="1"

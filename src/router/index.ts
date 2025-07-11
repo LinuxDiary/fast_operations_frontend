@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 import Layout from '@/components/layout/index.vue'
+import { useUserStore } from '@/stores/user'
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
   routes: [
@@ -60,9 +61,42 @@ const router = createRouter({
             icon: 'el-icon-setting'
           }
         },
+        {
+          path: '/manual',
+          name: 'manual',
+          component: () => import('@/views/manual/index.vue'),
+          meta: {
+            title: '使用说明',
+            icon: 'el-icon-document'
+          }
+        },
       ]
     },
   ],
+})
+
+/**
+ * 路由守卫 - 检测token，未登录则跳转到登录页
+ */
+router.beforeEach((to, from, next) => {
+  const userStore = useUserStore()
+  const token = userStore.getToken()
+  
+  // 如果访问登录页，直接放行
+  if (to.path === '/login') {
+    next()
+    return
+  }
+  
+  // 检查token是否存在
+  if (!token || token === '' || token === 'Bearer ') {
+    // 没有token，跳转到登录页
+    next('/login')
+    return
+  }
+  
+  // 有token，正常访问
+  next()
 })
 
 export default router

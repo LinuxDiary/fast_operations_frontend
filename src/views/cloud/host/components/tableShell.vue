@@ -355,7 +355,7 @@ const connectSSH = () => {
 
     // SSH错误
     socket.on('ssh_error', (data: any) => {
-        terminal?.writeln(`\x1b[31m✗ SSH错误: ${data.message || data}\x1b[0m`)
+        terminal?.writeln(`\x1b[31m✗ SSH错误: ${data.msg || data}\x1b[0m`)
     })
 
     // 连接错误

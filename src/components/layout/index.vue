@@ -19,7 +19,10 @@ import Header from '@/components/header/index.vue'
 import CustomMenu from '@/components/menu/index.vue'
 import router from '@/router';
 import { useUserStore } from '@/stores/user';
-
+// 初始化任务日志WebSocket连接
+import { useTaskLogStore } from '@/stores/tasklog'
+const taskLogStore = useTaskLogStore()
+taskLogStore.initSocket()
 const store = useUserStore()
 if (!store.token) {
   router.push('/login')
@@ -40,12 +43,12 @@ if (!store.token) {
 
   .admin-header {
     background-color: #fff;
-    border-bottom: 1px solid #dcdfe6;
+    // border-bottom: 1px solid #dcdfe6;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 15px;
-    height: 60px;
+    height: 58px;
     box-shadow: 0px 4px 8px 0px rgba(0, 0, 0, 0.08);
   }
 
