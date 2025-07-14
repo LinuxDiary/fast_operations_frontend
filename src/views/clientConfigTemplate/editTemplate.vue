@@ -766,11 +766,13 @@ const handleClose = (data: any) => {
   <analysisType ref="analysisTypeRef" @close="handleClose" />
 </template>
 <style lang="scss">
+
 .tmp-drawer {
 
   .el-drawer__header {
     padding-bottom: 20px;
     margin-bottom: 0;
+    border-bottom: 1px solid transparent;
   }
 
   .el-drawer__body {
@@ -785,9 +787,6 @@ const handleClose = (data: any) => {
 }
 </style>
 <style lang="scss" scoped>
-::deep(.el-drawer__body) {
-  background-color: #000000;
-}
 
 .el-form-item .el-form-item {
   margin-bottom: 18px;

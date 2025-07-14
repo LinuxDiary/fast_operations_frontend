@@ -372,7 +372,7 @@ const handleDeleteFile = (row: any) => {
     <el-drawer v-model="drawer" title="设置" size="65%">
       <el-form :model="projectData" ref="projectDataRef" :rules="projectDataRules" require-asterisk-position="right"
         label-width="auto" label-align="right">
-        <el-row :gutter="24">
+        <el-row >
           <el-col :lg="24">
             <el-form-item label="配置模板" prop="template_id">
               <el-select v-model="projectData.template_id" placeholder="请选择配置模板" style="width: 20rem"
@@ -434,7 +434,7 @@ const handleDeleteFile = (row: any) => {
               </div>
             </el-form-item>
           </el-col>
-          <el-col :span="24" v-if="isEdit" style="border-left: 1px solid #eee;padding-left: 20px;">
+          <el-col :span="24" v-if="isEdit" >
             <el-form-item label="文件列表" class="config_box">
               <div style="margin-bottom: 10px;">
 

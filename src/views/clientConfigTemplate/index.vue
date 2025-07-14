@@ -6,7 +6,7 @@
         <el-button type="" @click="handleImport" plain style="text-align: right;">导入</el-button>
       </div>
       <div style="height: calc(100vh - 250px);overflow: auto;">
-        <el-table border :data="clientConfigTemplateData" v-loading="loading" >
+        <el-table :data="clientConfigTemplateData" v-loading="loading" >
           <el-table-column prop="id" label="id"></el-table-column>
           <el-table-column prop="name" label="模板名称"></el-table-column>
           <el-table-column prop="version" label="版本"></el-table-column>
@@ -16,7 +16,7 @@
             <template #default="{ row }">
               <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
                 <template #reference>
-                  <el-button type="primary" size="small">删除</el-button>
+                  <el-button type="danger" plain size="small">删除</el-button>
                 </template>
               </el-popconfirm>
               <el-button type="primary" size="small" plain @click="updateClientConfigHandler(row)">修改</el-button>

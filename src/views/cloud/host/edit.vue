@@ -145,7 +145,7 @@ defineExpose({
 
 <style lang="scss" scoped>
 :deep(.el-drawer__body) {
-  border-top: 1px solid #dedede;
+  // border-top: 1px solid #dedede;
 }
 
 .form-warp {
@@ -160,7 +160,7 @@ defineExpose({
   height: 16px;
   font-weight: 800;
   font-size: 16px;
-  color: #000000;
+  color: rgba(0, 0, 0, 0.8);
   line-height: 16px;
   margin-left: 10px;
   position: relative;

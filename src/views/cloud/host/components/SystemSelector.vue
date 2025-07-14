@@ -11,11 +11,13 @@
       </div>
     </div>
     <el-select v-model="selectedValue" fit-input-width popper-class="system-image-option" filterable remote
-      reserve-keyword placeholder="请选择或输入系统镜像" :remote-method="remoteMethod" :loading="loading" loading-text="正在加载系统镜像..."
-      no-data-text="暂无匹配的系统镜像" allow-create default-first-option>
-      <el-option v-for="item in systemOption" :key="item.ImageId" :label="item.Description" :value="item.ImageId"
-        :class="{ 'custom-image-option': item.isCustom }">
-        <template #default="scoped">
+      reserve-keyword placeholder="请选择或输入系统镜像" :remote-method="remoteMethod" :loading="loading"
+      loading-text="正在加载系统镜像..." no-data-text="暂无匹配的系统镜像" allow-create default-first-option>
+      <!-- 正常选项 -->
+      <el-option v-for="item in displayOptions" :key="item.ImageId" :label="item.Description" :value="item.ImageId"
+        :class="{ 'custom-image-option': item.isCustom, 'empty-placeholder-option': item.isEmpty }"
+        :disabled="item.isEmpty">
+        <template #default="scoped" v-if="!item.isEmpty">
           <div class="system-option-description">
             <el-popover placement="left" :width="300" trigger="hover">
               <template #reference>
@@ -35,6 +37,10 @@
               </div>
             </el-popover>
           </div>
+        </template>
+        <!-- 空状态显示 -->
+        <template #default="scoped" v-else>
+          <el-empty :description="`当前${getSystemTypeName()}类型下暂无可用的系统镜像`" />
         </template>
       </el-option>
     </el-select>
@@ -112,6 +118,23 @@ const selectedValue = computed({
 })
 
 /**
+ * 显示选项的计算属性，当没有真实选项时添加空状态占位符
+ */
+const displayOptions = computed(() => {
+  if (!loading.value && systemOption.value.length === 0) {
+    // 当没有选项且不在加载状态时，添加空状态占位选项
+    return [{
+      ImageId: '__empty_placeholder__',
+      Name: '',
+      Description: '',
+      isEmpty: true,
+      isCustom: false
+    }]
+  }
+  return systemOption.value
+})
+
+/**
  * 过滤系统选项的计算属性
  */
 const filteredSystemOptions = computed(() => {
@@ -162,6 +185,14 @@ const getSystemOption = async () => {
 }
 
 /**
+ * 获取当前系统类型名称
+ */
+const getSystemTypeName = () => {
+  const currentType = systemTypeList.find(item => item.value === checkedType.value)
+  return currentType ? currentType.name : '未知'
+}
+
+/**
  * 远程搜索方法（本地搜索）
  * @param query 搜索关键词
  */
@@ -176,7 +207,7 @@ const remoteMethod = (query: string) => {
         getCompactDescription(item).toLowerCase().includes(searchText)
       )
     })
-    
+
     // 如果没有匹配的选项且输入不为空，添加自定义选项
     if (filteredOptions.length === 0 && query.trim()) {
       systemOption.value = [{
@@ -209,7 +240,7 @@ const getCompactDescription = (item: any) => {
   if (item.isCustom) {
     return '自定义系统镜像 - 点击创建'
   }
-  
+
   const imageId = item.ImageId || ''
   const architecture = item.Architecture || ''
   const platform = item.PlatformDetails || ''
@@ -222,7 +253,7 @@ const getCompactDescription = (item: any) => {
   const rootDevice = item.RootDeviceType || ''
   const enaSupport = item.EnaSupport ? '支持ENA' : ''
   const sriovSupport = item.SriovNetSupport || ''
-  
+
   const parts = [
     `镜像ID: ${imageId}`,
     `架构: ${architecture}`,
@@ -237,7 +268,7 @@ const getCompactDescription = (item: any) => {
     enaSupport,
     sriovSupport && `SRIOV: ${sriovSupport}`
   ].filter(Boolean)
-  
+
   return parts.join(' ')
 }
 
@@ -255,7 +286,7 @@ const getDetailsList = (item: any) => {
       { label: '说明', value: '这是一个自定义的系统镜像，具体配置请参考云服务商文档' }
     ]
   }
-  
+
   const details = [
     { label: '镜像ID', value: item.ImageId },
     { label: '镜像名称', value: item.Name },
@@ -268,39 +299,39 @@ const getDetailsList = (item: any) => {
     { label: '拥有者ID', value: item.OwnerId },
     { label: '创建日期', value: new Date(item.CreationDate).toLocaleString() }
   ]
-  
+
   if (item.VirtualizationType) {
     details.push({ label: '虚拟化类型', value: item.VirtualizationType })
   }
-  
+
   if (item.Hypervisor) {
     details.push({ label: 'Hypervisor', value: item.Hypervisor })
   }
-  
+
   if (item.BootMode) {
     details.push({ label: '启动模式', value: item.BootMode })
   }
-  
+
   if (item.RootDeviceType) {
     details.push({ label: '根设备类型', value: item.RootDeviceType })
   }
-  
+
   if (item.RootDeviceName) {
     details.push({ label: '根设备名称', value: item.RootDeviceName })
   }
-  
+
   if (item.EnaSupport !== undefined) {
     details.push({ label: 'ENA支持', value: item.EnaSupport ? '支持' : '不支持' })
   }
-  
+
   if (item.SriovNetSupport) {
     details.push({ label: 'SRIOV网络支持', value: item.SriovNetSupport })
   }
-  
+
   if (item.DeprecationTime) {
     details.push({ label: '弃用时间', value: new Date(item.DeprecationTime).toLocaleString() })
   }
-  
+
   if (item.BlockDeviceMappings && item.BlockDeviceMappings.length > 0) {
     const blockDevices = item.BlockDeviceMappings.map((device: any) => {
       if (device.Ebs) {
@@ -312,7 +343,7 @@ const getDetailsList = (item: any) => {
     }).join(', ')
     details.push({ label: '块设备映射', value: blockDevices })
   }
-  
+
   return details
 }
 
@@ -355,10 +386,12 @@ onMounted(() => {
 // }
 .system-warp {
   cursor: pointer;
-.system-type-list{
-  display: flex;
-  gap: 20px;
-}
+
+  .system-type-list {
+    display: flex;
+    gap: 20px;
+  }
+
   .system-type {
     height: 130px;
     margin-bottom: 20px;
@@ -441,6 +474,7 @@ onMounted(() => {
     }
   }
 }
+
 .system-image-option {
   max-width: 100%;
 
@@ -460,21 +494,21 @@ onMounted(() => {
       font-weight: 500;
       margin-bottom: 4px;
       line-height: 1.4;
-      
+
       &.custom-title {
         color: #67c23a;
         font-weight: 600;
       }
     }
-    
+
     &.custom-image-option {
       background-color: #f0f9ff;
       border-left: 3px solid #67c23a;
-      
+
       &:hover {
         background-color: #e6f7ff;
       }
-      
+
       &.is-selected {
         background: rgba(103, 194, 58, 0.1);
         border: 1px solid #67c23a;
@@ -502,7 +536,7 @@ onMounted(() => {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   text-overflow: ellipsis;
-  
+
   &.custom-description {
     color: #67c23a;
     font-weight: 500;
@@ -544,5 +578,59 @@ onMounted(() => {
       }
     }
   }
+}
+
+// 空状态样式
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 20px;
+  text-align: center;
+
+  .empty-icon {
+    margin-bottom: 12px;
+    opacity: 0.6;
+  }
+
+  .empty-text {
+    .empty-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: #303133;
+      margin: 0 0 6px 0;
+    }
+
+    .empty-description {
+      font-size: 12px;
+      color: #909399;
+      margin: 0;
+      line-height: 1.4;
+    }
+  }
+}
+
+// 空状态占位选项样式
+.system-image-option {
+  .el-select-dropdown__item.empty-placeholder-option {
+    cursor: default;
+    padding: 0;
+    height: auto;
+
+    &:hover {
+      background-color: transparent;
+    }
+
+    &.is-disabled {
+      color: inherit;
+      cursor: default;
+    }
+  }
+}
+</style>
+<style>
+.el-select-dropdown__wrap {
+  max-height: 400px;
 }
 </style>

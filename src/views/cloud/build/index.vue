@@ -7,7 +7,7 @@
         </el-input>
       </div>
       <div class="build-warp" v-loading="tableLoading">
-        <el-row :gutter="20">
+        <el-row :gutter="20" v-if="listData.length>0">
           <el-col :span="12" v-for="(item, index) in listData">
             <div class="build-list" :class="activeItem === item.id ? 'active' : ''" @click="hanldeActiveClick(item)">
               <div class="build-title">
@@ -50,6 +50,11 @@
             </div>
           </el-col>
         </el-row>
+        <el-empty
+        v-else
+        description="暂无数据"
+        style="margin-top: 100px;"
+      />
       </div>
     </div>
     
@@ -223,7 +228,7 @@ onMounted(async () => {
     // border: 1px solid transparent;
     &.active {
       // background: rgba(3, 191, 138, 0.1);
-      box-shadow: 0px 4px 14px 0px rgba(0, 0, 0, 0.08);
+      // box-shadow: 0px 4px 14px 0px rgba(0, 0, 0, 0.08);
       // border: 1px solid #03BF8A;
       border-radius: 4px;
     }
@@ -239,7 +244,7 @@ onMounted(async () => {
       background: #D2F2E7;
       font-weight: 800;
       font-size: 18px;
-      color: #000000;
+      color: rgba(0, 0, 0, 0.8);
       line-height: 18px;
       position: relative;
       display: flex;
@@ -271,6 +276,7 @@ onMounted(async () => {
       // margin-top: 20px;
       border-left: 1px solid #DEDEDE;
       border-right: 1px solid #DEDEDE;
+      border-bottom: 1px solid #DEDEDE;
       flex-wrap: wrap;
       padding: 16px 30px;
       height: 114px;
@@ -287,7 +293,7 @@ onMounted(async () => {
           font-weight: 500;
           font-size: 16px;
           color: rgba(0, 0, 0, 0.3);
-          margin-right: 16px;
+          margin-right: 38px;
         }
       }
     }
