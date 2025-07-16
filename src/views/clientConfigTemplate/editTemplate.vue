@@ -822,7 +822,7 @@ const handleScriptTypeChange = (value:string) => {
             <CloudParamsInput :model-value="scriptForm.cloud_params" @update:modelValue="handleCloudParamsUpdate" />
           </el-form-item>
 
-          <el-form-item label="局部变量" prop="env">
+          <el-form-item label="局部变量" prop="env" v-else>
             <ObjectInput :model-value="scriptForm.parameters" @update:modelValue="(val: any) => {
               scriptForm.parameters = val
             }" />
