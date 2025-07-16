@@ -431,7 +431,7 @@ onMounted(() => {
   getCloudeFuncs()
 })
 const typeList = [
-  'shell', 'javascript', 'ansible', 'cloud_funcs'
+  'shell', 'javascript', 'ansible', 'cloud_func'
 ]
 // 上传弹窗相关状态
 const uploadDialogVisible = ref(false);
@@ -581,7 +581,7 @@ const handleCloudParamsUpdate = (params: any[]) => {
   scriptForm.value.cloud_params = params
 }
 const handleScriptTypeChange = (value:string) => {
-  if(value!=='cloud_funcs'){
+  if(value!=='cloud_func'){
     scriptForm.value.cloud_name=''
   }
 }
@@ -778,7 +778,7 @@ const handleScriptTypeChange = (value:string) => {
                 }}</el-option>
             </el-select>
           </el-form-item>
-          <el-form-item label="云函数" prop="cloud_name" v-if="scriptForm.script_type === 'cloud_funcs'">
+          <el-form-item label="云函数" prop="cloud_name" v-if="scriptForm.script_type === 'cloud_func'">
             <el-select v-model="scriptForm.cloud_name" placeholder="请选择云函数" clearable style="width: 20rem;"
               @change="handleCloudeFuncsChange">
               <el-option v-for="item in cloudFuncsList" :key="item.key" :value="item.key"
@@ -818,7 +818,7 @@ const handleScriptTypeChange = (value:string) => {
             </el-select>
           </el-form-item>
 
-          <el-form-item label="云函数变量" prop="cloud_params" v-if="scriptForm.script_type === 'cloud_funcs'">
+          <el-form-item label="云函数变量" prop="cloud_params" v-if="scriptForm.script_type === 'cloud_func'">
             <CloudParamsInput :model-value="scriptForm.cloud_params" @update:modelValue="handleCloudParamsUpdate" />
           </el-form-item>
 
