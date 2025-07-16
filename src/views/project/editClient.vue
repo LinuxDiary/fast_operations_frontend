@@ -6,10 +6,7 @@ import analysisComponent from "@/components/analysisComponent/index.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Refresh } from "@element-plus/icons-vue";
 import { MdPreview } from "md-editor-v3";
-import { createProject, deleteProjectFile, getCallTemplateList, getFollowUpList, getProjectFileList, getServerList, getTemplateDetail, getTemplateList, updateProject } from "@/api/index";
-import {
-  clearFollowUpCache,
-} from "@/api";
+import { createProject, deleteProjectFile,  getProjectFileList, getServerList, getTemplateDetail, getTemplateList, updateProject } from "@/api/index";
 import CustomFieldRenderer from '@/components/CustomFieldRenderer/index.vue'
 import UploadDialog from "./UploadDialog.vue"
 import { useGuide } from '@/composables/useGuide'
@@ -490,7 +487,7 @@ const handleDeleteFile = (row: any) => {
       </el-form-item>
       <el-form-item label="选择指令" prop="action_ids">
         <el-select v-model="groupForm.action_ids" placeholder="请选择关联指令" style="width: 20rem" multiple clearable>
-          <el-option v-for="item in bindActionScript" :key="item.id" :label="item.name" :value="item.id"
+          <el-option v-for="item in actionScript" :key="item.id" :label="item.name" :value="item.id"
             />
         </el-select>
       </el-form-item>

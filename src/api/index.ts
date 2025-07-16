@@ -233,3 +233,5 @@ interface TaskListParams {
 }
 // 获取任务列表
 export const getClientTaskList = (data: TaskListParams): Promise<any> => { return request.post('/task/tasks',data) }
+
+export const getCloudFuncs = (): Promise<any> => { return request.get('/action-script/cloud-funcs') }

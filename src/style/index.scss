@@ -1,5 +1,8 @@
 @use './element.scss' as *;
 
+// 引入指引样式
+@use './guide.scss' as *;
+
 @font-face {
   font-family: 'PingFang-Heavy';
   src: url('@/assets/fonts/PingFang-Heavy.woff2');
@@ -390,5 +393,3 @@ div {
   }
 }
 
-// 引入指引样式
-@import './guide.scss';
