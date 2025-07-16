@@ -1,15 +1,15 @@
 <template>
-  <div class="page_client_config">
+  <div class="page_client_config build-container">
     <!-- 客户端列表页面 -->
     <div class="table_date" v-if="!showTaskList">
-      <div class="create_btn">
-        <el-input placeholder="按名称搜索" v-model="searchName" suffix-icon="Search" clearable style="width: 300px;">
+      <div class="create_btn build-search">
+        <el-input id="build-search-input" placeholder="按名称搜索" v-model="searchName" suffix-icon="Search" clearable style="width: 300px;">
         </el-input>
       </div>
-      <div class="build-warp" v-loading="tableLoading">
+      <div class="build-warp build-servers" v-loading="tableLoading">
         <el-row :gutter="20" v-if="listData.length>0">
           <el-col :span="12" v-for="(item, index) in listData">
-            <div class="build-list" :class="activeItem === item.id ? 'active' : ''" @click="hanldeActiveClick(item)">
+            <div class="build-list build-server-card" :class="activeItem === item.id ? 'active' : ''" @click="hanldeActiveClick(item)">
               <div class="build-title">
                 <span> {{ item.hostname }}</span>
                 <component v-if="getSystemIcon(item.os)" :is="getSystemIcon(item.os)" class="system-icon" />
@@ -59,9 +59,9 @@
     </div>
     
     <!-- 任务列表页面 -->
-    <div v-if="showTaskList">
-      <div class="task-list-header">
-        <el-button type="default" @click="backToClientList" icon="ArrowLeft">返回客户端列表</el-button>
+    <div class="build-task-container" v-if="showTaskList">
+      <div class="task-list-header build-task-header">
+        <el-button id="back-to-list-btn" type="default" @click="backToClientList" icon="ArrowLeft">返回客户端列表</el-button>
         <span class="client-info">{{ selectedClient?.hostname }} - 任务列表</span>
       </div>
       <taskList :client="selectedClient" />

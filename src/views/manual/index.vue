@@ -1,6 +1,6 @@
 <template>
   <div class="manual-container">
-    <el-tabs v-model="activeTab" type="card" class="manual-tabs" @tab-change="handleTabChange">
+    <el-tabs v-model="activeTab" type="card" class="manual-tabs manual-content" @tab-change="handleTabChange">
       <el-tab-pane v-for="file in pdfFiles" :key="file.key" :label="file.title" :name="file.key">
         <div class="pdf-container">
           <div class="pdf-header">

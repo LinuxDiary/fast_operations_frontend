@@ -3,17 +3,17 @@
 
     <div class="table_date">
       <div style="display: flex;justify-content: space-between;">
-        <div class="create_btn">
-          <el-button type="primary" @click="createClientHandler" style="text-align: right;">创建服务器</el-button>
-          <div class="left_buttons">
-            <el-button type="default" plain @click="handleBatchCommand"
+        <div class="create_btn server-actions">
+          <el-button id="create-server-btn" type="primary" @click="createClientHandler" style="text-align: right;">创建服务器</el-button>
+          <div class="left_buttons server-batch-actions">
+            <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand"
               :disabled="selectedServers.length === 0">批量发送命令</el-button>
-            <el-button type="default" plain @click="handleBatchFile"
+            <el-button id="batch-file-btn" type="default" plain @click="handleBatchFile"
               :disabled="selectedServers.length === 0">批量发送文件</el-button>
             <span v-if="selectedServers.length > 0" class="selected_count">已选择 {{ selectedServers.length }} 台服务器</span>
           </div>
         </div>
-        <div style="display: flex;">
+        <div class="server-filters" style="display: flex;">
           <el-form-item label="" prop=" all" style="margin-right: 30px;">
             <el-checkbox v-model="query.all" @change="getData">全部匹配</el-checkbox>
           </el-form-item>
@@ -26,9 +26,14 @@
       </div>
       <div style="height: calc(100vh - 250px);overflow: auto;">
 
-        <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
+        
+        <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="server-table"
           @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
-          <el-table-column type="selection" width="55"></el-table-column>
+          <el-table-column type="selection" width="55">
+            <template name="">
+
+            </template>
+          </el-table-column>
           <el-table-column type="expand" width="120" label="终端">
             <template #default="{ row }">
               <div style="height: 300px;">
@@ -63,17 +68,19 @@
           <el-table-column prop="remark" label="备注" align="center"></el-table-column>
           <el-table-column label="操作" :width="440" fixed="right">
             <template #default="{ row }">
-              <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
-                <template #reference>
-                  <el-button type="danger" plain size="small">删除</el-button>
-                </template>
-              </el-popconfirm>
-              <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
-              <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
+              <div class="server-operation-buttons">
+                <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
+                  <template #reference>
+                    <el-button type="danger" plain size="small">删除</el-button>
+                  </template>
+                </el-popconfirm>
+                <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
+                <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
 
-              <!-- <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button> -->
-              <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
-              <el-button type="default" plain size="small" @click="handleTag(row)">打标签</el-button>
+                <!-- <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button> -->
+                <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
+                <el-button type="default" plain size="small" @click="handleTag(row)">打标签</el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>

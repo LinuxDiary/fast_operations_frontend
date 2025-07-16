@@ -1,27 +1,29 @@
 <template>
-  <div class="page_client_config">
+  <div class="page_client_config template-container">
     <div class="table_date">
-      <div class="create_btn">
-        <el-button type="primary" @click="editTempHandler" style="text-align: right;">添加模板</el-button>
-        <el-button type="" @click="handleImport" plain style="text-align: right;">导入</el-button>
+      <div class="create_btn template-actions">
+        <el-button id="add-template-btn" type="primary" @click="editTempHandler" style="text-align: right;">添加模板</el-button>
+        <el-button id="import-template-btn" type="" @click="handleImport" plain style="text-align: right;">导入</el-button>
       </div>
       <div style="height: calc(100vh - 250px);overflow: auto;">
-        <el-table :data="clientConfigTemplateData" v-loading="loading" >
+        <el-table :data="clientConfigTemplateData" v-loading="loading" class="template-table">
           <el-table-column prop="id" label="id"></el-table-column>
           <el-table-column prop="name" label="模板名称"></el-table-column>
           <el-table-column prop="version" label="版本"></el-table-column>
           <el-table-column prop="type" label="类型"></el-table-column>
           <el-table-column prop="config_template" label="模板类型"></el-table-column>
-          <el-table-column label="操作" width="260">
+          <el-table-column label="操作" width="260" class="template-operations">
             <template #default="{ row }">
-              <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
-                <template #reference>
-                  <el-button type="danger" plain size="small">删除</el-button>
-                </template>
-              </el-popconfirm>
-              <el-button type="primary" size="small" plain @click="updateClientConfigHandler(row)">修改</el-button>
-              <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
-              <el-button type="default" size="small" plain @click="handleExport(row)">导出</el-button>
+              <div class="template-operation-buttons">
+                <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
+                  <template #reference>
+                    <el-button type="danger" plain size="small">删除</el-button>
+                  </template>
+                </el-popconfirm>
+                <el-button type="primary" size="small" plain @click="updateClientConfigHandler(row)">修改</el-button>
+                <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
+                <el-button type="default" size="small" plain @click="handleExport(row)">导出</el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>
@@ -31,7 +33,7 @@
 
   </div>
   <!-- 分页器 -->
-  <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
+  <el-pagination class="template-pagination" style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
     :total="total" background layout="->,total, sizes, prev, pager, next, jumper" @change="getData" />
   <!-- 添加模板 -->
   <editTemplate ref="editTemplateRef" @callback="getCloseCallBack" />
@@ -70,7 +72,7 @@ const getData = () => {
   getTemplateList(query.value).then(res => {
     console.log(res, 'res');
     clientConfigTemplateData.value = res.data;
-
+    total.value = res.total;
   }).finally(()=>{
     loading.value=false
   })

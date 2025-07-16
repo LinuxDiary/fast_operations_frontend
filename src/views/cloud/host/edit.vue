@@ -3,6 +3,8 @@ import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import { createCloudHost } from '@/api'
 import { deepClone } from '@/utils'
+import { useGuide } from '@/composables/useGuide'
+import { useGuideStore } from '@/stores/guide'
 import KeyPairSelector from './components/KeyPairSelector.vue'
 import SystemSelector from './components/SystemSelector.vue'
 import InstanceTypeSelector from './components/InstanceTypeSelector.vue'
@@ -22,6 +24,15 @@ const open = async (row: any) => {
   serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { max_count: 1 };
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
+  
+  // 检查是否是第一次打开抽屉，如果是则启动指引
+  const guideKey = 'cloud_host_edit_drawer_guide_visited';
+  if (!localStorage.getItem(guideKey)) {
+    setTimeout(() => {
+      startCloudHostEditGuide();
+      localStorage.setItem(guideKey, 'true');
+    }, 300);
+  }
 };
 const serverData = ref<any>()
 
@@ -78,6 +89,89 @@ const handleConfirm = async () => {
 
 // 组件初始化时不需要额外的数据获取，各个组件会自行处理
 
+/**
+ * 启动云主机编辑指引
+ */
+const startCloudHostEditGuide = () => {
+  const { createDriver } = useGuide();
+  const guideStore = useGuideStore();
+  
+  // 检查全局指引开关
+  if (!guideStore.getGuideEnabled()) {
+    return;
+  }
+  
+  const driverObj = createDriver({
+    steps: [
+      {
+        element: '.cloud-host-edit-drawer',
+        popover: {
+          title: '欢迎使用云主机编辑',
+          description: '这里是云主机编辑界面，您可以配置云主机的各项参数，包括密钥、系统、实例类型等设置。'
+        }
+      },
+      {
+        element: '.cloud-host-edit-drawer .form-warp:nth-child(1)',
+        popover: {
+          title: '密钥配置',
+          description: '选择用于SSH连接的密钥对，这是访问云主机的重要凭证。'
+        }
+      },
+      {
+        element: '.cloud-host-edit-drawer .form-warp:nth-child(2)',
+        popover: {
+          title: '系统选择',
+          description: '选择云主机的操作系统镜像，支持多种Linux发行版和Windows系统。'
+        }
+      },
+      {
+        element: '.cloud-host-edit-drawer .form-warp:nth-child(3)',
+        popover: {
+          title: '实例类型',
+          description: '选择云主机的硬件配置，包括CPU、内存等规格，根据业务需求选择合适的实例类型。'
+        }
+      },
+      {
+        element: '.cloud-host-edit-drawer .form-warp:nth-child(4)',
+        popover: {
+          title: '创建数量',
+          description: '设置要创建的云主机实例数量，支持批量创建多个相同配置的实例。'
+        }
+      },
+      {
+        element: '.cloud-host-edit-drawer .form-warp:nth-child(5)',
+        popover: {
+          title: '安全组配置',
+          description: '配置网络安全策略，控制云主机的入站和出站流量规则。'
+        }
+      },
+      {
+        element: '.cloud-host-edit-drawer .form-warp:nth-child(6)',
+        popover: {
+          title: '子网选择',
+          description: '选择云主机所在的子网，决定了实例的网络位置和可访问性。'
+        }
+      },
+      {
+        element: '.cloud-host-edit-drawer .form-warp:nth-child(7)',
+        popover: {
+          title: '标签管理',
+          description: '为云主机添加标签，便于资源分类和管理，支持自定义键值对。'
+        }
+      },
+      {
+        element: '.cloud-host-edit-drawer .el-drawer__footer',
+        popover: {
+          title: '保存配置',
+          description: '确认所有配置无误后，点击确定按钮创建或更新云主机实例。'
+        }
+      }
+    ]
+  });
+  
+  driverObj.drive();
+};
+
 const emit = defineEmits(["close"]);
 defineExpose({
   open,
@@ -86,7 +180,7 @@ defineExpose({
 
 <template>
   <div>
-    <el-drawer v-model="drawer" :title="title + '云主机'" size="900px">
+    <el-drawer v-model="drawer" :title="title + '云主机'" size="900px" class="cloud-host-edit-drawer">
       <div class="form-warp">
         <span class="form-title">密钥</span>
         <el-form-item label="密钥：">

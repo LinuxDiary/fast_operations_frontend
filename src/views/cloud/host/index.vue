@@ -1,15 +1,15 @@
 <template>
-  <div class="page_client_config">
+  <div class="page_client_config cloud-host-container">
 
-    <div class="table_date">
-      <div class="create_btn">
-        <el-button type="primary" @click="createClientHandler" style="text-align: right;">创建云主机</el-button>
-        <el-button type="default" plain @click="handleBatchCommand" :disabled="selectedServers.length === 0">
+    <div class="table_date host-list">
+      <div class="create_btn host-actions">
+        <el-button id="create-host-btn" type="primary" @click="createClientHandler" style="text-align: right;">创建云主机</el-button>
+        <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand" :disabled="selectedServers.length === 0">
           批量发送命令 ({{ selectedServers.length }})
         </el-button>
       </div>
       <div style="height: calc(100vh - 250px);overflow: auto;">
-        <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
+        <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="host-table"
           @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
           <el-table-column type="selection" width="55"></el-table-column>
           <el-table-column type="expand" width="120" label="终端">
@@ -21,7 +21,7 @@
           </el-table-column>
           <el-table-column prop="instance_id" label="ID" width="180">
             <template #default="{ row }">
-              <el-tag class="cursor-pointer hover:bg-blue-50" @click="handleCopyInstanceId(row.instance_id)"
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance_id)"
                 title="点击复制实例ID">
                 {{ row.instance_id }}
               </el-tag>
@@ -45,26 +45,28 @@
           </el-table-column>
           <el-table-column label="操作" :width="440" fixed="right">
             <template #default="{ row }">
-              <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row)">
-                <template #reference>
-                  <el-button type="primary" size="small">终止</el-button>
-                </template>
-              </el-popconfirm>
-              <!-- <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button> -->
+              <div class="host-operation-buttons">
+                <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row)">
+                  <template #reference>
+                    <el-button type="primary" size="small">终止</el-button>
+                  </template>
+                </el-popconfirm>
+                <!-- <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button> -->
 
-              <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
-              <el-button type="success" plain size="small" v-if="row.status === 48"
-                @click="handleStartClick(row)">启动</el-button>
-              <el-button type="danger" plain size="small" v-else @click="handleStopClick(row)">关闭</el-button>
-              <el-button type="default" plain size="small" @click="handleRestartClick(row)">重启</el-button>
-              <el-button type="default" plain size="small" @click="handleRefreshClick(row)">刷新</el-button>
-              <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
+                <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
+                <el-button type="success" plain size="small" v-if="row.status === 48"
+                  @click="handleStartClick(row)">启动</el-button>
+                <el-button type="danger" plain size="small" v-else @click="handleStopClick(row)">关闭</el-button>
+                <el-button type="default" plain size="small" @click="handleRestartClick(row)">重启</el-button>
+                <el-button type="default" plain size="small" @click="handleRefreshClick(row)">刷新</el-button>
+                <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>
       </div>
       <!-- 分页器 -->
-      <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
+      <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
         :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[10, 20, 30, 50]"
         @change="getData" />
     </div>

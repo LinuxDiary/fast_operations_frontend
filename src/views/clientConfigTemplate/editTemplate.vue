@@ -10,6 +10,7 @@ import UploadDialog from "./components/UploadDialog.vue";
 import analysisType from "./components/analysisType.vue";
 import codeEdit from "@/components/codeEdit/index.vue";
 import actionEmpty from "@/assets/action-empty.png"
+import { useGuide } from '@/composables/useGuide'
 interface FormDataType {
   id?: number
   name?: string,
@@ -33,6 +34,9 @@ const drawer = ref(false)
 const formData = ref<any>({
   action_script: []
 });
+
+// 指引相关
+const { templateCreateDrawerGuide } = useGuide()
 const updateRequestParam = () => {
 
 }
@@ -134,6 +138,16 @@ const open = async (row: any) => {
   
   // 初始化类型选项
   initTypeOptions()
+  
+  // 如果是创建新模板且未显示过指引，则启动指引
+  if (!row && !localStorage.getItem('template_create_drawer_guide_visited')) {
+    nextTick(() => {
+      setTimeout(() => {
+        templateCreateDrawerGuide()
+        localStorage.setItem('template_create_drawer_guide_visited', 'true')
+      }, 1000)
+    })
+  }
   
   if (row) {
     const res = await getTemplateDetail(row.id)
@@ -516,13 +530,13 @@ const handleClose = (data: any) => {
           <el-form :model="formData" ref="formRef" label-width="auto" require-asterisk-position="right"
             :rules="rulesDataRules">
             <div style="margin-bottom: 20px;">
-              <el-form-item label="模板名称" prop="name">
+              <el-form-item label="模板名称" prop="name" class="template-name-field">
                 <el-input v-model="formData.name" placeholder="请输入模板名称" style="width: 20rem;" clearable />
               </el-form-item>
-              <el-form-item label="版本" prop="version">
+              <el-form-item label="版本" prop="version" class="template-version-field">
                 <el-input v-model="formData.version" placeholder="请输入版本" style="width: 20rem;" clearable />
               </el-form-item>
-              <el-form-item label="类型" prop="type">
+              <el-form-item label="类型" prop="type" class="template-type-field">
                 <el-select 
                   v-model="formData.type" 
                   placeholder="请选择或输入类型" 
@@ -541,14 +555,16 @@ const handleClose = (data: any) => {
                   />
                 </el-select>
               </el-form-item>
-              <el-form-item label="全局变量" prop="description">
+              <el-form-item label="全局变量" prop="description" class="template-global-vars-field">
                 <div style="width: 100%;">
                   <div style="margin-bottom: 10px;">
                     <el-button type="primary" @click="handleOpenAna">类型解析</el-button>
                     <el-button type="primary" plain style="margin-left: 10px;"
                       @click="configOptionHandler(formData.form_str)">预览</el-button>
                   </div>
-                  <CustomFieldBuilder ref="CustomFieldBuilderRef" v-model="formData.form_str" :show-validation="true" />
+                  <div class="template-field-builder">
+                    <CustomFieldBuilder ref="CustomFieldBuilderRef" v-model="formData.form_str" :show-validation="true" />
+                  </div>
                 </div>
               </el-form-item>
 
@@ -560,15 +576,15 @@ const handleClose = (data: any) => {
             <div class="templat-right-top">
               <el-container style="height: 100%">
                 <el-header style="padding:0;">
-                  <div class="action-header">
-                    <span>指令</span>
+                  <div class="action-header template-action-header">
+                    <span class="template-action-title">指令</span>
                     <el-button size="small" style="margin-left: 10px;" type="primary"
-                      @click="handleAddScript()">添加</el-button>
+                      @click="handleAddScript()" class="template-add-action-btn">添加</el-button>
                   </div>
                 </el-header>
                 <el-container style="height: 100%">
                   <el-aside width="300px">
-                    <el-menu class="template-menu" :default-active="rightScript.id" active-text-color="#000">
+                    <el-menu class="template-menu template-action-menu" :default-active="rightScript.id" active-text-color="#000">
                       <el-menu-item @click="handleMenuSelect(item)" v-for="(item,index) in actionScript" :key="item.id"
                         :index="item.id">
                         <div class="menu-item">
@@ -589,11 +605,11 @@ const handleClose = (data: any) => {
                   </el-aside>
                   <el-main style="padding: 16px;border-left: 1px solid #eee;">
                     <template v-if="rightScript.name">
-                      <div class="script-right-title">
-                        <el-button type="primary" style="" size="" @click="handleAddScriptChildren">添加脚本</el-button>
+                      <div class="script-right-title template-script-header">
+                        <el-button type="primary" style="" size="" @click="handleAddScriptChildren" class="template-add-script-btn">添加脚本</el-button>
                       </div>
                       <template v-if="scriptList.length">
-                        <el-card style="margin-bottom: 10px;" v-for="(scirpt, index) in scriptList" :key="scirpt.id">
+                        <el-card style="margin-bottom: 10px;" v-for="(scirpt, index) in scriptList" :key="scirpt.id" class="template-script-card">
                           <div class="script-list-warp">
                             <div class="script-list-left">
                               <div class="script-list-warp-list">
@@ -637,7 +653,7 @@ const handleClose = (data: any) => {
               <el-container style="height: 100%">
                 <el-header style="padding:0;">
                   <div class="action-header">
-                    <span>文件列表</span>
+                    <span class="template-file-list-title">文件列表</span>
                     <el-button size="small" style="margin-left: 10px;" type="primary"
                       @click="uploadFile()">上传</el-button>
                   </div>
@@ -666,8 +682,10 @@ const handleClose = (data: any) => {
 
 
       <template #footer>
-        <el-button @click="drawer = false">取消</el-button>
-        <el-button type="primary" @click="handleConfirm">确定</el-button>
+        <span class="dialog-footer template-footer-actions">
+          <el-button @click="drawer = false">取消</el-button>
+          <el-button type="primary" @click="handleConfirm">确定</el-button>
+        </span>
       </template>
     </el-drawer>
 

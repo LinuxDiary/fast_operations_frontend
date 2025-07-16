@@ -15,10 +15,14 @@
 </template>
 
 <script setup lang="ts">
-import Header from '@/components/header/index.vue'
+import { watch } from 'vue'
+import { useRoute } from 'vue-router'
 import CustomMenu from '@/components/menu/index.vue'
+import Header from '@/components/header/index.vue'
+import { useGuide } from '@/composables/useGuide'
 import router from '@/router';
 import { useUserStore } from '@/stores/user';
+
 // 初始化任务日志WebSocket连接
 import { useTaskLogStore } from '@/stores/tasklog'
 const taskLogStore = useTaskLogStore()
@@ -27,6 +31,24 @@ const store = useUserStore()
 if (!store.token) {
   router.push('/login')
 }
+
+const route = useRoute()
+const { checkAndStartGuide } = useGuide()
+
+/**
+ * 监听路由变化，自动启动对应页面的指引
+ */
+watch(
+  () => route.name,
+  (newRouteName) => {
+    if (newRouteName && typeof newRouteName === 'string') {
+      checkAndStartGuide(newRouteName)
+    }
+  },
+  { immediate: true }
+)
+
+
 </script>
 
 <style scoped lang="scss">

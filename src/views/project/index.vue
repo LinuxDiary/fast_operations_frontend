@@ -1,20 +1,20 @@
 <template>
-  <div class="page_client_config">
+  <div class="page_client_config page-container">
 
-    <div class="table_date">
-      <div class="create_btn">
-        <el-button type="primary" @click="createClientHandler" style="text-align: right;">创建项目</el-button>
-        <el-button type="default" @click="handleImport" plain style="text-align: right;">导入</el-button>
+    <div class="table_date project-list">
+      <div class="create_btn project-actions">
+        <el-button id="create-project-btn" type="primary" @click="createClientHandler" style="text-align: right;">创建项目</el-button>
+        <el-button id="import-project-btn" type="default" @click="handleImport" plain style="text-align: right;">导入</el-button>
 
       </div>
 
       <div style="height: calc(100vh - 250px);">
-        <el-table :data="clientConfigDate" ref="tableRef" row-key="key" v-loading="tableLoading"
+        <el-table :data="clientConfigDate" ref="tableRef" row-key="key" v-loading="tableLoading" class="project-table"
           @cell-dblclick="handleOpenDetail">
           <el-table-column type="index" label="序号" width="100"></el-table-column>
           <el-table-column prop="id" label="ID">
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" type="primary" @dbclick.stop @click.stop="handleCopy(row.id)">{{ row.id
+              <el-tag style="cursor: pointer;" size="small" type="primary" @dbclick.stop @click.stop="handleCopy(row.id)">{{ row.id
               }}</el-tag>
             </template>
           </el-table-column>
@@ -22,21 +22,23 @@
           <!-- <el-table-column prop="desc" label="项目描述"></el-table-column> -->
           <el-table-column label="操作" :width="380" fixed="right">
             <template #default="{ row }">
-              <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
-                <template #reference>
-                  <el-button type="danger" plain size="small">删除</el-button>
-                </template>
-              </el-popconfirm>
-              <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
-              <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
-              <el-button type="default" size="small" plain @click="handleExport(row)">导出</el-button>
-              <el-button type="default" plain size="small" @click="handleOpenDetail(row)">详情</el-button>
+              <div class="project-operation-buttons">
+                <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
+                  <template #reference>
+                    <el-button type="danger" plain size="small">删除</el-button>
+                  </template>
+                </el-popconfirm>
+                <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
+                <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
+                <el-button type="default" size="small" plain @click="handleExport(row)">导出</el-button>
+                <el-button type="default" plain size="small" @click="handleOpenDetail(row)">详情</el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>
       </div>
       <!-- 分页器 -->
-      <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
+      <el-pagination class="project-pagination" style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
         :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"
         @change="getData" />
     </div>

@@ -12,11 +12,15 @@ import {
 } from "@/api";
 import CustomFieldRenderer from '@/components/CustomFieldRenderer/index.vue'
 import UploadDialog from "./UploadDialog.vue"
+import { useGuide } from '@/composables/useGuide'
 
 let originData: any;
 const drawer = ref(false);
 const projectData = ref<any>({}); // 配置数据
 const projectDataRef = ref(); // 表单实例
+
+// 指引相关
+const { projectCreateDrawerGuide } = useGuide()
 
 const modelConfig = ref<any[]>([]); // 配置模板列表
 const clientTemplate = ref<any[]>([]); // 配置模板列表
@@ -91,6 +95,16 @@ const open = async (row: any) => {
   // serverGroupList.value = serverGroupData.list.map((item: any) => ({ ...item, label: item.name, value: item.id }));
   isEdit.value = !!row;
   await getInit()
+  
+  // 如果是创建新项目且未显示过指引，则启动指引
+  if (!row && !localStorage.getItem('project_create_drawer_guide_visited')) {
+    nextTick(() => {
+      // setTimeout(() => {
+        projectCreateDrawerGuide()
+        localStorage.setItem('project_create_drawer_guide_visited', 'true')
+      // }, 500)
+    })
+  }
   if (row) {
     const data = row.tpl_detail
     // const res = await getTemplateDetail(row.template_id)
@@ -369,12 +383,12 @@ const handleDeleteFile = (row: any) => {
 
 <template>
   <div>
-    <el-drawer v-model="drawer" title="设置" size="65%">
+    <el-drawer v-model="drawer" title="设置" size="900px" class="create-project">
       <el-form :model="projectData" ref="projectDataRef" :rules="projectDataRules" require-asterisk-position="right"
         label-width="auto" label-align="right">
         <el-row >
           <el-col :lg="24">
-            <el-form-item label="配置模板" prop="template_id">
+            <el-form-item label="配置模板" prop="template_id" class="project-template-field">
               <el-select v-model="projectData.template_id" placeholder="请选择配置模板" style="width: 20rem"
                 @change="selectClientConfig">
                 <el-option v-for="item in clientTemplate" :key="item.id" :label="item.name" :value="item.id" />
@@ -382,24 +396,24 @@ const handleDeleteFile = (row: any) => {
             </el-form-item>
           </el-col>
           <el-col :lg="24">
-            <el-form-item label="配置名称" prop="name">
+            <el-form-item label="配置名称" prop="name" class="project-name-field">
               <el-input v-model="projectData.name" placeholder="请输入配置名称" style="width: 20rem" clearable />
             </el-form-item>
           </el-col>
           <el-col :lg="24">
-            <el-form-item label="项目路径" prop="path">
+            <el-form-item label="项目路径" prop="path" class="project-path-field">
               <el-input v-model="projectData.path" placeholder="请输入项目路径" style="width: 20rem" clearable />
             </el-form-item>
           </el-col>
           <el-col :lg="24">
-            <el-form-item label="主机" prop="hosts">
+            <el-form-item label="主机" prop="hosts" class="project-hosts-field">
               <el-select v-model="projectData.hosts" placeholder="请选择关联服务器" style="width: 20rem" multiple>
                 <el-option v-for="item in hostList" :key="item.id" :label="item.name" :value="item.id" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="24">
-            <el-form-item label="分组" prop="hosts">
+            <el-form-item label="分组" prop="hosts" class="project-groups-field">
               <div style="margin-bottom: 10px;">
 
                 <el-button type="primary" size="small" @click="addGroup">新增分组</el-button>
