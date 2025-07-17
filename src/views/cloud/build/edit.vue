@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, computed, nextTick } from "vue";
-import { deepClone } from "@/utils";
+import { ref, reactive, onMounted, onUnmounted, computed, nextTick, watch } from "vue";
+import { deepClone, downloadBinaryFile } from "@/utils";
 import { ElForm, ElMessage, } from "element-plus";
 
 import ObjectInput from "@/views/clientConfigTemplate/components/ObjectInput.vue";
-import { execTask } from "@/api";
+import { downloadTaskFile, execTask, getTaskFile, getTaskInfo } from "@/api";
 import { useTaskLogStore } from "@/stores/tasklog";
 
 
@@ -19,7 +19,12 @@ const title = ref('修改');
 const open = async (row: any) => {
   drawer.value = true;
   await nextTick()
-  serverData.value = row ? { ...deepClone(row) ,...{ workDir:row.work_dir, targetFullPath:row.target_full_path } } : { env: [] };
+  if (row&&row.task_id) {
+    const res = await getTaskInfo(row.task_id)
+    serverData.value = { ...deepClone(res), ...{ workDir: res.work_dir, targetFullPath: res.target_full_path } }
+  } else {
+    serverData.value = row ? { ...deepClone(row), ...{ workDir: row.work_dir, targetFullPath: row.target_full_path ,status:undefined,local_target_path:undefined} } : { env: [] };
+  }
   isEdit.value = !!row.task_id
   switchToTask(row.task_id)
   title.value = row ? '修改' : '创建';
@@ -49,7 +54,7 @@ const handleConfirm = async () => {
         }
       }
       const { taskId } = await execTask(serverData.value.clientId, params)
-      isEdit.value=true
+      isEdit.value = true
       if (taskId) {
         // 保存当前任务ID
         currentTaskId.value = taskId
@@ -84,6 +89,27 @@ const scrollToBottom = () => {
 
 // 滚动事件取消函数
 let unsubscribeScroll: (() => void) | null = null
+
+// 监听任务完成状态，自动更新任务数据
+watch(
+  () => {
+    const taskLog = taskLogStore.getTaskLogById(currentTaskId.value)
+    return taskLog?.finished
+  },
+  async (isFinished, wasFinished) => {
+    // 当任务从未完成变为完成状态时
+    if (isFinished && !wasFinished && currentTaskId.value) {
+      try {
+        console.log(`任务 ${currentTaskId.value} 已完成，正在更新任务数据...`)
+        const res = await getTaskInfo(currentTaskId.value)
+        serverData.value = { ...deepClone(res), ...{ workDir: res.work_dir, targetFullPath: res.target_full_path } }
+        console.log('任务数据更新成功')
+      } catch (error) {
+        console.error('任务完成后更新数据失败:', error)
+      }
+    }
+  }
+)
 
 onMounted(() => {
   // 初始化时加载本地存储的任务日志
@@ -136,26 +162,37 @@ const formatMemory = (memory: any) => {
     return `${memoryNum}MB`
   }
 }
+const downloadLoading = ref(false)
+const handleDownloadFile = async () => {
+  try {
+    downloadLoading.value = true
+    const res = await downloadTaskFile(serverData.value.task_id)
+    // 从服务器数据中获取文件名，如果没有则使用默认名称
+    const filename = serverData.value.local_target_path ?
+      serverData.value.local_target_path.split('\\').pop() || 'download_file.apk' :
+      'download_file.apk'
+    // 使用downloadBinaryFile函数下载blob文件
+    downloadBinaryFile(res, filename)
 
-/**
- * 格式化磁盘显示
- * @param disk 磁盘值
- * @returns 格式化后的磁盘字符串
- */
-const formatDisk = (disk: any) => {
-  if (!disk && disk !== 0) return '-'
-
-  const diskNum = parseFloat(disk)
-  if (isNaN(diskNum)) return disk
-
-  // 如果数值大于等于1024，显示为TB，否则显示为GB
-  if (diskNum >= 1024) {
-    return `${(diskNum / 1024).toFixed(1)}TB`
-  } else {
-    return `${diskNum}GB`
+    ElMessage.success('文件下载成功')
+  } catch (error) {
+    console.error('下载文件失败:', error)
+  } finally {
+    downloadLoading.value = false
   }
 }
-
+const handleGetFile = async () => {
+  try {
+    downloadLoading.value = true
+    await getTaskFile(serverData.value.task_id)
+    const res = await getTaskInfo(serverData.value.task_id)
+    serverData.value = { ...deepClone(res), ...{ workDir: res.work_dir, targetFullPath: res.target_full_path } }
+  } catch (error) {
+    console.error('获取文件失败:', error)
+  } finally {
+    downloadLoading.value = false
+  }
+}
 </script>
 
 <template>
@@ -235,7 +272,7 @@ const formatDisk = (disk: any) => {
           <div v-if="currentTaskId && taskLogStore.getTaskLogById(currentTaskId)" class="log-content">
             <div class="log-header">
               <span class="log-task-id">任务ID: {{ currentTaskId }}</span>
-              <span class="log-status" :class="{ 
+              <span class="log-status" :class="{
                 'running': !taskLogStore.getTaskLogById(currentTaskId)?.finished,
                 'completed': taskLogStore.getTaskLogById(currentTaskId)?.finished
               }">
@@ -255,6 +292,9 @@ const formatDisk = (disk: any) => {
       <template #footer>
         <el-button @click="drawer = false">取消</el-button>
         <el-button type="primary" v-if="!isEdit" @click="handleConfirm">运行</el-button>
+        <el-button type="primary" v-if="serverData.local_target_path" :loading="downloadLoading"
+          @click="handleDownloadFile">下载文件</el-button>
+        <el-button type="primary" v-else-if="serverData.status===3" @click="handleGetFile">获取文件</el-button>
         <!-- <el-button type="primary" v-else @click="handleConfirm">运行</el-button> -->
       </template>
     </el-drawer>
@@ -368,12 +408,12 @@ const formatDisk = (disk: any) => {
           border-radius: 12px;
           font-size: 12px;
           font-weight: bold;
-          
+
           &.running {
             background: #ff6b35;
             color: #fff;
           }
-          
+
           &.completed {
             background: #28a745;
             color: #fff;
