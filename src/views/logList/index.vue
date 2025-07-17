@@ -3,14 +3,9 @@
 
     <div class="table_date log-filters">
       <div style="height: calc(100vh - 250px);overflow: auto;">
-        <el-table :data="clientConfigDate" ref="tableRef" row-key="key" v-loading="tableLoading" class="log-table"
-          @cell-dblclick="handleDetail">
+        <el-table :data="logManage.list" ref="tableRef" row-key="key" v-loading="logManage.loading" class="log-table">
           <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
-          <el-table-column prop="id" label="ID" fixed="left" align="center">
-            <!-- <template #default="{ row }">
-              <el-tag type="primary" @click="handleCopy(row.id)">{{ row.id }}</el-tag>
-            </template> -->
-          </el-table-column>
+          <el-table-column prop="id" label="ID" fixed="left" align="center"></el-table-column>
           <el-table-column prop="cmd" show-overflow-tooltip label="cmd"></el-table-column>
           <el-table-column prop="start_time" label="开始时间">
             <template #default="{ row }">
@@ -32,37 +27,38 @@
         </el-table>
       </div>
       <!-- 分页器 -->
-      <el-pagination class="log-pagination" style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
-        :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"
-        @change="getData" />
+      <el-pagination class="log-pagination" style="margin-top: 10px;" v-model:currentPage="logManage.page"
+        v-model:page-size="logManage.size" :total="logManage.total" background
+        layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]" />
     </div>
   </div>
 
-  <el-dialog v-model="dialogVisible" title="详情" width="900px" align-center>
+  <el-dialog v-model="logManage.dialogVisible" title="详情" width="900px" align-center
+    @close="() => logManage.closeDetail()">
     <el-descriptions :column="1" :border="true" label-width="100px" style="width: 100%">
       <el-descriptions-item label="cmd">
         <pre style="width: 750px;" class="stdout-pre">
-                {{ rowDetail.cmd }}
-            </pre>
+        {{ logManage.rowDetail?.cmd || "" }}
+      </pre>
       </el-descriptions-item>
       <el-descriptions-item label="开始时间">
-        {{ formatTime(rowDetail.start_time) }}
+        {{ formatTime(logManage.rowDetail?.start_time) }}
       </el-descriptions-item>
       <el-descriptions-item label="结束时间">
-        {{ formatTime(rowDetail.end_time) }}
+        {{ formatTime(logManage.rowDetail?.end_time) }}
       </el-descriptions-item>
       <el-descriptions-item label="更新时间">
-        {{ formatTime(rowDetail.update_time) }}
+        {{ formatTime(logManage.rowDetail?.update_time) }}
       </el-descriptions-item>
       <el-descriptions-item label="errout">
         <pre style="width: 750px;" class="stdout-pre">
-                {{ rowDetail.errout }}
-            </pre>
+        {{ logManage.rowDetail?.errout }}
+      </pre>
       </el-descriptions-item>
       <el-descriptions-item label="stdout">
         <pre style="width: 750px;" class="stdout-pre">
-                {{ rowDetail.stdout }}
-            </pre>
+        {{ logManage.rowDetail?.stdout }}
+      </pre>
       </el-descriptions-item>
     </el-descriptions>
   </el-dialog>
@@ -70,101 +66,49 @@
 
 </template>
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
-import {
-  deleteProject,
-  getCommandDetail,
-  getCommandLogs,
-  getProjectList
-} from '@/api';
-import { useClipboard, useWebSocket } from '@vueuse/core'
-import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
+import { ref, reactive, onMounted, onUnmounted } from 'vue';
+import { dayjs } from 'element-plus';
+import { Log } from '@/business/log';
+import { formatTime } from '@/utils';
+/**
+ * 日志管理实例
+ */
+const logManage = reactive(new Log());
 
-const tableRef = ref();
-const tableLoading = ref(false);
 
-const formatTime = (time: string) => {
-  if (!time || time === '0') return ''
-  return dayjs(Number(time)).format('YYYY-MM-DD HH:mm:ss')
-}
-const { copy } = useClipboard({ legacy: true });    // 复制
-const total = ref(0);
-const query = ref({
-  page: 1,
-  size: 100,
-})
-const editClientConfigRef = ref();
-
-const clientConfigDate = ref<any>([]);
-
-const previewComponentRef = ref();
-
-const copyClientRef = ref();
-//默认查询
-const getData = () => {
-  getList()
-
-};
-const getList = async () => {
-  tableLoading.value = true;
-  await getCommandLogs({ ...query.value }).then(res => {
-    clientConfigDate.value = res.data;
-  })
-  tableLoading.value = false;
+/**
+ * 处理查看详情
+ * @param row 行数据
+ */
+const handleDetail = async (row: any) => {
+  try {
+    await logManage.showDetail(row)
+  } catch (error) {
+    console.error('显示日志详情失败:', error)
+  }
 }
 
-//创建项目
-const createClientHandler = () => {
-  editClientConfigRef.value.open()
-};
-//修改项目配置
-const updateClientConfigHandler = (row: any) => {
-  editClientConfigRef.value.open(row)
-
-};
-// 创建项目回调
-const getCloseCallBack = () => {
-  getData()
-};
-
-
-const handleDelete = async (key: string) => {
-  await deleteProject(key);
-  ElMessage.success("删除成功");
-  getData();
-};
-
-// 复制
-const handleCopy = async (key: string) => {
-  await copy(key);
-  ElMessage.success("复制成功");
-};
-// 复制项目
-const handleCopyClient = (key: string) => {
-  copyClientRef.value.open(key, getList);
-};
-const rowDetail = ref<any>({})
-const dialogVisible = ref(false)
-const currentRow = ref<any>({});
-const handleDetail = async (row:any) => {
-  currentRow.value = row;
-  const res = await getCommandDetail(
-    row.id
-  )
-  rowDetail.value = res
-  dialogVisible.value = true
-}
-
+/**
+ * 组件挂载时初始化数据
+ */
 onMounted(async () => {
-  getData()
+  logManage.getLogList()
 });
+
+/**
+ * 组件卸载时清理资源
+ */
+onUnmounted(() => {
+  logManage.destroy()
+}); 
 </script>
 <style lang="scss" scoped>
-.stdout-pre{
-    white-space: pre-wrap;
-    height: 200px;
-    overflow: auto;   
+.stdout-pre {
+  white-space: pre-wrap;
+  height: 200px;
+  overflow: auto;
 }
+
 .page_client_config {
   .page_search {
     display: flex;
