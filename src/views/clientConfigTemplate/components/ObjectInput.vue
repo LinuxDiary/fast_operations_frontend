@@ -5,7 +5,22 @@
         <el-input v-model="pair.key" placeholder="属性名" class="key-input" @input="debouncedUpdateValue" />
         <el-input v-model="pair.value" placeholder="属性值" class="value-input" @input="debouncedUpdateValue" />
         <!-- <el-button circle size="small" @click="removePair(index)"> -->
-        <el-icon size="20" color="" @click="removePair(index)">
+        <el-icon 
+          v-if="!isReadonlyKey(pair.key)"
+          size="20" 
+          color="" 
+          @click="removePair(index)"
+          style="cursor: pointer;"
+        >
+          <Delete />
+        </el-icon>
+        <el-icon 
+          v-else
+          size="20" 
+          color="#ccc"
+          style="cursor: not-allowed;"
+          title="云函数参数不可删除"
+        >
           <Delete />
         </el-icon>
         <!-- </el-button> -->
@@ -26,6 +41,7 @@ import { ref, watch, nextTick } from 'vue'
  */
 interface Props {
   modelValue: object
+  readonlyKeys?: string[] // 不可删除的键名列表
 }
 
 /**
@@ -136,10 +152,25 @@ const addPair = () => {
 }
 
 /**
+ * 检查键名是否为只读（不可删除）
+ * @param key 键名
+ * @returns {boolean} 是否为只读
+ */
+const isReadonlyKey = (key: string): boolean => {
+  return props.readonlyKeys ? props.readonlyKeys.includes(key) : false
+}
+
+/**
  * 移除键值对
  * @param index 索引
  */
 const removePair = (index: number) => {
+  const pair = objectPairs.value[index]
+  // 检查是否为只读键，如果是则不允许删除
+  if (isReadonlyKey(pair.key)) {
+    return
+  }
+  
   // if (objectPairs.value.length > 1) {
     objectPairs.value.splice(index, 1)
     updateValue()
@@ -206,7 +237,7 @@ watch(
   () => {
     initializePairs()
   },
-  { immediate: true }
+  { immediate: true, deep: true }
 )
 </script>
 

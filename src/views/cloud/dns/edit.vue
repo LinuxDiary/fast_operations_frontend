@@ -2,6 +2,8 @@
 import { ref, onMounted, nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { deepClone, ElMessageBoxConfirm } from '@/utils';
+import { useGuide } from '@/composables/useGuide';
+import { useGuideStore } from '@/stores/guide';
 import { createDns, updateDns, getDnsDetail, getDomainDetail, getDomainRecords, createDnsRecord, deleteDnsRecord, updateDnsRecord, toggleDnsRecordStatus } from '@/api';
 
 const drawer = ref(false);
@@ -98,6 +100,15 @@ const open = async (row: any) => {
     };
     title.value = '创建';
   }
+  
+  // 检查是否是第一次打开抽屉，如果是则启动指引
+  const guideKey = 'dns_edit_drawer_guide_visited';
+  if (!localStorage.getItem(guideKey)) {
+    nextTick(() => {
+      startDnsEditGuide();
+      localStorage.setItem(guideKey, 'true');
+    })
+  }
 };
 
 /**
@@ -193,6 +204,68 @@ const handleEditRecords = (row: any) => {
   dnsFormData.value = { ...row, ip: row.jxz };
   showAddBox.value = true;
 }
+/**
+ * 启动DNS编辑指引
+ */
+const startDnsEditGuide = () => {
+  const { createDriver } = useGuide();
+  const guideStore = useGuideStore();
+  
+  // 检查全局指引开关
+  if (!guideStore.getGuideEnabled()) {
+    return;
+  }
+  
+  const driverObj = createDriver({
+    steps: [
+      {
+        element: '.dns-edit-drawer',
+        popover: {
+          title: '欢迎使用域名解析编辑',
+          description: '这里是域名解析编辑界面，您可以配置域名的DNS解析记录，包括A记录、CNAME记录等各种解析类型。'
+        }
+      },
+      {
+        element: '.dns-edit-drawer .form-warp:nth-child(1)',
+        popover: {
+          title: '域名配置',
+          description: '输入要配置DNS解析的域名，创建模式下可以输入新域名，编辑模式下域名不可修改。'
+        }
+      },
+      {
+        element: '.dns-edit-drawer .form-warp:nth-child(2) .form-flex .flex-left',
+        popover: {
+          title: '记录搜索',
+          description: '可以通过记录类型、名称或IP地址搜索现有的DNS记录，方便快速定位需要管理的记录。'
+        }
+      },
+      {
+        element: '.dns-edit-drawer .form-warp:nth-child(2) .form-flex .flex-right',
+        popover: {
+          title: '记录操作',
+          description: '提供搜索和添加记录功能，点击"添加记录"可以为域名创建新的DNS解析记录。'
+        }
+      },
+      {
+        element: '.dns-edit-drawer .form-warp:nth-child(2) .el-table',
+        popover: {
+          title: 'DNS记录列表',
+          description: '显示当前域名的所有DNS记录，包括记录类型、名称、IP地址和状态，支持编辑、删除和状态切换操作。'
+        }
+      },
+      {
+        element: '.dns-edit-drawer .el-drawer__footer',
+        popover: {
+          title: '保存配置',
+          description: '确认所有DNS配置无误后，点击确定按钮保存域名解析设置。'
+        }
+      }
+    ]
+  });
+  
+  driverObj.drive();
+};
+
 const emit = defineEmits(["close"]);
 defineExpose({
   open,
@@ -278,7 +351,7 @@ const handleSwitchChange = async (record: any) => {
 
 <template>
   <div>
-    <el-drawer v-model="drawer" :title="title + '域名解析'" size="900px">
+    <el-drawer v-model="drawer" :title="title + '域名解析'" size="900px" class="dns-edit-drawer">
       <el-form ref="formRef" :model="dnsData">
         <div class="form-warp">
           <span class="form-title">域名：</span>

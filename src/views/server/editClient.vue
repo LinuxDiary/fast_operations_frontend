@@ -11,6 +11,7 @@ import {
   clearFollowUpCache,
 } from "@/api";
 import UploadDialog from './components/UploadDialog.vue';
+import { useGuide } from '@/composables/useGuide';
 
 let originData: any;
 const drawer = ref(false);
@@ -94,10 +95,29 @@ const userCallList = computed(() => {
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { type: 0, authType: 0, sshport:22 };
+  serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { type: 0, authType: 0, sshport: 22 };
   // projectData.value = row ? { ...deepClone(row), ...{ id: row.ClientTemplate?.id } } : {};
   title.value = row ? '修改' : '保存';
   typeObj.value = {};
+
+  // 检查是否是第一次打开抽屉，如果是则启动指引
+  const guideKey = 'server_edit_drawer_guide_visited';
+  const hasVisited = localStorage.getItem(guideKey);
+
+  if (!hasVisited) {
+    // 延迟执行指引，确保抽屉已完全打开
+    await nextTick()
+    startServerEditGuide();
+    localStorage.setItem(guideKey, 'true');
+  }
+};
+
+/**
+ * 启动服务器编辑指引
+ */
+const startServerEditGuide = () => {
+  const { serverEditDrawerGuide } = useGuide();
+  serverEditDrawerGuide();
 };
 
 
@@ -112,11 +132,11 @@ const handleConfirm = async () => {
       ...serverData.value,
       ports: [],
     }
-    if (serverData.value.authType===0){
-      params.secret_filename=''
+    if (serverData.value.authType === 0) {
+      params.secret_filename = ''
     }
-    if (serverData.value.authType===1){
-      params.passwd =''
+    if (serverData.value.authType === 1) {
+      params.passwd = ''
     }
     if (serverData.value.id) {
       await updateServer(params)
@@ -192,7 +212,7 @@ const serverData = ref<any>({
   remark: '',
   // configs: [],
   type: 0,
-  authType:0
+  authType: 0
 })
 
 // 服务器端口列表缓存key
@@ -260,7 +280,7 @@ const handlePortChange = (selectedPorts: (string | number)[]): void => {
   serverData.value.ports = numberPorts
 }
 
-const uploadDialogVisible=ref(false)
+const uploadDialogVisible = ref(false)
 const handleUploadKey = () => {
   uploadDialogVisible.value = true
 }
@@ -273,11 +293,11 @@ const handleUploadKeySuccess = (filename: string) => {
 
 <template>
   <div>
-    <el-drawer v-model="drawer" title="设置服务器" size="40%">
+    <el-drawer v-model="drawer" title="设置服务器" size="40%" class="server-edit-drawer">
       <ElForm :model="serverData" label-width="100px" :rules="serveRules" ref="serverRef">
         <ElRow>
           <ElCol :span="12">
-            <el-form-item label="服务器名称" prop="name">
+            <el-form-item label="服务器名称" prop="name" class="server-name-field">
               <el-input v-model="serverData.name" placeholder="请输入服务器名称" style="width: 20rem" clearable />
             </el-form-item>
           </ElCol>
@@ -290,24 +310,27 @@ const handleUploadKeySuccess = (filename: string) => {
             </el-form-item>
           </ElCol>
           <ElCol :span="12">
-            <el-form-item label="用户名" prop="username">
+            <el-form-item label="用户名" prop="username" class="server-user-field">
               <el-input v-model="serverData.username" placeholder="请输入用户名" style="width: 20rem" clearable />
             </el-form-item>
           </ElCol>
           <ElCol :span="12">
-            <el-form-item label="验证方式" prop="authType">
+            <el-form-item label="验证方式" prop="authType" class="server-auth-field">
               <el-radio-group v-model="serverData.authType" placeholder="请选择验证方式" style="width: 20rem" clearable>
                 <el-radio :value="0">密码</el-radio>
                 <el-radio :value="1">密钥</el-radio>
               </el-radio-group>
             </el-form-item>
           </ElCol>
-          <ElCol :span="12" v-if="serverData.authType===1">
+          <ElCol :span="12" v-if="serverData.authType === 1">
             <el-form-item label="密钥文件">
               <!-- <el-input v-model="serverData.privateKey" type="file" placeholder="请输入私钥" style="width: 20rem"
                 clearable /> -->
-                <el-tag :type="serverData.secret_filename?'success':'info'">{{ serverData.secret_filename?'已上传':'未上传' }}</el-tag>
-              <el-button style="margin-left: 10px;" type="primary" plain size="small" @click="handleUploadKey">上传密钥</el-button>
+              <el-tag :type="serverData.secret_filename ? 'success' : 'info'">{{ serverData.secret_filename ? '已上传' :
+                '未上传'
+                }}</el-tag>
+              <el-button style="margin-left: 10px;" type="primary" plain size="small"
+                @click="handleUploadKey">上传密钥</el-button>
             </el-form-item>
           </ElCol>
           <ElCol :span="12" v-else>
@@ -317,12 +340,12 @@ const handleUploadKeySuccess = (filename: string) => {
             </el-form-item>
           </ElCol>
           <ElCol :span="12">
-            <el-form-item label="服务器IP" prop="ip">
+            <el-form-item label="服务器IP" prop="ip" class="server-ip-field">
               <el-input v-model="serverData.ip" placeholder="请输入服务器IP" style="width: 20rem" clearable />
             </el-form-item>
           </ElCol>
           <ElCol :span="12">
-            <el-form-item label="ssh端口" prop="sshport">
+            <el-form-item label="ssh端口" prop="sshport" class="server-port-field">
               <el-input v-model="serverData.sshport" placeholder="请输入ssh端口" style="width: 20rem" clearable />
             </el-form-item>
           </ElCol>

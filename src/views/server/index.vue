@@ -3,17 +3,18 @@
 
     <div class="table_date">
       <div style="display: flex;justify-content: space-between;">
-        <div class="create_btn">
-          <el-button type="primary" @click="createClientHandler" style="text-align: right;">创建服务器</el-button>
-          <div class="left_buttons">
-            <el-button type="default" plain @click="handleBatchCommand"
+        <div class="create_btn server-actions">
+          <el-button id="create-server-btn" type="primary" @click="createClientHandler"
+            style="text-align: right;">创建服务器</el-button>
+          <div class="left_buttons server-batch-actions">
+            <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand"
               :disabled="selectedServers.length === 0">批量发送命令</el-button>
-            <el-button type="default" plain @click="handleBatchFile"
+            <el-button id="batch-file-btn" type="default" plain @click="handleBatchFile"
               :disabled="selectedServers.length === 0">批量发送文件</el-button>
             <span v-if="selectedServers.length > 0" class="selected_count">已选择 {{ selectedServers.length }} 台服务器</span>
           </div>
         </div>
-        <div style="display: flex;">
+        <div class="server-filters" style="display: flex;">
           <el-form-item label="" prop=" all" style="margin-right: 30px;">
             <el-checkbox v-model="query.all" @change="getData">全部匹配</el-checkbox>
           </el-form-item>
@@ -26,9 +27,15 @@
       </div>
       <div style="height: calc(100vh - 250px);overflow: auto;">
 
-        <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
-          @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
-          <el-table-column type="selection" width="55"></el-table-column>
+
+        <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="server-table"
+          @selection-change="handleSelectionChange" @expand-change="handleExpandChange"
+          @cell-dblclick="updateClientConfigHandler">
+          <el-table-column type="selection" width="55">
+            <template name="">
+
+            </template>
+          </el-table-column>
           <el-table-column type="expand" width="120" label="终端">
             <template #default="{ row }">
               <div style="height: 300px;">
@@ -63,26 +70,28 @@
           <el-table-column prop="remark" label="备注" align="center"></el-table-column>
           <el-table-column label="操作" :width="440" fixed="right">
             <template #default="{ row }">
-              <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
-                <template #reference>
-                  <el-button type="danger" plain size="small">删除</el-button>
-                </template>
-              </el-popconfirm>
-              <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
-              <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
+              <div class="server-operation-buttons">
+                <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
+                  <template #reference>
+                    <el-button type="danger" plain size="small">删除</el-button>
+                  </template>
+                </el-popconfirm>
+                <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
+                <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
 
-              <!-- <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button> -->
-              <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
-              <el-button type="default" plain size="small" @click="handleTag(row)">打标签</el-button>
+                <!-- <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button> -->
+                <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
+                <el-button type="default" plain size="small" @click="handleTag(row)">打标签</el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>
-    </div>
-    <!-- 分页器 -->
-    <!-- <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
+      </div>
+      <!-- 分页器 -->
+      <!-- <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
         :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"
         @change="getData" /> -->
-  </div>
+    </div>
   </div>
   <el-dialog v-model="runDialogVisible" title="请选择要执行的脚本" width="500px">
     <el-form ref="runFormRef" label-width="100px">
@@ -120,11 +129,10 @@
   <Shell ref="shellRef" />
 </template>
 <script setup lang="ts">
-import UploadDialog from './components/UploadDialog.vue';
 import Shell from './components/shell.vue'
 import BatchCommandDialog from './components/BatchCommandDialog.vue'
 import TagSelector from '@/components/TagSelector/index.vue'
-import { ref, reactive, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
+import { ref, onMounted, computed, nextTick } from 'vue';
 import batchUploadFileDialog from './components/BatchUploadFileDialog.vue';
 import editClient from './editClient.vue';
 const handleUploadSuccess = () => {
@@ -139,14 +147,10 @@ import {
   runScript,
   updateServer
 } from '@/api';
-import { useClipboard, useWebSocket } from '@vueuse/core'
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { useTagsStore } from '@/stores/tags';
 
 import tableShell from './components/tableShell.vue';
 
-// 初始化stores
-const tagsStore = useTagsStore();
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -197,8 +201,6 @@ const handleExpandChange = (row: any, expandedRows: any[]) => {
   }
 };
 
-const { copy } = useClipboard({ legacy: true });    // 复制
-const total = ref(0);
 const query = ref({
   tags: [],
   all: false
@@ -207,9 +209,6 @@ const editClientConfigRef = ref();
 
 const listData = ref<any>([]);
 
-const previewComponentRef = ref();
-
-const copyClientRef = ref();
 //默认查询
 const getData = () => {
   getList()
@@ -452,7 +451,7 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
             }
           }, 3000) // 缩短超时时间到3秒
 
-          const onSSHOutput = (data: string) => {
+          const onSSHOutput = () => {
             if (!hasReceived) {
               hasReceived = true
               clearTimeout(timeout)
@@ -519,7 +518,7 @@ const handleRunConfrim = async () => {
     runScript({ config_id: scriptContent.value, id: currentCheckId.value })
     ElMessage.success("执行成功");
     runDialogVisible.value = false
-  } catch (error) {
+  } catch {
     // ElMessage.error("执行失败");
   }
 }
@@ -535,10 +534,6 @@ const handleTag = (row: any) => {
   tabDilogVisible.value = true
 }
 
-const searchData = reactive({
-  tags: [],
-  all: false
-})
 
 const handleBatchFile = async () => {
   if (selectedServers.value.length === 0) {

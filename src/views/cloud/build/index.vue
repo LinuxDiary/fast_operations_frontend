@@ -1,15 +1,15 @@
 <template>
-  <div class="page_client_config">
+  <div class="page_client_config build-container">
     <!-- 客户端列表页面 -->
     <div class="table_date" v-if="!showTaskList">
-      <div class="create_btn">
-        <el-input placeholder="按名称搜索" v-model="searchName" suffix-icon="Search" clearable style="width: 300px;">
+      <div class="create_btn build-search">
+        <el-input id="build-search-input" placeholder="按名称搜索" v-model="searchName" suffix-icon="Search" clearable style="width: 300px;">
         </el-input>
       </div>
-      <div class="build-warp" v-loading="tableLoading">
-        <el-row :gutter="20">
+      <div class="build-warp build-servers" v-loading="tableLoading">
+        <el-row :gutter="20" v-if="listData.length>0">
           <el-col :span="12" v-for="(item, index) in listData">
-            <div class="build-list" :class="activeItem === item.id ? 'active' : ''" @click="hanldeActiveClick(item)">
+            <div class="build-list build-server-card" :class="activeItem === item.id ? 'active' : ''" @click="hanldeActiveClick(item)">
               <div class="build-title">
                 <span> {{ item.hostname }}</span>
                 <component v-if="getSystemIcon(item.os)" :is="getSystemIcon(item.os)" class="system-icon" />
@@ -50,13 +50,18 @@
             </div>
           </el-col>
         </el-row>
+        <el-empty
+        v-else
+        description="暂无数据"
+        style="margin-top: 100px;"
+      />
       </div>
     </div>
     
     <!-- 任务列表页面 -->
-    <div v-if="showTaskList">
-      <div class="task-list-header">
-        <el-button type="default" @click="backToClientList" icon="ArrowLeft">返回客户端列表</el-button>
+    <div class="build-task-container" v-if="showTaskList">
+      <div class="task-list-header build-task-header">
+        <el-button id="back-to-list-btn" type="default" @click="backToClientList" icon="ArrowLeft">返回客户端列表</el-button>
         <span class="client-info">{{ selectedClient?.hostname }} - 任务列表</span>
       </div>
       <taskList :client="selectedClient" />
@@ -223,7 +228,7 @@ onMounted(async () => {
     // border: 1px solid transparent;
     &.active {
       // background: rgba(3, 191, 138, 0.1);
-      box-shadow: 0px 4px 14px 0px rgba(0, 0, 0, 0.08);
+      // box-shadow: 0px 4px 14px 0px rgba(0, 0, 0, 0.08);
       // border: 1px solid #03BF8A;
       border-radius: 4px;
     }
@@ -239,7 +244,7 @@ onMounted(async () => {
       background: #D2F2E7;
       font-weight: 800;
       font-size: 18px;
-      color: #000000;
+      color: rgba(0, 0, 0, 0.8);
       line-height: 18px;
       position: relative;
       display: flex;
@@ -271,6 +276,7 @@ onMounted(async () => {
       // margin-top: 20px;
       border-left: 1px solid #DEDEDE;
       border-right: 1px solid #DEDEDE;
+      border-bottom: 1px solid #DEDEDE;
       flex-wrap: wrap;
       padding: 16px 30px;
       height: 114px;
@@ -287,7 +293,7 @@ onMounted(async () => {
           font-weight: 500;
           font-size: 16px;
           color: rgba(0, 0, 0, 0.3);
-          margin-right: 16px;
+          margin-right: 38px;
         }
       }
     }

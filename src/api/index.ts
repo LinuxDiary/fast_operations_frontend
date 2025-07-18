@@ -28,7 +28,7 @@ export const cloneProject = (data: any): Promise<any> => { return request.post(`
 export const cloneServer = (data: any): Promise<any> => { return request.post(`/host/clone/${data}`) }
 
 export const importTemplate = (formData: FormData): Promise<any> => {
-  return request.post('/template/import',  formData, {
+  return request.post('/template/import', formData, {
     headers: {
       'Content-Type': 'multipart/form-data'
     }
@@ -43,8 +43,8 @@ export const importProject = (formData: FormData): Promise<any> => {
 }
 
 export const exportProject = (data: any): Promise<any> => { return request.post(`/project/export/${data}`, {}, { responseType: 'blob' }) }
-export const exportTemplate = (data: any): Promise<any> => { 
-  return request.post(`/template/export/${data}`, {}, { responseType: 'blob' }) 
+export const exportTemplate = (data: any): Promise<any> => {
+  return request.post(`/template/export/${data}`, {}, { responseType: 'blob' })
 }
 
 export const getProjectList = (data: any): Promise<any> => { return request.post('/project/list', data) }
@@ -100,20 +100,27 @@ export const createCloudHost = (data: any): Promise<any> => { return request.pos
 export const updateCloudHost = (data: any): Promise<any> => { return request.post(`/ec2instance/update/${data.id}`, data) }
 
 // 获取云主机
-export const getCloudHost = (data: any): Promise<any> => { return request.post(`/ec2instance/list`,data) }
+export const getCloudHost = (data: any): Promise<any> => { return request.post(`/ec2instance/list`, data) }
 
 export const getAllTags = (): Promise<any> => { return request.get(`/host/allTags`) }
 
 // 启动主机
-export const startServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/start`,data) }
+export const startServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/start`, data) }
 // 关闭主机
-export const stopServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/stop`,data) }
+export const stopServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/stop`, data) }
 // 重启主机
-export const restartServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/reboot`,data) }
-export const terminateServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/terminate`,data) }
+export const restartServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/reboot`, data) }
+export const terminateServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/terminate`, data) }
 
 // 刷新
 export const refreshServer = (data: any): Promise<any> => { return request.get(`/ec2instance/instance/${data}`) }
+
+
+export const getTaskInfo = (data: any): Promise<any> => { return request.get(`/task/info/${data}`) }
+
+export const downloadTaskFile = (data: any): Promise<any> => { return request.post(`/task/downloadFile/${data}`, {}, { responseType: 'blob' }) }
+
+export const getTaskFile = (data: any): Promise<any> => { return request.post(`/task/getFile/${data}`) }
 
 /**
  * 上传模板文件
@@ -217,14 +224,14 @@ export const getTaskList = (): Promise<any> => { return request.get('/task/clien
 export const getDomainDetail = (domain: string): Promise<any> => { return request.get(`/dns/domains/${domain}`) }
 
 export const getDomainRecords = (domain: string): Promise<any> => { return request.get(`/dns/domains/${domain}/records`) }
-export const createDnsRecord = (domain: string,data:any): Promise<any> => { return request.post(`/dns/domains/${domain}/records`,data) }
+export const createDnsRecord = (domain: string, data: any): Promise<any> => { return request.post(`/dns/domains/${domain}/records`, data) }
 
 export const deleteDnsRecord = (domain: string, data: any): Promise<any> => { return request.delete(`/dns/domains/${domain}/records/${data}`) }
 export const updateDnsRecord = (domain: string, data: any): Promise<any> => { return request.put(`/dns/domains/${domain}/records/${data.id}`, data) }
-export const toggleDnsRecordStatus = (domain: string, data: any): Promise<any> => { return request.put(`/dns/domains/${domain}/records/${data.id}/toggle`,data) }
+export const toggleDnsRecordStatus = (domain: string, data: any): Promise<any> => { return request.put(`/dns/domains/${domain}/records/${data.id}/toggle`, data) }
 
 // 执行任务
-export const execTask = (client_id: string, data: any): Promise<any> => { return request.post(`/task/cmd/${client_id}`,data) }
+export const execTask = (client_id: string, data: any): Promise<any> => { return request.post(`/task/cmd/${client_id}`, data) }
 
 interface TaskListParams {
   page: number,
@@ -233,3 +240,5 @@ interface TaskListParams {
 }
 // 获取任务列表
 export const getClientTaskList = (data: TaskListParams): Promise<any> => { return request.post('/task/tasks',data) }
+
+export const getCloudFuncs = (): Promise<any> => { return request.get('/action-script/cloud-funcs') }

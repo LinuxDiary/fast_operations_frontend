@@ -1,55 +1,51 @@
 <template>
-  <div class="page_client_config">
+  <div class="page_client_config template-container">
     <div class="table_date">
-      <div class="create_btn">
-        <el-button type="primary" @click="editTempHandler" style="text-align: right;">添加模板</el-button>
-        <el-button type="" @click="handleImport" plain style="text-align: right;">导入</el-button>
+      <div class="create_btn template-actions">
+        <el-button id="add-template-btn" type="primary" @click="editTempHandler" style="text-align: right;">添加模板</el-button>
+        <el-button id="import-template-btn" type="" @click="handleImport" plain style="text-align: right;">导入</el-button>
       </div>
       <div style="height: calc(100vh - 250px);overflow: auto;">
-        <el-table border :data="clientConfigTemplateData" v-loading="loading" >
+        <el-table :data="clientConfigTemplateData" v-loading="loading" class="template-table"  @cell-dblclick="updateClientConfigHandler">
           <el-table-column prop="id" label="id"></el-table-column>
           <el-table-column prop="name" label="模板名称"></el-table-column>
           <el-table-column prop="version" label="版本"></el-table-column>
           <el-table-column prop="type" label="类型"></el-table-column>
           <el-table-column prop="config_template" label="模板类型"></el-table-column>
-          <el-table-column label="操作" width="260">
+          <el-table-column label="操作" width="260" class="template-operations">
             <template #default="{ row }">
-              <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
-                <template #reference>
-                  <el-button type="primary" size="small">删除</el-button>
-                </template>
-              </el-popconfirm>
-              <el-button type="primary" size="small" plain @click="updateClientConfigHandler(row)">修改</el-button>
-              <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
-              <el-button type="default" size="small" plain @click="handleExport(row)">导出</el-button>
+              <div class="template-operation-buttons">
+                <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
+                  <template #reference>
+                    <el-button type="danger" plain size="small">删除</el-button>
+                  </template>
+                </el-popconfirm>
+                <el-button type="primary" size="small" plain @click="updateClientConfigHandler(row)">修改</el-button>
+                <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
+                <el-button type="default" size="small" plain @click="handleExport(row)">导出</el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>
         </div>
-        
+
     </div>
 
   </div>
   <!-- 分页器 -->
-  <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
+  <el-pagination class="template-pagination" style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
     :total="total" background layout="->,total, sizes, prev, pager, next, jumper" @change="getData" />
   <!-- 添加模板 -->
   <editTemplate ref="editTemplateRef" @callback="getCloseCallBack" />
   <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
 </template>
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, onMounted } from 'vue';
 import editTemplate from './editTemplate.vue';
-import { getTemplateList, deleteTemplateList, getTemplateDetail, importTemplate, exportTemplate, cloneTemplate } from '@/api';
+import { getTemplateList, deleteTemplateList,  importTemplate, exportTemplate, cloneTemplate } from '@/api';
 import { ElMessage, ElMessageBox } from "element-plus";
-import { exportToJsonFile, removeIdFields, downloadBinaryFile } from '@/utils/index';
+import { downloadBinaryFile } from '@/utils/index';
 import importCodeDialog from '@/components/importCodeDialog/index.vue'
-const querySearch = reactive({
-  username: '',
-  type: '',
-  key: '',
-  name: '',
-});
 const query = ref({
   page: 1,
   size: 20,
@@ -57,20 +53,14 @@ const query = ref({
 
 const total = ref(0);
 const editTemplateRef = ref();
-const editClientRef = ref(null);
 const clientConfigTemplateData = ref<any[]>([]);
-//查询
-const userSelect = () => {
-  console.log('userSelect');
-};
-//
 const loading=ref(false)
 const getData = () => {
   loading.value=true
   getTemplateList(query.value).then(res => {
     console.log(res, 'res');
     clientConfigTemplateData.value = res.data;
-
+    total.value = res.total;
   }).finally(()=>{
     loading.value=false
   })
@@ -88,7 +78,7 @@ const editTempHandler = () => {
 
 //修改配置
 const updateClientConfigHandler = (row: any) => {
-  console.log('updateClientConfigHandler');
+  console.log('updateClientConfigHandler',row);
   editTemplateRef.value.open(row);
 
 };
@@ -101,16 +91,12 @@ onMounted(() => {
   getData()
 });
 
-const userList = ref<any[]>([]);
 
 
 const handleDelete = async (id: string) => {
   await deleteTemplateList(id);
   getData();
 };
-// 上传弹窗相关状态
-const uploadDialogVisible = ref(false);
-const currentUploadId = ref('');
 
 /**
  * 导出模板配置为二进制文件

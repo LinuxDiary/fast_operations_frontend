@@ -1,5 +1,8 @@
 @use './element.scss' as *;
 
+// 引入指引样式
+@use './guide.scss' as *;
+
 @font-face {
   font-family: 'PingFang-Heavy';
   src: url('@/assets/fonts/PingFang-Heavy.woff2');
@@ -312,19 +315,28 @@ div {
 // el-button 全局样式覆盖 - 悬浮阴影效果
 .el-button {
   transition: box-shadow 0.3s ease;
-  
+
   &:hover {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
   }
-  
+
   &:focus {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
   }
 }
+.el-drawer__header{
+  font-size: 18px;
+  color: rgba(0, 0, 0, 0.8);
+  font-weight: 600;
+  margin-bottom: 0;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #dedede;
 
+}
 // el-table 全局样式覆盖 - 边框和表头背景色
 .el-table {
-  border: 1px solid #DEDEDE !important;
+  // border: 1px solid #DEDEDE !important;
+  box-shadow: 0 0 0px 1px #dedede;
   border-radius: 8px;
   // 表头背景色
   .el-table__header-wrapper {
@@ -334,42 +346,42 @@ div {
       }
     }
   }
-  
+
   // 表格行悬浮效果
   .el-table__body {
     tr {
       transition: background-color 0.3s ease;
-      
+
       &:hover {
         background-color: rgba(3, 191, 138, 0.03) !important;
-        
+
         td {
           background-color: transparent !important;
         }
       }
-      
+
       // 选中行样式
       &.current-row {
         background-color: rgba(3, 191, 138, 0.03) !important;
-        
+
         td {
           background-color: transparent !important;
         }
       }
     }
   }
-  
+
   // 确保所有单元格都有边框
   // td, th {
   //   border-right: 1px solid #DEDEDE !important;
   //   border-bottom: 1px solid #DEDEDE !important;
   // }
-  
+
   // // 最后一列不需要右边框
   // td:last-child, th:last-child {
   //   border-right: none !important;
   // }
-  
+
   /**
    * 设置表格最后一行的下边框为透明
    */
@@ -381,3 +393,4 @@ div {
     }
   }
 }
+
