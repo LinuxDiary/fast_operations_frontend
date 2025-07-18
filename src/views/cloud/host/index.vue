@@ -3,14 +3,17 @@
 
     <div class="table_date host-list">
       <div class="create_btn host-actions">
-        <el-button id="create-host-btn" type="primary" @click="createClientHandler" style="text-align: right;">创建云主机</el-button>
-        <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand" :disabled="selectedServers.length === 0">
+        <el-button id="create-host-btn" type="primary" @click="createClientHandler"
+          style="text-align: right;">创建云主机</el-button>
+        <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand"
+          :disabled="selectedServers.length === 0">
           批量发送命令 ({{ selectedServers.length }})
         </el-button>
       </div>
       <div style="height: calc(100vh - 250px);overflow: auto;">
         <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="host-table"
-          @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
+          @selection-change="handleSelectionChange" @expand-change="handleExpandChange"
+          @cell-dblclick="updateClientConfigHandler">
           <el-table-column type="selection" width="55"></el-table-column>
           <el-table-column type="expand" width="120" label="终端">
             <template #default="{ row }">
@@ -66,9 +69,9 @@
         </el-table>
       </div>
       <!-- 分页器 -->
-      <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
-        :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[10, 20, 30, 50]"
-        @change="getData" />
+      <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="query.page"
+        v-model:page-size="query.size" :total="total" background layout="->,total, sizes, prev, pager, next, jumper"
+        :page-sizes="[10, 20, 30, 50]" @change="getData" />
     </div>
   </div>
   <editHost ref="editHostRef" @close="getCloseCallBack" />
@@ -88,28 +91,22 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
+import { ref, onMounted, nextTick } from 'vue';
 import {
-  cloneServer,
-  deleteServer,
   getCloudHost,
-  getProjectList,
-  getServerList,
   refreshServer,
   restartServer,
   startServer,
   stopServer,
   terminateServer,
   updateCloudHost,
-  updateServer
 } from '@/api';
 import { formatTime } from '@/utils';
 import editHost from './edit.vue'
 import Shell from './components/shell.vue'
 import tableShell from './components/tableShell.vue'
 import BatchCommandDialog from './components/BatchCommandDialog.vue'
-import { ElMessage, ElMessageBox } from 'element-plus';
-import { fa } from 'element-plus/es/locales.mjs';
+import { ElMessage } from 'element-plus';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
@@ -137,7 +134,6 @@ const getList = async () => {
   })
   tableLoading.value = false;
 }
-const uploadDialogVisible = ref(false)
 //创建项目
 const createClientHandler = () => {
   editHostRef.value.open()
@@ -160,24 +156,6 @@ const getCloseCallBack = () => {
 };
 
 
-const handleCloneClick = (row: any) => {
-  ElMessageBox.confirm('确认克隆该主机吗？', '克隆主机', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  }).then(async () => {
-    // 克隆逻辑
-    const res = await cloneServer(row.id);
-    if (res) {
-      ElMessage.success('主机克隆成功');
-      getData();
-    } else {
-      // ElMessage.error('项目克隆失败');
-    }
-  }).catch(() => {
-    // 用户取消操作
-  });
-}
 
 
 const getHostStatus = (status: number) => {
@@ -203,7 +181,7 @@ const handleStartClick = async (row: any) => {
     await startServer({ instanceIds: [row.instance_id] });
     ElMessage.success('命令发送成功');
     getData();
-  } catch (error) {
+  } catch {
   }
 };
 const handleStopClick = async (row: any) => {
@@ -211,7 +189,7 @@ const handleStopClick = async (row: any) => {
     await stopServer({ instanceIds: [row.instance_id] });
     ElMessage.success('命令发送成功');
     getData();
-  } catch (error) {
+  } catch {
   }
 };
 const handleRestartClick = async (row: any) => {
@@ -219,7 +197,7 @@ const handleRestartClick = async (row: any) => {
     await restartServer({ instanceIds: [row.instance_id] });
     ElMessage.success('命令发送成功');
     getData();
-  } catch (error) {
+  } catch {
   }
 };
 onMounted(async () => {
@@ -231,7 +209,7 @@ const handleRefreshClick = async (row: any) => {
     await refreshServer(row.instance_id);
     ElMessage.success('刷新成功');
     getData();
-  } catch (error) {
+  } catch {
   }
 }
 
@@ -411,7 +389,7 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
             }
           }, 5000); // 增加超时时间到5秒，给SSH连接更多时间
 
-          const onSSHOutput = (data: string) => {
+          const onSSHOutput = () => {
             if (!hasReceived) {
               hasReceived = true;
               clearTimeout(timeout);
@@ -470,7 +448,7 @@ const handleCopyInstanceId = async (instanceId: string) => {
   try {
     await navigator.clipboard.writeText(instanceId)
     ElMessage.success('实例ID已复制到剪贴板')
-  } catch (error) {
+  } catch {
     // 降级方案：使用传统的复制方法
     const textArea = document.createElement('textarea')
     textArea.value = instanceId

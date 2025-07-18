@@ -4,7 +4,8 @@
     <div class="table_date">
       <div style="display: flex;justify-content: space-between;">
         <div class="create_btn server-actions">
-          <el-button id="create-server-btn" type="primary" @click="createClientHandler" style="text-align: right;">创建服务器</el-button>
+          <el-button id="create-server-btn" type="primary" @click="createClientHandler"
+            style="text-align: right;">创建服务器</el-button>
           <div class="left_buttons server-batch-actions">
             <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand"
               :disabled="selectedServers.length === 0">批量发送命令</el-button>
@@ -26,9 +27,10 @@
       </div>
       <div style="height: calc(100vh - 250px);overflow: auto;">
 
-        
+
         <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="server-table"
-          @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
+          @selection-change="handleSelectionChange" @expand-change="handleExpandChange"
+          @cell-dblclick="updateClientConfigHandler">
           <el-table-column type="selection" width="55">
             <template name="">
 
@@ -84,12 +86,12 @@
             </template>
           </el-table-column>
         </el-table>
-    </div>
-    <!-- 分页器 -->
-    <!-- <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
+      </div>
+      <!-- 分页器 -->
+      <!-- <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
         :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"
         @change="getData" /> -->
-  </div>
+    </div>
   </div>
   <el-dialog v-model="runDialogVisible" title="请选择要执行的脚本" width="500px">
     <el-form ref="runFormRef" label-width="100px">
@@ -127,11 +129,10 @@
   <Shell ref="shellRef" />
 </template>
 <script setup lang="ts">
-import UploadDialog from './components/UploadDialog.vue';
 import Shell from './components/shell.vue'
 import BatchCommandDialog from './components/BatchCommandDialog.vue'
 import TagSelector from '@/components/TagSelector/index.vue'
-import { ref, reactive, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
+import { ref, onMounted, computed, nextTick } from 'vue';
 import batchUploadFileDialog from './components/BatchUploadFileDialog.vue';
 import editClient from './editClient.vue';
 const handleUploadSuccess = () => {
@@ -146,14 +147,10 @@ import {
   runScript,
   updateServer
 } from '@/api';
-import { useClipboard, useWebSocket } from '@vueuse/core'
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { useTagsStore } from '@/stores/tags';
 
 import tableShell from './components/tableShell.vue';
 
-// 初始化stores
-const tagsStore = useTagsStore();
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -204,8 +201,6 @@ const handleExpandChange = (row: any, expandedRows: any[]) => {
   }
 };
 
-const { copy } = useClipboard({ legacy: true });    // 复制
-const total = ref(0);
 const query = ref({
   tags: [],
   all: false
@@ -214,9 +209,6 @@ const editClientConfigRef = ref();
 
 const listData = ref<any>([]);
 
-const previewComponentRef = ref();
-
-const copyClientRef = ref();
 //默认查询
 const getData = () => {
   getList()
@@ -459,7 +451,7 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
             }
           }, 3000) // 缩短超时时间到3秒
 
-          const onSSHOutput = (data: string) => {
+          const onSSHOutput = () => {
             if (!hasReceived) {
               hasReceived = true
               clearTimeout(timeout)
@@ -526,7 +518,7 @@ const handleRunConfrim = async () => {
     runScript({ config_id: scriptContent.value, id: currentCheckId.value })
     ElMessage.success("执行成功");
     runDialogVisible.value = false
-  } catch (error) {
+  } catch {
     // ElMessage.error("执行失败");
   }
 }
@@ -542,10 +534,6 @@ const handleTag = (row: any) => {
   tabDilogVisible.value = true
 }
 
-const searchData = reactive({
-  tags: [],
-  all: false
-})
 
 const handleBatchFile = async () => {
   if (selectedServers.value.length === 0) {

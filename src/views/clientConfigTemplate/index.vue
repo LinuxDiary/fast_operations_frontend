@@ -6,7 +6,7 @@
         <el-button id="import-template-btn" type="" @click="handleImport" plain style="text-align: right;">导入</el-button>
       </div>
       <div style="height: calc(100vh - 250px);overflow: auto;">
-        <el-table :data="clientConfigTemplateData" v-loading="loading" class="template-table">
+        <el-table :data="clientConfigTemplateData" v-loading="loading" class="template-table"  @cell-dblclick="updateClientConfigHandler">
           <el-table-column prop="id" label="id"></el-table-column>
           <el-table-column prop="name" label="模板名称"></el-table-column>
           <el-table-column prop="version" label="版本"></el-table-column>
@@ -28,7 +28,7 @@
           </el-table-column>
         </el-table>
         </div>
-        
+
     </div>
 
   </div>
@@ -40,18 +40,12 @@
   <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
 </template>
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, onMounted } from 'vue';
 import editTemplate from './editTemplate.vue';
-import { getTemplateList, deleteTemplateList, getTemplateDetail, importTemplate, exportTemplate, cloneTemplate } from '@/api';
+import { getTemplateList, deleteTemplateList,  importTemplate, exportTemplate, cloneTemplate } from '@/api';
 import { ElMessage, ElMessageBox } from "element-plus";
-import { exportToJsonFile, removeIdFields, downloadBinaryFile } from '@/utils/index';
+import { downloadBinaryFile } from '@/utils/index';
 import importCodeDialog from '@/components/importCodeDialog/index.vue'
-const querySearch = reactive({
-  username: '',
-  type: '',
-  key: '',
-  name: '',
-});
 const query = ref({
   page: 1,
   size: 20,
@@ -59,13 +53,7 @@ const query = ref({
 
 const total = ref(0);
 const editTemplateRef = ref();
-const editClientRef = ref(null);
 const clientConfigTemplateData = ref<any[]>([]);
-//查询
-const userSelect = () => {
-  console.log('userSelect');
-};
-//
 const loading=ref(false)
 const getData = () => {
   loading.value=true
@@ -90,7 +78,7 @@ const editTempHandler = () => {
 
 //修改配置
 const updateClientConfigHandler = (row: any) => {
-  console.log('updateClientConfigHandler');
+  console.log('updateClientConfigHandler',row);
   editTemplateRef.value.open(row);
 
 };
@@ -103,16 +91,12 @@ onMounted(() => {
   getData()
 });
 
-const userList = ref<any[]>([]);
 
 
 const handleDelete = async (id: string) => {
   await deleteTemplateList(id);
   getData();
 };
-// 上传弹窗相关状态
-const uploadDialogVisible = ref(false);
-const currentUploadId = ref('');
 
 /**
  * 导出模板配置为二进制文件

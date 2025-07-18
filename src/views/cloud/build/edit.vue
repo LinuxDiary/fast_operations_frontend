@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, computed, nextTick, watch } from "vue";
+import { ref, onMounted, onUnmounted, nextTick, watch } from "vue";
 import { deepClone, downloadBinaryFile } from "@/utils";
-import { ElForm, ElMessage, } from "element-plus";
+import { ElMessage, } from "element-plus";
 
 import ObjectInput from "@/views/clientConfigTemplate/components/ObjectInput.vue";
 import { downloadTaskFile, execTask, getTaskFile, getTaskInfo } from "@/api";
@@ -19,11 +19,11 @@ const title = ref('修改');
 const open = async (row: any) => {
   drawer.value = true;
   await nextTick()
-  if (row&&row.task_id) {
+  if (row && row.task_id) {
     const res = await getTaskInfo(row.task_id)
     serverData.value = { ...deepClone(res), ...{ workDir: res.work_dir, targetFullPath: res.target_full_path } }
   } else {
-    serverData.value = row ? { ...deepClone(row), ...{ workDir: row.work_dir, targetFullPath: row.target_full_path ,status:undefined,local_target_path:undefined} } : { env: [] };
+    serverData.value = row ? { ...deepClone(row), ...{ workDir: row.work_dir, targetFullPath: row.target_full_path, status: undefined, local_target_path: undefined } } : { env: [] };
   }
   isEdit.value = !!row.task_id
   switchToTask(row.task_id)
@@ -36,7 +36,6 @@ const serverData = ref<any>({
   env: {}
 })
 
-const serverRef = ref()
 // 确认提交
 const handleConfirm = async () => {
   try {
@@ -294,8 +293,7 @@ const handleGetFile = async () => {
         <el-button type="primary" v-if="!isEdit" @click="handleConfirm">运行</el-button>
         <el-button type="primary" v-if="serverData.local_target_path" :loading="downloadLoading"
           @click="handleDownloadFile">下载文件</el-button>
-        <el-button type="primary" v-else-if="serverData.status===3" @click="handleGetFile">获取文件</el-button>
-        <!-- <el-button type="primary" v-else @click="handleConfirm">运行</el-button> -->
+        <el-button type="primary" v-else-if="serverData.status === 3" @click="handleGetFile">获取文件</el-button>
       </template>
     </el-drawer>
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive, nextTick } from "vue";
-import { createActionButtom, createActionScript, createTemlateList, deleteActionButtom, deleteScript, deleteTemplateFile, getActionButtom, getCloudFuncs, getFileList, getTemplateDetail, updataActionButtom, updateScript, updateTemlateList } from '@/api';
+import { ref, onMounted, nextTick } from "vue";
+import { createActionButtom, createActionScript, createTemlateList, deleteActionButtom, deleteScript, deleteTemplateFile, getCloudFuncs, getFileList, getTemplateDetail, updataActionButtom, updateScript, updateTemlateList } from '@/api';
 import { deepClone } from "../../utils/index";
 import previewComponent from "./components/previewCustomField/index.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
@@ -10,17 +10,7 @@ import CustomFieldBuilder from "@/components/CustomFieldBuilder/index.vue"
 import UploadDialog from "./components/UploadDialog.vue";
 import analysisType from "./components/analysisType.vue";
 import codeEdit from "@/components/codeEdit/index.vue";
-import actionEmpty from "@/assets/action-empty.png"
 import { useGuide } from '@/composables/useGuide'
-interface FormDataType {
-  id?: number
-  name?: string,
-  version?: string,
-  type?: string,
-  config_template?: any,
-  user_permission?: [],
-  description: string
-}
 
 
 const rulesDataRules = {
@@ -38,13 +28,6 @@ const formData = ref<any>({
 
 // 指引相关
 const { templateCreateDrawerGuide } = useGuide()
-const updateRequestParam = () => {
-
-}
-const templateData = {
-  action_script: [
-  ]
-}
 // form表单实例
 const formRef = ref();
 //
@@ -167,6 +150,11 @@ const open = async (row: any) => {
     }
     formData.value = deepClone(processedRes)
     actionScript.value = res.actionDetails
+    if(res.actionDetails.length>0){
+      const first=res.actionDetails[0]
+          rightScript.value = first
+    scriptList.value = first.scripts
+    }
     getFileListData(res.id)
   } else {
     try {
@@ -178,7 +166,7 @@ const open = async (row: any) => {
         // getActionScript()
       }
       formRef.value.resetFields();
-    } catch (error) {
+    } catch  {
 
     }
 
@@ -262,10 +250,6 @@ const handleAddActionConfirm = async () => {
   })
   addActionDialogVisible.value = false
 }
-const getActionScript = async () => {
-  const res = await getActionButtom({ id: formData.value.id })
-  actionScript.value = res.scripts
-}
 
 
 const defaultActionRow = {
@@ -291,40 +275,7 @@ const handleDeleteMenu = (item: any, index: number) => {
     rightScript.value = {}
   })
 }
-// 表格ref和展开状态管理
-const actionTableRef = ref<any>()
-const expandedRows = ref<any[]>([])
 
-/**
- * 处理表格展开状态变化
- * @param row 当前行数据
- * @param expanded 展开状态列表
- */
-const handleExpandChange = (row: any, expanded: any[]) => {
-  console.log('展开状态变化:', row.name, '当前展开的行:', expanded.map(r => r.name))
-  expandedRows.value = expanded
-}
-
-/**
- * 手动切换行的展开状态
- * @param row 要切换的行数据
- */
-const toggleRowExpansion = (row: any) => {
-  if (actionTableRef.value) {
-    actionTableRef.value.toggleRowExpansion(row)
-  }
-}
-
-/**
- * 收起所有展开的行
- */
-const collapseAllRows = () => {
-  if (actionTableRef.value && expandedRows.value.length > 0) {
-    expandedRows.value.forEach(row => {
-      actionTableRef.value.toggleRowExpansion(row, false)
-    })
-  }
-}
 
 const currentActionRow = ref<any>()
 /**
@@ -389,7 +340,7 @@ const handleAddScriptConfirm = async () => {
       rightScript.value.scripts[currentScriptIndex.value] = res
 
       addScriptDialogVisible.value = false
-    } catch (error) {
+    } catch  {
 
     }
     return
@@ -413,7 +364,7 @@ const handleDeleteChildren = (row: any, index: number) => {
       scriptList.value.splice(index, 1)
       rightScript.value.scripts = scriptList.value
 
-    } catch (error) {
+    } catch  {
 
     }
     // rightScript.value
@@ -508,14 +459,14 @@ const handleDeleteFile = (row: any) => {
       await deleteTemplateFile(params)
       fileList.value = fileList.value.filter((item: any) => item.path !== row.path)
       ElMessage.success('删除成功')
-    } catch (error) {
+    } catch  {
       ElMessage.error('删除失败')
     }
   })
 }
 const scriptList = ref<any>([])
 
-const handleOpenAna = (index: number) => {
+const handleOpenAna = () => {
   // openIndex.value = index;
   analysisTypeRef.value.open()
 
@@ -551,10 +502,10 @@ const handleCloudeFuncsChange = (value: string) => {
     if (!scriptForm.value.parameters) {
       scriptForm.value.parameters = {}
     }
-    
+
     if (find.cloud_params && Array.isArray(find.cloud_params)) {
       // 清空之前的云函数参数键名记录
-      
+
       // 设置云函数参数列表
       scriptForm.value.cloud_params = find.cloud_params.map((param: any) => ({
         key: param.key || '',
@@ -563,7 +514,7 @@ const handleCloudeFuncsChange = (value: string) => {
         default: param.default || '',
         required: param.required || false
       }))
-      
+
     } else {
       cloudFuncParams.value = []
     }
@@ -664,7 +615,7 @@ const handleScriptTypeChange = (value:string) => {
                           class="template-add-script-btn">添加脚本</el-button>
                       </div>
                       <template v-if="scriptList.length">
-                        <el-card style="margin-bottom: 10px;" v-for="(scirpt, index) in scriptList" :key="scirpt.id"
+                        <el-card style="margin-bottom: 10px;" @click="handleEditScript(scirpt,index)" v-for="(scirpt, index) in scriptList" :key="scirpt.id"
                           class="template-script-card">
                           <div class="script-list-warp">
                             <div class="script-list-left">
@@ -678,10 +629,10 @@ const handleScriptTypeChange = (value:string) => {
 
                             </div>
                             <div class="script-list-right">
-                              <el-icon color="#ff0505" size="20" @click="handleDeleteChildren(scirpt, index)">
+                              <el-icon color="#ff0505" size="20" @click.stop="handleDeleteChildren(scirpt, index)">
                                 <Delete />
                               </el-icon>
-                              <el-icon @click="handleEditScript(scirpt, index)" color="#03bf8a" size="20">
+                              <el-icon @click.stop="handleEditScript(scirpt, index)" color="#03bf8a" size="20">
                                 <Edit />
                               </el-icon>
                             </div>
@@ -716,7 +667,7 @@ const handleScriptTypeChange = (value:string) => {
                 </el-header>
                 <div class="upload-warp">
 
-                  <el-table stripe :data="fileList" border style="width: 100%;" height="400px">
+                  <el-table stripe :data="fileList"  style="width: 100%;" height="400px">
                     <el-table-column label="文件名" prop="name" />
                     <el-table-column label="path" prop="path" />
                     <el-table-column label="操作" prop="path">
@@ -995,7 +946,9 @@ const handleScriptTypeChange = (value:string) => {
     margin-left: 10px;
   }
 }
-
+.template-script-card{
+  cursor: pointer;
+}
 .script-list-warp {
   display: flex;
   justify-content: space-between;
