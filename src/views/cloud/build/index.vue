@@ -8,7 +8,7 @@
       </div>
       <div class="build-warp build-servers" v-loading="tableLoading">
         <el-row :gutter="20" v-if="listData.length>0">
-          <el-col :span="12" v-for="(item, index) in listData">
+          <el-col :span="12" v-for="(item) in listData" :key="item.id">
             <div class="build-list build-server-card" :class="activeItem === item.id ? 'active' : ''" @click="hanldeActiveClick(item)">
               <div class="build-title">
                 <span> {{ item.hostname }}</span>
@@ -57,7 +57,7 @@
       />
       </div>
     </div>
-    
+
     <!-- 任务列表页面 -->
     <div class="build-task-container" v-if="showTaskList">
       <div class="task-list-header build-task-header">
@@ -67,7 +67,7 @@
       <taskList :client="selectedClient" />
     </div>
   </div>
-  
+
 </template>
 <script setup lang="ts">
 import { ref,  onMounted,} from 'vue';
@@ -139,10 +139,10 @@ const backToClientList = () => {
  */
 const formatMemory = (memory: any) => {
   if (!memory && memory !== 0) return '-'
-  
+
   const memoryNum = parseFloat(memory)
   if (isNaN(memoryNum)) return memory
-  
+
   // 如果数值大于等于1024，显示为GB，否则显示为MB
   if (memoryNum >= 1024) {
     return `${(memoryNum / 1024).toFixed(1)}GB`
@@ -158,10 +158,10 @@ const formatMemory = (memory: any) => {
  */
 const formatDisk = (disk: any) => {
   if (!disk && disk !== 0) return '-'
-  
+
   const diskNum = parseFloat(disk)
   if (isNaN(diskNum)) return disk
-  
+
   // 如果数值大于等于1024，显示为TB，否则显示为GB
   if (diskNum >= 1024) {
     return `${(diskNum / 1024).toFixed(1)}TB`
@@ -177,9 +177,9 @@ const formatDisk = (disk: any) => {
  */
 const getSystemIcon = (osName: string) => {
   if (!osName) return null
-  
+
   const osLower = osName.toLowerCase()
-  
+
   if (osLower.includes('ubuntu')) return UbuntuIcon
   if (osLower.includes('debian')) return DebianIcon
   if (osLower.includes('redhat') || osLower.includes('red hat') || osLower.includes('centos') || osLower.includes('rhel')) return RedhatIcon
@@ -187,7 +187,7 @@ const getSystemIcon = (osName: string) => {
   if (osLower.includes('windows')) return WindowsIcon
   if (osLower.includes('macos') || osLower.includes('mac os') || osLower.includes('darwin')) return MacosIcon
   if (osLower.includes('amazon') || osLower.includes('aws')) return AmazonIcon
-  
+
   // 默认返回 null，不显示图标
   return null
 }
@@ -208,7 +208,7 @@ onMounted(async () => {
   padding: 16px;
   background: #f5f5f5;
   border-radius: 4px;
-  
+
   .client-info {
     margin-left: 16px;
     font-size: 16px;
@@ -263,7 +263,7 @@ onMounted(async () => {
         border-radius: 50%;
       }
       .system-icon {
-        
+
         width: auto!important;
         height: 20px;
         flex-shrink: 0;
@@ -297,7 +297,7 @@ onMounted(async () => {
         }
       }
     }
-    
+
     .build-actions {
       padding: 16px 30px;
       border-top: 1px solid #DEDEDE;

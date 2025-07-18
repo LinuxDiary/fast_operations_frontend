@@ -2,33 +2,14 @@
   <div class="cloud-params-container">
     <div class="cloud-params-list">
       <div v-for="(param, index) in cloudParams" :key="index" class="param-item">
-        <el-input 
-          :value="param.key" 
-          placeholder="参数名" 
-          class="key-input" 
-          readonly
-          disabled
-        />
-        <el-input 
-          v-if="param.type === 'textarea'"
-          v-model="param.default"
-          type="textarea"
-          :rows="3"
-          :placeholder="param.desc || '请输入参数值'"
-          class="value-input"
-          @input="updateValue"
-        />
-        <el-input 
-          v-else
-          v-model="param.default"
-          :placeholder="param.desc || '请输入参数值'"
-          class="value-input"
-          @input="updateValue"
-        />
-        <!-- <div class="param-info">
-          <span v-if="param.required" class="required-mark">*</span>
-          <span class="param-desc">{{ param.desc }}</span>
-        </div> -->
+        <el-input :value="param.key" placeholder="参数名" class="key-input" readonly disabled  style="width: 81px;"/>
+        <el-input v-if="param.type === 'textarea'" v-model="param.default" type="textarea" :rows="3"
+          :placeholder="param.desc || '请输入参数值'" class="value-input" @input="updateValue" />
+        <el-select v-model="param.default" v-else-if="param.type === 'cloud_build_machine'"   class="value-input" @change="updateValue">
+          <el-option v-for="item in cloudBuildMachine" :key="item.clientId" :label="item.hostname" :value="item.clientId" />
+        </el-select>
+        <el-input v-else v-model="param.default" :placeholder="param.desc || '请输入参数值'" class="value-input"
+          @input="updateValue" />
       </div>
     </div>
     <div v-if="cloudParams.length === 0" class="empty-state">
@@ -38,8 +19,16 @@
 </template>
 
 <script setup lang="ts">
+import { getTaskList } from '@/api'
 import { ref, watch, nextTick } from 'vue'
 
+const cloudBuildMachine = ref<any>([])
+const getCloudBuildMachine = async () => {
+  getTaskList().then(res => {
+    cloudBuildMachine.value = res
+  })
+}
+getCloudBuildMachine()
 /**
  * 云函数参数结构定义
  */
@@ -117,7 +106,7 @@ const initializeParams = () => {
 const updateValue = () => {
   // 检查新值是否与当前modelValue相同，避免不必要的更新
   const currentModelValue = props.modelValue || []
-  
+
   let isChanged = false
   if (currentModelValue.length !== cloudParams.value.length) {
     isChanged = true
@@ -150,7 +139,7 @@ watch(
   () => {
     initializeParams()
   },
-  { 
+  {
     immediate: true,
     deep: true
   }
