@@ -712,7 +712,7 @@ const handleScriptTypeChange = (value:string) => {
       <el-button type="primary" @click="handleAddActionConfirm">确定</el-button>
     </template>
   </el-dialog>
-  <el-dialog v-model="addScriptDialogVisible" :title="isEditAction ? '编辑脚本' : '添加脚本'">
+  <el-dialog v-model="addScriptDialogVisible" :title="isEditAction ? '编辑脚本' : '添加脚本'" width="1100px">
     <el-form ref="scriptFormRef" :model="scriptForm" :rules="actionRules" label-width="100px" class="demo-form">
       <el-row>
         <el-col :span="12">

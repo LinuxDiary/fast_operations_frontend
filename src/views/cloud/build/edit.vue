@@ -269,7 +269,7 @@ const handleGetFile = async () => {
         </span>
         <div class="detil-log">
           <div v-if="currentTaskId && taskLogStore.getTaskLogById(currentTaskId)" class="log-content">
-            <div class="log-header">
+            <!-- <div class="log-header">
               <span class="log-task-id">任务ID: {{ currentTaskId }}</span>
               <span class="log-status" :class="{
                 'running': !taskLogStore.getTaskLogById(currentTaskId)?.finished,
@@ -277,7 +277,7 @@ const handleGetFile = async () => {
               }">
                 {{ !taskLogStore.getTaskLogById(currentTaskId)?.finished ? '运行中' : '已完成' }}
               </span>
-            </div>
+            </div> -->
             <div class="log-output" ref="logContainer">
               <pre
                 v-if="taskLogStore.getTaskLogById(currentTaskId)?.log">{{ taskLogStore.getTaskLogById(currentTaskId)?.log }}</pre>
