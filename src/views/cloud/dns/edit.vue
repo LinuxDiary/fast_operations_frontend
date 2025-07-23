@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from "vue";
+import { ref,  nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { deepClone, ElMessageBoxConfirm } from '@/utils';
+import { deepClone } from '@/utils';
 import { useGuide } from '@/composables/useGuide';
 import { useGuideStore } from '@/stores/guide';
-import { createDns, updateDns, getDnsDetail, getDomainDetail, getDomainRecords, createDnsRecord, deleteDnsRecord, updateDnsRecord, toggleDnsRecordStatus } from '@/api';
+import { getDomainRecords, createDnsRecord, deleteDnsRecord, updateDnsRecord, toggleDnsRecordStatus } from '@/api';
 
 const drawer = ref(false);
 const title = ref('修改');
@@ -20,32 +20,7 @@ const dnsData = ref<any>({
   status: 'active'
 });
 
-// 记录类型选项
-const recordTypes = [
-  { label: 'A记录', value: 'A', description: '将域名指向IPv4地址' },
-  { label: 'AAAA记录', value: 'AAAA', description: '将域名指向IPv6地址' },
-  { label: 'CNAME记录', value: 'CNAME', description: '将域名指向另一个域名' },
-  { label: 'MX记录', value: 'MX', description: '邮件交换记录' },
-  { label: 'TXT记录', value: 'TXT', description: '文本记录，常用于验证' },
-  { label: 'NS记录', value: 'NS', description: '域名服务器记录' },
-  { label: 'PTR记录', value: 'PTR', description: '反向解析记录' }
-];
 
-// TTL选项
-const ttlOptions = [
-  { label: '5分钟 (300秒)', value: 300 },
-  { label: '10分钟 (600秒)', value: 600 },
-  { label: '30分钟 (1800秒)', value: 1800 },
-  { label: '1小时 (3600秒)', value: 3600 },
-  { label: '12小时 (43200秒)', value: 43200 },
-  { label: '1天 (86400秒)', value: 86400 }
-];
-
-// 状态选项
-const statusOptions = [
-  { label: '启用', value: 'active' },
-  { label: '禁用', value: 'inactive' }
-];
 
 // 表单验证规则
 const rules = {
@@ -100,7 +75,7 @@ const open = async (row: any) => {
     };
     title.value = '创建';
   }
-  
+
   // 检查是否是第一次打开抽屉，如果是则启动指引
   const guideKey = 'dns_edit_drawer_guide_visited';
   if (!localStorage.getItem(guideKey)) {
@@ -109,70 +84,6 @@ const open = async (row: any) => {
       localStorage.setItem(guideKey, 'true');
     })
   }
-};
-
-/**
- * 获取记录类型的描述
- * @param type 记录类型
- * @returns 描述文本
- */
-const getTypeDescription = (type: string) => {
-  const typeObj = recordTypes.find(item => item.value === type);
-  return typeObj ? typeObj.description : '';
-};
-
-/**
- * 验证记录值格式
- * @param type 记录类型
- * @param value 记录值
- * @returns 验证结果
- */
-const validateRecordValue = (type: string, value: string) => {
-  switch (type) {
-    case 'A':
-      // IPv4地址验证
-      const ipv4Regex = /^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-      return ipv4Regex.test(value);
-    case 'AAAA':
-      // IPv6地址验证（简化版）
-      const ipv6Regex = /^([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}$/;
-      return ipv6Regex.test(value) || /^::1$/.test(value);
-    case 'CNAME':
-    case 'NS':
-      // 域名格式验证
-      const domainRegex = /^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$/;
-      return domainRegex.test(value);
-    case 'MX':
-      // MX记录格式验证（优先级 域名）
-      const mxRegex = /^\d+\s+[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$/;
-      return mxRegex.test(value);
-    case 'TXT':
-      // TXT记录可以是任意文本
-      return value.length > 0;
-    case 'PTR':
-      // PTR记录域名格式验证
-      return /^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$/.test(value);
-    default:
-      return true;
-  }
-};
-
-/**
- * 获取记录值的占位符文本
- * @param type 记录类型
- * @returns 占位符文本
- */
-const getValuePlaceholder = (type: string) => {
-  const placeholders: Record<string, string> = {
-    'A': '请输入IPv4地址，如：192.168.1.1',
-    'AAAA': '请输入IPv6地址，如：2001:db8::1',
-    'CNAME': '请输入目标域名，如：www.example.com',
-    'MX': '请输入邮件服务器，如：10 mail.example.com',
-    'TXT': '请输入文本内容',
-    'NS': '请输入域名服务器，如：ns1.example.com',
-    'PTR': '请输入目标域名，如：www.example.com'
-  };
-  return placeholders[type] || '请输入记录值';
 };
 
 /**
@@ -210,12 +121,12 @@ const handleEditRecords = (row: any) => {
 const startDnsEditGuide = () => {
   const { createDriver } = useGuide();
   const guideStore = useGuideStore();
-  
+
   // 检查全局指引开关
   if (!guideStore.getGuideEnabled()) {
     return;
   }
-  
+
   const driverObj = createDriver({
     steps: [
       {
@@ -262,7 +173,7 @@ const startDnsEditGuide = () => {
       }
     ]
   });
-  
+
   driverObj.drive();
 };
 
@@ -304,7 +215,7 @@ const handleAddConfirmClick = async () => {
     } else {
       ElMessage.error(data.message);
     }
-  } catch (error) {
+  } catch  {
   }
 }
 

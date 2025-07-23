@@ -19,6 +19,7 @@ export interface ServerEditData {
   passwd?: string
   secret_filename?: string
   sshport?: number
+  projectId?: string
 }
 
 /**
@@ -44,7 +45,8 @@ export class ServerEdit extends BaseDetailBusiness {
     remark: '',
     type: 0,
     authType: 0,
-    sshport: 22
+    sshport: 22,
+
   }
 
   // 配置模板列表

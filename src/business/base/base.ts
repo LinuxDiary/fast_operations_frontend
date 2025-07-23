@@ -7,10 +7,7 @@ interface BaseQuery {
  * 基础业务类 - 只包含通用功能
  */
 export abstract class BaseBusiness {
-  logLoading: boolean = false
-
   reset(): void {
-    this.logLoading = false
   }
 }
 
@@ -78,7 +75,6 @@ export abstract class BaseListDetailBusiness extends BaseListBusiness {
   // 详情相关状态
   rowDetail: any = {}
   detailDialogVisible: boolean = false
-  currentRow: any = {}
   detailLogding: boolean = false
 
   /**
@@ -86,7 +82,7 @@ export abstract class BaseListDetailBusiness extends BaseListBusiness {
    * @param row 行数据
    */
   async showDetail(row: any): Promise<void> {
-    this.currentRow = row
+    this.rowDetail = row
     this.detailDialogVisible = true
   }
 
@@ -96,7 +92,6 @@ export abstract class BaseListDetailBusiness extends BaseListBusiness {
   closeDetail(): void {
     this.detailDialogVisible = false
     this.rowDetail = {}
-    this.currentRow = {}
     this.detailLogding = false
   }
 
@@ -106,6 +101,3 @@ export abstract class BaseListDetailBusiness extends BaseListBusiness {
   }
 }
 
-// // 保持向后兼容性的别名
-// export abstract class BaseTableBusiness extends BaseListBusiness {}
-// export abstract class BaseTableDetailBusiness extends BaseListDetailBusiness {}

@@ -100,7 +100,7 @@ onMounted(async () => {
  * 组件卸载时清理资源
  */
 onUnmounted(() => {
-  logManage.destroy()
+  // logManage.destroy()
 });
 </script>
 <style lang="scss" scoped>

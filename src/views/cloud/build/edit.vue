@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, computed, nextTick } from "vue";
+import { ref,  onMounted, onUnmounted,  nextTick } from "vue";
 import { deepClone } from "@/utils";
-import { ElForm, ElMessage, } from "element-plus";
 
 import ObjectInput from "@/views/template/components/ObjectInput.vue";
 import { execTask } from "@/api";
@@ -31,7 +30,6 @@ const serverData = ref<any>({
   env: {}
 })
 
-const serverRef = ref()
 // 确认提交
 const handleConfirm = async () => {
   try {
@@ -137,24 +135,6 @@ const formatMemory = (memory: any) => {
   }
 }
 
-/**
- * 格式化磁盘显示
- * @param disk 磁盘值
- * @returns 格式化后的磁盘字符串
- */
-const formatDisk = (disk: any) => {
-  if (!disk && disk !== 0) return '-'
-
-  const diskNum = parseFloat(disk)
-  if (isNaN(diskNum)) return disk
-
-  // 如果数值大于等于1024，显示为TB，否则显示为GB
-  if (diskNum >= 1024) {
-    return `${(diskNum / 1024).toFixed(1)}TB`
-  } else {
-    return `${diskNum}GB`
-  }
-}
 
 </script>
 

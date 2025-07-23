@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import codeEdit from "@/components/codeEdit/index.vue";
-import TypeParser from "@/utils/analysisType";
-
 const value = ref("");
 const drawer = ref(false);
 
@@ -14,13 +12,6 @@ const handleConfirm = () => {
     try {
         emit("close", value.value);
         drawer.value = false;
-
-        const fun = new Function("return " + value.value);
-        // let info;
-        // info = TypeParser.getType(fun());
-        // console.log(info);
-        // emit("close", info.type);
-        // drawer.value = false;
     } catch (error) {
         console.log(error);
     }

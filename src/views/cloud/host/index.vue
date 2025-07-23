@@ -3,14 +3,16 @@
 
     <div class="table_date host-list">
       <div class="create_btn host-actions">
-        <el-button id="create-host-btn" type="primary" @click="createClientHandler" style="text-align: right;">创建云主机</el-button>
-        <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand" :disabled="selectedServers.length === 0">
-          批量发送命令 ({{ selectedServers.length }})
+        <el-button id="create-host-btn" type="primary" @click="createClientHandler"
+          style="text-align: right;">创建云主机</el-button>
+        <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand"
+          :disabled="cloudHost.selectedServers.length === 0">
+          批量发送命令 ({{ cloudHost.selectedServers.length }})
         </el-button>
       </div>
       <div style="height: calc(100vh - 250px);overflow: auto;">
-        <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="host-table"
-          @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
+        <el-table :data="cloudHost.tabList" ref="tableRef" row-key="id" v-loading="cloudHost.tableLoading"
+          class="host-table" @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
           <el-table-column type="selection" width="55"></el-table-column>
           <el-table-column type="expand" width="120" label="终端">
             <template #default="{ row }">
@@ -46,11 +48,7 @@
           <el-table-column label="操作" :width="440" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons">
-                <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row)">
-                  <template #reference>
-                    <el-button type="primary" size="small">终止</el-button>
-                  </template>
-                </el-popconfirm>
+                <el-button type="primary" size="small" @click="handleTerminate(row)">终止</el-button>
                 <!-- <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button> -->
 
                 <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
@@ -66,93 +64,78 @@
         </el-table>
       </div>
       <!-- 分页器 -->
-      <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
-        :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[10, 20, 30, 50]"
-        @change="getData" />
+      <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="cloudHost.query.page"
+        v-model:page-size="cloudHost.query.size" :total="cloudHost.total" background
+        layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[10, 20, 30, 50]" @change="getData" />
     </div>
   </div>
   <editHost ref="editHostRef" @close="getCloseCallBack" />
   <Shell ref="shellRef" />
-  <BatchCommandDialog v-model="commandDialogVisible" :selected-servers="selectedServers"
+  <BatchCommandDialog v-model="cloudHost.commandDialogVisible" :selected-servers="cloudHost.selectedServers"
     @send-command="handleSendCommand" />
-  <el-dialog v-model="editDialogVisible" title="修改ssh_user" width="500px">
-    <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
+  <el-dialog v-model="cloudHost.sshUserDialogVisible" title="修改ssh_user" width="500px">
+    <el-form :model="cloudHost.serverData" :rules="cloudHost.rules" ref="formRef" label-width="120px">
       <el-form-item label="ssh_user" prop="ssh_user">
-        <el-input v-model="serverData.ssh_user" clearable />
+        <el-input v-model="cloudHost.serverData.ssh_user" clearable />
       </el-form-item>
     </el-form>
     <template #footer>
-      <el-button @click="editDialogVisible = false">取消</el-button>
+      <el-button @click="cloudHost.sshUserDialogVisible = false">取消</el-button>
       <el-button type="primary" @click="handleEditSubmit">确定</el-button>
     </template>
   </el-dialog>
 </template>
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
-import {
-  cloneServer,
-  deleteServer,
-  getCloudHost,
-  getProjectList,
-  getServerList,
-  refreshServer,
-  restartServer,
-  startServer,
-  stopServer,
-  terminateServer,
-  updateCloudHost,
-  updateServer
-} from '@/api';
+import { ref, onMounted, nextTick, reactive } from 'vue';
+import { CloudHost } from '@/business/cloud/cloudHost';
 import { formatTime } from '@/utils';
 import editHost from './edit.vue'
 import Shell from './components/shell.vue'
 import tableShell from './components/tableShell.vue'
 import BatchCommandDialog from './components/BatchCommandDialog.vue'
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { fa } from 'element-plus/es/locales.mjs';
+
+// 创建云主机业务实例
+const cloudHost = reactive(new CloudHost());
+
+// Vue组件引用
 const tableRef = ref();
-const tableLoading = ref(false);
-const total = ref(0);
-const query = ref({
-  page: 1,
-  size: 10
-})
-const editHostRef = ref()
-const shellRef = ref<any>(null)
-const listData = ref<any>([]);
+const editHostRef = ref();
+const shellRef = ref<any>(null);
+const formRef = ref();
 
 // 管理tableShell组件的动态ref
 const tableShellRefs = ref<Record<string, any>>({});
-const selectedServers = ref<any[]>([]);
-const commandDialogVisible = ref(false);
 
-//默认查询
-const getData = () => {
-  getList()
+// 数据获取
+const getData = async () => {
+  cloudHost.getList();
 };
-const getList = async () => {
-  tableLoading.value = true;
-  await getCloudHost({ ...query.value }).then(res => {
-    listData.value = res.list;
-  })
-  tableLoading.value = false;
-}
-const uploadDialogVisible = ref(false)
 //创建项目
 const createClientHandler = () => {
   editHostRef.value.open()
 };
 //修改项目主机
 const updateClientConfigHandler = (row: any) => {
-  // editHostRef.value.open(row)
-  serverData.value = row
-  editDialogVisible.value = true
-
-
+  cloudHost.openSshUserDialog(row);
 };
-const handleDelete = async (row: any) => {
-  await terminateServer({ instanceIds: [row.instance_id] })
-  getData();
+// 终止云主机
+const handleTerminate = async (row: any) => {
+  ElMessageBox.confirm('确认终止云主机吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  }).then(async () => {
+    const success = await cloudHost.handleTerminate(row.instance_id);
+    if (success) {
+      ElMessage.success('终止成功');
+      await getData();
+    } else {
+      ElMessage.error('终止失败');
+    }
+  }).catch(() => {
+    // 用户点击了取消
+  });
 };
 // 创建项目回调
 const getCloseCallBack = () => {
@@ -160,78 +143,50 @@ const getCloseCallBack = () => {
 };
 
 
-const handleCloneClick = (row: any) => {
-  ElMessageBox.confirm('确认克隆该主机吗？', '克隆主机', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  }).then(async () => {
-    // 克隆逻辑
-    const res = await cloneServer(row.id);
-    if (res) {
-      ElMessage.success('主机克隆成功');
-      getData();
-    } else {
-      // ElMessage.error('项目克隆失败');
-    }
-  }).catch(() => {
-    // 用户取消操作
-  });
-}
 
 
+// 获取主机状态文本
 const getHostStatus = (status: number) => {
-  switch (status) {
-    case 0:
-      return '启动中';
-    case 16:
-      return '正在运行';
-    case 32:
-      return '关闭中';
-    case 48:
-      return '已终止';
-    case 64:
-      return '停止中';
-    case 80:
-      return '已停止';
-    default:
-      return status;
-  }
+  return cloudHost.getHostStatusText(status);
 }
+// 启动云主机
 const handleStartClick = async (row: any) => {
-  try {
-    await startServer({ instanceIds: [row.instance_id] });
-    ElMessage.success('命令发送成功');
-    getData();
-  } catch (error) {
+  const success = await cloudHost.handleStart(row.instance_id);
+  if (success) {
+    ElMessage.success('启动成功');
+  } else {
+    ElMessage.error('启动失败');
   }
 };
+// 停止云主机
 const handleStopClick = async (row: any) => {
-  try {
-    await stopServer({ instanceIds: [row.instance_id] });
-    ElMessage.success('命令发送成功');
-    getData();
-  } catch (error) {
+  const success = await cloudHost.handleStop(row.instance_id);
+  if (success) {
+    ElMessage.success('停止成功');
+  } else {
+    ElMessage.error('停止失败');
   }
 };
+// 重启云主机
 const handleRestartClick = async (row: any) => {
-  try {
-    await restartServer({ instanceIds: [row.instance_id] });
-    ElMessage.success('命令发送成功');
-    getData();
-  } catch (error) {
+  const success = await cloudHost.handleRestart(row.instance_id);
+  if (success) {
+    ElMessage.success('重启成功');
+  } else {
+    ElMessage.error('重启失败');
   }
 };
 onMounted(async () => {
   getData()
   // getConfigData()
 });
+// 刷新云主机
 const handleRefreshClick = async (row: any) => {
-  try {
-    await refreshServer(row.instance_id);
+  const success = await cloudHost.handleRefresh(row.instance_id);
+  if (success) {
     ElMessage.success('刷新成功');
-    getData();
-  } catch (error) {
+  } else {
+    ElMessage.error('刷新失败');
   }
 }
 
@@ -288,19 +243,17 @@ const handleExpandChange = (row: any, expandedRows: any[]) => {
  * @param selection 选中的行数据
  */
 const handleSelectionChange = (selection: any[]) => {
-  selectedServers.value = selection;
-  console.log('选中的服务器:', selectedServers.value);
+  cloudHost.handleSelectionChange(selection);
 };
 
 /**
  * 打开批量命令弹窗
  */
 const handleBatchCommand = () => {
-  if (selectedServers.value.length === 0) {
-    ElMessage.warning('请先选择要发送命令的云主机');
-    return;
+  const canOpen = cloudHost.openBatchCommandDialog();
+  if (!canOpen) {
+    ElMessage.warning('请先选择要操作的服务器');
   }
-  commandDialogVisible.value = true;
 };
 
 /**
@@ -411,7 +364,7 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
             }
           }, 5000); // 增加超时时间到5秒，给SSH连接更多时间
 
-          const onSSHOutput = (data: string) => {
+          const onSSHOutput = () => {
             if (!hasReceived) {
               hasReceived = true;
               clearTimeout(timeout);
@@ -467,48 +420,22 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
  * @param instanceId 实例ID
  */
 const handleCopyInstanceId = async (instanceId: string) => {
-  try {
-    await navigator.clipboard.writeText(instanceId)
-    ElMessage.success('实例ID已复制到剪贴板')
-  } catch (error) {
-    // 降级方案：使用传统的复制方法
-    const textArea = document.createElement('textarea')
-    textArea.value = instanceId
-    document.body.appendChild(textArea)
-    textArea.select()
-    try {
-      document.execCommand('copy')
-      ElMessage.success('实例ID已复制到剪贴板')
-    } catch (fallbackError) {
-      ElMessage.error('复制失败，请手动复制')
-      console.error('复制失败:', fallbackError)
-    } finally {
-      document.body.removeChild(textArea)
-    }
+  const success = await cloudHost.copyInstanceId(instanceId);
+  if (success) {
+    ElMessage.success('实例ID已复制到剪贴板');
+  } else {
+    ElMessage.error('复制失败');
   }
 }
 
-const rules = {
-  ssh_user: [
-    { required: true, message: '请输入ssh_user', trigger: 'blur' }
-  ],
-}
-const serverData = ref<any>({})
-const editDialogVisible = ref(false)
-
+// 提交修改ssh_user
 const handleEditSubmit = async () => {
-  const params = {
-    ssh_user: serverData.value.ssh_user,
-    id: serverData.value.id
+  const success = await cloudHost.submitSshUser(cloudHost.serverData.ssh_user);
+  if (success) {
+    ElMessage.success('修改成功');
+  } else {
+    ElMessage.error('修改失败');
   }
-  try {
-    await updateCloudHost(params)
-    editDialogVisible.value = false
-    getData()
-  } catch {
-
-  }
-
 }
 </script>
 <style lang="scss" scoped>

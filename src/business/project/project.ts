@@ -1,6 +1,6 @@
 import { BaseListDetailBusiness } from '../base/base'
 import http from '../http/http'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { downloadBinaryFile } from '@/utils'
 
 /**
@@ -87,11 +87,7 @@ export class Project extends BaseListDetailBusiness {
    */
   async cloneProject(id: string): Promise<boolean> {
     try {
-      await ElMessageBox.confirm('确认克隆该项目吗？', '克隆项目', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      })
+
       const res = await http.cloneProject(id)
       if (res) {
         ElMessage.success('项目克隆成功')

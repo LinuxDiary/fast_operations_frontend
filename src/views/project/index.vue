@@ -125,7 +125,17 @@ const handleImport = () => {
   importCodeDialogRef.value.open();
 };
 const handleCloneClick = async (row: any) => {
-  project.cloneProject(row.id);
+  try {
+
+    await ElMessageBox.confirm('确认克隆该项目吗？', '克隆项目', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+    project.cloneProject(row.id);
+  } catch {
+
+  }
 }
 </script>
 <style lang="scss" scoped>

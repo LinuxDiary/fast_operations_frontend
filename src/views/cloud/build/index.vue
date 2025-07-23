@@ -1,14 +1,14 @@
 <template>
   <div class="page_client_config build-container">
     <!-- 客户端列表页面 -->
-    <div class="table_date" v-if="!showTaskList">
+    <div class="table_date" v-if="!cloudBuild.showTaskList">
       <div class="create_btn build-search">
-        <el-input id="build-search-input" placeholder="按名称搜索" v-model="searchName" suffix-icon="Search" clearable style="width: 300px;">
+        <el-input id="build-search-input" placeholder="按名称搜索" v-model="cloudBuild.searchName" suffix-icon="Search" clearable style="width: 300px;">
         </el-input>
       </div>
-      <div class="build-warp build-servers" v-loading="tableLoading">
-        <el-row :gutter="20" v-if="listData.length>0">
-          <el-col :span="12" v-for="(item, index) in listData">
+      <div class="build-warp build-servers" v-loading="cloudBuild.loading">
+        <el-row :gutter="20" v-if="cloudBuild.filteredClients.length>0">
+          <el-col :span="12" v-for="(item) in cloudBuild.filteredClients" :key="item.id">
             <div class="build-list build-server-card" :class="activeItem === item.id ? 'active' : ''" @click="hanldeActiveClick(item)">
               <div class="build-title">
                 <span> {{ item.hostname }}</span>
@@ -57,79 +57,44 @@
       />
       </div>
     </div>
-    
+
     <!-- 任务列表页面 -->
-    <div class="build-task-container" v-if="showTaskList">
+    <div class="build-task-container" v-if="cloudBuild.showTaskList">
       <div class="task-list-header build-task-header">
         <el-button id="back-to-list-btn" type="default" @click="backToClientList" icon="ArrowLeft">返回客户端列表</el-button>
-        <span class="client-info">{{ selectedClient?.hostname }} - 任务列表</span>
+        <span class="client-info">{{ cloudBuild.selectedClient?.hostname }} - 任务列表</span>
       </div>
-      <taskList :client="selectedClient" />
+      <taskList :client="cloudBuild.selectedClient" />
     </div>
   </div>
-  
+
 </template>
 <script setup lang="ts">
-import { ref,  onMounted,} from 'vue';
-import {
-  getTaskList,
-} from '@/api';
+import { ref, onMounted, reactive } from 'vue';
+import { CloudBuild } from '@/business/cloud/cloudBuild';
 import taskList from './taskList.vue';
-const loading=ref(false)
-// 导入系统图标组件
-import AmazonIcon from '@/components/svgIcon/amazon.vue';
-import DebianIcon from '@/components/svgIcon/debian.vue';
-import MacosIcon from '@/components/svgIcon/macos.vue';
-import RedhatIcon from '@/components/svgIcon/redhat.vue';
-import SuseLinuxIcon from '@/components/svgIcon/suse linux.vue';
-import UbuntuIcon from '@/components/svgIcon/ubuntu.vue';
-import WindowsIcon from '@/components/svgIcon/windows.vue';
-const tableLoading = ref(false);
-const searchName = ref('')
-const listData = ref<any>([]);
 
-// 任务列表相关状态
-const showTaskList = ref(false);
-const selectedClient = ref<any>(null);
+// 创建云打包业务实例
+const cloudBuild = reactive( new CloudBuild());
 
-//默认查询
-const getData = () => {
-  getList()
+
+const activeItem = ref<any>(null);
+
+// 数据获取
+const getData = async () => {
+  await cloudBuild.getList();
 };
-const getList = async () => {
-  tableLoading.value = true;
-  try {
-    const res = await getTaskList()
-    listData.value = res;
 
-  } catch (error) {
-
-  } finally {
-    tableLoading.value = false;
-  }
-}
-// 注意：getCloseCallBack函数已在上面重新定义
-const activeItem = ref()
 const hanldeActiveClick = (row: any) => {
-  selectedClient.value = row;
-  showTaskList.value = true;
+    cloudBuild.handleActiveClick(row);
 }
 
-/**
- * 查看任务列表
- * @param client 客户端数据
- */
-const viewTaskList = (client: any) => {
-  selectedClient.value = client;
-  showTaskList.value = true;
-};
 
 /**
  * 返回客户端列表
  */
 const backToClientList = () => {
-  showTaskList.value = false;
-  selectedClient.value = null;
+  cloudBuild.backToClientList();
 };
 
 /**
@@ -138,37 +103,9 @@ const backToClientList = () => {
  * @returns 格式化后的内存字符串
  */
 const formatMemory = (memory: any) => {
-  if (!memory && memory !== 0) return '-'
-  
-  const memoryNum = parseFloat(memory)
-  if (isNaN(memoryNum)) return memory
-  
-  // 如果数值大于等于1024，显示为GB，否则显示为MB
-  if (memoryNum >= 1024) {
-    return `${(memoryNum / 1024).toFixed(1)}GB`
-  } else {
-    return `${memoryNum}MB`
-  }
+  return cloudBuild.formatMemory(memory);
 }
 
-/**
- * 格式化磁盘显示
- * @param disk 磁盘值
- * @returns 格式化后的磁盘字符串
- */
-const formatDisk = (disk: any) => {
-  if (!disk && disk !== 0) return '-'
-  
-  const diskNum = parseFloat(disk)
-  if (isNaN(diskNum)) return disk
-  
-  // 如果数值大于等于1024，显示为TB，否则显示为GB
-  if (diskNum >= 1024) {
-    return `${(diskNum / 1024).toFixed(1)}TB`
-  } else {
-    return `${diskNum}GB`
-  }
-}
 
 /**
  * 根据系统名称获取对应的图标组件
@@ -176,20 +113,7 @@ const formatDisk = (disk: any) => {
  * @returns 对应的图标组件
  */
 const getSystemIcon = (osName: string) => {
-  if (!osName) return null
-  
-  const osLower = osName.toLowerCase()
-  
-  if (osLower.includes('ubuntu')) return UbuntuIcon
-  if (osLower.includes('debian')) return DebianIcon
-  if (osLower.includes('redhat') || osLower.includes('red hat') || osLower.includes('centos') || osLower.includes('rhel')) return RedhatIcon
-  if (osLower.includes('suse') || osLower.includes('opensuse')) return SuseLinuxIcon
-  if (osLower.includes('windows')) return WindowsIcon
-  if (osLower.includes('macos') || osLower.includes('mac os') || osLower.includes('darwin')) return MacosIcon
-  if (osLower.includes('amazon') || osLower.includes('aws')) return AmazonIcon
-  
-  // 默认返回 null，不显示图标
-  return null
+  return cloudBuild.getSystemIcon(osName);
 }
 
 
@@ -208,7 +132,7 @@ onMounted(async () => {
   padding: 16px;
   background: #f5f5f5;
   border-radius: 4px;
-  
+
   .client-info {
     margin-left: 16px;
     font-size: 16px;
@@ -263,7 +187,7 @@ onMounted(async () => {
         border-radius: 50%;
       }
       .system-icon {
-        
+
         width: auto!important;
         height: 20px;
         flex-shrink: 0;
@@ -297,7 +221,7 @@ onMounted(async () => {
         }
       }
     }
-    
+
     .build-actions {
       padding: 16px 30px;
       border-top: 1px solid #DEDEDE;
