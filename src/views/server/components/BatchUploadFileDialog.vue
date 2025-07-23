@@ -11,7 +11,9 @@
           将文件拖拽到此处，或<em>点击上传</em>
         </div>
         <div class="el-upload__text" v-else>
-          <el-icon class="is-loading"><Loading /></el-icon>
+          <el-icon class="is-loading">
+            <Loading />
+          </el-icon>
           <span>正在处理文件...</span>
         </div>
         <template #tip>
@@ -43,8 +45,8 @@
 import { ref, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { UploadFilled, Loading } from '@element-plus/icons-vue'
-import type { UploadProps, UploadUserFile, UploadFile, UploadRawFile, UploadRequestOptions } from 'element-plus'
-import { batchUploadFile, uploadSecretKey } from '@/api'
+import type { UploadProps, UploadUserFile } from 'element-plus'
+import { batchUploadFile } from '@/api'
 
 /**
  * 上传弹窗组件的属性接口
@@ -102,7 +104,7 @@ const progressText = ref('')
 /**
  * 上传失败处理
  */
-const handleError: UploadProps['onError'] = (error, uploadFile, uploadFiles) => {
+const handleError: UploadProps['onError'] = (error) => {
   console.error('上传失败:', error)
   ElMessage.error('文件上传失败，请重试')
   progressStatus.value = 'exception'
@@ -116,7 +118,7 @@ const handleError: UploadProps['onError'] = (error, uploadFile, uploadFiles) => 
 /**
  * 上传进度处理
  */
-const handleProgress: UploadProps['onProgress'] = (evt, uploadFile, uploadFiles) => {
+const handleProgress: UploadProps['onProgress'] = (evt) => {
   uploading.value = true
   uploadProgress.value = Math.round(evt.percent || 0)
   progressText.value = `正在上传... ${uploadProgress.value}%`
@@ -153,49 +155,49 @@ const handleConfirm = async () => {
     ElMessage.warning('请选择要上传的文件')
     return
   }
-  
+
   try {
     // 设置上传状态
     uploading.value = true
     uploadProgress.value = 0
     progressStatus.value = ''
     progressText.value = '准备上传...'
-    
+
     const formData = new FormData();
     formData.append('remote_path', remotePath.value);
-    formData.append('ids', JSON.stringify( props.relatedId.map((item)=>item.id)));
+    formData.append('ids', JSON.stringify(props.relatedId.map((item) => item.id)));
     fileList.value.forEach((item, index) => {
       formData.append(`file${index}`, item.raw as File);
     })
-    
+
     // 模拟上传进度
     progressText.value = '正在上传文件...'
     uploadProgress.value = 10
-    
-    const res = await batchUploadFile(formData)
-    
+
+    await batchUploadFile(formData)
+
     // 上传成功
     uploadProgress.value = 100
     progressStatus.value = 'success'
     progressText.value = '上传完成'
-    
+
     ElMessage.success('文件上传成功')
     emit('success')
-    
+
     // 延迟关闭弹窗
     setTimeout(() => {
       dialogVisible.value = false
       resetUpload()
     }, 1000)
-    
+
   } catch (error) {
     console.error('上传失败:', error)
-    
+
     // 上传失败
     progressStatus.value = 'exception'
     progressText.value = '上传失败'
     uploading.value = false
-    
+
     emit('error', error)
   }
 }
@@ -218,7 +220,7 @@ watch(dialogVisible, (newVal) => {
   }
 })
 
-const remotePath=ref('')
+const remotePath = ref('')
 </script>
 
 <style lang="scss" scoped>
@@ -237,15 +239,15 @@ const remotePath=ref('')
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      
+
       &.is-disabled {
         background-color: #f5f7fa;
         border-color: #e4e7ed;
         cursor: not-allowed;
-        
+
         .el-upload__text {
           color: #c0c4cc;
-          
+
           .is-loading {
             animation: rotating 2s linear infinite;
             margin-right: 8px;
@@ -253,11 +255,12 @@ const remotePath=ref('')
         }
       }
     }
-    
+
     @keyframes rotating {
       0% {
         transform: rotate(0deg);
       }
+
       100% {
         transform: rotate(360deg);
       }

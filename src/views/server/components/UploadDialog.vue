@@ -36,7 +36,7 @@
 import { ref, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
-import type { UploadProps, UploadUserFile, UploadFile, UploadRawFile, UploadRequestOptions } from 'element-plus'
+import type { UploadProps, UploadUserFile,  UploadRequestOptions } from 'element-plus'
 import { uploadSecretKey } from '@/api'
 
 /**
@@ -95,7 +95,7 @@ const progressText = ref('')
 /**
  * 上传失败处理
  */
-const handleError: UploadProps['onError'] = (error, uploadFile, uploadFiles) => {
+const handleError: UploadProps['onError'] = (error) => {
   console.error('上传失败:', error)
   ElMessage.error('文件上传失败，请重试')
   progressStatus.value = 'exception'
@@ -109,7 +109,7 @@ const handleError: UploadProps['onError'] = (error, uploadFile, uploadFiles) => 
 /**
  * 上传进度处理
  */
-const handleProgress: UploadProps['onProgress'] = (evt, uploadFile, uploadFiles) => {
+const handleProgress: UploadProps['onProgress'] = (evt) => {
   uploading.value = true
   uploadProgress.value = Math.round(evt.percent || 0)
   progressText.value = `正在上传... ${uploadProgress.value}%`
@@ -154,7 +154,7 @@ const handleHttpRequest = async (options: UploadRequestOptions) => {
     ElMessage.success('文件上传成功')
     emit('success', filename)
   } catch (error) {
-    // emit('error', error)
+    emit('error', error)
     // ElMessage.error('文件上传失败，请重试')
   }
 }

@@ -45,7 +45,7 @@ export function useGuide() {
     if (!shouldShowGuide()) {
       return
     }
-    
+
     const driverObj = createDriver({
       steps: [
         {
@@ -110,7 +110,7 @@ export function useGuide() {
     if (!shouldShowGuide()) {
       return
     }
-    
+
     const driverObj = createDriver({
       steps: [
         {
@@ -175,7 +175,7 @@ export function useGuide() {
     if (!shouldShowGuide()) {
       return
     }
-    
+
     const driverObj = createDriver({
       steps: [
         {
@@ -240,7 +240,7 @@ export function useGuide() {
     if (!shouldShowGuide()) {
       return
     }
-    
+
     const driverObj = createDriver({
       steps: [
         {
@@ -305,7 +305,7 @@ export function useGuide() {
     if (!shouldShowGuide()) {
       return
     }
-    
+
     const driverObj = createDriver({
       steps: [
         {
@@ -370,7 +370,7 @@ export function useGuide() {
     if (!shouldShowGuide()) {
       return
     }
-    
+
     const driverObj = createDriver({
       steps: [
         {
@@ -428,7 +428,7 @@ export function useGuide() {
     if (!shouldShowGuide()) {
       return
     }
-    
+
     const driverObj = createDriver({
       steps: [
         {
@@ -472,7 +472,7 @@ export function useGuide() {
     if (!shouldShowGuide()) {
       return
     }
-    
+
     const driverObj = createDriver({
       steps: [
         {
@@ -501,7 +501,7 @@ export function useGuide() {
     const guideMap: Record<string, () => void> = {
       serverManage: serverManageGuide,
       project: projectGuide,
-      clientConfigTemplate: templateGuide,
+      template: templateGuide,
       cloudHost: cloudHostGuide,
       cloudBuild: cloudBuildGuide,
       cloudDns: dnsGuide,
@@ -524,10 +524,10 @@ export function useGuide() {
     if (!shouldShowGuide()) {
       return
     }
-    
+
     const visitedKey = `guide_visited_${routeName}`
     const hasVisited = localStorage.getItem(visitedKey)
-    
+
     if (!hasVisited) {
       // 延迟执行，确保页面元素已渲染
       // setTimeout(() => {
@@ -547,7 +547,7 @@ export function useGuide() {
     if (!shouldShowGuide()) {
       return
     }
-    
+
     const driverObj = createDriver({
       steps: [
         {
@@ -612,7 +612,7 @@ export function useGuide() {
     if (!shouldShowGuide()) {
       return
     }
-    
+
     const driverObj = createDriver({
       steps: [
         {
@@ -657,7 +657,7 @@ export function useGuide() {
             description: '这是核心的字段配置区域。您可以：\n• 添加各种类型的表单字段（文本、数字、选择器等）\n• 设置字段的验证规则和默认值\n• 配置字段间的依赖关系\n• 预览字段效果\n拖拽字段可以调整顺序，点击字段可以编辑属性。'
           }
         },
-        
+
         {
           element: '.tmp-drawer .template-action-header',
           popover: {
@@ -713,7 +713,7 @@ export function useGuide() {
     if (!shouldShowGuide()) {
       return
     }
-    
+
     const driverObj = createDriver({
       steps: [
         {
@@ -776,20 +776,20 @@ export function useGuide() {
    */
   const resetAllGuides = () => {
     // 重置页面指引状态
-    const routes = ['serverManage', 'project', 'clientConfigTemplate', 'cloudHost', 'cloudBuild', 'cloudDns', 'log', 'manual']
+    const routes = ['serverManage', 'project', 'template', 'cloudHost', 'cloudBuild', 'cloudDns', 'log', 'manual']
     routes.forEach(route => {
       localStorage.removeItem(`guide_visited_${route}`)
     })
-    
+
     // 重置抽屉指引状态
     const drawerGuides = ['server_edit_drawer', 'cloud_host_edit_drawer', 'dns_edit_drawer', 'project_create_drawer', 'template_create_drawer']
     drawerGuides.forEach(drawer => {
       localStorage.removeItem(`${drawer}_guide_visited`)
     })
-    
+
     // 重置服务器编辑抽屉指引状态（使用不同的key格式）
     localStorage.removeItem('server_edit_drawer_guide_visited')
-    
+
     console.log('所有指引状态已重置，包括页面指引和抽屉指引')
   }
 

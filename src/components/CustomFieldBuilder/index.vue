@@ -62,7 +62,7 @@
 
         <!-- 必填提示 -->
         <div v-if="field.required && !fieldValues[field.key] && showValidation" class="field-error">
-          {{ field.key }} 为必填项
+          {{ field.label }} 为必填项
         </div>
       </div>
     </div>
@@ -554,7 +554,7 @@ watch(
           // 对于array类型字段，需要特殊处理defaultValue
           if (field.type === 'array' && field.defaultValue && Array.isArray(field.defaultValue)) {
             // 如果defaultValue是字段配置数组（包含type、key等字段配置属性），则初始化为空数组，避免递归问题
-            if (field.defaultValue.length > 0 && typeof field.defaultValue[0] === 'object' && 
+            if (field.defaultValue.length > 0 && typeof field.defaultValue[0] === 'object' &&
                 field.defaultValue[0].hasOwnProperty('type') && field.defaultValue[0].hasOwnProperty('key')) {
               newFieldValues[field.key] = []
             } else {
@@ -821,7 +821,7 @@ if ((!props.modelValue || props.modelValue.length === 0) && props.showConfig) {
 }
 
 .field-error {
-  margin-top: 8px;
+  //margin-top: 8px;
   color: #f56c6c;
   font-size: 12px;
 }

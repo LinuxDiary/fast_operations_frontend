@@ -6,18 +6,11 @@
     </el-drawer>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick, watch } from "vue";
-import { useUserStore } from '@/stores/user';
-import { io } from 'socket.io-client'
-import { Terminal } from 'xterm'
-import { FitAddon } from 'xterm-addon-fit'
+import { ref, onUnmounted, nextTick } from "vue";
 import tableShell from './tableShell.vue'
-import { WebLinksAddon } from 'xterm-addon-web-links'
 import 'xterm/css/xterm.css'
 const currentRow = ref<any>()
 const dialogVisible = ref(false)
-const terminalContainer = ref<HTMLElement>()
-const userStore = useUserStore()
 
 const tableShellRef = ref()
 /**

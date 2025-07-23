@@ -28,20 +28,12 @@ const showLoginTimeoutMessage = (error:any) => {
 	}
 };
 
-
-// function getSimpleTimezoneOffset() {
-// 	const offset = new Date().getTimezoneOffset(); // 获取时区偏移，单位是分钟
-// 	const hours = Math.floor(Math.abs(offset) / 60);
-
-// 	const sign = offset > 0 ? "-" : "+"; // 确定时区符号
-// 	return sign + hours;
-// }
 const getBaseURL = (): string => {
 	// 在开发环境下使用代理，生产环境使用环境变量
 	if (import.meta.env.DEV) {
 		return '/api'
 	}
-	return import.meta.env.VITE_API_BASE_URL +'/api' 
+	return import.meta.env.VITE_API_BASE_URL +'/api'
 }
 const service: AxiosInstance = axios.create({
 	// baseURL: 'http://test.dev07plugin.com/api/admin',
@@ -75,14 +67,6 @@ service.interceptors.response.use(
 		const { data } = response;
 		// if (config.responseType == 'blob') return Promise.resolve(data);
 		if (loading) loading.close();
-		// if (data.statusCode == 401) {
-		// 	ElMessage.warning("登录超时，请重新登录！");
-		// 	router.push({
-		// 		path: "/login",
-		// 	});
-		// 	return Promise.reject(data);
-		// }
-		// if(response)
 		if (response.headers['content-type'] === 'application/zip') {
 			return Promise.resolve(data);
 		}

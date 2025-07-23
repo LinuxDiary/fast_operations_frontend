@@ -3,7 +3,7 @@ import { ref, reactive, onMounted, onUnmounted, computed, nextTick } from "vue";
 import { deepClone } from "@/utils";
 import { ElForm, ElMessage, } from "element-plus";
 
-import ObjectInput from "@/views/clientConfigTemplate/components/ObjectInput.vue";
+import ObjectInput from "@/views/template/components/ObjectInput.vue";
 import { execTask } from "@/api";
 import { useTaskLogStore } from "@/stores/tasklog";
 
@@ -235,7 +235,7 @@ const formatDisk = (disk: any) => {
           <div v-if="currentTaskId && taskLogStore.getTaskLogById(currentTaskId)" class="log-content">
             <div class="log-header">
               <span class="log-task-id">任务ID: {{ currentTaskId }}</span>
-              <span class="log-status" :class="{ 
+              <span class="log-status" :class="{
                 'running': !taskLogStore.getTaskLogById(currentTaskId)?.finished,
                 'completed': taskLogStore.getTaskLogById(currentTaskId)?.finished
               }">
@@ -368,12 +368,12 @@ const formatDisk = (disk: any) => {
           border-radius: 12px;
           font-size: 12px;
           font-weight: bold;
-          
+
           &.running {
             background: #ff6b35;
             color: #fff;
           }
-          
+
           &.completed {
             background: #28a745;
             color: #fff;

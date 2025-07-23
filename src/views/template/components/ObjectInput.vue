@@ -67,12 +67,10 @@ let isInternalUpdate = false
 const isPairsMatchModelValue = (): boolean => {
   try {
     const currentObj: Record<string, string> = {}
-    let hasValidPairs = false
 
     objectPairs.value.forEach((pair) => {
       if (pair.key.trim() && pair.value.trim()) {
         currentObj[pair.key.trim()] = pair.value.trim()
-        hasValidPairs = true
       }
     })
 
@@ -141,8 +139,8 @@ const addPair = () => {
  */
 const removePair = (index: number) => {
   // if (objectPairs.value.length > 1) {
-    objectPairs.value.splice(index, 1)
-    updateValue()
+  objectPairs.value.splice(index, 1)
+  updateValue()
   // }
 }
 
@@ -153,7 +151,7 @@ const debouncedUpdateValue = () => {
   if (updateTimer) {
     clearTimeout(updateTimer)
   }
-  
+
   updateTimer = setTimeout(() => {
     updateValue()
   }, 300) // 300ms防抖
@@ -164,12 +162,10 @@ const debouncedUpdateValue = () => {
  */
 const updateValue = () => {
   const obj: Record<string, string> = {}
-  let hasValidPairs = false
 
   objectPairs.value.forEach((pair) => {
     if (pair.key.trim() && pair.value.trim()) {
       obj[pair.key.trim()] = pair.value.trim()
-      hasValidPairs = true
     }
   })
 

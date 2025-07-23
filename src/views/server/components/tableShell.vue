@@ -2,7 +2,7 @@
         <div ref="terminalContainer" class="terminal-container"></div>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick, watch } from "vue";
+import { ref,  onUnmounted, nextTick, watch } from "vue";
 import { useUserStore } from '@/stores/user';
 import { io } from 'socket.io-client'
 import { Terminal } from 'xterm'
@@ -281,11 +281,6 @@ const redrawCurrentLine = () => {
     // 清除当前行
     terminal.write('\r\x1b[K')
 
-    // 显示提示符（如果未连接SSH）
-    if (!isConnected) {
-        terminal.write('$ ')
-    }
-
     // 显示当前输入
     terminal.write(currentLine)
 
@@ -439,16 +434,16 @@ const sendCommand = (command: string) => {
     try {
         // 在终端显示命令
         terminal.writeln(`\x1b[36m> ${command}\x1b[0m`)
-        
+
         // 发送命令到SSH
         socket.emit('ssh_input', command + '\r')
-        
+
         // 添加到命令历史
         if (command.trim() && !commandHistory.includes(command.trim())) {
             commandHistory.push(command.trim())
             historyIndex = commandHistory.length
         }
-        
+
         return true
     } catch (error) {
         console.error('发送命令失败:', error)

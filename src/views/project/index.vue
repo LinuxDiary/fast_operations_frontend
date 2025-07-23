@@ -3,19 +3,22 @@
 
     <div class="table_date project-list">
       <div class="create_btn project-actions">
-        <el-button id="create-project-btn" type="primary" @click="createClientHandler" style="text-align: right;">创建项目</el-button>
-        <el-button id="import-project-btn" type="default" @click="handleImport" plain style="text-align: right;">导入</el-button>
+        <el-button id="create-project-btn" type="primary" @click="createClientHandler"
+          style="text-align: right;">创建项目</el-button>
+        <el-button id="import-project-btn" type="default" @click="handleImport" plain
+          style="text-align: right;">导入</el-button>
 
       </div>
 
       <div style="height: calc(100vh - 250px);">
-        <el-table :data="clientConfigDate" ref="tableRef" row-key="key" v-loading="tableLoading" class="project-table"
-          @cell-dblclick="handleOpenDetail">
+        <el-table :data="project.tableList" ref="tableRef" row-key="key" v-loading="project.tableLoading"
+          class="project-table" @cell-dblclick="handleOpenDetail">
           <el-table-column type="index" label="序号" width="100"></el-table-column>
           <el-table-column prop="id" label="ID">
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" type="primary" @dbclick.stop @click.stop="handleCopy(row.id)">{{ row.id
-              }}</el-tag>
+              <el-tag style="cursor: pointer;" size="small" type="primary" @dbclick.stop
+                @click.stop="copyProjectId(row)">{{ row.id
+                }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="name" label="项目名称"></el-table-column>
@@ -23,11 +26,7 @@
           <el-table-column label="操作" :width="380" fixed="right">
             <template #default="{ row }">
               <div class="project-operation-buttons">
-                <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
-                  <template #reference>
-                    <el-button type="danger" plain size="small">删除</el-button>
-                  </template>
-                </el-popconfirm>
+                <el-button type="danger" plain size="small" @click="handleDelete(row.id)">删除</el-button>
                 <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
                 <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
                 <el-button type="default" size="small" plain @click="handleExport(row)">导出</el-button>
@@ -38,9 +37,9 @@
         </el-table>
       </div>
       <!-- 分页器 -->
-      <el-pagination class="project-pagination" style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
-        :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"
-        @change="getData" />
+      <el-pagination class="project-pagination" style="margin-top: 10px;" v-model:currentPage="project.query.page"
+        v-model:page-size="project.query.size" :total="project.total" background
+        layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]" @change="getData" />
     </div>
   </div>
   <!-- 创建项目 -->
@@ -51,54 +50,31 @@
 
 </template>
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
-import editClient from './editClient.vue';
+import { ref, reactive, onMounted } from 'vue'
+import { ElMessageBox } from 'element-plus'
+import editClient from './project-edit.vue'
 import PrrojectDetail from './detail.vue'
-import {
-  cloneProject,
-  deleteProject,
-  exportProject,
-  getProject,
-  getProjectList,
-  importProject
-} from '@/api';
-import { useClipboard, useWebSocket } from '@vueuse/core'
-import { ElMessage, ElMessageBox } from 'element-plus';
-import { downloadBinaryFile, exportToJsonFile, removeIdFields } from '@/utils';
 import importCodeDialog from '@/components/importCodeDialog/index.vue'
-
-const tableRef = ref();
-const tableLoading = ref(false);
+import { Project } from '@/business/project/project'
+const project = reactive(new Project())
+import { useClipboard } from '@vueuse/core'
 
 const { copy } = useClipboard({ legacy: true });    // 复制
-const total = ref(0);
-const query = ref({
-  page: 1,
-  size: 100,
-})
+const tableRef = ref();
 const editClientConfigRef = ref();
-
-const clientConfigDate = ref<any>([]);
 const detailRef = ref()
-const previewComponentRef = ref();
+const importCodeDialogRef = ref()
 
-const copyClientRef = ref();
 //默认查询
-const getData = () => {
-  getList()
-
+const getData = async () => {
+  await project.getList();
 };
 
 const handleOpenDetail = (row: any) => {
   detailRef.value.open(row)
 }
-const getList = async () => {
-  tableLoading.value = true;
-  await getProjectList({ ...query.value }).then(res => {
-    clientConfigDate.value = res.data;
-  })
-  tableLoading.value = false;
-}
+
+
 
 //创建项目
 const createClientHandler = () => {
@@ -116,75 +92,40 @@ const getCloseCallBack = () => {
 
 
 const handleDelete = async (key: string) => {
-  await deleteProject(key);
-  ElMessage.success("删除成功");
-  getData();
-};
-
-// 复制
-const handleCopy = async (key: string) => {
-  await copy(key);
-  ElMessage.success("复制成功");
-};
-// 复制项目
-const handleCopyClient = (key: string) => {
-  copyClientRef.value.open(key, getList);
-};
-
-onMounted(async () => {
-  getData()
-});
-
-/**
- * 导出模板配置为JSON文件
- * @param {any} item - 模板项数据
- */
-const handleExport = async (item: any) => {
-  try {
-    const res = await exportProject(item.id);
-    if (res) {
-      // 使用模板名称作为文件名，如果没有则使用默认名称
-      const filename = item.name ? `project_${item.name}_${item.id}` : `project_${item.id}`;
-      downloadBinaryFile(res, filename, 'application/zip');
-      ElMessage.success('项目导出成功');
-    } else {
-      ElMessage.error('项目导出失败');
-    }
-  } catch (error) {
-    console.error('导出项目失败:', error);
-    ElMessage.error('导出项目失败');
-  }
-}
-
-const importCodeDialogRef = ref()
-const importCodeSubmit = async (formData: FormData) => {
-  // await importTemplate(code)
-  await importProject(formData)
-
-  importCodeDialogRef.value.close()
-  getData()
-
-}
-const handleImport = () => {
-  importCodeDialogRef.value.open()
-}
-const handleCloneClick = (row: any) => {
-  ElMessageBox.confirm('确认克隆该项目吗？', '克隆项目', {
+  await ElMessageBox.confirm('确认删除该项目吗？', '删除项目', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
-  }).then(async () => {
-    // 克隆逻辑
-    const res = await cloneProject(row.id);
-    if (res) {
-      ElMessage.success('项目克隆成功');
-      getData();
-    } else {
-      // ElMessage.error('项目克隆失败');
-    }
-  }).catch(() => {
-    // 用户取消操作
-  });
+  })
+  await project.deleteProject(key);
+};
+
+//复制项目ID
+const copyProjectId = async (row: any) => {
+  await project.copyProjectId(row, copy);
+};
+
+onMounted(async () => {
+  project.init();
+  // await getData();
+});
+
+//导出项目
+const handleExport = async (row: any) => {
+  await project.exportProject(row);
+};
+
+const importCodeSubmit = async (formData: FormData) => {
+  await project.importProject(formData)
+  importCodeDialogRef.value.close()
+  getData()
+}
+//导入项目
+const handleImport = () => {
+  importCodeDialogRef.value.open();
+};
+const handleCloneClick = async (row: any) => {
+  project.cloneProject(row.id);
 }
 </script>
 <style lang="scss" scoped>

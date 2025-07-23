@@ -1,18 +1,5 @@
 
-// 路由:上传成本计划 post /Cost/upload
-// 路由:查询成本计划 post /Cost/query
-
-// 路由:获取成本曲线图 post /Cost/chart
-
-// 路由:确认成本数据 post /Cost/confirm
-
-// 路由:获取用户信息 post /info
-// 路由:修改用户信息 post /update
-
-// 路由:修改成本数据 post /Cost/update
-
 import request from './request'
-import * as T from './type'
 export type * from './type'
 
 
@@ -43,8 +30,8 @@ export const importProject = (formData: FormData): Promise<any> => {
 }
 
 export const exportProject = (data: any): Promise<any> => { return request.post(`/project/export/${data}`, {}, { responseType: 'blob' }) }
-export const exportTemplate = (data: any): Promise<any> => { 
-  return request.post(`/template/export/${data}`, {}, { responseType: 'blob' }) 
+export const exportTemplate = (data: any): Promise<any> => {
+  return request.post(`/template/export/${data}`, {}, { responseType: 'blob' })
 }
 
 export const getProjectList = (data: any): Promise<any> => { return request.post('/project/list', data) }
@@ -74,12 +61,9 @@ export const updateScript = (data: any): Promise<any> => { return request.post(`
 export const deleteScript = (data: any): Promise<any> => { return request.post(`/action-script/delete/${data}`) }
 export const getFileList = (data: any): Promise<any> => { return request.post(`/template/files/${data}`) }
 export const getProjectFileList = (data: any): Promise<any> => { return request.post(`/project/files/${data}`) }
-// export const getProjectList = (data: any): Promise<any> => { return request.post('/project/list', data) }
-// export const createProject = (data: any): Promise<any> => { return request.post('/project', data) }
-// export const updateProject = (data: any): Promise<any> => { return request.post(`/project/${data.id}`, data) }
-// export const deleteProject = (data: any): Promise<any> => { return request.post(`/project/delete/${data}`) }
 export const Login = (data: any): Promise<any> => { return request.post(`/login`, data) }
 export const getCommandLogs = (data: any): Promise<any> => { return request.post('/command-logs/list', data) }
+
 export const getCommandDetail = (data: any): Promise<any> => { return request.get(`/command-logs/${data}`) }
 
 //云主机

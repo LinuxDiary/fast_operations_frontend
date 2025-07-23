@@ -3,7 +3,8 @@
 
     <div class="table_date log-filters">
       <div style="height: calc(100vh - 250px);overflow: auto;">
-        <el-table :data="logManage.list" ref="tableRef" row-key="key" v-loading="logManage.loading" class="log-table">
+        <el-table :data="logManage.tableList" ref="tableRef" row-key="key" v-loading="logManage.tableLoading"
+          class="log-table">
           <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
           <el-table-column prop="id" label="ID" fixed="left" align="center"></el-table-column>
           <el-table-column prop="cmd" show-overflow-tooltip label="cmd"></el-table-column>
@@ -29,11 +30,12 @@
       <!-- 分页器 -->
       <el-pagination class="log-pagination" style="margin-top: 10px;" v-model:currentPage="logManage.page"
         v-model:page-size="logManage.size" :total="logManage.total" background
-        layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]" />
+        layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"
+        @size-change="() => logManage.getList()" @current-change="() => logManage.getList()" />
     </div>
   </div>
 
-  <el-dialog v-model="logManage.dialogVisible" title="详情" width="900px" align-center
+  <el-dialog v-model="logManage.detailDialogVisible" title="详情" width="900px" align-center
     @close="() => logManage.closeDetail()">
     <el-descriptions :column="1" :border="true" label-width="100px" style="width: 100%">
       <el-descriptions-item label="cmd">
@@ -66,14 +68,13 @@
 
 </template>
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted } from 'vue';
-import { dayjs } from 'element-plus';
-import { Log } from '@/business/log';
+import { reactive, onMounted, onUnmounted } from 'vue';
+import { LogPage } from '@/business/log';
 import { formatTime } from '@/utils';
 /**
  * 日志管理实例
  */
-const logManage = reactive(new Log());
+const logManage = reactive(new LogPage());
 
 
 /**
@@ -92,7 +93,7 @@ const handleDetail = async (row: any) => {
  * 组件挂载时初始化数据
  */
 onMounted(async () => {
-  logManage.getLogList()
+  logManage.init()
 });
 
 /**
@@ -100,7 +101,7 @@ onMounted(async () => {
  */
 onUnmounted(() => {
   logManage.destroy()
-}); 
+});
 </script>
 <style lang="scss" scoped>
 .stdout-pre {

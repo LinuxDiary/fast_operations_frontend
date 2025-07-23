@@ -24,9 +24,9 @@ const router = createRouter({
           component: () => import('@/views/project/index.vue'),
         },
         {
-          path: '/clientConfigTemplate',
-          name: 'clientConfigTemplate',
-          component: () => import('@/views/clientConfigTemplate/index.vue'),
+          path: '/template',
+          name: 'template',
+          component: () => import('@/views/template/index.vue'),
         },
         {
           path: '/log',
@@ -81,20 +81,20 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const userStore = useUserStore()
   const token = userStore.getToken()
-  
+
   // 如果访问登录页，直接放行
   if (to.path === '/login') {
     next()
     return
   }
-  
+
   // 检查token是否存在
   if (!token || token === '' || token === 'Bearer ') {
     // 没有token，跳转到登录页
     next('/login')
     return
   }
-  
+
   // 有token，正常访问
   next()
 })

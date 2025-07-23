@@ -42,8 +42,8 @@ export const useMenuStore = defineStore(
         }
       },
       {
-        path: '/clientConfigTemplate',
-        name: 'clientConfigTemplate',
+        path: '/template',
+        name: 'template',
         meta: {
           title: '模板管理',
           icon: 'template'

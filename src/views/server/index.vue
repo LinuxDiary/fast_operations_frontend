@@ -4,21 +4,24 @@
     <div class="table_date">
       <div style="display: flex;justify-content: space-between;">
         <div class="create_btn server-actions">
-          <el-button id="create-server-btn" type="primary" @click="createClientHandler" style="text-align: right;">创建服务器</el-button>
+          <el-button id="create-server-btn" type="primary" @click="createClientHandler"
+            style="text-align: right;">创建服务器</el-button>
           <div class="left_buttons server-batch-actions">
-            <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand"
-              :disabled="selectedServers.length === 0">批量发送命令</el-button>
+            <el-button id="batch-command-btn" type="default" plain @click="handleOpenBatchCommandDialog"
+              :disabled="serverManage.selectedServers.length === 0">批量发送命令</el-button>
             <el-button id="batch-file-btn" type="default" plain @click="handleBatchFile"
-              :disabled="selectedServers.length === 0">批量发送文件</el-button>
-            <span v-if="selectedServers.length > 0" class="selected_count">已选择 {{ selectedServers.length }} 台服务器</span>
+              :disabled="serverManage.selectedServers.length === 0">批量发送文件</el-button>
+            <span v-if="serverManage.selectedServers.length > 0" class="selected_count">已选择 {{
+              serverManage.selectedServers.length }} 台服务器</span>
           </div>
         </div>
         <div class="server-filters" style="display: flex;">
           <el-form-item label="" prop=" all" style="margin-right: 30px;">
-            <el-checkbox v-model="query.all" @change="getData">全部匹配</el-checkbox>
+            <el-checkbox v-model="serverManage.query.all" @change="getData">全部匹配</el-checkbox>
           </el-form-item>
           <el-form-item label="标签" prop="tag">
-            <TagSelector width="200px" v-model="query.tags" placeholder="请选择或输入新标签" @change="handleTagChange">
+            <TagSelector width="200px" v-model="serverManage.query.tags" placeholder="请选择或输入新标签"
+              @change="(e)=>serverManage.handleTagChange(e)">
             </TagSelector>
           </el-form-item>
         </div>
@@ -26,14 +29,10 @@
       </div>
       <div style="height: calc(100vh - 250px);overflow: auto;">
 
-        
-        <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="server-table"
-          @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
-          <el-table-column type="selection" width="55">
-            <template name="">
 
-            </template>
-          </el-table-column>
+        <el-table :data="serverManage.tableList" ref="tableRef" row-key="id" v-loading="serverManage.tableLoading"
+          class="server-table" @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
+          <el-table-column type="selection" width="55"> </el-table-column>
           <el-table-column type="expand" width="120" label="终端">
             <template #default="{ row }">
               <div style="height: 300px;">
@@ -69,97 +68,65 @@
           <el-table-column label="操作" :width="440" fixed="right">
             <template #default="{ row }">
               <div class="server-operation-buttons">
-                <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
+                <el-popconfirm title="你确定要删除吗?" @confirm="handleDeleteServer(row.id)">
                   <template #reference>
                     <el-button type="danger" plain size="small">删除</el-button>
                   </template>
                 </el-popconfirm>
                 <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
                 <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
-
-                <!-- <el-button type="primary" plain size="small" @click="handleUpload(row)">上传密钥</el-button> -->
                 <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
-                <el-button type="default" plain size="small" @click="handleTag(row)">打标签</el-button>
+                <el-button type="default" plain size="small" @click="handleOpenTagDialog(row)">打标签</el-button>
               </div>
             </template>
           </el-table-column>
         </el-table>
+      </div>
     </div>
-    <!-- 分页器 -->
-    <!-- <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
-        :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"
-        @change="getData" /> -->
   </div>
-  </div>
-  <el-dialog v-model="runDialogVisible" title="请选择要执行的脚本" width="500px">
-    <el-form ref="runFormRef" label-width="100px">
-      <el-form-item label="脚本内容" prop="scriptContent">
-        <el-select v-model="scriptContent" placeholder="请选择脚本">
-          <el-option v-for="item in selectConfigList" :key="item.id" :label="item.name" :value="item.id"></el-option>
-        </el-select>
-      </el-form-item>
-    </el-form>
-    <template #footer>
-      <el-button type="" @click="runDialogVisible = false">取消</el-button>
-      <el-button type="primary" @click="handleRunConfrim">执行</el-button>
-    </template>
-  </el-dialog>
-  <el-dialog v-model="tabDilogVisible" title="打标签" width="500px">
+  <el-dialog v-model="serverManage.tabDialogVisible" title="打标签" width="500px">
     <el-form ref="tagFormRef" label-width="100px">
       <el-form-item label="标签" prop="tag">
-        <TagSelector v-model="tags" placeholder="请选择或输入新标签">
+        <TagSelector v-model="serverManage.tags" placeholder="请选择或输入新标签">
         </TagSelector>
 
       </el-form-item>
     </el-form>
     <template #footer>
-      <el-button type="" @click="tabDilogVisible = false">取消</el-button>
+      <el-button type="" @click="serverManage.tabDialogVisible = false">取消</el-button>
       <el-button type="primary" @click="handleSaveTag">保存</el-button>
     </template>
   </el-dialog>
   <!-- 批量发送命令弹窗 -->
-  <BatchCommandDialog v-model="commandDialogVisible" :selected-servers="selectedServers"
+  <BatchCommandDialog v-model="serverManage.commandDialogVisible" :selected-servers="serverManage.selectedServers"
     @send-command="handleSendCommand" />
   <!-- 创建项目 -->
   <editClient ref="editClientConfigRef" @close="getCloseCallBack" />
-  <!-- <UploadDialog v-model="uploadDialogVisible" :related-id="currentCheckId" /> -->
-  <batchUploadFileDialog v-model="uploadDialogVisible" :related-id="selectedServers" @success="handleUploadSuccess" />
+  <batchUploadFileDialog v-model="serverManage.uploadDialogVisible" :related-id="serverManage.selectedServers"
+    @success="handleUploadSuccess" />
   <Shell ref="shellRef" />
 </template>
 <script setup lang="ts">
-import UploadDialog from './components/UploadDialog.vue';
 import Shell from './components/shell.vue'
 import BatchCommandDialog from './components/BatchCommandDialog.vue'
 import TagSelector from '@/components/TagSelector/index.vue'
-import { ref, reactive, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
+import { ref, reactive, onMounted,  nextTick } from 'vue';
 import batchUploadFileDialog from './components/BatchUploadFileDialog.vue';
 import editClient from './editClient.vue';
-const handleUploadSuccess = () => {
-  uploadDialogVisible.value = false
-  getData()
-}
-import {
-  cloneServer,
-  deleteServer,
-  getProjectList,
-  getServerList,
-  runScript,
-  updateServer
-} from '@/api';
-import { useClipboard, useWebSocket } from '@vueuse/core'
-import { ElMessage, ElMessageBox } from 'element-plus';
-import { useTagsStore } from '@/stores/tags';
+import { Server } from '@/business/server/server';
 
 import tableShell from './components/tableShell.vue';
 
-// 初始化stores
-const tagsStore = useTagsStore();
+
+// 创建服务器业务实例
+const serverManage = reactive(new Server());
 
 const tableRef = ref();
-const tableLoading = ref(false);
 
-// 管理tableShell组件的动态ref
-const tableShellRefs = ref<Record<string, any>>({});
+const handleUploadSuccess = () => {
+  serverManage.uploadDialogVisible = false
+  getData()
+}
 
 /**
  * 设置tableShell组件的ref
@@ -167,11 +134,7 @@ const tableShellRefs = ref<Record<string, any>>({});
  * @param serverId 服务器ID
  */
 const setTableShellRef = (el: any, serverId: string) => {
-  if (el) {
-    tableShellRefs.value[serverId] = el;
-  } else {
-    delete tableShellRefs.value[serverId];
-  }
+  serverManage.setTableShellRef(el, serverId);
 };
 
 /**
@@ -180,7 +143,7 @@ const setTableShellRef = (el: any, serverId: string) => {
  * @returns tableShell组件实例
  */
 const getTableShellRef = (serverId: string) => {
-  return tableShellRefs.value[serverId];
+  return serverManage.getTableShellRef(serverId);
 };
 
 /**
@@ -204,36 +167,14 @@ const handleExpandChange = (row: any, expandedRows: any[]) => {
   }
 };
 
-const { copy } = useClipboard({ legacy: true });    // 复制
-const total = ref(0);
-const query = ref({
-  tags: [],
-  all: false
-})
 const editClientConfigRef = ref();
 
-const listData = ref<any>([]);
-
-const previewComponentRef = ref();
-
-const copyClientRef = ref();
 //默认查询
 const getData = () => {
-  getList()
+  serverManage.getList();
 };
-const configList = ref<any>([])
-const getConfigData = async () => {
-  const res = await getProjectList({ page: 1, size: 999 })
-  configList.value = res.data
-}
-const getList = async () => {
-  tableLoading.value = true;
-  await getServerList({ ...query.value }).then(res => {
-    listData.value = res.list;
-  })
-  tableLoading.value = false;
-}
-const uploadDialogVisible = ref(false)
+
+
 //创建项目
 const createClientHandler = () => {
   editClientConfigRef.value.open()
@@ -241,318 +182,60 @@ const createClientHandler = () => {
 //修改项目服务器
 const updateClientConfigHandler = (row: any) => {
   editClientConfigRef.value.open(row)
-
 };
 // 创建项目回调
 const getCloseCallBack = () => {
   getData()
 };
-const selectConfigList = computed(() => {
-  return configList.value.filter((filter: { id: any; }) => {
 
-    return serverConfigList.value.findIndex((find: any) => find === filter.id) > -1
-
-  })
-})
-const runDialogVisible = ref(false)
-const scriptContent = ref<any>()
-const serverConfigList = ref<any>()
-const handleDelete = async (key: string) => {
-  await deleteServer(key)
-  getData();
-};
-
-const currentCheckId = ref()
-
-// 多选相关状态
-const selectedServers = ref<any[]>([])
-const commandDialogVisible = ref(false)
-
-// 标签相关状态
-const tabDilogVisible = ref(false)
-const tags = ref<string[]>([])
 const tagFormRef = ref()
 
-const handleCloneClick = (row: any) => {
-  ElMessageBox.confirm('确认克隆该服务器吗？', '克隆服务器', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  }).then(async () => {
-    // 克隆逻辑
-    const res = await cloneServer(row.id);
-    if (res) {
-      ElMessage.success('服务器克隆成功');
-      getData();
-    } else {
-      // ElMessage.error('项目克隆失败');
-    }
-  }).catch(() => {
-    // 用户取消操作
-  });
-}
-// 获取可用标签列表（按最近使用排序）
-/**
- * 处理标签变化事件
- * @param values 选中的标签值数组
- */
-const handleTagChange = (values: string[]) => {
-  console.log('标签已更改:', values)
-  nextTick(() => {
-    console.log(query.value)
-    getData()
-  })
 
-}
-
-
-/**
- * 保存标签
- */
-const handleSaveTag = async () => {
-  // if (tags.value.length === 0) {
-  //   ElMessage.warning('请选择或输入标签')
-  //   return
-  // }
-  if (currentServer.value) {
-    await updateServer({
-      id: currentServer.value.id,
-      tags: tags.value
-    })
-  }
-  // 这里可以调用API保存标签到服务器
-  console.log('保存标签:', tags.value)
-  ElMessage.success('标签保存成功')
-  tabDilogVisible.value = false
-  tags.value = []
-  getData()
-}
-
-/**
- * 处理表格多选变化
- * @param selection 选中的行数据
- */
-const handleSelectionChange = (selection: any[]) => {
-  selectedServers.value = selection
-}
-
-/**
- * 打开批量发送命令弹窗
- */
-const handleBatchCommand = () => {
-  if (selectedServers.value.length === 0) {
-    ElMessage.warning('请先选择要发送命令的服务器')
-    return
-  }
-  commandDialogVisible.value = true
-}
 
 /**
  * 发送命令到选中的服务器
  * @param data 包含服务器列表和命令内容的对象
  */
 const handleSendCommand = async (data: { servers: any[], command: string }) => {
-  console.log('批量发送命令:', data)
-
-  if (!data.servers || data.servers.length === 0) {
-    ElMessage.warning('请先选择要发送命令的服务器')
-    return
-  }
-
-  if (!data.command || !data.command.trim()) {
-    ElMessage.warning('请输入要发送的命令')
-    return
-  }
-
-  try {
-    console.log('开始独立处理每台服务器...')
-
-    // 每个服务器独立完成整个流程：展开终端 -> 等待连接 -> 等待输出 -> 发送命令
-    const serverPromises = data.servers.map(async (server) => {
-      try {
-        console.log(`开始处理服务器 ${server.name}`)
-
-        // 1. 检查并展开终端
-        let shellRef = getTableShellRef(server.id)
-        console.log(`服务器 ${server.name} 当前shellRef状态:`, !!shellRef)
-
-        if (!shellRef && tableRef.value) {
-          console.log(`展开服务器 ${server.name} 的终端`)
-          tableRef.value.toggleRowExpansion(server, true)
-          await nextTick()
-          await new Promise(resolve => setTimeout(resolve, 500))
-        } else if (shellRef) {
-          console.log(`服务器 ${server.name} 终端已展开，直接使用现有引用`)
-        }
-
-        // 2. 等待获取shell组件引用
-        let retryCount = 0
-        const maxRetries = 60 // 30秒
-
-        while (retryCount < maxRetries && !shellRef) {
-          shellRef = getTableShellRef(server.id)
-          if (!shellRef) {
-            await new Promise(resolve => setTimeout(resolve, 500))
-            retryCount++
-          }
-        }
-
-        if (!shellRef) {
-          throw new Error('终端组件未找到')
-        }
-
-        // 3. 等待SSH连接建立
-        retryCount = 0
-        while (retryCount < maxRetries) {
-          if (shellRef.isSSHConnected && shellRef.isSSHConnected()) {
-            break
-          }
-          await new Promise(resolve => setTimeout(resolve, 500))
-          retryCount++
-        }
-
-        if (!shellRef.isSSHConnected()) {
-          throw new Error('SSH连接超时')
-        }
-
-        // 4. 检查是否可以直接发送命令或需要等待SSH输出
-        console.log(`服务器 ${server.name} SSH连接已建立，检查是否可以直接发送命令...`)
-        const command = data.command // 保存命令到局部变量
-
-        // 检查终端是否已经有输出历史或者可以直接发送命令
-        if (shellRef.hasOutput && shellRef.hasOutput()) {
-          console.log(`服务器 ${server.name} 终端已有输出历史，直接发送命令`)
-          const success = shellRef.sendCommand(command)
-          if (success) {
-            console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${command}`)
-            return { server, success: true }
-          } else {
-            console.error(`服务器 ${server.name} 命令发送失败`)
-            return { server, success: false, error: '命令发送失败' }
-          }
-        }
-
-        // 如果没有输出历史，则监听SSH输出消息
-        console.log(`服务器 ${server.name} 监听SSH输出消息...`)
-        return new Promise((resolve) => {
-          const socket = shellRef.getSocket()
-          if (!socket) {
-            console.error(`服务器 ${server.name} 无法获取Socket实例`)
-            resolve({ server, success: false, error: '无法获取Socket实例' })
-            return
-          }
-
-          let hasReceived = false
-          const timeout = setTimeout(() => {
-            if (!hasReceived) {
-              console.warn(`服务器 ${server.name} 等待SSH输出超时，尝试直接发送命令`)
-              socket.off('ssh_output', onSSHOutput)
-
-              // 超时后尝试直接发送命令
-              const success = shellRef.sendCommand(command)
-              if (success) {
-                console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${command}`)
-                resolve({ server, success: true })
-              } else {
-                resolve({ server, success: false, error: 'SSH输出超时且命令发送失败' })
-              }
-            }
-          }, 3000) // 缩短超时时间到3秒
-
-          const onSSHOutput = (data: string) => {
-            if (!hasReceived) {
-              hasReceived = true
-              clearTimeout(timeout)
-              socket.off('ssh_output', onSSHOutput)
-
-              console.log(`服务器 ${server.name} 收到SSH输出，立即发送命令`)
-
-              // 立即发送命令
-              const success = shellRef.sendCommand(command)
-              if (!success) {
-                console.error(`服务器 ${server.name} 命令发送失败`)
-                resolve({ server, success: false, error: '命令发送失败' })
-              } else {
-                console.log(`✓ 命令已发送到服务器 ${server.name} (${server.ip}): ${command}`)
-                resolve({ server, success: true })
-              }
-            }
-          }
-
-          socket.on('ssh_output', onSSHOutput)
-        })
-
-      } catch (error: any) {
-        console.error(`服务器 ${server.name} 处理失败:`, error.message)
-        return { server, success: false, error: error.message }
-      }
-    })
-
-    // 等待所有服务器处理完成
-    const results = await Promise.all(serverPromises)
-
-    // 统计结果
-    const successCount = results.filter((result: any) => result.success).length
-    const failCount = data.servers.length - successCount
-
-    // 显示结果消息
-    if (successCount > 0 && failCount === 0) {
-      ElMessage.success(`命令已成功发送到 ${successCount} 台服务器`)
-    } else if (successCount > 0 && failCount > 0) {
-      ElMessage.warning(`命令发送完成：成功 ${successCount} 台，失败 ${failCount} 台`)
-    } else {
-      ElMessage.error(`命令发送失败，请检查服务器连接状态`)
-    }
-
-  } catch (error) {
-    console.error('批量发送命令时出错:', error)
-    ElMessage.error('批量发送命令失败，请重试')
-  }
+  await serverManage.handleSendCommand(data, tableRef.value)
 }
 
 onMounted(async () => {
-  getData()
-  getConfigData()
+  serverManage.init();
 });
 
 
-const handleRunConfrim = async () => {
-  if (!scriptContent.value) {
-    ElMessage.warning('请选择脚本')
-    return
-  }
-  try {
-
-    runScript({ config_id: scriptContent.value, id: currentCheckId.value })
-    ElMessage.success("执行成功");
-    runDialogVisible.value = false
-  } catch (error) {
-    // ElMessage.error("执行失败");
-  }
-}
 const shellRef = ref<any>(null)
 const handleShell = (row: any) => {
-
   shellRef.value?.open(row)
 }
-const currentServer = ref<any>('')
-const handleTag = (row: any) => {
-  currentServer.value = row
-  tags.value = row.tags
-  tabDilogVisible.value = true
+
+const handleSaveTag = () => {
+  serverManage.saveTag()
 }
 
-const searchData = reactive({
-  tags: [],
-  all: false
-})
+const handleDeleteServer = (id: string) => {
+  serverManage.deleteServer(id)
+}
+
+const handleCloneClick = (row: any) => {
+  serverManage.handleCloneClick(row)
+}
+
+const handleOpenTagDialog = (row: any) => {
+  serverManage.openTagDialog(row)
+}
+
+const handleOpenBatchCommandDialog = () => {
+  serverManage.openBatchCommandDialog()
+}
+const handleSelectionChange = (selection: any[]) => {
+  // serverManage.selectedServers = selection
+  serverManage.handleSelectionChange(selection)
+}
 
 const handleBatchFile = async () => {
-  if (selectedServers.value.length === 0) {
-    ElMessage.error('请选择服务器')
-    return
-  }
-  uploadDialogVisible.value = true
+  serverManage.openBatchFileDialog();
 }
 </script>
 <style lang="scss" scoped>
