@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory } from 'vue-router'
 import Layout from '@/components/layout/index.vue'
 import { useUserStore } from '@/stores/user'
 const router = createRouter({
@@ -46,7 +46,7 @@ const router = createRouter({
         {
           path: '/cloudDns',
           name: 'cloudDns',
-          component: () => import('@/views/cloud/dns/index.vue'),
+          component: () => import('@/views/dns/index.vue'),
           meta: {
             title: '域名解析',
             icon: 'el-icon-link'

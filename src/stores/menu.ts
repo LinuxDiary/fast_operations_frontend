@@ -1,16 +1,12 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 
 export interface MenuItem {
   path: string
   name?: string
   component?: unknown
   redirect?: string
-  meta: {
-    title: string
-    icon?: string
-    roles?: string[]
-  }
+  meta: PageMeta
   children?: MenuItem[]
   hidden?: boolean
 }
@@ -86,7 +82,7 @@ export const useMenuStore = defineStore(
         name: 'manual',
         meta: {
           title: '使用说明',
-          icon: 'manual'
+          icon: 'log'
         }
       },
     ])
