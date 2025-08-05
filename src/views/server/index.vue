@@ -19,8 +19,7 @@
             <el-checkbox v-model="query.all" @change="getData">全部匹配</el-checkbox>
           </el-form-item>
           <el-form-item label="标签" prop="tag">
-            <TagSelector width="200px" v-model="query.tags" placeholder="请选择或输入新标签" @change="handleTagChange">
-            </TagSelector>
+            <TagSelector width="200px" v-model="query.tags" placeholder="请选择或输入新标签" @change="handleTagChange" />
           </el-form-item>
         </div>
 
@@ -93,25 +92,10 @@
         @change="getData" /> -->
     </div>
   </div>
-  <el-dialog v-model="runDialogVisible" title="请选择要执行的脚本" width="500px">
-    <el-form ref="runFormRef" label-width="100px">
-      <el-form-item label="脚本内容" prop="scriptContent">
-        <el-select v-model="scriptContent" placeholder="请选择脚本">
-          <el-option v-for="item in selectConfigList" :key="item.id" :label="item.name" :value="item.id"></el-option>
-        </el-select>
-      </el-form-item>
-    </el-form>
-    <template #footer>
-      <el-button type="" @click="runDialogVisible = false">取消</el-button>
-      <el-button type="primary" @click="handleRunConfrim">执行</el-button>
-    </template>
-  </el-dialog>
   <el-dialog v-model="tabDilogVisible" title="打标签" width="500px">
     <el-form ref="tagFormRef" label-width="100px">
       <el-form-item label="标签" prop="tag">
-        <TagSelector v-model="tags" placeholder="请选择或输入新标签">
-        </TagSelector>
-
+        <TagSelector v-model="tags" placeholder="请选择或输入新标签" />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -124,7 +108,6 @@
     @send-command="handleSendCommand" />
   <!-- 创建项目 -->
   <editClient ref="editClientConfigRef" @close="getCloseCallBack" />
-  <!-- <UploadDialog v-model="uploadDialogVisible" :related-id="currentCheckId" /> -->
   <batchUploadFileDialog v-model="uploadDialogVisible" :related-id="selectedServers" @success="handleUploadSuccess" />
   <Shell ref="shellRef" />
 </template>
@@ -132,7 +115,7 @@
 import Shell from './components/shell.vue'
 import BatchCommandDialog from './components/BatchCommandDialog.vue'
 import TagSelector from '@/components/TagSelector/index.vue'
-import { ref, onMounted, computed, nextTick } from 'vue';
+import { ref, onMounted, nextTick } from 'vue';
 import batchUploadFileDialog from './components/BatchUploadFileDialog.vue';
 import editClient from './editClient.vue';
 const handleUploadSuccess = () => {
@@ -144,7 +127,6 @@ import {
   deleteServer,
   getProjectList,
   getServerList,
-  runScript,
   updateServer
 } from '@/api';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -239,23 +221,10 @@ const updateClientConfigHandler = (row: any) => {
 const getCloseCallBack = () => {
   getData()
 };
-const selectConfigList = computed(() => {
-  return configList.value.filter((filter: { id: any; }) => {
-
-    return serverConfigList.value.findIndex((find: any) => find === filter.id) > -1
-
-  })
-})
-const runDialogVisible = ref(false)
-const scriptContent = ref<any>()
-const serverConfigList = ref<any>()
 const handleDelete = async (key: string) => {
   await deleteServer(key)
   getData();
 };
-
-const currentCheckId = ref()
-
 // 多选相关状态
 const selectedServers = ref<any[]>([])
 const commandDialogVisible = ref(false)
@@ -508,20 +477,6 @@ onMounted(async () => {
 });
 
 
-const handleRunConfrim = async () => {
-  if (!scriptContent.value) {
-    ElMessage.warning('请选择脚本')
-    return
-  }
-  try {
-
-    runScript({ config_id: scriptContent.value, id: currentCheckId.value })
-    ElMessage.success("执行成功");
-    runDialogVisible.value = false
-  } catch {
-    // ElMessage.error("执行失败");
-  }
-}
 const shellRef = ref<any>(null)
 const handleShell = (row: any) => {
 

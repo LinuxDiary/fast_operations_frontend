@@ -12,7 +12,6 @@
 // 路由:修改成本数据 post /Cost/update
 
 import request from './request'
-import * as T from './type'
 export type * from './type'
 
 
@@ -112,6 +111,12 @@ export const stopServer = (data: any): Promise<any> => { return request.post(`/e
 export const restartServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/reboot`, data) }
 export const terminateServer = (data: any): Promise<any> => { return request.post(`/ec2instance/instance/terminate`, data) }
 
+// 更新安全策略组
+export const updateSecurityGroup = (data: any,group_id:any): Promise<any> => { return request.post(`/ec2instance/security-group/update/${group_id}`,data) }
+// 获取安全策略组
+export const getSecurityGroup = (data: any): Promise<any> => { return request.get(`/ec2instance/security-group/${data}`) }
+// 删除安全策略组
+export const deleteSecurityGroup = (data: any): Promise<any> => { return request.post(`/ec2instance/security-group/delete/${data}`) }
 // 刷新
 export const refreshServer = (data: any): Promise<any> => { return request.get(`/ec2instance/instance/${data}`) }
 

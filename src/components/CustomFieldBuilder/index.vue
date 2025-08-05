@@ -334,10 +334,24 @@ const isDateType = (type: string) => {
  * 添加字段
  */
 const addField = () => {
+  // 生成不重复的key
+  const generateUniqueKey = () => {
+    const existingKeys = fields.value.map(field => field.key)
+    let counter = 1
+    let newKey = `field_${counter}`
+    
+    while (existingKeys.includes(newKey)) {
+      counter++
+      newKey = `field_${counter}`
+    }
+    
+    return newKey
+  }
+
   const newField: FieldConfig = {
     id: `field_${Date.now()}`,
     type: 'string',
-    key: `field_${fields.value.length + 1}`,
+    key: generateUniqueKey(),
     label: '',
     placeholder: '请输入',
     required: false,

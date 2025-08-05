@@ -46,7 +46,7 @@
 
             </template>
           </el-table-column>
-          <el-table-column label="操作" :width="440" fixed="right">
+          <el-table-column label="操作" :width="520" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons">
                 <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row)">
@@ -63,6 +63,9 @@
                 <el-button type="default" plain size="small" @click="handleRestartClick(row)">重启</el-button>
                 <el-button type="default" plain size="small" @click="handleRefreshClick(row)">刷新</el-button>
                 <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
+                <el-button type="default" plain size="small"
+                  v-if="row.security_groups && row.security_groups.length > 0"
+                  @click="handleUpdateSecurityGroup(row)">更新安全策略组</el-button>
               </div>
             </template>
           </el-table-column>
@@ -89,17 +92,102 @@
       <el-button type="primary" @click="handleEditSubmit">确定</el-button>
     </template>
   </el-dialog>
+
+
+  <el-dialog v-model="editSecurityGroupDialogVisible" title="修改安全策略组" width="900px" class="security-group-dialog">
+    <!-- 操作栏 -->
+    <div class="security-group-header">
+      <el-button type="primary" icon="Plus" @click="addSecurityGroupRule">新增规则</el-button>
+      <span class="rule-count">共 {{ securityGroupRow.length }} 条规则</span>
+    </div>
+
+    <!-- 规则列表 -->
+    <div class="security-group-content" v-loading="updateLoading">
+      <template v-for="(item, index) in securityGroupRow" :key="index">
+        <div class="security-rule-card">
+          <div class="rule-header">
+            <span class="rule-title">规则 {{ index + 1 }}</span>
+            <el-button type="danger" size="small" icon="Delete" circle @click="removeSecurityGroupRule(index)"
+              :disabled="securityGroupRow.length <= 1" />
+          </div>
+
+          <el-form :model="item" :rules="securityGroupRules" ref="formRef" label-width="100px" class="rule-form">
+            <el-row :gutter="20">
+              <el-col :span="8">
+                <el-form-item label="fromPort" prop="fromPort">
+                  <el-input-number v-model="item.fromPort" :min="0" :max="65535" placeholder="fromPort"
+                    style="width: 100%" />
+                </el-form-item>
+              </el-col>
+
+              <el-col :span="8">
+                <el-form-item label="toPort" prop="toPort">
+                  <el-input-number v-model="item.toPort" :min="0" :max="65535" placeholder="toPort"
+                    style="width: 100%" />
+                </el-form-item>
+              </el-col>
+
+              <el-col :span="8">
+                <el-form-item label="协议" prop="protocol">
+                  <el-select v-model="item.protocol" placeholder="选择协议" style="width: 100%">
+                    <el-option label="TCP" value="tcp" />
+                    <el-option label="UDP" value="udp" />
+                    <el-option label="ICMP" value="icmp" />
+                    <el-option label="所有协议" value="-1" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+            </el-row>
+
+            <el-row :gutter="20">
+              <el-col :span="12">
+                <el-form-item label="原CIDR" prop="oldCidr">
+                  <el-input v-model="item.oldCidr" placeholder="例如: 0.0.0.0/0" />
+                </el-form-item>
+              </el-col>
+
+              <el-col :span="12">
+                <el-form-item label="新CIDR" prop="newCidr">
+                  <el-input v-model="item.newCidr" placeholder="例如: 0.0.0.0/0" />
+                </el-form-item>
+              </el-col>
+            </el-row>
+
+            <el-form-item label="描述" prop="description">
+              <el-input v-model="item.description" type="textarea" :rows="2" placeholder="请输入规则描述信息" maxlength="200"
+                show-word-limit />
+            </el-form-item>
+          </el-form>
+        </div>
+      </template>
+
+      <!-- 空状态 -->
+      <div v-if="securityGroupRow.length === 0" class="empty-state">
+        <el-empty description="暂无安全组规则">
+          <el-button type="primary" @click="addSecurityGroupRule">添加第一条规则</el-button>
+        </el-empty>
+      </div>
+    </div>
+
+    <template #footer>
+      <el-button @click="editSecurityGroupDialogVisible = false">取消</el-button>
+      <el-button type="primary" @click="handleUpdateSecurityGroupSubmit" :loading="updateLoading">确定</el-button>
+    </template>
+  </el-dialog>
 </template>
 <script setup lang="ts">
 import { ref, onMounted, nextTick } from 'vue';
 import {
   getCloudHost,
+  getSecurityGroup,
+  getSecurityGroups,
   refreshServer,
   restartServer,
   startServer,
   stopServer,
   terminateServer,
   updateCloudHost,
+  updateSecurityGroup,
 } from '@/api';
 import { formatTime } from '@/utils';
 import editHost from './edit.vue'
@@ -202,6 +290,7 @@ const handleRestartClick = async (row: any) => {
 };
 onMounted(async () => {
   getData()
+  getSecurityGroupsList()
   // getConfigData()
 });
 const handleRefreshClick = async (row: any) => {
@@ -218,6 +307,100 @@ const handleShell = (row: any) => {
   shellRef.value?.open(row)
 }
 
+const editSecurityGroupDialogVisible = ref(false)
+
+const getSecurityGroupRow = ref()
+const securityGroupRow = ref<any>([])
+const updateLoading = ref(false)
+const securityGroupRules = {
+  fromPort: [{ required: true, message: '请输入起始端口', trigger: 'blur' }],
+  toPort: [{ required: true, message: '请输入结束端口', trigger: 'blur' }],
+  protocol: [{ required: true, message: '请选择协议', trigger: 'change' }],
+  oldCidr: [{ required: true, message: '请输入原CIDR地址', trigger: 'blur' }],
+  newCidr: [{ required: true, message: '请输入新CIDR地址', trigger: 'blur' }]
+}
+
+// 新增安全组规则
+const addSecurityGroupRule = () => {
+  securityGroupRow.value.push({
+    fromPort: 80,
+    toPort: 80,
+    protocol: 'tcp',
+    oldCidr: '0.0.0.0/0',
+    newCidr: '0.0.0.0/0',
+    description: ''
+  })
+}
+
+// 删除安全组规则
+const removeSecurityGroupRule = (index: number) => {
+  if (securityGroupRow.value.length > 1) {
+    securityGroupRow.value.splice(index, 1)
+  }
+}
+const handleUpdateSecurityGroup = async (row: any) => {
+  getSecurityGroupRow.value = row
+  updateLoading.value = true
+  editSecurityGroupDialogVisible.value = true
+  securityGroupRow.value = []
+  try {
+
+    const res = await getSecurityGroup(row.security_groups[0].GroupId)
+    // 将AWS格式的IpPermissions转换为目标格式
+    if (res.IpPermissions && res.IpPermissions.length > 0) {
+      securityGroupRow.value = res.IpPermissions.map((permission: any) => {
+        // 获取第一个IP范围的信息（如果存在）
+        const firstIpRange = permission.IpRanges && permission.IpRanges.length > 0 ? permission.IpRanges[0] : {}
+
+        return {
+          fromPort: permission.FromPort || 0,
+          toPort: permission.ToPort || 0,
+          protocol: permission.IpProtocol === '-1' ? '-1' : permission.IpProtocol || 'tcp',
+          oldCidr: firstIpRange.CidrIp || '0.0.0.0/0',
+          newCidr: firstIpRange.CidrIp || '0.0.0.0/0',
+          description: firstIpRange.Description || ''
+        }
+      })
+    } else {
+      // 如果没有规则，添加一个默认规则
+      securityGroupRow.value = [{
+        fromPort: 80,
+        toPort: 80,
+        protocol: 'tcp',
+        oldCidr: '0.0.0.0/0',
+        newCidr: '0.0.0.0/0',
+        description: ''
+      }]
+    }
+
+  } catch (error) {
+    console.error('获取安全组失败:', error)
+  } finally {
+    updateLoading.value = false
+  }
+}
+const handleUpdateSecurityGroupSubmit = async () => {
+  updateLoading.value = true
+  try {
+    await updateSecurityGroup({ rules: securityGroupRow.value }, getSecurityGroupRow.value.security_groups[0].GroupId)
+    // 这里添加提交安全组更新的逻辑
+    console.log('提交安全组规则:', securityGroupRow.value)
+    ElMessage.success('安全组规则更新成功')
+    editSecurityGroupDialogVisible.value = false
+    getList()
+  } catch (error) {
+    console.error('更新安全组失败:', error)
+    ElMessage.error('更新安全组失败')
+  } finally {
+    updateLoading.value = false
+  }
+}
+
+const securityGroupsList = ref<any>([])
+const getSecurityGroupsList = async () => {
+  const res = await getSecurityGroups()
+  securityGroupsList.value = res
+}
 /**
  * 设置tableShell组件的ref
  * @param el 组件实例
@@ -570,5 +753,79 @@ const handleEditSubmit = async () => {
   gap: 6px 6px;
   max-width: 200px;
   line-height: 1.2;
+}
+
+.security-group-dialog {
+  .security-group-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #ebeef5;
+
+    .rule-count {
+      color: #909399;
+      font-size: 14px;
+    }
+  }
+
+  .security-group-content {
+    max-height: 500px;
+    overflow-y: auto;
+
+    .security-rule-card {
+      border: 1px solid #ebeef5;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+      background-color: #fafafa;
+
+      .rule-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+
+        .rule-title {
+          font-weight: 600;
+          color: #303133;
+          font-size: 16px;
+        }
+      }
+
+      .rule-form {
+        .el-form-item {
+          margin-bottom: 16px;
+        }
+      }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 0;
+    }
+  }
+}
+
+.host-operation-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+
+  .el-button {
+    margin: 0;
+  }
+}
+
+.host-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.host-pagination {
+  display: flex;
+  justify-content: flex-end;
 }
 </style>
