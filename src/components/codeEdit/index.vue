@@ -28,6 +28,7 @@ self.MonacoEnvironment = {
         if (label === 'css' || label === 'scss' || label === 'less') { return new cssWorker() }
         if (label === 'html' || label === 'handlebars' || label === 'razor') { return new htmlWorker() }
         if (label === 'typescript' || label === 'javascript') { return new tsWorker() }
+        // shell, bash等语言使用默认的editor worker
         return new editorWorker()
     }
 };
@@ -48,8 +49,8 @@ const initMonaco = () => {
         language: 'javascript',
         theme: 'vs-dark',
         automaticLayout: true, // 自适应布局
-        foldingStrategy: 'indentation', // 折叠方式  auto | indentation
-        renderLineHighlight: 'all', // 行亮 
+        foldingStrategy: 'auto', // 折叠方式  auto | indentation
+        renderLineHighlight: 'all', // 行亮
         selectOnLineNumbers: true,  // 显示行号
         minimap: { // 小地图
             enabled: true

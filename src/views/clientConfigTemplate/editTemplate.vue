@@ -536,6 +536,54 @@ const handleScriptTypeChange = (value:string) => {
     scriptForm.value.cloud_name=''
   }
 }
+
+/**
+ * 导出脚本文件
+ */
+const handleExportScript = () => {
+  if (!scriptForm.value.name || !scriptForm.value.cmd) {
+    ElMessage.warning('请先填写脚本名称和命令内容')
+    return
+  }
+
+  // 根据脚本类型确定文件扩展名
+  let fileExtension = '.sh' // 默认为shell脚本
+  if (scriptForm.value.script_type) {
+    switch (scriptForm.value.script_type.toLowerCase()) {
+      case 'bash':
+      case 'shell':
+        fileExtension = '.sh'
+        break
+      case 'python':
+        fileExtension = '.py'
+        break
+      case 'powershell':
+        fileExtension = '.ps1'
+        break
+      case 'batch':
+        fileExtension = '.bat'
+        break
+      default:
+        fileExtension = '.txt'
+    }
+  }
+
+  // 生成文件名：类型_名称.扩展名
+  const fileName = `${scriptForm.value.script_type || 'script'}_${scriptForm.value.name}${fileExtension}`
+  
+  // 创建下载链接
+  const blob = new Blob([scriptForm.value.cmd], { type: 'text/plain;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+  
+  ElMessage.success(`脚本文件 ${fileName} 导出成功`)
+}
 </script>
 
 <template>
@@ -712,46 +760,46 @@ const handleScriptTypeChange = (value:string) => {
       <el-button type="primary" @click="handleAddActionConfirm">确定</el-button>
     </template>
   </el-dialog>
-  <el-dialog v-model="addScriptDialogVisible" :title="isEditAction ? '编辑脚本' : '添加脚本'" width="1100px">
+  <el-dialog v-model="addScriptDialogVisible" :title="isEditAction ? '编辑脚本' : '添加脚本'" width="1400px">
     <el-form ref="scriptFormRef" :model="scriptForm" :rules="actionRules" label-width="100px" class="demo-form">
       <el-row>
-        <el-col :span="12">
+        <el-col :span="8">
           <el-form-item label="名称" prop="name">
-            <el-input v-model="scriptForm.name" placeholder="请输入名称" clearable style="width: 20rem;" />
+            <el-input v-model="scriptForm.name" placeholder="请输入名称" clearable style="width: 300px;" />
           </el-form-item>
           <el-form-item label="排序" prop="index">
             <el-input-number :min="1" v-model="scriptForm.index" placeholder="请输入" clearable />
           </el-form-item>
           <el-form-item label="类型" prop="script_type">
-            <el-select v-model="scriptForm.script_type" placeholder="请选择类型" clearable style="width: 20rem;"
+            <el-select v-model="scriptForm.script_type" placeholder="请选择类型" clearable style="width: 300px;"
               @change="handleScriptTypeChange">
               <el-option v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
                 }}</el-option>
             </el-select>
           </el-form-item>
           <el-form-item label="云函数" prop="cloud_name" v-if="scriptForm.script_type === 'cloud_func'">
-            <el-select v-model="scriptForm.cloud_name" placeholder="请选择云函数" clearable style="width: 20rem;"
+            <el-select v-model="scriptForm.cloud_name" placeholder="请选择云函数" clearable style="width: 300px;"
               @change="handleCloudeFuncsChange">
               <el-option v-for="item in cloudFuncsList" :key="item.key" :value="item.key"
                 :label="item.cloud_desc"></el-option>
             </el-select>
           </el-form-item>
           <el-form-item label="描述" prop="description">
-            <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 20rem;" />
+            <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 300px;" />
           </el-form-item>
 
           <el-form-item label="环境" prop="env">
-            <el-input v-model="scriptForm.env" placeholder="请输入环境" clearable style="width: 20rem;" />
+            <el-input v-model="scriptForm.env" placeholder="请输入环境" clearable style="width: 300px;" />
           </el-form-item>
           <el-form-item label="工作目录" prop="work_dir">
-            <el-input v-model="scriptForm.work_dir" placeholder="请输入工作目录" clearable style="width: 20rem;" />
+            <el-input v-model="scriptForm.work_dir" placeholder="请输入工作目录" clearable style="width: 300px;" />
           </el-form-item>
           <el-form-item label="本地执行" prop="local">
-            <!-- <el-input v-model="scriptForm.local"  clearable style="width: 20rem;" /> -->
+            <!-- <el-input v-model="scriptForm.local"  clearable style="width: 300px;" /> -->
             <el-switch v-model="scriptForm.local" active-text="是" inactive-text="否" />
           </el-form-item>
           <el-form-item label="配置文件名称" prop="cfg">
-            <el-select v-model="scriptForm.config_file_name" style="width: 20rem;" filterable allow-create
+            <el-select v-model="scriptForm.config_file_name" style="width: 300px;" filterable allow-create
               default-first-option>
               <template #header>
                 <el-button size="small" type="primary" @click="uploadFile(true)">上传</el-button>
@@ -779,11 +827,12 @@ const handleScriptTypeChange = (value:string) => {
             }" />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="16">
           <el-form-item label="命令" prop="scirpt">
-            <!-- <el-input type="textarea" :rows="5" v-model="scriptForm.cmd" placeholder="请输入命令" clearable
-              style="width: 20rem;" /> -->
-            <codeEdit v-model="scriptForm.cmd" ref="codeEditRef" :options="{ language: '' }" />
+            <codeEdit v-model="scriptForm.cmd" ref="codeEditRef" :options="{ language: 'shell',fontSize:14 }" />
+          </el-form-item>
+          <el-form-item>
+              <el-button @click="handleExportScript">导出脚本</el-button>
           </el-form-item>
         </el-col>
       </el-row>
