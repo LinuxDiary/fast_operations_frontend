@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
-import { createCloudHost } from '@/api'
+import { createCloudHost, getAwsAccountList } from '@/api'
 import { deepClone } from '@/utils'
 import { useGuide } from '@/composables/useGuide'
 import { useGuideStore } from '@/stores/guide'
@@ -12,6 +12,9 @@ import SecurityGroupSelector from './components/SecurityGroupSelector.vue'
 import SubnetSelector from './components/SubnetSelector.vue'
 import TagSelector from './components/TagSelector.vue'
 
+onMounted(()=>{
+  getAwsAccountListDate()
+})
 
 const drawer = ref(false);
 
@@ -24,7 +27,7 @@ const open = async (row: any) => {
   serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { max_count: 1 };
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
-  
+
   // 检查是否是第一次打开抽屉，如果是则启动指引
   const guideKey = 'cloud_host_edit_drawer_guide_visited';
   if (!localStorage.getItem(guideKey)) {
@@ -34,6 +37,12 @@ const open = async (row: any) => {
     }, 300);
   }
 };
+const accoundOpen=(row: any)=>{
+    drawer.value = true;
+  serverData.value = row ? { ...deepClone(row), ...{ max_count:1 } } : { max_count: 1 };
+  isEdit.value =  false;
+  title.value =  '修改' ;
+}
 const serverData = ref<any>()
 
 const serverRef = ref()
@@ -43,7 +52,7 @@ const serverRef = ref()
  */
 const validateFormData = () => {
   const requiredFields = [
-    { key: 'key_name', label: '密钥' },
+    { key: 'key_id', label: '密钥' },
     { key: 'image_id', label: '系统' },
     { key: 'instance_type', label: '实例类型' },
     { key: 'max_count', label: '创建数量' },
@@ -60,7 +69,13 @@ const validateFormData = () => {
   }
   return true;
 };
+const awsAccountList=ref<any[]>([])
+const getAwsAccountListDate = async () => {
+  const res= await getAwsAccountList({page:1,size:999})
+  awsAccountList.value = res.list
+}
 
+const createLoading=ref(false)
 // 确认提交
 const handleConfirm = async () => {
   try {
@@ -68,7 +83,7 @@ const handleConfirm = async () => {
     if (!validateFormData()) {
       return;
     }
-    
+    createLoading.value=true
     const data = {
       ...serverData.value,
       min_count: serverData.value.max_count || 1,
@@ -84,6 +99,8 @@ const handleConfirm = async () => {
     drawer.value = false;
   } catch (error) {
     console.log(error);
+  } finally {
+    createLoading.value=false
   }
 };
 
@@ -95,12 +112,12 @@ const handleConfirm = async () => {
 const startCloudHostEditGuide = () => {
   const { createDriver } = useGuide();
   const guideStore = useGuideStore();
-  
+
   // 检查全局指引开关
   if (!guideStore.getGuideEnabled()) {
     return;
   }
-  
+
   const driverObj = createDriver({
     steps: [
       {
@@ -168,13 +185,13 @@ const startCloudHostEditGuide = () => {
       }
     ]
   });
-  
+
   driverObj.drive();
 };
 
 const emit = defineEmits(["close"]);
 defineExpose({
-  open,
+  open,accoundOpen
 });
 </script>
 
@@ -182,21 +199,29 @@ defineExpose({
   <div>
     <el-drawer v-model="drawer" :title="title + '云主机'" size="900px" class="cloud-host-edit-drawer">
       <div class="form-warp">
+        <span class="form-title">用户</span>
+        <el-form-item label="用户：">
+           <el-select v-model="serverData.aws_account_id" placeholder="请选择用户">
+              <el-option v-for="item in awsAccountList" :label="item.name" :value="item.id" :key="item.id"></el-option>
+           </el-select>
+        </el-form-item>
+      </div>
+      <div class="form-warp" v-if="serverData.aws_account_id">
         <span class="form-title">密钥</span>
         <el-form-item label="密钥：">
-          <KeyPairSelector v-model="serverData.key_name" />
+          <KeyPairSelector v-model="serverData.key_id" :aws_account_id="serverData.aws_account_id" />
         </el-form-item>
       </div>
-      <div class="form-warp">
+      <div class="form-warp" v-if="serverData.aws_account_id">
         <span class="form-title">选择系统</span>
         <el-form-item label="系统：">
-          <SystemSelector v-model="serverData.image_id" />
+          <SystemSelector v-model="serverData.image_id" :aws_account_id="serverData.aws_account_id" />
         </el-form-item>
       </div>
-      <div class="form-warp">
+      <div class="form-warp" v-if="serverData.aws_account_id">
         <span class="form-title">实例</span>
         <el-form-item label="实例：">
-          <InstanceTypeSelector v-model="serverData.instance_type" />
+          <InstanceTypeSelector v-model="serverData.instance_type" :aws_account_id="serverData.aws_account_id" />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="!isEdit">
@@ -206,17 +231,17 @@ defineExpose({
             max="100"></el-input-number>
         </el-form-item>
       </div>
-      <div class="form-warp">
+      <div class="form-warp" v-if="serverData.aws_account_id">
         <span class="form-title">策略安全组</span>
         <el-form-item label="策略安全组：">
-          <SecurityGroupSelector v-model="serverData.security_group_ids" />
+          <SecurityGroupSelector v-model="serverData.security_group_ids" :aws_account_id="serverData.aws_account_id" />
         </el-form-item>
       </div>
 
-      <div class="form-warp">
+      <div class="form-warp" v-if="serverData.aws_account_id">
         <span class="form-title">子网</span>
         <el-form-item label="子网：">
-          <SubnetSelector v-model="serverData.subnet_id" />
+          <SubnetSelector v-model="serverData.subnet_id" :aws_account_id="serverData.aws_account_id" />
         </el-form-item>
       </div>
       <div class="form-warp">
@@ -227,7 +252,7 @@ defineExpose({
       </div>
       <template #footer>
         <el-button @click="drawer = false">取消</el-button>
-        <el-button type="primary" @click="handleConfirm">确定</el-button>
+        <el-button type="primary" @click="handleConfirm" :loading="createLoading">确定</el-button>
       </template>
     </el-drawer>
 

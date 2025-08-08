@@ -4,17 +4,33 @@
     <div class="table_date host-list">
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
-          <el-form-item label="用户名">
-            <el-input style="width: 200px" v-model="searchForm.username" placeholder="请输入用户名" clearable @keyup.enter="handleSearchClick"></el-input>
+          <el-form-item label="账号">
+             <el-select  v-model="searchForm.aws_account_id" placeholder="请选择账号"  style="width: 200px" clearable>
+              <el-option v-for="item in accountList" :label="item.name" :value="item.id" :key="item.id">
+                <template #default>
+                  <div>
+                    <span>{{ item.name }}</span>
+                    <span style="font-size: 12px; color: #909399;" >(
+                     <span v-for="tag in item.tags" :key="tag">
+                       {{ tag }}
+                     </span>
+                      )</span>
+                  </div>
+                </template>
+              </el-option>
+             </el-select>
           </el-form-item>
+          <!-- <el-form-item label="账户key">
+            <el-input style="width: 200px" v-model="searchForm.key" placeholder="请输入账户key" clearable @keyup.enter="handleSearchClick"></el-input>
+          </el-form-item> -->
           <el-form-item label="邮箱">
-            <el-input style="width: 200px" v-model="searchForm.email" placeholder="请输入邮箱" clearable @keyup.enter="handleSearchClick"></el-input>
+            <el-input style="width: 200px" clearable  v-model="searchForm.email" placeholder="请输入邮箱" @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
-          <el-form-item label="备注">
+          <!-- <el-form-item label="备注">
             <el-input style="width: 200px" v-model="searchForm.mark" placeholder="请输入备注" clearable @keyup.enter="handleSearchClick"></el-input>
-          </el-form-item>
+          </el-form-item> -->
           <el-form-item>
-            <el-button type="primary" @click="handleResetClick">重置</el-button>
+            <el-button type="default" @click="handleResetClick">重置</el-button>
             <el-button type="primary" @click="handleSearchClick">搜索</el-button>
           </el-form-item>
         </el-form>
@@ -49,29 +65,51 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="status" label="实例状态">
-            <template #default="{ row }">
+          <el-table-column prop="instance.State.Name" label="实例状态">
+            <!-- <template #default="{ row }">
               {{ getHostStatus(row.status) }}
-            </template>
+            </template> -->
           </el-table-column>
           <el-table-column prop="ssh_user" label="ssh_user"></el-table-column>
-          <el-table-column prop="username" label="账户名"></el-table-column>
-          <el-table-column prop="email" label="账户邮箱"></el-table-column>
+          <el-table-column prop="account_name" label="账户名"></el-table-column>
+          <el-table-column prop="account_email" label="账户邮箱"></el-table-column>
           <el-table-column prop="mark" label="账户备注"></el-table-column>
-          <el-table-column prop="instance_type" label="示例类型"></el-table-column>
-          <el-table-column prop="public_dns_name" label="公有IPv4 DNS" show-overflow-tooltip> </el-table-column>
-          <el-table-column prop="public_ip_address" label="公有IPv4 地址"></el-table-column>
-          <el-table-column prop="key_name" label="密钥名称"></el-table-column>
-          <el-table-column prop="launch_time" label="启动时间">
+          <el-table-column prop="instance.InstanceType" label="实例类型"></el-table-column>
+          <el-table-column prop="instance.PublicDnsName" label="公有IPv4 DNS" show-overflow-tooltip width="180">
             <template #default="{ row }">
-              {{ row.launch_time === '0' ? '' : formatTime(row.launch_time) }}
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicDnsName )"
+                title="点击复制实例ID" type="primary">{{ row.instance.PublicDnsName || '-' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="instance.PublicIpAddress" label="公有IPv4 地址" width="180">
+            <template #default="{ row }">
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicIpAddress )"
+                title="点击复制实例ID" type="primary">{{ row.instance.PublicIpAddress || '-' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="instance.PrivateDnsName" label="私有IPv4 DNS" width="180">
+            <template #default="{ row }">
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateDnsName )"
+                title="点击复制实例ID" type="primary">{{ row.instance.PrivateDnsName || '-' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="instance.PrivateIpAddress" label="私有IPv4 地址" width="180">
+            <template #default="{ row }">
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateIpAddress )"
+                title="点击复制实例ID" type="primary">{{ row.instance.PrivateIpAddress || '-' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="instance.KeyName" label="密钥名称"></el-table-column>
+          <el-table-column prop="instance.LaunchTime" label="启动时间">
+            <template #default="{ row }">
+              {{ row.instance.LaunchTime === '0' ? '' : formatTime(row.instance.LaunchTime) }}
 
             </template>
           </el-table-column>
-          <el-table-column label="操作" :width="520" fixed="right">
+          <el-table-column label="操作" :width="410" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons">
-                <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row)">
+                <el-popconfirm title="你确定要终止吗?" @confirm="handleDelete(row)">
                   <template #reference>
                     <el-button type="primary" size="small">终止</el-button>
                   </template>
@@ -83,10 +121,10 @@
                   @click="handleStartClick(row)">启动</el-button>
                 <el-button type="danger" plain size="small" v-else @click="handleStopClick(row)">关闭</el-button>
                 <el-button type="default" plain size="small" @click="handleRestartClick(row)">重启</el-button>
-                <el-button type="default" plain size="small" @click="handleRefreshClick(row)">刷新</el-button>
+                <!-- <el-button type="default" plain size="small" @click="handleRefreshClick(row)">刷新</el-button> -->
                 <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
                 <el-button type="default" plain size="small"
-                  v-if="row.security_groups && row.security_groups.length > 0"
+                  v-if="row.instance.SecurityGroups && row.instance.SecurityGroups.length > 0"
                   @click="handleUpdateSecurityGroup(row)">更新安全策略组</el-button>
               </div>
             </template>
@@ -200,10 +238,9 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick, reactive } from 'vue';
 import {
+  getAwsAccountList,
   getCloudHost,
   getSecurityGroup,
-  getSecurityGroups,
-  refreshServer,
   restartServer,
   startServer,
   stopServer,
@@ -241,6 +278,7 @@ const getList = async () => {
   tableLoading.value = true;
   await getCloudHost({ ...query.value,...searchForm }).then(res => {
     listData.value = res.list;
+    total.value = res.total
   })
   tableLoading.value = false;
 }
@@ -257,8 +295,12 @@ const updateClientConfigHandler = (row: any) => {
 
 };
 const handleDelete = async (row: any) => {
-  await terminateServer({ instanceIds: [row.instance_id] })
-  getData();
+  try {
+    await terminateServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id })
+    ElMessage.success('删除成功')
+    getData();
+  } catch {
+  }
 };
 // 创建项目回调
 const getCloseCallBack = () => {
@@ -268,24 +310,24 @@ const getCloseCallBack = () => {
 
 
 
-const getHostStatus = (status: number) => {
-  switch (status) {
-    case 0:
-      return '启动中';
-    case 16:
-      return '正在运行';
-    case 32:
-      return '关闭中';
-    case 48:
-      return '已终止';
-    case 64:
-      return '停止中';
-    case 80:
-      return '已停止';
-    default:
-      return status;
-  }
-}
+// const getHostStatus = (status: number) => {
+//   switch (status) {
+//     case 0:
+//       return '启动中';
+//     case 16:
+//       return '正在运行';
+//     case 32:
+//       return '关闭中';
+//     case 48:
+//       return '已终止';
+//     case 64:
+//       return '停止中';
+//     case 80:
+//       return '已停止';
+//     default:
+//       return status;
+//   }
+// }
 const handleStartClick = async (row: any) => {
   try {
     await startServer({ instanceIds: [row.instance_id] });
@@ -296,7 +338,7 @@ const handleStartClick = async (row: any) => {
 };
 const handleStopClick = async (row: any) => {
   try {
-    await stopServer({ instanceIds: [row.instance_id] });
+    await stopServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id });
     ElMessage.success('命令发送成功');
     getData();
   } catch {
@@ -304,7 +346,7 @@ const handleStopClick = async (row: any) => {
 };
 const handleRestartClick = async (row: any) => {
   try {
-    await restartServer({ instanceIds: [row.instance_id] });
+    await restartServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id });
     ElMessage.success('命令发送成功');
     getData();
   } catch {
@@ -312,17 +354,7 @@ const handleRestartClick = async (row: any) => {
 };
 onMounted(async () => {
   getData()
-  getSecurityGroupsList()
-  // getConfigData()
 });
-const handleRefreshClick = async (row: any) => {
-  try {
-    await refreshServer(row.instance_id);
-    ElMessage.success('刷新成功');
-    getData();
-  } catch {
-  }
-}
 
 const handleShell = (row: any) => {
   console.log('打开Shell终端:', row)
@@ -367,7 +399,7 @@ const handleUpdateSecurityGroup = async (row: any) => {
   securityGroupRow.value = []
   try {
 
-    const res = await getSecurityGroup(row.security_groups[0].GroupId)
+    const res = await getSecurityGroup(row.instance.SecurityGroups[0].GroupId,{aws_account_id:row.aws_account_id})
     // 将AWS格式的IpPermissions转换为目标格式
     if (res.IpPermissions && res.IpPermissions.length > 0) {
       securityGroupRow.value = res.IpPermissions.map((permission: any) => {
@@ -404,7 +436,7 @@ const handleUpdateSecurityGroup = async (row: any) => {
 const handleUpdateSecurityGroupSubmit = async () => {
   updateLoading.value = true
   try {
-    await updateSecurityGroup({ rules: securityGroupRow.value }, getSecurityGroupRow.value.security_groups[0].GroupId)
+    await updateSecurityGroup({ rules: securityGroupRow.value,aws_account_id:getSecurityGroupRow.value.aws_account_id }, getSecurityGroupRow.value.instance.SecurityGroups[0].GroupId)
     // 这里添加提交安全组更新的逻辑
     console.log('提交安全组规则:', securityGroupRow.value)
     ElMessage.success('安全组规则更新成功')
@@ -418,11 +450,6 @@ const handleUpdateSecurityGroupSubmit = async () => {
   }
 }
 
-const securityGroupsList = ref<any>([])
-const getSecurityGroupsList = async () => {
-  const res = await getSecurityGroups()
-  securityGroupsList.value = res
-}
 /**
  * 设置tableShell组件的ref
  * @param el 组件实例
@@ -652,7 +679,7 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
 const handleCopyInstanceId = async (instanceId: string) => {
   try {
     await navigator.clipboard.writeText(instanceId)
-    ElMessage.success('实例ID已复制到剪贴板')
+    ElMessage.success('复制到剪贴板')
   } catch {
     // 降级方案：使用传统的复制方法
     const textArea = document.createElement('textarea')
@@ -661,7 +688,7 @@ const handleCopyInstanceId = async (instanceId: string) => {
     textArea.select()
     try {
       document.execCommand('copy')
-      ElMessage.success('实例ID已复制到剪贴板')
+      ElMessage.success('复制到剪贴板')
     } catch (fallbackError) {
       ElMessage.error('复制失败，请手动复制')
       console.error('复制失败:', fallbackError)
@@ -694,9 +721,10 @@ const handleEditSubmit = async () => {
 
 }
 const searchForm = reactive({
-  username: '',
+  aws_account_id: '',
   email: '',
-  mark:''
+  mark:'',
+  key:''
 })
 const handleSearchClick=()=>{
   query.value.page = 1
@@ -704,11 +732,17 @@ const handleSearchClick=()=>{
 }
 const handleResetClick=()=>{
   query.value.page = 1
-  searchForm.username = ''
+  searchForm.aws_account_id = ''
   searchForm.email = ''
-  searchForm.mark = ''
+  // searchForm.mark = ''
   getData()
 }
+const accountList=ref<any>([])
+const getAccountList=async()=>{
+  const res=await getAwsAccountList({page:1,page_size:999})
+  accountList.value=res.list
+}
+getAccountList()
 </script>
 <style lang="scss" scoped>
 .log-warp {

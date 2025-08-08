@@ -77,16 +77,16 @@ export const useMenuStore = defineStore(
           path:'/account',
           name:'account',
           meta: {
-            title: '账号管理',
-            icon: 'el-icon-setting'
+            title: 'aws账号管理',
+            icon: 'template'
           }
         },
         {
           path:'/key',
           name:'key',
           meta: {
-            title: '密钥管理',
-            icon: 'el-icon-setting'
+            title: 'aws密钥管理',
+            icon: 'template'
           }
         },
         {
@@ -94,7 +94,7 @@ export const useMenuStore = defineStore(
           name:'domainAccount',
           meta: {
             title: '域名账号管理',
-            icon: 'el-icon-setting'
+            icon: 'template'
           }
         },
       {
