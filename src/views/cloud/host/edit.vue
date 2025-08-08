@@ -44,6 +44,7 @@ const accoundOpen=(row: any)=>{
   title.value =  '修改' ;
 }
 const serverData = ref<any>()
+const selectedImageArchitecture = ref<string>('')
 
 const serverRef = ref()
 /**
@@ -69,6 +70,20 @@ const validateFormData = () => {
   }
   return true;
 };
+/**
+ * 处理系统选择变化
+ * @param imageInfo 选中的镜像信息
+ */
+const handleSystemChange = (imageInfo: any) => {
+  if (imageInfo && imageInfo.Architecture) {
+    selectedImageArchitecture.value = imageInfo.Architecture
+    // 清空当前选择的实例类型，因为架构可能不匹配
+    serverData.value.instance_type = null
+  } else {
+    selectedImageArchitecture.value = ''
+  }
+}
+
 const awsAccountList=ref<any[]>([])
 const getAwsAccountListDate = async () => {
   const res= await getAwsAccountList({page:1,size:999})
@@ -215,13 +230,13 @@ defineExpose({
       <div class="form-warp" v-if="serverData.aws_account_id">
         <span class="form-title">选择系统</span>
         <el-form-item label="系统：">
-          <SystemSelector v-model="serverData.image_id" :aws_account_id="serverData.aws_account_id" />
+          <SystemSelector v-model="serverData.image_id" :aws_account_id="serverData.aws_account_id" @system-change="handleSystemChange" />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="serverData.aws_account_id">
         <span class="form-title">实例</span>
         <el-form-item label="实例：">
-          <InstanceTypeSelector v-model="serverData.instance_type" :aws_account_id="serverData.aws_account_id" />
+          <InstanceTypeSelector v-model="serverData.instance_type" :aws_account_id="serverData.aws_account_id" :architecture-filter="selectedImageArchitecture" />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="!isEdit">
