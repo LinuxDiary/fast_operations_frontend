@@ -82,14 +82,14 @@ export const getCommandLogs = (data: any): Promise<any> => { return request.post
 export const getCommandDetail = (data: any): Promise<any> => { return request.get(`/command-logs/${data}`) }
 
 //云主机
-export const getInstanceType = (): Promise<any> => { return request.get('/ec2instance/instance_type/list') }
-export const searchAmiList = (): Promise<any> => { return request.get('/ec2instance/ami') }
+export const getInstanceType = (aws_account_id: string): Promise<any> => { return request.get(`/ec2instance/instance_type/list/${aws_account_id}`) }
+export const searchAmiList = (aws_account_id: string): Promise<any> => { return request.get(`/ec2instance/ami/${aws_account_id}`) }
 // 安全组
-export const getSecurityGroups = (): Promise<any> => { return request.get('/ec2instance/security_groups/list') }
+export const getSecurityGroups = (aws_account_id: string): Promise<any> => { return request.get(`/ec2instance/security_groups/list/${aws_account_id}`) }
 // 子网
-export const getSubnets = (): Promise<any> => { return request.get('/ec2instance/subnets/list') }
+export const getSubnets = (aws_account_id: string): Promise<any> => { return request.get(`/ec2instance/subnets/list/${aws_account_id}`) }
 // 密钥对
-export const getKeyPairs = (): Promise<any> => { return request.get('/ec2instance/key-pairs/list') }
+export const getKeyPairs = (data:any): Promise<any> => { return request.get('/ec2instance/key-pairs/list',{params:data}) }
 // 创建密钥对
 export const createKeyPairs = (data: any): Promise<any> => { return request.post('/ec2instance/key-pairs/create', data) }
 
@@ -114,7 +114,7 @@ export const terminateServer = (data: any): Promise<any> => { return request.pos
 // 更新安全策略组
 export const updateSecurityGroup = (data: any,group_id:any): Promise<any> => { return request.post(`/ec2instance/security-group/update/${group_id}`,data) }
 // 获取安全策略组
-export const getSecurityGroup = (data: any): Promise<any> => { return request.get(`/ec2instance/security-group/${data}`) }
+export const getSecurityGroup = (data: any,params:any): Promise<any> => { return request.get(`/ec2instance/security-group/${data}`,{params}) }
 // 删除安全策略组
 export const deleteSecurityGroup = (data: any): Promise<any> => { return request.post(`/ec2instance/security-group/delete/${data}`) }
 // 刷新
@@ -247,3 +247,15 @@ interface TaskListParams {
 export const getClientTaskList = (data: TaskListParams): Promise<any> => { return request.post('/task/tasks',data) }
 
 export const getCloudFuncs = (): Promise<any> => { return request.get('/action-script/cloud-funcs') }
+
+
+//获取aws账号列表
+export const getAwsAccountList = ( data:any ): Promise<any> => { return request.post('/ec2instance/aws-account/list',data) }
+//创建aws账号
+export const createAwsAccount = (data: any): Promise<any> => { return request.post('/ec2instance/aws-account/create',data) }
+//删除aws账号
+export const deleteAwsAccount = (data: any): Promise<any> => { return request.post('/ec2instance/aws-account/delete/'+data.id) }
+//更新aws账号
+export const updateAwsAccount = (data: any): Promise<any> => { return request.post('/ec2instance/aws-account/update/'+data.id,data) }
+//同步aws账号
+export const syncAwsAccount = (data: any): Promise<any> => { return request.post('/ec2instance/instance/sync/'+data) }

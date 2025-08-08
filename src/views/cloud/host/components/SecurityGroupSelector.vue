@@ -8,13 +8,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { getSecurityGroups } from '@/api'
-import { ElMessage } from 'element-plus'
 
 // 定义props和emits
 interface Props {
   modelValue?: any[]
+  aws_account_id?: string
 }
 
 interface Emits {
@@ -36,12 +36,15 @@ const selectedValue = computed({
   set: (value: any[]) => emit('update:modelValue', value)
 })
 
+watch(()=>props.aws_account_id,()=>{
+  getSecurityGroupsList()
+})
 /**
  * 获取安全组列表
  */
 const getSecurityGroupsList = async () => {
   try {
-    securityGroupsList.value = await getSecurityGroups()
+    securityGroupsList.value = await getSecurityGroups(props.aws_account_id!)
   } catch (error) {
     console.error('获取安全组列表失败:', error)
   }

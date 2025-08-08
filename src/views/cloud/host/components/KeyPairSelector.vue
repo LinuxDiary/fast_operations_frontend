@@ -4,8 +4,8 @@
       <template #header>
         <el-button type="primary" size="small" @click="createKeyPair">创建</el-button>
       </template>
-      <el-option v-for="item in keyPairsList" :key="item" :label="item" :value="item">
-        {{ item }}
+      <el-option v-for="item in keyPairsList" :key="item.key_id" :label="item.name" :value="item.key_id">
+        {{ item.name }}
       </el-option>
     </el-select>
 
@@ -13,9 +13,9 @@
     <el-dialog v-model="createKeyPairDialog" title="创建密钥" width="400px" :close-on-click-modal="false">
       <el-form ref="keyPairFormRef" :model="keyPairForm" :rules="keyPairRules" label-width="80px">
         <el-form-item label="密钥名称" prop="name">
-          <el-input 
-            v-model="keyPairForm.name" 
-            placeholder="请输入密钥名称" 
+          <el-input
+            v-model="keyPairForm.name"
+            placeholder="请输入密钥名称"
             clearable
             maxlength="50"
             show-word-limit
@@ -33,13 +33,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getKeyPairs, createKeyPairs } from '@/api'
+import {  createKeyPairs, getKeyPairs } from '@/api'
 
 // 定义props和emits
 interface Props {
   modelValue?: string
+  aws_account_id?: string
 }
 
 interface Emits {
@@ -53,7 +54,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<Emits>()
 
 // 响应式数据
-const keyPairsList = ref<string[]>([])
+const keyPairsList = ref<any>([])
 const createKeyPairDialog = ref(false)
 const keyPairForm = ref({ name: '' })
 const keyPairFormRef = ref()
@@ -70,12 +71,15 @@ const selectedValue = computed({
  */
 const getKeyPairsList = async () => {
   try {
-    keyPairsList.value = await getKeyPairs()
+    const res= await getKeyPairs({aws_account_id:props.aws_account_id!,page:1,pageSize:999})
+    keyPairsList.value =res.list
   } catch (error) {
     console.error('获取密钥列表失败:', error)
   }
 }
-
+watch(()=>props.aws_account_id,()=>{
+  getKeyPairsList()
+})
 /**
  * 打开创建密钥弹窗
  */
@@ -91,19 +95,19 @@ const handleCreateKeyPair = async () => {
   try {
     const valid = await keyPairFormRef.value.validate()
     if (!valid) return
-    
+
     createKeyPairLoading.value = true
-   await createKeyPairs({name:keyPairForm.value.name})
-    
+   const res=await createKeyPairs({name:keyPairForm.value.name,aws_account_id:props.aws_account_id})
+    keyPairForm.value.name=res.name
     ElMessage.success('密钥创建成功')
     createKeyPairDialog.value = false
-    
+
     // 刷新密钥列表
     await getKeyPairsList()
-    
+
     // 默认选中刚创建的密钥
-    selectedValue.value = keyPairForm.value.name
-    
+    selectedValue.value = res.id
+
   } catch (error) {
     console.error('创建密钥失败:', error)
     ElMessage.error('创建密钥失败')
