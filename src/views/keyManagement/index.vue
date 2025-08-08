@@ -189,9 +189,14 @@ const handleExport = async (item: any) => {
 
       // 检查是否返回了有效的二进制数据
       if (res instanceof Blob || res instanceof ArrayBuffer) {
-        // 下载二进制文件
-        downloadBinaryFile(res, filename, "application/x-pem-file");
-        ElMessage.success("密钥导出成功");
+        if(res.size>0){
+          await downloadBinaryFile(res, filename, "application/x-pem-file");
+          // 下载二进制文件
+          ElMessage.success("密钥导出成功");
+        }else{
+
+          ElMessage.error("密钥导出失败: 无效的文件数据");
+        }
       } else {
         ElMessage.error("密钥导出失败: 无效的文件数据");
       }

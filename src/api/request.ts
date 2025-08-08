@@ -85,7 +85,9 @@ service.interceptors.response.use(
     // 	return Promise.reject(data);
     // }
     // if(response)
-    if (response.headers['content-type'] === 'application/zip') {
+    if (response.headers['content-type'] === 'application/zip'||response.headers['content-type'] === 'application/x-pem-file') {
+      console.error(data)
+
       return Promise.resolve(data)
     }
     if (response.config.responseType == 'blob') {

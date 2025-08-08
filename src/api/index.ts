@@ -414,5 +414,6 @@ export const downloadSecretKeyManagement = (params: any): Promise<any> => {
     headers: {
       "Content-Type": "application/x-pem-file",
     },
+    responseType: "blob",
   });
 };
