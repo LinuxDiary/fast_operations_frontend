@@ -62,6 +62,33 @@ const router = createRouter({
           }
         },
         {
+          path:'/account',
+          name:'account',
+          component: () => import('@/views/accountManagement/index.vue'),
+          meta: {
+            title: '账号管理',
+            icon: 'el-icon-setting'
+          }
+        },
+        {
+          path:'/key',
+          name:'key',
+          component: () => import('@/views/keyManagement/index.vue'),
+          meta: {
+            title: '密钥管理',
+            icon: 'el-icon-setting'
+          }
+        },
+        {
+          path:'/domainAccount',
+          name:'domainAccount',
+          component: () => import('@/views/domainAccountManagement/index.vue'),
+          meta: {
+            title: '域名账号管理',
+            icon: 'el-icon-setting'
+          }
+        },
+        {
           path: '/manual',
           name: 'manual',
           component: () => import('@/views/manual/index.vue'),
@@ -81,20 +108,20 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const userStore = useUserStore()
   const token = userStore.getToken()
-  
+
   // 如果访问登录页，直接放行
   if (to.path === '/login') {
     next()
     return
   }
-  
+
   // 检查token是否存在
   if (!token || token === '' || token === 'Bearer ') {
     // 没有token，跳转到登录页
     next('/login')
     return
   }
-  
+
   // 有token，正常访问
   next()
 })

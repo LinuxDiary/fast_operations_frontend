@@ -73,6 +73,30 @@ export const useMenuStore = defineStore(
           icon: 'dns'
         }
       },
+       {
+          path:'/account',
+          name:'account',
+          meta: {
+            title: '账号管理',
+            icon: 'el-icon-setting'
+          }
+        },
+        {
+          path:'/key',
+          name:'key',
+          meta: {
+            title: '密钥管理',
+            icon: 'el-icon-setting'
+          }
+        },
+        {
+          path:'/domainAccount',
+          name:'domainAccount',
+          meta: {
+            title: '域名账号管理',
+            icon: 'el-icon-setting'
+          }
+        },
       {
         path: '/log',
         name: 'log',
