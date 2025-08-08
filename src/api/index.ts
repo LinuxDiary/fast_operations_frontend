@@ -147,20 +147,13 @@ export const getCommandDetail = (data: any): Promise<any> => {
 };
 
 //云主机
-export const getInstanceType = (): Promise<any> => {
-  return request.get("/ec2instance/instance_type/list");
-};
-export const searchAmiList = (): Promise<any> => {
-  return request.get("/ec2instance/ami");
-};
+export const getInstanceType = (aws_account_id: string): Promise<any> => { return request.get(`/ec2instance/instance_type/list/${aws_account_id}`) }
+export const searchAmiList = (aws_account_id: string): Promise<any> => { return request.get(`/ec2instance/ami/${aws_account_id}`) }
 // 安全组
-export const getSecurityGroups = (): Promise<any> => {
-  return request.get("/ec2instance/security_groups/list");
-};
+export const getSecurityGroups = (aws_account_id: string): Promise<any> => { return request.get(`/ec2instance/security_groups/list/${aws_account_id}`) }
 // 子网
-export const getSubnets = (): Promise<any> => {
-  return request.get("/ec2instance/subnets/list");
-};
+export const getSubnets = (aws_account_id: string): Promise<any> => { return request.get(`/ec2instance/subnets/list/${aws_account_id}`) }
+
 // 密钥对
 export const getKeyPairs = (): Promise<any> => {
   return request.get("/ec2instance/key-pairs/list");
@@ -209,9 +202,8 @@ export const updateSecurityGroup = (data: any, group_id: any): Promise<any> => {
   return request.post(`/ec2instance/security-group/update/${group_id}`, data);
 };
 // 获取安全策略组
-export const getSecurityGroup = (data: any): Promise<any> => {
-  return request.get(`/ec2instance/security-group/${data}`);
-};
+export const getSecurityGroup = (data: any,params:any): Promise<any> => { return request.get(`/ec2instance/security-group/${data}`,{params}) }
+
 // 删除安全策略组
 export const deleteSecurityGroup = (data: any): Promise<any> => {
   return request.post(`/ec2instance/security-group/delete/${data}`);
@@ -407,3 +399,27 @@ export const getkeyList = (params: GetkeyPageParams): Promise<any> => {
 export const uploadSecretKeyManagement = (params: any): Promise<any> => {
   return request.post(`/ec2instance/key-pairs/upload`, params);
 };
+
+
+
+//获取aws账号列表
+export const getAwsAccountList = ( data:any ): Promise<any> => { return request.post('/ec2instance/aws-account/list',data) }
+//创建aws账号
+export const createAwsAccount = (data: any): Promise<any> => { return request.post('/ec2instance/aws-account/create',data) }
+//删除aws账号
+export const deleteAwsAccount = (data: any): Promise<any> => { return request.post('/ec2instance/aws-account/delete/'+data.id) }
+//更新aws账号
+export const updateAwsAccount = (data: any): Promise<any> => { return request.post('/ec2instance/aws-account/update/'+data.id,data) }
+//同步aws账号
+export const syncAwsAccount = (data: any): Promise<any> => { return request.post('/ec2instance/instance/sync/'+data) }
+//获取cloudflare账号列表
+export const getCloudflareAccountList = (data: any): Promise<any> => { return request.post('/cloudflare/account/list',data) }
+//创建cloudflare账号
+export const createCloudflareAccount = (data: any): Promise<any> => { return request.post('/cloudflare/account/create',data) }
+//删除cloudflare账号
+export const deleteCloudflareAccount = (data: any): Promise<any> => { return request.post('/cloudflare/account/delete',data) }
+//更新cloudflare账号
+export const updateCloudflareAccount = (data: any): Promise<any> => { return request.post('/cloudflare/account/update',data) }
+//映射到服务器
+export const mapToServer = (data: any): Promise<any> => { return request.post('/ec2instance/ec2instance/map',data) }
+
