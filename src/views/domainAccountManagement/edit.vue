@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
-import { createAwsAccount,  updateAwsAccount } from '@/api'
+import {   createCloudflareAccount,   updateCloudflareAccount } from '@/api'
 import { deepClone } from '@/utils'
-import TagSelector from "@/components/TagSelector/index.vue";
 
 const drawer = ref(false);
 
@@ -13,7 +12,7 @@ const isEdit = ref(false);
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { max_count: 1 };
+  serverData.value = row ? { ...deepClone(row)}:{};
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
 
@@ -27,11 +26,8 @@ const serverData = ref<any>()
 const validateFormData = () => {
   const requiredFields = [
     { key: 'name', label: '名称' },
-    { key: 'region', label: '区域' },
-    { key: 'access_key_id', label: 'access_key_id' },
-    { key: 'secret_access_key', label: 'secret_access_key' },
-    { key: 'tags', label: '标签' },
-    { key: 'email', label: '邮箱' }
+    { key: 'token', label: 'token' },
+    { key: 'cfid', label: 'cloudflareID' },
   ];
 
   for (const field of requiredFields) {
@@ -59,13 +55,12 @@ const handleConfirm = async () => {
 
     const data = {
       ...serverData.value,
-      min_count: serverData.value.max_count || 1,
     }
     if (serverData.value.id) {
-      await updateAwsAccount(data)
+      await updateCloudflareAccount(data)
       ElMessage.success("修改成功");
     } else {
-      await createAwsAccount(data)
+      await createCloudflareAccount(data)
       ElMessage.success("创建成功");
     }
     emit('close')
@@ -93,35 +88,24 @@ defineExpose({
         </el-form-item>
       </div>
       <div class="form-warp">
-        <span class="form-title">区域</span>
+        <span class="form-title">token</span>
         <el-form-item >
-          <el-input v-model="serverData.region" placeholder="请输入区域" />
+          <el-input v-model="serverData.token" placeholder="请输入token" />
         </el-form-item>
       </div>
       <div class="form-warp">
-        <span class="form-title">access_key_id</span>
+        <span class="form-title">cloudflareID</span>
         <el-form-item >
-          <el-input :disabled="isEdit" v-model="serverData.access_key_id" placeholder="请输入access_key_id" />
-        </el-form-item>
-      </div>
-      <div class="form-warp" v-if="!isEdit">
-        <span class="form-title">secret_access_key</span>
-        <el-form-item >
-          <el-input :disabled="isEdit" v-model="serverData.secret_access_key" placeholder="请输入secret_access_key" />
+          <el-input :disabled="isEdit" v-model="serverData.cfid" placeholder="请输入cloudflareID" />
         </el-form-item>
       </div>
       <div class="form-warp">
-        <span class="form-title">标签</span>
+        <span class="form-title">备注</span>
         <el-form-item >
-           <TagSelector v-model="serverData.tags" />
+          <el-input v-model="serverData.remark" placeholder="请输入备注" />
         </el-form-item>
       </div>
-       <div class="form-warp">
-        <span class="form-title">邮箱</span>
-        <el-form-item >
-          <el-input v-model="serverData.email" placeholder="请输入邮箱" />
-        </el-form-item>
-      </div>
+
       <template #footer>
         <el-button @click="drawer = false">取消</el-button>
         <el-button type="primary" @click="handleConfirm">确定</el-button>

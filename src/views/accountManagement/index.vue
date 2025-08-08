@@ -2,10 +2,10 @@
   <div class="page_client_config cloud-host-container">
 
     <div class="table_date host-list">
-      <!-- <div class="host-search">
+      <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
           <el-form-item label="用户名">
-            <el-input style="width: 200px" v-model="searchForm.username" placeholder="请输入用户名" clearable
+            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入用户名" clearable
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
           <el-form-item label="邮箱">
@@ -20,7 +20,7 @@
             <el-button type="primary" @click="handleSearchClick">搜索</el-button>
           </el-form-item>
         </el-form>
-      </div> -->
+      </div>
       <div class="create_btn host-actions">
         <el-button id="create-host-btn" type="primary" @click="createClientHandler"
           style="text-align: right;">创建账号</el-button>
@@ -189,7 +189,7 @@ const handleEditSubmit = async () => {
 
 }
 const searchForm = reactive({
-  username: '',
+  name: '',
   email: '',
   key: '',
   tags: []
@@ -200,7 +200,7 @@ const handleSearchClick = () => {
 }
 const handleResetClick = () => {
   query.value.page = 1
-  searchForm.username = ''
+  searchForm.name = ''
   searchForm.email = ''
   searchForm.key = ''
   searchForm.tags = []

@@ -4,14 +4,13 @@
     <div class="table_date host-list">
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
-          <el-form-item label="用户名">
-            <el-input style="width: 200px" v-model="searchForm.username" placeholder="请输入用户名" clearable @keyup.enter="handleSearchClick"></el-input>
+          <el-form-item label="名称">
+            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable
+              @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
-          <el-form-item label="邮箱">
-            <el-input style="width: 200px" v-model="searchForm.email" placeholder="请输入邮箱" clearable @keyup.enter="handleSearchClick"></el-input>
-          </el-form-item>
-          <el-form-item label="标签">
-           <TagSelector style="width: 200px" v-model="searchForm.tags" />
+          <el-form-item label="备注">
+            <el-input style="width: 200px" v-model="searchForm.remark" placeholder="请输入备注" clearable
+              @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
           <el-form-item>
             <el-button type="default" @click="handleResetClick">重置</el-button>
@@ -24,15 +23,26 @@
           style="text-align: right;">创建账号</el-button>
       </div>
       <div>
-        <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="host-table"
-          @cell-dblclick="updateClientConfigHandler">
-          <el-table-column prop="name" label="名称"></el-table-column>
-          <el-table-column prop="region" label="区域"></el-table-column>
-          <el-table-column prop="access_key_id" label="access_key_id"></el-table-column>
-          <el-table-column prop="email" label="账户邮箱"></el-table-column>
-          <el-table-column prop="tags" label="标签">
+        <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
+          class="host-table" @cell-dblclick="updateClientConfigHandler">
+          <el-table-column prop="cfid" label="cfid">
             <template #default="{ row }">
-                <el-tag style="margin: 5px" v-for="tag in row.tags" :key="tag" >{{ tag }}</el-tag>
+
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.cfid)" title="点击复制实例ID">
+                {{ row.cfid }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="name" label="名称"></el-table-column>
+          <el-table-column prop="remark" label="备注"></el-table-column>
+          <el-table-column label="创建时间">
+            <template #default="{ row }">
+              {{ formatTime(row.create_time) }}
+            </template>
+          </el-table-column>
+          <el-table-column label="更新时间">
+            <template #default="{ row }">
+              {{ formatTime(row.update_time) }}
             </template>
           </el-table-column>
           <el-table-column label="操作" :width="160" fixed="right">
@@ -67,14 +77,16 @@
 
 </template>
 <script setup lang="ts">
-import { ref, onMounted,  reactive } from 'vue';
+import { ref, onMounted, reactive } from 'vue';
 import {
-  deleteAwsAccount,
-  getAwsAccountList,
+  deleteCloudflareAccount,
+  getCloudflareAccountList,
   updateCloudHost,
 } from '@/api';
+import { formatTime } from '@/utils';
+
 import editAccount from './edit.vue'
-import {  ElMessageBox } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
@@ -82,7 +94,6 @@ const query = ref({
   page: 1,
   size: 10
 })
-import TagSelector from '@/components/TagSelector/index.vue'
 const editAccountRef = ref()
 const listData = ref<any>([]);
 
@@ -93,7 +104,7 @@ const getData = () => {
 };
 const getList = async () => {
   tableLoading.value = true;
-  await getAwsAccountList({ ...query.value,...searchForm }).then(res => {
+  await getCloudflareAccountList({ ...query.value, ...searchForm }).then(res => {
     listData.value = res.list;
     total.value = res.total
   })
@@ -107,13 +118,13 @@ const createClientHandler = () => {
 const updateClientConfigHandler = (row: any) => {
   editAccountRef.value.open(row)
 };
-const handleDeleteClick=(row: any)=>{
+const handleDeleteClick = (row: any) => {
   ElMessageBox.confirm('确定删除吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
-    await deleteAwsAccount(row)
+    await deleteCloudflareAccount({ cfids: [row.cfid] })
     getData()
   }).catch(() => {
     // 取消删除
@@ -154,22 +165,43 @@ const handleEditSubmit = async () => {
 
 }
 const searchForm = reactive({
-  username: '',
-  email: '',
-  key:'',
-  tags:[]
+  name: '',
+  remark: '',
 })
-const handleSearchClick=()=>{
+const handleSearchClick = () => {
   query.value.page = 1
   getData()
 }
-const handleResetClick=()=>{
+const handleResetClick = () => {
   query.value.page = 1
-  searchForm.username = ''
-  searchForm.email = ''
-  searchForm.key = ''
-  searchForm.tags = []
+  searchForm.name = ''
+  searchForm.remark = ''
   getData()
+}
+/**
+ * 复制实例ID到剪贴板
+ * @param instanceId 实例ID
+ */
+const handleCopyInstanceId = async (instanceId: string) => {
+  try {
+    await navigator.clipboard.writeText(instanceId)
+    ElMessage.success('复制到剪贴板')
+  } catch {
+    // 降级方案：使用传统的复制方法
+    const textArea = document.createElement('textarea')
+    textArea.value = instanceId
+    document.body.appendChild(textArea)
+    textArea.select()
+    try {
+      document.execCommand('copy')
+      ElMessage.success('复制到剪贴板')
+    } catch (fallbackError) {
+      ElMessage.error('复制失败，请手动复制')
+      console.error('复制失败:', fallbackError)
+    } finally {
+      document.body.removeChild(textArea)
+    }
+  }
 }
 </script>
 <style lang="scss" scoped>
