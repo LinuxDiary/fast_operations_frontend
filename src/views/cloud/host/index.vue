@@ -5,26 +5,28 @@
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
           <el-form-item label="账号">
-             <el-select  v-model="searchForm.aws_account_id" placeholder="请选择账号"  style="width: 200px" clearable>
-              <el-option v-for="item in accountList" :label="item.name" :value="item.id" :key="item.id">
+            <el-select v-model="searchForm.name" placeholder="请选择账号" style="width: 200px" clearable filterable
+              allow-create :filter-method="filterAccount">
+              <el-option v-for="item in filteredAccountList" :label="item.name" :value="item.name" :key="item.id">
                 <template #default>
                   <div>
                     <span>{{ item.name }}</span>
-                    <span style="font-size: 12px; color: #909399;" >(
-                     <span v-for="tag in item.tags" :key="tag">
-                       {{ tag }}
-                     </span>
+                    <span style="font-size: 12px; color: #909399;">(
+                      <span v-for="tag in item.tags" :key="tag">
+                        {{ tag }}
+                      </span>
                       )</span>
                   </div>
                 </template>
               </el-option>
-             </el-select>
+            </el-select>
           </el-form-item>
           <!-- <el-form-item label="账户key">
             <el-input style="width: 200px" v-model="searchForm.key" placeholder="请输入账户key" clearable @keyup.enter="handleSearchClick"></el-input>
           </el-form-item> -->
           <el-form-item label="邮箱">
-            <el-input style="width: 200px" clearable  v-model="searchForm.email" placeholder="请输入邮箱" @keyup.enter="handleSearchClick"></el-input>
+            <el-input style="width: 200px" clearable v-model="searchForm.email" placeholder="请输入邮箱"
+              @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
           <!-- <el-form-item label="备注">
             <el-input style="width: 200px" v-model="searchForm.mark" placeholder="请输入备注" clearable @keyup.enter="handleSearchClick"></el-input>
@@ -44,10 +46,13 @@
           :disabled="selectedServers.length === 0">
           批量发送命令 ({{ selectedServers.length }})
         </el-button>
+        <el-button type="default" plain @click="handleBatchMap" :disabled="selectedServers.length === 0">
+          批量映射到服务器 ({{ selectedServers.length }})
+        </el-button>
       </div>
       <div>
-        <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="host-table"
-          @selection-change="handleSelectionChange" @expand-change="handleExpandChange"
+        <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
+          class="host-table" @selection-change="handleSelectionChange" @expand-change="handleExpandChange"
           @cell-dblclick="updateClientConfigHandler">
           <el-table-column type="selection" width="55"></el-table-column>
           <el-table-column type="expand" width="120" label="终端">
@@ -66,9 +71,13 @@
             </template>
           </el-table-column>
           <el-table-column prop="instance.State.Name" label="实例状态">
-            <!-- <template #default="{ row }">
-              {{ getHostStatus(row.status) }}
-            </template> -->
+            <template #default="{ row }">
+              <el-tooltip :content="row.instance.State.Name">
+                <el-tag :type="getInstanceStatusType(row.instance.State.Name)" size="small">
+                  {{ getInstanceStatusText(row.instance.State.Name) }}
+                </el-tag>
+              </el-tooltip>
+            </template>
           </el-table-column>
           <el-table-column prop="ssh_user" label="ssh_user"></el-table-column>
           <el-table-column prop="account_name" label="账户名"></el-table-column>
@@ -77,26 +86,27 @@
           <el-table-column prop="instance.InstanceType" label="实例类型"></el-table-column>
           <el-table-column prop="instance.PublicDnsName" label="公有IPv4 DNS" show-overflow-tooltip width="180">
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicDnsName )"
-                title="点击复制实例ID" type="primary">{{ row.instance.PublicDnsName || '-' }}</el-tag>
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicDnsName)"
+                title="点击复制ID" type="primary">{{ row.instance.PublicDnsName || '-' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="instance.PublicIpAddress" label="公有IPv4 地址" width="180" show-overflow-tooltip>
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicIpAddress )"
-                title="点击复制实例ID" type="primary">{{ row.instance.PublicIpAddress || '-' }}</el-tag>
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
+                title="点击复制ID" type="primary">{{ row.instance.PublicIpAddress || '-' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="instance.PrivateDnsName" label="私有IPv4 DNS" width="180" show-overflow-tooltip>
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateDnsName )"
-                title="点击复制实例ID" type="primary">{{ row.instance.PrivateDnsName || '-' }}</el-tag>
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateDnsName)"
+                title="点击复制ID" type="primary">{{ row.instance.PrivateDnsName || '-' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="instance.PrivateIpAddress" label="私有IPv4 地址" width="180" show-overflow-tooltip>
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateIpAddress )"
-                title="点击复制实例ID" type="primary">{{ row.instance.PrivateIpAddress || '-' }}</el-tag>
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateIpAddress)"
+                title="点击复制ID" type="primary">{{
+                  row.instance.PrivateIpAddress || '-' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="instance.KeyName" label="密钥名称"></el-table-column>
@@ -241,6 +251,7 @@ import {
   getAwsAccountList,
   getCloudHost,
   getSecurityGroup,
+  mapToServer,
   restartServer,
   startServer,
   stopServer,
@@ -253,7 +264,7 @@ import editHost from './edit.vue'
 import Shell from './components/shell.vue'
 import tableShell from './components/tableShell.vue'
 import BatchCommandDialog from './components/BatchCommandDialog.vue'
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
@@ -276,7 +287,7 @@ const getData = () => {
 };
 const getList = async () => {
   tableLoading.value = true;
-  await getCloudHost({ ...query.value,...searchForm }).then(res => {
+  await getCloudHost({ ...query.value, ...searchForm }).then(res => {
     listData.value = res.list;
     total.value = res.total
   })
@@ -294,6 +305,26 @@ const updateClientConfigHandler = (row: any) => {
 
 
 };
+
+const handleBatchMap = async () => {
+  // selectedServers.value 
+  await ElMessageBox.confirm('确定映射选中的主机吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  })
+  try {
+    const ids = selectedServers.value.map(item => item.id)
+    tableLoading.value = true
+    await mapToServer({ ids })
+    ElMessage.success('映射成功')
+    getData()
+    tableLoading.value = false
+  } catch {
+    // ElMessage.error('映射失败')
+    tableLoading.value = false
+  }
+}
 const handleDelete = async (row: any) => {
   try {
     await terminateServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id })
@@ -399,7 +430,7 @@ const handleUpdateSecurityGroup = async (row: any) => {
   securityGroupRow.value = []
   try {
 
-    const res = await getSecurityGroup(row.instance.SecurityGroups[0].GroupId,{aws_account_id:row.aws_account_id})
+    const res = await getSecurityGroup(row.instance.SecurityGroups[0].GroupId, { aws_account_id: row.aws_account_id })
     // 将AWS格式的IpPermissions转换为目标格式
     if (res.IpPermissions && res.IpPermissions.length > 0) {
       securityGroupRow.value = res.IpPermissions.map((permission: any) => {
@@ -436,7 +467,7 @@ const handleUpdateSecurityGroup = async (row: any) => {
 const handleUpdateSecurityGroupSubmit = async () => {
   updateLoading.value = true
   try {
-    await updateSecurityGroup({ rules: securityGroupRow.value,aws_account_id:getSecurityGroupRow.value.aws_account_id }, getSecurityGroupRow.value.instance.SecurityGroups[0].GroupId)
+    await updateSecurityGroup({ rules: securityGroupRow.value, aws_account_id: getSecurityGroupRow.value.aws_account_id }, getSecurityGroupRow.value.instance.SecurityGroups[0].GroupId)
     // 这里添加提交安全组更新的逻辑
     console.log('提交安全组规则:', securityGroupRow.value)
     ElMessage.success('安全组规则更新成功')
@@ -512,6 +543,44 @@ const handleBatchCommand = () => {
   }
   commandDialogVisible.value = true;
 };
+
+/**
+ * 获取实例状态对应的标签类型
+ * @param status 实例状态
+ * @returns 标签类型
+ */
+const getInstanceStatusType = (status: string) => {
+  const statusMap: Record<string, string> = {
+    'running': 'success',
+    'stopped': 'info',
+    'stopping': 'warning',
+    'pending': 'warning',
+    'shutting-down': 'warning',
+    'terminated': 'danger',
+    'terminating': 'danger',
+    'rebooting': 'warning'
+  }
+  return statusMap[status] || 'info'
+}
+
+/**
+ * 获取实例状态对应的显示文本
+ * @param status 实例状态
+ * @returns 显示文本
+ */
+const getInstanceStatusText = (status: string) => {
+  const statusMap: Record<string, string> = {
+    'running': '运行中',
+    'stopped': '已停止',
+    'stopping': '停止中',
+    'pending': '启动中',
+    'shutting-down': '关闭中',
+    'terminated': '已终止',
+    'terminating': '终止中',
+    'rebooting': '重启中'
+  }
+  return statusMap[status] || status
+}
 
 /**
  * 批量发送命令到选中的云主机（并行处理）
@@ -721,26 +790,38 @@ const handleEditSubmit = async () => {
 
 }
 const searchForm = reactive({
-  aws_account_id: '',
+  name: '',
   email: '',
-  mark:'',
-  key:''
+  mark: '',
+  key: ''
 })
-const handleSearchClick=()=>{
+const handleSearchClick = () => {
   query.value.page = 1
   getData()
 }
-const handleResetClick=()=>{
+const handleResetClick = () => {
   query.value.page = 1
-  searchForm.aws_account_id = ''
+  searchForm.name = ''
   searchForm.email = ''
   // searchForm.mark = ''
   getData()
 }
-const accountList=ref<any>([])
-const getAccountList=async()=>{
-  const res=await getAwsAccountList({page:1,page_size:999})
-  accountList.value=res.list
+const accountList = ref<any>([])
+const filteredAccountList = ref<any>([])
+const getAccountList = async () => {
+  const res = await getAwsAccountList({ page: 1, page_size: 999 })
+  accountList.value = res.list
+  filteredAccountList.value = res.list
+}
+const filterAccount = (query: string) => {
+  if (query) {
+    filteredAccountList.value = accountList.value.filter((item: any) => {
+      return item.name.toLowerCase().includes(query.toLowerCase()) ||
+        (item.tags && item.tags.some((tag: string) => tag.toLowerCase().includes(query.toLowerCase())))
+    })
+  } else {
+    filteredAccountList.value = accountList.value
+  }
 }
 getAccountList()
 </script>
