@@ -112,6 +112,7 @@ interface Props {
 }
 interface Emits {
   (e: 'update:modelValue', value: any): void
+  (e: 'system-change', imageInfo: any): void
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -140,6 +141,15 @@ const selectedValue = computed({
   get: () => props.modelValue,
   set: (value: any) => {
     emit('update:modelValue', value)
+    // 当选择系统时，发出system-change事件，传递选中的镜像信息
+    if (value) {
+      const selectedImage = allSystemImages.value.find(img => img.ImageId === value)
+      if (selectedImage) {
+        emit('system-change', selectedImage)
+      }
+    } else {
+      emit('system-change', null)
+    }
   }
 })
 

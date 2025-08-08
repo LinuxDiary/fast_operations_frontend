@@ -81,19 +81,19 @@
                 title="点击复制实例ID" type="primary">{{ row.instance.PublicDnsName || '-' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PublicIpAddress" label="公有IPv4 地址" width="180">
+          <el-table-column prop="instance.PublicIpAddress" label="公有IPv4 地址" width="180" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicIpAddress )"
                 title="点击复制实例ID" type="primary">{{ row.instance.PublicIpAddress || '-' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PrivateDnsName" label="私有IPv4 DNS" width="180">
+          <el-table-column prop="instance.PrivateDnsName" label="私有IPv4 DNS" width="180" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateDnsName )"
                 title="点击复制实例ID" type="primary">{{ row.instance.PrivateDnsName || '-' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PrivateIpAddress" label="私有IPv4 地址" width="180">
+          <el-table-column prop="instance.PrivateIpAddress" label="私有IPv4 地址" width="180" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateIpAddress )"
                 title="点击复制实例ID" type="primary">{{ row.instance.PrivateIpAddress || '-' }}</el-tag>

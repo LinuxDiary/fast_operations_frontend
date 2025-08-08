@@ -40,6 +40,7 @@ import { getInstanceType } from '@/api'
 interface Props {
   modelValue?: any
   aws_account_id?: string
+  architectureFilter?: string
 }
 
 interface Emits {
@@ -47,7 +48,8 @@ interface Emits {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  modelValue: null
+  modelValue: null,
+  architectureFilter: ''
 })
 
 const emit = defineEmits<Emits>()
@@ -63,8 +65,35 @@ const selectedValue = computed({
   set: (value: any) => emit('update:modelValue', value)
 })
 
+// 根据架构过滤实例类型
+const filteredInstanceTypes = computed(() => {
+  if (!props.architectureFilter || !allInstanceTypes.value.length) {
+    return allInstanceTypes.value
+  }
+  
+  return allInstanceTypes.value.filter(instance => {
+    const supportedArchitectures = instance.ProcessorInfo?.SupportedArchitectures || []
+    return supportedArchitectures.includes(props.architectureFilter)
+  })
+})
+
 watch(()=>props.aws_account_id,()=>{
   getInstanceTypeList()
+})
+
+// 监听架构过滤变化，更新显示的实例类型
+watch([filteredInstanceTypes, () => props.architectureFilter], () => {
+  systemOption.value = filteredInstanceTypes.value
+  // 如果当前选中的实例类型不支持新的架构，清空选择
+  if (props.modelValue && props.architectureFilter) {
+    const currentInstance = allInstanceTypes.value.find(instance => instance.InstanceType === props.modelValue)
+    if (currentInstance) {
+      const supportedArchitectures = currentInstance.ProcessorInfo?.SupportedArchitectures || []
+      if (!supportedArchitectures.includes(props.architectureFilter)) {
+        emit('update:modelValue', null)
+      }
+    }
+  }
 })
 /**
  * 获取实例类型列表
@@ -74,7 +103,7 @@ const getInstanceTypeList = async () => {
     loading.value = true
     const data = await getInstanceType(props.aws_account_id!)
     allInstanceTypes.value = data
-    systemOption.value = data
+    systemOption.value = filteredInstanceTypes.value
   } catch (error) {
     console.error('获取实例类型列表失败:', error)
   } finally {
@@ -89,7 +118,7 @@ const getInstanceTypeList = async () => {
 const remoteMethod = (query: string) => {
   if (query) {
     const searchText = query.toLowerCase()
-    const filteredOptions = allInstanceTypes.value.filter(item => {
+    const filteredOptions = filteredInstanceTypes.value.filter(item => {
       return (
         item.InstanceType?.toLowerCase().includes(searchText) ||
         getCompactDescription(item).toLowerCase().includes(searchText)
@@ -103,7 +132,7 @@ const remoteMethod = (query: string) => {
         isCustom: true,
         VCpuInfo: { DefaultVCpus: 0 },
         MemoryInfo: { SizeInMiB: 0 },
-        ProcessorInfo: { SupportedArchitectures: ['自定义'] },
+        ProcessorInfo: { SupportedArchitectures: [props.architectureFilter || '自定义'] },
         CurrentGeneration: true,
         InstanceStorageSupported: false,
         NetworkInfo: { NetworkPerformance: '自定义' }
@@ -112,7 +141,7 @@ const remoteMethod = (query: string) => {
       systemOption.value = filteredOptions
     }
   } else {
-    systemOption.value = allInstanceTypes.value
+    systemOption.value = filteredInstanceTypes.value
   }
 }
 
