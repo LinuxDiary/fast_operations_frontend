@@ -259,3 +259,13 @@ export const deleteAwsAccount = (data: any): Promise<any> => { return request.po
 export const updateAwsAccount = (data: any): Promise<any> => { return request.post('/ec2instance/aws-account/update/'+data.id,data) }
 //同步aws账号
 export const syncAwsAccount = (data: any): Promise<any> => { return request.post('/ec2instance/instance/sync/'+data) }
+//获取cloudflare账号列表
+export const getCloudflareAccountList = (data: any): Promise<any> => { return request.post('/cloudflare/account/list',data) }
+//创建cloudflare账号
+export const createCloudflareAccount = (data: any): Promise<any> => { return request.post('/cloudflare/account/create',data) }
+//删除cloudflare账号
+export const deleteCloudflareAccount = (data: any): Promise<any> => { return request.post('/cloudflare/account/delete',data) }
+//更新cloudflare账号
+export const updateCloudflareAccount = (data: any): Promise<any> => { return request.post('/cloudflare/account/update',data) }
+//映射到服务器
+export const mapToServer = (data: any): Promise<any> => { return request.post('/ec2instance/ec2instance/map',data) }
