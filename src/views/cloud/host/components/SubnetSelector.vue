@@ -8,13 +8,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { getSubnets } from '@/api'
-import { ElMessage } from 'element-plus'
 
 // 定义props和emits
 interface Props {
   modelValue?: any
+  aws_account_id?: string
 }
 
 interface Emits {
@@ -27,6 +27,9 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>()
 
+watch(()=>props.aws_account_id,()=>{
+  getSubnetsList()
+})
 // 响应式数据
 const subnetsList = ref<any[]>([])
 
@@ -41,7 +44,7 @@ const selectedValue = computed({
  */
 const getSubnetsList = async () => {
   try {
-    subnetsList.value = await getSubnets()
+    subnetsList.value = await getSubnets(props.aws_account_id!)
   } catch (error) {
     console.error('获取子网列表失败:', error)
   }

@@ -44,7 +44,7 @@
           <el-empty :description="`当前${getSystemTypeName()}类型下暂无可用的系统镜像`" />
         </template>
       </el-option>
-      
+
       <!-- 加载中状态 -->
       <el-option
         v-if="isLoadingMore"
@@ -62,10 +62,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, defineAsyncComponent, watch, nextTick } from 'vue'
+import { ref, onMounted, onUnmounted, computed, defineAsyncComponent, watch } from 'vue'
 import { searchAmiList } from '@/api'
 import { ElMessage } from 'element-plus'
-import amazon from "@/components/svgIcon/amazon.vue"
 
 const checkedType = ref('amazon')
 const systemTypeList = [
@@ -109,6 +108,7 @@ const systemTypeList = [
 // 定义props和emits
 interface Props {
   modelValue?: any
+  aws_account_id?: string
 }
 interface Emits {
   (e: 'update:modelValue', value: any): void
@@ -158,12 +158,12 @@ const displayOptions = computed(() => {
       isCustom: false
     }]
   }
-  
+
   // 如果有选中的值，将选中的项移到第一位
   if (selectedValue.value && systemOption.value.length > 0) {
     const options = [...systemOption.value]
     const selectedIndex = options.findIndex(item => item.ImageId === selectedValue.value)
-    
+
     if (selectedIndex > 0) {
       // 将选中的项移到第一位
       const selectedItem = options.splice(selectedIndex, 1)[0]
@@ -171,7 +171,7 @@ const displayOptions = computed(() => {
       return options
     }
   }
-  
+
   return systemOption.value
 })
 
@@ -191,7 +191,7 @@ const categorizeImages = (images: any[]) => {
 
   images.forEach(item => {
     const description = item.Description?.toLowerCase() || ''
-    
+
     if (description.includes('amazon') || description.includes('amzn')) {
       categories.amazon.push(item)
     }
@@ -225,11 +225,11 @@ const getCurrentTypeImages = computed(() => {
   if (!isDataCategorized.value || !categorizedImages.value[checkedType.value]) {
     return []
   }
-  
+
   const typeImages = categorizedImages.value[checkedType.value]
   const endIndex = currentPage.value * pageSize
   let result = typeImages.slice(0, endIndex)
-  
+
   // 如果有选中的值，确保选中的项包含在当前显示的数据中
   if (selectedValue.value) {
     const selectedItem = typeImages.find(item => item.ImageId === selectedValue.value)
@@ -242,7 +242,7 @@ const getCurrentTypeImages = computed(() => {
       }
     }
   }
-  
+
   return result
 })
 
@@ -253,28 +253,30 @@ const checkHasMore = computed(() => {
   if (!isDataCategorized.value || !categorizedImages.value[checkedType.value]) {
     return false
   }
-  
+
   const typeImages = categorizedImages.value[checkedType.value]
   return currentPage.value * pageSize < typeImages.length
 })
-
+watch(()=>props.aws_account_id,()=>{
+  getSystemOption()
+})
 /**
  * 获取系统镜像列表
  */
 const getSystemOption = async () => {
   try {
     loading.value = true
-    const data = await searchAmiList()
+    const data = await searchAmiList(props.aws_account_id!)
     allSystemImages.value = data
-    
+
     // 数据获取后立即进行分类，避免每次切换都重新计算
     categorizedImages.value = categorizeImages(data)
     isDataCategorized.value = true
-    
+
     // 重置分页状态
     currentPage.value = 1
     hasMore.value = checkHasMore.value
-    
+
     // 设置初始显示数据
     systemOption.value = getCurrentTypeImages.value
   } catch (error) {
@@ -292,9 +294,9 @@ const loadMoreData = () => {
   if (isLoadingMore.value || !hasMore.value) {
     return
   }
-  
+
   isLoadingMore.value = true
-  
+
   // 模拟异步加载延迟
   setTimeout(() => {
     currentPage.value++
@@ -342,18 +344,18 @@ const addScrollListener = () => {
     '.el-popper .el-select-dropdown__wrap',
     '[class*="el-select-dropdown"] .el-select-dropdown__wrap'
   ]
-  
+
   console.log('开始查找滚动容器...')
-  
+
   for (const selector of selectors) {
     const element = document.querySelector(selector)
     console.log(`尝试选择器 ${selector}:`, element)
-    
+
     if (element) {
       // 检查元素是否可滚动
       const { scrollHeight, clientHeight } = element
       console.log(`找到元素，scrollHeight: ${scrollHeight}, clientHeight: ${clientHeight}`)
-      
+
       if (scrollHeight > clientHeight) {
         element.addEventListener('scroll', handleScroll)
         console.log('滚动监听器已添加到:', selector)
@@ -361,7 +363,7 @@ const addScrollListener = () => {
       }
     }
   }
-  
+
   console.log('未找到合适的滚动容器')
 }
 
@@ -376,7 +378,7 @@ const removeScrollListener = () => {
     '.el-popper .el-select-dropdown__wrap',
     '[class*="el-select-dropdown"] .el-select-dropdown__wrap'
   ]
-  
+
   for (const selector of selectors) {
     const element = document.querySelector(selector)
     if (element) {
@@ -396,17 +398,17 @@ const checkInitialScrollPosition = () => {
     '.el-popper .el-select-dropdown__wrap',
     '[class*="el-select-dropdown"] .el-select-dropdown__wrap'
   ]
-  
+
   console.log('检查初始滚动位置...')
-  
+
   for (const selector of selectors) {
     const element = document.querySelector(selector)
     if (element) {
       const { scrollTop, scrollHeight, clientHeight } = element
       const distanceToBottom = scrollHeight - scrollTop - clientHeight
-      
+
       console.log(`初始位置检查 - scrollTop: ${scrollTop}, scrollHeight: ${scrollHeight}, clientHeight: ${clientHeight}, distanceToBottom: ${distanceToBottom}`)
-      
+
       // 如果滚动容器高度小于等于可视高度，或者距离底部很近，则加载更多
       if ((scrollHeight <= clientHeight || distanceToBottom < 20) && hasMore.value && !isLoadingMore.value) {
         console.log('初始位置在底部，触发加载更多')
@@ -424,7 +426,7 @@ const handleScroll = (event: Event) => {
   const target = event.target as HTMLElement
   const { scrollTop, scrollHeight, clientHeight } = target
   const distanceToBottom = scrollHeight - scrollTop - clientHeight
-  
+
   console.log('滚动事件触发:', {
     scrollTop,
     scrollHeight,
@@ -433,7 +435,7 @@ const handleScroll = (event: Event) => {
     hasMore: hasMore.value,
     isLoadingMore: isLoadingMore.value
   })
-  
+
   // 当滚动到接近底部时（距离底部20px以内）自动加载更多
   if (distanceToBottom < 20 && hasMore.value && !isLoadingMore.value) {
     console.log('触发加载更多')
@@ -606,7 +608,7 @@ watch(checkedType, () => {
     // 重置分页状态
     currentPage.value = 1
     hasMore.value = checkHasMore.value
-    
+
     // 使用预分类数据，避免重新计算
     systemOption.value = getCurrentTypeImages.value
   }
@@ -854,13 +856,13 @@ onUnmounted(() => {
      font-size: 12px;
      padding: 8px;
      cursor: default;
-     
+
      .loading-indicator {
        display: flex;
        align-items: center;
        justify-content: center;
        gap: 4px;
-       
+
        i {
          animation: rotating 2s linear infinite;
        }

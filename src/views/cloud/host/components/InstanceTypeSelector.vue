@@ -5,7 +5,7 @@
     no-data-text="暂无匹配的实例类型" allow-create default-first-option>
     <el-option v-for="item in systemOption" :key="item.InstanceType" :value="item.InstanceType"
       :class="{ 'custom-instance-option': item.isCustom }">
-      <template #default="scoped">
+      <template #default>
 
         <div class="system-option-description">
           <el-popover placement="left" :width="300" trigger="hover">
@@ -33,13 +33,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { getInstanceType } from '@/api'
-import { ElMessage } from 'element-plus'
 
 // 定义props和emits
 interface Props {
   modelValue?: any
+  aws_account_id?: string
 }
 
 interface Emits {
@@ -63,13 +63,16 @@ const selectedValue = computed({
   set: (value: any) => emit('update:modelValue', value)
 })
 
+watch(()=>props.aws_account_id,()=>{
+  getInstanceTypeList()
+})
 /**
  * 获取实例类型列表
  */
 const getInstanceTypeList = async () => {
   try {
     loading.value = true
-    const data = await getInstanceType()
+    const data = await getInstanceType(props.aws_account_id!)
     allInstanceTypes.value = data
     systemOption.value = data
   } catch (error) {
@@ -92,7 +95,7 @@ const remoteMethod = (query: string) => {
         getCompactDescription(item).toLowerCase().includes(searchText)
       )
     })
-    
+
     // 如果没有匹配的选项且输入不为空，添加自定义选项
     if (filteredOptions.length === 0 && query.trim()) {
       systemOption.value = [{
@@ -123,7 +126,7 @@ const getCompactDescription = (item: any) => {
   if (item.isCustom) {
     return '自定义实例类型 - 点击创建'
   }
-  
+
   const cpu = item.VCpuInfo?.DefaultVCpus || 0
   const memory = Math.round(item.MemoryInfo?.SizeInMiB / 1024) || 0
   const arch = item.ProcessorInfo?.SupportedArchitectures?.[0] || ''
@@ -177,7 +180,7 @@ const getDetailsList = (item: any) => {
       { label: '说明', value: '这是一个自定义的实例类型，具体配置请参考云服务商文档' }
     ]
   }
-  
+
   const details = [
     { label: '实例类型', value: item.InstanceType },
     { label: 'CPU', value: `${item.VCpuInfo?.DefaultVCpus}核 ${item.VCpuInfo?.DefaultCores}物理核心` },
@@ -233,21 +236,21 @@ onMounted(() => {
       font-weight: 500;
       margin-bottom: 4px;
       line-height: 1.4;
-      
+
       &.custom-title {
         color: #67c23a;
         font-weight: 600;
       }
     }
-    
+
     &.custom-instance-option {
       background-color: #f0f9ff;
       border-left: 3px solid #67c23a;
-      
+
       &:hover {
         background-color: #e6f7ff;
       }
-      
+
       &.is-selected {
         background: rgba(103, 194, 58, 0.1);
         border: 1px solid #67c23a;
@@ -278,7 +281,7 @@ onMounted(() => {
   &:hover {
     // color: #409eff;
   }
-  
+
   &.custom-description {
     color: #67c23a;
     font-weight: 500;
