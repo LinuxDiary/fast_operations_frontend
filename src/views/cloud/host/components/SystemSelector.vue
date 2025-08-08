@@ -11,8 +11,9 @@
       </div>
     </div>
     <el-select v-model="selectedValue" fit-input-width popper-class="system-image-option" filterable remote
-      reserve-keyword placeholder="请选择或输入系统镜像" :remote-method="remoteMethod" :loading="loading"
-      loading-text="正在加载系统镜像..." no-data-text="暂无匹配的系统镜像" allow-create default-first-option>
+      reserve-keyword placeholder="请选择或输入系统镜像" :remote-method="remoteMethod" v-loading="loading"
+      loading-text="正在加载系统镜像..." no-data-text="暂无匹配的系统镜像" allow-create default-first-option
+      @visible-change="handleDropdownVisibleChange">
       <!-- 正常选项 -->
       <el-option v-for="item in displayOptions" :key="item.ImageId" :label="item.Description" :value="item.ImageId"
         :class="{ 'custom-image-option': item.isCustom, 'empty-placeholder-option': item.isEmpty }"
@@ -43,15 +44,29 @@
           <el-empty :description="`当前${getSystemTypeName()}类型下暂无可用的系统镜像`" />
         </template>
       </el-option>
+      
+      <!-- 加载中状态 -->
+      <el-option
+        v-if="isLoadingMore"
+        :value="'loading'"
+        disabled
+        class="loading-option"
+      >
+        <div class="loading-indicator">
+          <i class="el-icon-loading"></i>
+          <span>加载中...</span>
+        </div>
+      </el-option>
     </el-select>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, defineAsyncComponent, watch } from 'vue'
+import { ref, onMounted, onUnmounted, computed, defineAsyncComponent, watch, nextTick } from 'vue'
 import { searchAmiList } from '@/api'
 import { ElMessage } from 'element-plus'
 import amazon from "@/components/svgIcon/amazon.vue"
+
 const checkedType = ref('amazon')
 const systemTypeList = [
   {
@@ -90,6 +105,7 @@ const systemTypeList = [
     icon: defineAsyncComponent(() => import("@/components/svgIcon/debian.vue"))
   },
 ]
+
 // 定义props和emits
 interface Props {
   modelValue?: any
@@ -109,6 +125,16 @@ const systemOption = ref<any[]>([])
 const allSystemImages = ref<any[]>([])
 const loading = ref(false)
 
+// 分页相关状态
+const pageSize = 30
+const currentPage = ref(1)
+const hasMore = ref(true)
+const isLoadingMore = ref(false)
+
+// 预分类数据缓存
+const categorizedImages = ref<Record<string, any[]>>({})
+const isDataCategorized = ref(false)
+
 // 计算属性实现v-model
 const selectedValue = computed({
   get: () => props.modelValue,
@@ -119,6 +145,7 @@ const selectedValue = computed({
 
 /**
  * 显示选项的计算属性，当没有真实选项时添加空状态占位符
+ * 同时将选中的项移到第一位显示
  */
 const displayOptions = computed(() => {
   if (!loading.value && systemOption.value.length === 0) {
@@ -131,40 +158,104 @@ const displayOptions = computed(() => {
       isCustom: false
     }]
   }
+  
+  // 如果有选中的值，将选中的项移到第一位
+  if (selectedValue.value && systemOption.value.length > 0) {
+    const options = [...systemOption.value]
+    const selectedIndex = options.findIndex(item => item.ImageId === selectedValue.value)
+    
+    if (selectedIndex > 0) {
+      // 将选中的项移到第一位
+      const selectedItem = options.splice(selectedIndex, 1)[0]
+      options.unshift(selectedItem)
+      return options
+    }
+  }
+  
   return systemOption.value
 })
 
 /**
- * 过滤系统选项的计算属性
+ * 分类系统镜像数据
  */
-const filteredSystemOptions = computed(() => {
-  if (!checkedType.value || !allSystemImages.value.length) {
-    return allSystemImages.value
+const categorizeImages = (images: any[]) => {
+  const categories: Record<string, any[]> = {
+    amazon: [],
+    macos: [],
+    ubuntu: [],
+    windows: [],
+    redhat: [],
+    suse: [],
+    debian: []
   }
 
-  return allSystemImages.value.filter(item => {
+  images.forEach(item => {
     const description = item.Description?.toLowerCase() || ''
-    const selectedType = checkedType.value
-
-    switch (selectedType) {
-      case 'amazon':
-        return description.includes('amazon') || description.includes('amzn')
-      case 'macos':
-        return description.includes('macos') || description.includes('mac')
-      case 'ubuntu':
-        return description.includes('ubuntu')
-      case 'windows':
-        return description.includes('windows') || description.includes('win')
-      case 'redhat':
-        return description.includes('red hat') || description.includes('redhat') || description.includes('rhel')
-      case 'suse':
-        return description.includes('suse') || description.includes('opensuse')
-      case 'debian':
-        return description.includes('debian')
-      default:
-        return true
+    
+    if (description.includes('amazon') || description.includes('amzn')) {
+      categories.amazon.push(item)
+    }
+    if (description.includes('macos') || description.includes('mac')) {
+      categories.macos.push(item)
+    }
+    if (description.includes('ubuntu')) {
+      categories.ubuntu.push(item)
+    }
+    if (description.includes('windows') || description.includes('win')) {
+      categories.windows.push(item)
+    }
+    if (description.includes('red hat') || description.includes('redhat') || description.includes('rhel')) {
+      categories.redhat.push(item)
+    }
+    if (description.includes('suse') || description.includes('opensuse')) {
+      categories.suse.push(item)
+    }
+    if (description.includes('debian')) {
+      categories.debian.push(item)
     }
   })
+
+  return categories
+}
+
+/**
+ * 获取当前类型的分页数据
+ */
+const getCurrentTypeImages = computed(() => {
+  if (!isDataCategorized.value || !categorizedImages.value[checkedType.value]) {
+    return []
+  }
+  
+  const typeImages = categorizedImages.value[checkedType.value]
+  const endIndex = currentPage.value * pageSize
+  let result = typeImages.slice(0, endIndex)
+  
+  // 如果有选中的值，确保选中的项包含在当前显示的数据中
+  if (selectedValue.value) {
+    const selectedItem = typeImages.find(item => item.ImageId === selectedValue.value)
+    if (selectedItem && !result.some(item => item.ImageId === selectedValue.value)) {
+      // 如果选中的项不在当前页面中，将其添加到结果中
+      result.unshift(selectedItem)
+      // 保持页面大小，移除最后一项
+      if (result.length > endIndex) {
+        result = result.slice(0, endIndex)
+      }
+    }
+  }
+  
+  return result
+})
+
+/**
+ * 检查是否还有更多数据
+ */
+const checkHasMore = computed(() => {
+  if (!isDataCategorized.value || !categorizedImages.value[checkedType.value]) {
+    return false
+  }
+  
+  const typeImages = categorizedImages.value[checkedType.value]
+  return currentPage.value * pageSize < typeImages.length
 })
 
 /**
@@ -175,13 +266,42 @@ const getSystemOption = async () => {
     loading.value = true
     const data = await searchAmiList()
     allSystemImages.value = data
-    systemOption.value = filteredSystemOptions.value
+    
+    // 数据获取后立即进行分类，避免每次切换都重新计算
+    categorizedImages.value = categorizeImages(data)
+    isDataCategorized.value = true
+    
+    // 重置分页状态
+    currentPage.value = 1
+    hasMore.value = checkHasMore.value
+    
+    // 设置初始显示数据
+    systemOption.value = getCurrentTypeImages.value
   } catch (error) {
     console.error('获取系统镜像列表失败:', error)
     ElMessage.error('获取系统镜像列表失败')
   } finally {
     loading.value = false
   }
+}
+
+/**
+ * 加载更多数据
+ */
+const loadMoreData = () => {
+  if (isLoadingMore.value || !hasMore.value) {
+    return
+  }
+  
+  isLoadingMore.value = true
+  
+  // 模拟异步加载延迟
+  setTimeout(() => {
+    currentPage.value++
+    systemOption.value = getCurrentTypeImages.value
+    hasMore.value = checkHasMore.value
+    isLoadingMore.value = false
+  }, 100)
 }
 
 /**
@@ -193,13 +313,143 @@ const getSystemTypeName = () => {
 }
 
 /**
+ * 处理下拉框显示状态变化
+ */
+const handleDropdownVisibleChange = (visible: boolean) => {
+  if (visible) {
+    // 下拉框打开时，添加滚动监听
+    // 使用更长的延迟确保DOM完全渲染
+    setTimeout(() => {
+      addScrollListener()
+      // 展开时立即检查是否需要加载更多数据
+      checkInitialScrollPosition()
+    }, 200)
+  } else {
+    // 下拉框关闭时，移除滚动监听
+    removeScrollListener()
+  }
+}
+
+/**
+ * 添加滚动监听器
+ */
+const addScrollListener = () => {
+  // 尝试多种选择器来找到正确的滚动容器
+  const selectors = [
+    '.system-image-option .el-select-dropdown__wrap',
+    '.el-select-dropdown__wrap',
+    '.el-select-dropdown .el-select-dropdown__wrap',
+    '.el-popper .el-select-dropdown__wrap',
+    '[class*="el-select-dropdown"] .el-select-dropdown__wrap'
+  ]
+  
+  console.log('开始查找滚动容器...')
+  
+  for (const selector of selectors) {
+    const element = document.querySelector(selector)
+    console.log(`尝试选择器 ${selector}:`, element)
+    
+    if (element) {
+      // 检查元素是否可滚动
+      const { scrollHeight, clientHeight } = element
+      console.log(`找到元素，scrollHeight: ${scrollHeight}, clientHeight: ${clientHeight}`)
+      
+      if (scrollHeight > clientHeight) {
+        element.addEventListener('scroll', handleScroll)
+        console.log('滚动监听器已添加到:', selector)
+        return
+      }
+    }
+  }
+  
+  console.log('未找到合适的滚动容器')
+}
+
+/**
+ * 移除滚动监听器
+ */
+const removeScrollListener = () => {
+  const selectors = [
+    '.system-image-option .el-select-dropdown__wrap',
+    '.el-select-dropdown__wrap',
+    '.el-select-dropdown .el-select-dropdown__wrap',
+    '.el-popper .el-select-dropdown__wrap',
+    '[class*="el-select-dropdown"] .el-select-dropdown__wrap'
+  ]
+  
+  for (const selector of selectors) {
+    const element = document.querySelector(selector)
+    if (element) {
+      element.removeEventListener('scroll', handleScroll)
+    }
+  }
+}
+
+/**
+ * 检查初始滚动位置，如果在底部则加载更多数据
+ */
+const checkInitialScrollPosition = () => {
+  const selectors = [
+    '.system-image-option .el-select-dropdown__wrap',
+    '.el-select-dropdown__wrap',
+    '.el-select-dropdown .el-select-dropdown__wrap',
+    '.el-popper .el-select-dropdown__wrap',
+    '[class*="el-select-dropdown"] .el-select-dropdown__wrap'
+  ]
+  
+  console.log('检查初始滚动位置...')
+  
+  for (const selector of selectors) {
+    const element = document.querySelector(selector)
+    if (element) {
+      const { scrollTop, scrollHeight, clientHeight } = element
+      const distanceToBottom = scrollHeight - scrollTop - clientHeight
+      
+      console.log(`初始位置检查 - scrollTop: ${scrollTop}, scrollHeight: ${scrollHeight}, clientHeight: ${clientHeight}, distanceToBottom: ${distanceToBottom}`)
+      
+      // 如果滚动容器高度小于等于可视高度，或者距离底部很近，则加载更多
+      if ((scrollHeight <= clientHeight || distanceToBottom < 20) && hasMore.value && !isLoadingMore.value) {
+        console.log('初始位置在底部，触发加载更多')
+        loadMoreData()
+      }
+      break
+    }
+  }
+}
+
+/**
+ * 处理滚动事件
+ */
+const handleScroll = (event: Event) => {
+  const target = event.target as HTMLElement
+  const { scrollTop, scrollHeight, clientHeight } = target
+  const distanceToBottom = scrollHeight - scrollTop - clientHeight
+  
+  console.log('滚动事件触发:', {
+    scrollTop,
+    scrollHeight,
+    clientHeight,
+    distanceToBottom,
+    hasMore: hasMore.value,
+    isLoadingMore: isLoadingMore.value
+  })
+  
+  // 当滚动到接近底部时（距离底部20px以内）自动加载更多
+  if (distanceToBottom < 20 && hasMore.value && !isLoadingMore.value) {
+    console.log('触发加载更多')
+    loadMoreData()
+  }
+}
+
+/**
  * 远程搜索方法（本地搜索）
  * @param query 搜索关键词
  */
 const remoteMethod = (query: string) => {
   if (query) {
     const searchText = query.toLowerCase()
-    const filteredOptions = filteredSystemOptions.value.filter(item => {
+    const currentTypeImages = categorizedImages.value[checkedType.value] || []
+    const filteredOptions = currentTypeImages.filter(item => {
       return (
         item.ImageId?.toLowerCase().includes(searchText) ||
         item.Name?.toLowerCase().includes(searchText) ||
@@ -223,10 +473,12 @@ const remoteMethod = (query: string) => {
         CreationDate: new Date().toISOString()
       }]
     } else {
-      systemOption.value = filteredOptions
+      // 搜索时也应用分页逻辑，只显示前50条结果
+      systemOption.value = filteredOptions.slice(0, pageSize)
     }
   } else {
-    systemOption.value = filteredSystemOptions.value
+    // 重置为当前分页数据
+    systemOption.value = getCurrentTypeImages.value
   }
 }
 
@@ -350,17 +602,31 @@ const getDetailsList = (item: any) => {
 // 监听系统类型变化，清空当前选中的镜像并更新选项
 watch(checkedType, () => {
   emit('update:modelValue', null)
-  systemOption.value = filteredSystemOptions.value
+  if (isDataCategorized.value) {
+    // 重置分页状态
+    currentPage.value = 1
+    hasMore.value = checkHasMore.value
+    
+    // 使用预分类数据，避免重新计算
+    systemOption.value = getCurrentTypeImages.value
+  }
 })
 
-// 监听过滤选项变化，更新下拉选项
-watch(filteredSystemOptions, (newOptions) => {
-  systemOption.value = newOptions
-}, { immediate: true })
+// 监听分页数据变化
+watch([getCurrentTypeImages, checkHasMore], ([newImages, newHasMore]) => {
+  if (isDataCategorized.value) {
+    hasMore.value = newHasMore
+  }
+})
 
 // 组件挂载时获取数据
 onMounted(() => {
   getSystemOption()
+})
+
+// 组件卸载时清理滚动监听器
+onUnmounted(() => {
+  removeScrollListener()
 })
 </script>
 
@@ -577,6 +843,37 @@ onMounted(() => {
         font-weight: 500;
       }
     }
+  }
+}
+
+// 加载中选项样式
+ .system-image-option {
+   .el-select-dropdown__item.loading-option {
+     text-align: center;
+     color: #909399;
+     font-size: 12px;
+     padding: 8px;
+     cursor: default;
+     
+     .loading-indicator {
+       display: flex;
+       align-items: center;
+       justify-content: center;
+       gap: 4px;
+       
+       i {
+         animation: rotating 2s linear infinite;
+       }
+     }
+   }
+ }
+
+@keyframes rotating {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
   }
 }
 

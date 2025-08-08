@@ -2,6 +2,25 @@
   <div class="page_client_config cloud-host-container">
 
     <div class="table_date host-list">
+      <div class="host-search">
+        <el-form :inline="true" :model="searchForm" class="demo-form-inline">
+          <el-form-item label="用户名">
+            <el-input style="width: 200px" v-model="searchForm.username" placeholder="请输入用户名" clearable @keyup.enter="handleSearchClick"></el-input>
+          </el-form-item>
+          <el-form-item label="邮箱">
+            <el-input style="width: 200px" v-model="searchForm.email" placeholder="请输入邮箱" clearable @keyup.enter="handleSearchClick"></el-input>
+          </el-form-item>
+          <el-form-item label="备注">
+            <el-input style="width: 200px" v-model="searchForm.mark" placeholder="请输入备注" clearable @keyup.enter="handleSearchClick"></el-input>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" @click="handleResetClick">重置</el-button>
+            <el-button type="primary" @click="handleSearchClick">搜索</el-button>
+          </el-form-item>
+        </el-form>
+        <!-- <el-input v-model="searchText" placeholder="请输入实例ID或名称" clearable @keyup.enter="handleSearch"></el-input>
+        <el-button type="primary" @click="handleSearch">搜索</el-button> -->
+      </div>
       <div class="create_btn host-actions">
         <el-button id="create-host-btn" type="primary" @click="createClientHandler"
           style="text-align: right;">创建云主机</el-button>
@@ -10,8 +29,8 @@
           批量发送命令 ({{ selectedServers.length }})
         </el-button>
       </div>
-      <div style="height: calc(100vh - 250px);overflow: auto;">
-        <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="host-table"
+      <div>
+        <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="host-table"
           @selection-change="handleSelectionChange" @expand-change="handleExpandChange"
           @cell-dblclick="updateClientConfigHandler">
           <el-table-column type="selection" width="55"></el-table-column>
@@ -36,6 +55,9 @@
             </template>
           </el-table-column>
           <el-table-column prop="ssh_user" label="ssh_user"></el-table-column>
+          <el-table-column prop="username" label="账户名"></el-table-column>
+          <el-table-column prop="email" label="账户邮箱"></el-table-column>
+          <el-table-column prop="mark" label="账户备注"></el-table-column>
           <el-table-column prop="instance_type" label="示例类型"></el-table-column>
           <el-table-column prop="public_dns_name" label="公有IPv4 DNS" show-overflow-tooltip> </el-table-column>
           <el-table-column prop="public_ip_address" label="公有IPv4 地址"></el-table-column>
@@ -176,7 +198,7 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue';
+import { ref, onMounted, nextTick, reactive } from 'vue';
 import {
   getCloudHost,
   getSecurityGroup,
@@ -217,7 +239,7 @@ const getData = () => {
 };
 const getList = async () => {
   tableLoading.value = true;
-  await getCloudHost({ ...query.value }).then(res => {
+  await getCloudHost({ ...query.value,...searchForm }).then(res => {
     listData.value = res.list;
   })
   tableLoading.value = false;
@@ -670,6 +692,22 @@ const handleEditSubmit = async () => {
 
   }
 
+}
+const searchForm = reactive({
+  username: '',
+  email: '',
+  mark:''
+})
+const handleSearchClick=()=>{
+  query.value.page = 1
+  getData()
+}
+const handleResetClick=()=>{
+  query.value.page = 1
+  searchForm.username = ''
+  searchForm.email = ''
+  searchForm.mark = ''
+  getData()
 }
 </script>
 <style lang="scss" scoped>
