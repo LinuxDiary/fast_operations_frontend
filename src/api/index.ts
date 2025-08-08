@@ -123,7 +123,7 @@ export const refreshServer = (data: any): Promise<any> => { return request.get(`
 
 export const getTaskInfo = (data: any): Promise<any> => { return request.get(`/task/info/${data}`) }
 
-export const downloadTaskFile = (data: any): Promise<any> => { return request.post(`/task/downloadFile/${data}`, {}, { responseType: 'blob',timeout:30*1000*60 }) }
+export const downloadTaskFile = (data: any): Promise<any> => { return request.post(`/task/downloadFile/${data}`, {}, { responseType: 'blob',timeout:60*1000*60 }) }
 
 export const getTaskFile = (data: any): Promise<any> => { return request.post(`/task/getFile/${data}`) }
 
