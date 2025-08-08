@@ -407,3 +407,12 @@ export const getkeyList = (params: GetkeyPageParams): Promise<any> => {
 export const uploadSecretKeyManagement = (params: any): Promise<any> => {
   return request.post(`/ec2instance/key-pairs/upload`, params);
 };
+// 下载密钥 密钥管理
+export const downloadSecretKeyManagement = (params: any): Promise<any> => {
+  const queryString = new URLSearchParams(params as any).toString();
+  return request.get(`/ec2instance/key-pairs/download?${queryString}`, {
+    headers: {
+      "Content-Type": "application/x-pem-file",
+    },
+  });
+};
