@@ -135,9 +135,6 @@ const handleCtrlKey = (code: number) => {
         case 23: // Ctrl+W
             handleCtrlW()
             break
-        case 12: // Ctrl+L
-            handleCtrlL()
-            break
     }
 }
 
