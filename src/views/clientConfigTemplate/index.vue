@@ -46,6 +46,9 @@ import { getTemplateList, deleteTemplateList,  importTemplate, exportTemplate, c
 import { ElMessage, ElMessageBox } from "element-plus";
 import { downloadBinaryFile } from '@/utils/index';
 import importCodeDialog from '@/components/importCodeDialog/index.vue'
+import { useDownloadStore } from '@/stores/download'
+
+const downloadStore = useDownloadStore(); // 下载管理
 const query = ref({
   page: 1,
   size: 20,
@@ -104,16 +107,18 @@ const handleDelete = async (id: string) => {
  */
 const handleExport = async (item: any) => {
   try {
-    const res = await exportTemplate(item.id);
-    if (res) {
-      // 使用模板名称作为文件名，如果没有则使用默认名称
-      const filename = item.name ? `template_${item.name}_${item.id}.zip` : `template_${item.id}.zip`;
-      // 下载二进制文件
-      downloadBinaryFile(res, filename, 'application/zip');
-      ElMessage.success('模板导出成功');
-    } else {
-      ElMessage.error('获取模板详情失败');
-    }
+    // 使用WebSocket下载功能
+    const filename = item.name ? `template_${item.name}_${item.id}.zip` : `template_${item.id}.zip`;
+    const downloadId = `template_${item.id}_${Date.now()}`;
+    downloadStore.startDownload(
+      downloadId,
+      'template',
+      item.id.toString(),
+      item.name || `模板${item.id}`,
+      filename
+    );
+    
+    ElMessage.success('已添加到下载队列');
   } catch (error) {
     console.error('导出模板失败:', error);
     ElMessage.error('导出模板失败');

@@ -6,11 +6,13 @@ import { ElMessage, } from "element-plus";
 import ObjectInput from "@/views/clientConfigTemplate/components/ObjectInput.vue";
 import { downloadTaskFile, execTask, getTaskFile, getTaskInfo } from "@/api";
 import { useTaskLogStore } from "@/stores/tasklog";
+import { useDownloadStore } from '@/stores/download'
 
 
 const drawer = ref(false);
 const isEdit = ref(false);
 const taskLogStore = useTaskLogStore();
+const downloadStore = useDownloadStore(); // 下载管理
 const currentTaskId = ref<string>('');
 const logContainer = ref<HTMLElement>();
 
@@ -165,15 +167,22 @@ const downloadLoading = ref(false)
 const handleDownloadFile = async () => {
   try {
     downloadLoading.value = true
-    const res = await downloadTaskFile(serverData.value.task_id)
     // 从服务器数据中获取文件名，如果没有则使用默认名称
     const filename = serverData.value.local_target_path ?
       serverData.value.local_target_path.split('\\').pop() || 'download_file.apk' :
       'download_file.apk'
-    // 使用downloadBinaryFile函数下载blob文件
-    downloadBinaryFile(res, filename)
+    
+    // 使用WebSocket下载功能
+    const downloadId = `build_${serverData.value.task_id}_${Date.now()}`;
+    downloadStore.startDownload(
+      downloadId,
+      'task',
+      serverData.value.task_id.toString(),
+      serverData.value.name || `构建任务${serverData.value.task_id}`,
+      filename
+    );
 
-    ElMessage.success('文件下载成功')
+    ElMessage.success('已添加到下载队列')
   } catch (error) {
     console.error('下载文件失败:', error)
   } finally {
