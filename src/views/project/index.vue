@@ -66,11 +66,13 @@ import { useClipboard, useWebSocket } from '@vueuse/core'
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { downloadBinaryFile, exportToJsonFile, removeIdFields } from '@/utils';
 import importCodeDialog from '@/components/importCodeDialog/index.vue'
+import { useDownloadStore } from '@/stores/download'
 
 const tableRef = ref();
 const tableLoading = ref(false);
 
 const { copy } = useClipboard({ legacy: true });    // 复制
+const downloadStore = useDownloadStore(); // 下载管理
 const total = ref(0);
 const query = ref({
   page: 1,
@@ -141,15 +143,18 @@ onMounted(async () => {
  */
 const handleExport = async (item: any) => {
   try {
-    const res = await exportProject(item.id);
-    if (res) {
-      // 使用模板名称作为文件名，如果没有则使用默认名称
-      const filename = item.name ? `project_${item.name}_${item.id}` : `project_${item.id}`;
-      downloadBinaryFile(res, filename, 'application/zip');
-      ElMessage.success('项目导出成功');
-    } else {
-      ElMessage.error('项目导出失败');
-    }
+    // 使用WebSocket下载功能
+    const filename = item.name ? `project_${item.name}_${item.id}.zip` : `project_${item.id}.zip`;
+    const downloadId = `project_${item.id}_${Date.now()}`;
+    downloadStore.startDownload(
+      downloadId,
+      'project',
+      item.id.toString(),
+      item.name || `项目${item.id}`,
+      filename
+    );
+    
+    ElMessage.success('已添加到下载队列');
   } catch (error) {
     console.error('导出项目失败:', error);
     ElMessage.error('导出项目失败');

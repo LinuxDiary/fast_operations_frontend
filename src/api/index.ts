@@ -60,10 +60,12 @@ export const importProject = (formData: FormData): Promise<any> => {
 };
 
 export const exportProject = (data: any): Promise<any> => {
-  return request.post(`/project/export/${data}`, {}, { responseType: 'blob' });
+  return request.post(`/project/export/${data}`, {}, { responseType: 'blob' ,
+    timeout: 10 * 1000 * 60});
 };
 export const exportTemplate = (data: any): Promise<any> => {
-  return request.post(`/template/export/${data}`, {}, { responseType: 'blob' });
+  return request.post(`/template/export/${data}`, {}, { responseType: 'blob',
+    timeout: 10 * 1000 * 60 });
 };
 
 export const getProjectList = (data: any): Promise<any> => {
@@ -413,6 +415,7 @@ export const downloadSecretKeyManagement = (params: any): Promise<any> => {
       'Content-Type': 'application/x-pem-file',
     },
     responseType: 'blob',
+    timeout: 10 * 1000 * 60
   });
 };
 
