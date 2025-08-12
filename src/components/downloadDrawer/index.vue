@@ -44,7 +44,7 @@
                                 {{ getStatusText(getDownload(downloadId)?.status) }}
                             </el-tag>
                             <el-button 
-                                v-if="getDownload(downloadId)?.status === 'error'"
+                                v-if="getDownload(downloadId)?.status === DownloadStatus.ERROR"
                                 type="text" 
                                 size="small" 
                                 @click.stop="retryDownload(downloadId)"
@@ -56,7 +56,6 @@
                                 type="text" 
                                 size="small" 
                                 @click.stop="removeDownload(downloadId)"
-                                :disabled="getDownload(downloadId)?.status === 'downloading'"
                             >
                                 <el-icon><Close /></el-icon>
                             </el-button>
@@ -64,7 +63,7 @@
                     </div>
 
                     <!-- 进度条 -->
-                    <div class="download-progress" v-if="getDownload(downloadId)?.status !== 'error'">
+                    <div class="download-progress" v-if="getDownload(downloadId)?.status !== DownloadStatus.ERROR">
                         <el-progress 
                             :percentage="getDownload(downloadId)?.progress || 0"
                             :status="getProgressStatus(getDownload(downloadId)?.status)"
@@ -83,7 +82,7 @@
                     </div>
 
                     <!-- 错误信息 -->
-                    <div class="error-message" v-if="getDownload(downloadId)?.status === 'error'">
+                    <div class="error-message" v-if="getDownload(downloadId)?.status === DownloadStatus.ERROR">
                         <el-alert 
                             :title="getDownload(downloadId)?.error_message || '下载失败'"
                             type="error"
@@ -129,7 +128,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
-import { useDownloadStore } from '@/stores/download'
+import { useDownloadStore, DownloadStatus, SourceType } from '@/stores/download'
+import { useUserStore } from '@/stores/user'
 import { storeToRefs } from 'pinia'
 import {  Document, Close, Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -152,7 +152,7 @@ const getDownload = (downloadId: string) => {
 const hasCompleted = computed(() => {
     return downloadIds.value.some(id => {
         const download = getDownload(id)
-        return download?.status === 'completed'
+        return download?.status === DownloadStatus.COMPLETED
     })
 })
 
@@ -161,11 +161,11 @@ const hasCompleted = computed(() => {
  * 获取来源标签类型
  * @param sourceType 来源类型
  */
-const getSourceTagType = (sourceType?: string) => {
+const getSourceTagType = (sourceType?: SourceType) => {
     switch (sourceType) {
-        case 'project': return 'primary'
-        case 'template': return 'success'
-        case 'build': return 'warning'
+        case SourceType.PROJECT: return 'primary'
+        case SourceType.TEMPLATE: return 'success'
+        case SourceType.TASK: return 'warning'
         default: return 'info'
     }
 }
@@ -174,11 +174,11 @@ const getSourceTagType = (sourceType?: string) => {
  * 获取来源文本
  * @param sourceType 来源类型
  */
-const getSourceText = (sourceType?: string) => {
+const getSourceText = (sourceType?: SourceType) => {
     switch (sourceType) {
-        case 'project': return '项目'
-        case 'template': return '模板'
-        case 'build': return '构建'
+        case SourceType.PROJECT: return '项目'
+        case SourceType.TEMPLATE: return '模板'
+        case SourceType.TASK: return '任务'
         default: return '未知'
     }
 }
@@ -187,12 +187,12 @@ const getSourceText = (sourceType?: string) => {
  * 获取状态类型
  * @param status 状态
  */
-const getStatusType = (status?: string) => {
+const getStatusType = (status?: DownloadStatus) => {
     switch (status) {
-        case 'completed': return 'success'
-        case 'error': return 'danger'
-        case 'downloading': return 'warning'
-        case 'waiting': return 'info'
+        case DownloadStatus.COMPLETED: return 'success'
+        case DownloadStatus.ERROR: return 'danger'
+        case DownloadStatus.DOWNLOADING: return 'warning'
+        case DownloadStatus.WAITING: return 'info'
         default: return 'info'
     }
 }
@@ -201,12 +201,12 @@ const getStatusType = (status?: string) => {
  * 获取状态文本
  * @param status 状态
  */
-const getStatusText = (status?: string) => {
+const getStatusText = (status?: DownloadStatus) => {
     switch (status) {
-        case 'completed': return '已完成'
-        case 'error': return '下载失败'
-        case 'downloading': return '下载中'
-        case 'waiting': return '等待中'
+        case DownloadStatus.COMPLETED: return '已完成'
+        case DownloadStatus.ERROR: return '下载失败'
+        case DownloadStatus.DOWNLOADING: return '下载中'
+        case DownloadStatus.WAITING: return '等待中'
         default: return '未知'
     }
 }
@@ -215,10 +215,10 @@ const getStatusText = (status?: string) => {
  * 获取进度条状态
  * @param status 状态
  */
-const getProgressStatus = (status?: string) => {
+const getProgressStatus = (status?: DownloadStatus) => {
     switch (status) {
-        case 'completed': return 'success'
-        case 'error': return 'exception'
+        case DownloadStatus.COMPLETED: return 'success'
+        case DownloadStatus.ERROR: return 'exception'
         default: return undefined
     }
 }
@@ -264,11 +264,23 @@ const switchToDownload = (downloadId: string) => {
  */
 const removeDownload = (downloadId: string) => {
     const download = getDownload(downloadId)
-    if (download?.status === 'downloading') {
-        ElMessage.warning('正在下载中，无法删除')
+    if (!download) {
+        ElMessage.warning('下载记录不存在')
         return
     }
     
+    // 如果是正在下载中，则取消下载
+    if (download.status === DownloadStatus.DOWNLOADING) {
+        const success = downloadStore.cancelDownload(downloadId)
+        if (success) {
+            ElMessage.success('已取消下载')
+        } else {
+            ElMessage.error('取消下载失败')
+        }
+        return
+    }
+    
+    // 其他状态直接删除记录
     downloadStore.removeDownload(downloadId)
     ElMessage.success('下载记录已删除')
 }
@@ -284,7 +296,7 @@ const retryDownload = (downloadId: string) => {
         return
     }
     
-    if (download.status !== 'error') {
+    if (download.status !== DownloadStatus.ERROR) {
         ElMessage.warning('只能重试失败的下载任务')
         return
     }
@@ -313,7 +325,7 @@ const handleClearCompleted = () => {
     ).then(() => {
         const completedIds = downloadIds.value.filter(id => {
             const download = getDownload(id)
-            return download?.status === 'completed'
+            return download?.status === DownloadStatus.COMPLETED
         })
         
         completedIds.forEach(id => {
@@ -353,9 +365,12 @@ const handleClose = () => {
     downloadStore.closeDownloadDrawer()
 }
 
-// 组件挂载时初始化Socket
+// 组件挂载时初始化Socket（仅在有token时）
 onMounted(() => {
-    downloadStore.initSocket()
+    const userStore = useUserStore()
+    if (userStore.token) {
+        downloadStore.initSocket()
+    }
 })
 
 // 组件卸载时断开Socket连接

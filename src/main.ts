@@ -44,17 +44,25 @@ monaco.languages.typescript.typescriptDefaults.setEagerModelSync(true);
 loader.config({ monaco });
 const app = createApp(App)
 import piniaPluginPersistence from 'pinia-plugin-persistedstate'
+import { socketInitializer } from './utils/socketInit'
+
 app.use(VueMonacoEditorPlugin);
 const pinia = createPinia()
 pinia.use(piniaPluginPersistence)
-// 全局引入图标
+app.use(createPinia())
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
-    app.component(key, component)
+  app.component(key, component)
 }
 app.use(pinia)
 app.use(router).use(ElementPlus).use(createTerminal())
 
-
-
+// 在应用挂载后初始化Socket连接
 app.mount('#app')
+
+// 延迟初始化Socket，确保应用完全启动
+setTimeout(() => {
+  socketInitializer.initializeAll().catch(error => {
+    console.error('Socket初始化失败:', error)
+  })
+}, 1000)

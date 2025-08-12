@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-
+import { socketInitializer } from '@/utils/socketInit'
 
 export const useUserStore = defineStore('user', {
     state: () => ({
@@ -12,9 +12,10 @@ export const useUserStore = defineStore('user', {
         getToken() {
             return this.token
         },
-        logout() {
+        async logout() {
             this.token = ''
-
+            // 断开Socket连接
+            await socketInitializer.checkTokenAndInitialize()
         }
     },
     persist: {

@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, reactive } from 'vue'
-import { useUserStore } from './user'
-import { io, Socket } from 'socket.io-client'
+import { socketManager } from '@/utils/socketManager'
 
 // 滚动事件类型
 type ScrollCallback = (logId: string) => void
@@ -66,59 +65,24 @@ export const useLogStore = defineStore('log', () => {
     const logs = reactive<Map<string, LogData>>(new Map())
     const logIds = ref<string[]>([])
     
-    let socket: any = null
+    const NAMESPACE = '/command'
+    const HANDLER_ID = 'log'
 
     /**
      * 初始化Socket连接
      */
     const initSocket = () => {
-        // 如果Socket已连接，则不重复初始化
-        if (socket && socket.connected) {
-            console.log('Socket已连接，跳过初始化')
-            return
-        }
         
-        if (socket) {
-            socket.disconnect()
-        }
-        
-        socket = io(`${import.meta.env.VITE_API_BASE_URL}/command`, {
-            query: {
-                token: useUserStore().token.replace('Bearer ', '')
-            },
-            autoConnect: true,
-            reconnection: true,
-            reconnectionAttempts: 3,
-            reconnectionDelay: 5000,
-            reconnectionDelayMax: 5000,
-            timeout: 5000,
-            transports: ['websocket']
-        })
-
-        // 监听连接成功
-        socket.on('connect', () => {
-            console.log('✓ 日志Socket连接成功')
-        })
-
-        // 监听日志数据
-        socket.on('logs', (data: LogData) => {
+        // 注册日志数据监听器
+        socketManager.on(NAMESPACE, 'logs', (data: LogData) => {
             updateLog(data)
-        })
+        }, `${HANDLER_ID}_logs`)
 
-        // 监听日志完成事件
-        socket.on('complete', (data: { log_id: string, time: string }) => {
+        // 注册日志完成事件监听器
+        socketManager.on(NAMESPACE, 'complete', (data: { log_id: string, time: string }) => {
             completeLog(data.log_id, data.time)
-        })
-
-        // 监听连接错误
-        socket.on('connect_error', (error: any) => {
-            console.error('日志Socket连接失败:', error)
-        })
-
-        // 监听断开连接
-        socket.on('disconnect', (reason: string) => {
-            console.warn('日志Socket连接断开:', reason)
-        })
+        }, `${HANDLER_ID}_complete`)
+        
     }
 
     /**
@@ -127,13 +91,13 @@ export const useLogStore = defineStore('log', () => {
      * @param buttonInfo 按钮信息（可选）
      */
     const addLog = (logId: string, buttonInfo?: { name: string, id: string }) => {
-        if (!socket || !socket.connected) {
+        if (!socketManager.isConnected(NAMESPACE)) {
             console.warn('Socket未连接，无法发送add_log请求')
             return false
         }
 
         try {
-            socket.emit('add-log', { log_id: logId })
+            socketManager.emit(NAMESPACE, 'add-log', { log_id: logId })
             console.log(`发送add_log请求: ${logId}`)
             
             // 如果提供了按钮信息，先创建一个基础日志记录
@@ -303,10 +267,9 @@ export const useLogStore = defineStore('log', () => {
      * 断开Socket连接
      */
     const disconnect = () => {
-        if (socket) {
-            socket.disconnect()
-            socket = null
-        }
+        // 移除事件监听器
+        socketManager.off(NAMESPACE, 'logs', `${HANDLER_ID}_logs`)
+        socketManager.off(NAMESPACE, 'complete', `${HANDLER_ID}_complete`)
     }
 
     return {

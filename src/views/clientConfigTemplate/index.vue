@@ -42,11 +42,10 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import editTemplate from './editTemplate.vue';
-import { getTemplateList, deleteTemplateList,  importTemplate, exportTemplate, cloneTemplate } from '@/api';
+import { getTemplateList, deleteTemplateList,  importTemplate,  cloneTemplate } from '@/api';
 import { ElMessage, ElMessageBox } from "element-plus";
-import { downloadBinaryFile } from '@/utils/index';
 import importCodeDialog from '@/components/importCodeDialog/index.vue'
-import { useDownloadStore } from '@/stores/download'
+import { SourceType, useDownloadStore } from '@/stores/download'
 
 const downloadStore = useDownloadStore(); // 下载管理
 const query = ref({
@@ -112,7 +111,7 @@ const handleExport = async (item: any) => {
     const downloadId = `template_${item.id}_${Date.now()}`;
     downloadStore.startDownload(
       downloadId,
-      'template',
+      SourceType.TEMPLATE,
       item.id.toString(),
       item.name || `模板${item.id}`,
       filename

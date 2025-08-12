@@ -51,22 +51,19 @@
 
 </template>
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
+import { ref,  onMounted,  } from 'vue';
 import editClient from './editClient.vue';
 import PrrojectDetail from './detail.vue'
 import {
   cloneProject,
   deleteProject,
-  exportProject,
-  getProject,
   getProjectList,
   importProject
 } from '@/api';
-import { useClipboard, useWebSocket } from '@vueuse/core'
+import { useClipboard } from '@vueuse/core'
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { downloadBinaryFile, exportToJsonFile, removeIdFields } from '@/utils';
 import importCodeDialog from '@/components/importCodeDialog/index.vue'
-import { useDownloadStore } from '@/stores/download'
+import { SourceType, useDownloadStore } from '@/stores/download'
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -82,9 +79,7 @@ const editClientConfigRef = ref();
 
 const clientConfigDate = ref<any>([]);
 const detailRef = ref()
-const previewComponentRef = ref();
 
-const copyClientRef = ref();
 //默认查询
 const getData = () => {
   getList()
@@ -128,10 +123,6 @@ const handleCopy = async (key: string) => {
   await copy(key);
   ElMessage.success("复制成功");
 };
-// 复制项目
-const handleCopyClient = (key: string) => {
-  copyClientRef.value.open(key, getList);
-};
 
 onMounted(async () => {
   getData()
@@ -148,7 +139,7 @@ const handleExport = async (item: any) => {
     const downloadId = `project_${item.id}_${Date.now()}`;
     downloadStore.startDownload(
       downloadId,
-      'project',
+      SourceType.PROJECT,
       item.id.toString(),
       item.name || `项目${item.id}`,
       filename

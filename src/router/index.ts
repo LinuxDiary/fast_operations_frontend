@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory } from 'vue-router'
 import Layout from '@/components/layout/index.vue'
 import { useUserStore } from '@/stores/user'
 const router = createRouter({
@@ -96,7 +96,7 @@ const router = createRouter({
             title: '使用说明',
             icon: 'el-icon-document'
           }
-        },
+        }
       ]
     },
   ],

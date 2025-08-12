@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, reactive } from 'vue'
-import { useUserStore } from './user'
-import { io, Socket } from 'socket.io-client'
+import { socketManager } from '@/utils/socketManager'
 
 // 滚动事件类型
 type ScrollCallback = (taskId: string) => void
@@ -51,6 +50,7 @@ interface TaskLogData {
     log: string,
     log_id: string,
     taskId: string,
+    stdout:string
 }
 
 /**
@@ -61,70 +61,24 @@ export const useTaskLogStore = defineStore('tasklog', () => {
     const taskLogs = reactive<Map<string, TaskLogData>>(new Map())
     const taskIds = ref<string[]>([])
 
-    let socket: Socket | null = null
+    const NAMESPACE = '/command'
+    const HANDLER_ID = 'tasklog'
 
     /**
      * 初始化Socket连接
-     * 在项目启动时建立连接，确保连接的稳定性
      */
     const initSocket = () => {
-        // 如果Socket已连接，则不重复初始化
-        if (socket && socket.connected) {
-            console.log('TaskLog Socket已连接，跳过初始化')
-            return
-        }
-
-        if (socket) {
-            socket.disconnect()
-        }
-
-        socket = io(`${import.meta.env.VITE_API_BASE_URL}/command`, {
-            query: {
-                token: useUserStore().token.replace('Bearer ', '')
-            },
-            autoConnect: true,
-            reconnection: true,
-            reconnectionAttempts: 5,
-            reconnectionDelay: 2000,
-            reconnectionDelayMax: 10000,
-            timeout: 10000,
-            transports: ['websocket']
-        })
-
-        // 监听连接成功
-        socket.on('connect', () => {
-            console.log('✓ TaskLog Socket连接成功')
-        })
-
-        // 监听任务日志数据
-        socket.on('task_logs', (data: TaskLogData) => {
+        
+        // 注册任务日志数据监听器
+        socketManager.on(NAMESPACE, 'task_logs', (data: TaskLogData) => {
             updateTaskLog(data)
-        })
+        }, `${HANDLER_ID}_task_logs`)
 
-        // 监听任务完成事件
-        socket.on('task_complete', (data: { task_id: string, time: string }) => {
-            completeTaskLog(data.task_id, data.time)
-        })
-
-        // 监听连接错误
-        socket.on('connect_error', (error: any) => {
-            console.error('TaskLog Socket连接失败:', error)
-        })
-
-        // 监听断开连接
-        socket.on('disconnect', (reason: string) => {
-            console.warn('TaskLog Socket连接断开:', reason)
-        })
-
-        // 监听重新连接
-        socket.on('reconnect', (attemptNumber: number) => {
-            console.log(`TaskLog Socket重新连接成功，尝试次数: ${attemptNumber}`)
-        })
-
-        // 监听重新连接尝试
-        socket.on('reconnect_attempt', (attemptNumber: number) => {
-            console.log(`TaskLog Socket尝试重新连接，第 ${attemptNumber} 次`)
-        })
+        // 注册任务完成事件监听器
+        socketManager.on(NAMESPACE, 'task_complete', (data: { task_id: string }) => {
+            completeTaskLog(data.task_id)
+        }, `${HANDLER_ID}_task_complete`)
+        
     }
 
     /**
@@ -132,58 +86,19 @@ export const useTaskLogStore = defineStore('tasklog', () => {
      * 检查连接状态，如果断开则重新连接
      */
     const ensureSocketConnection = async (): Promise<boolean> => {
-        return new Promise((resolve) => {
-            if (!socket) {
-                initSocket()
-            }
-
-            if (socket && socket.connected) {
-                resolve(true)
-                return
-            }
-
-            // 如果未连接，尝试连接
-            if (socket && !socket.connected) {
-                console.log('TaskLog Socket未连接，尝试重新连接...')
-
-                // 设置连接成功监听器
-                const onConnect = () => {
-                    socket?.off('connect', onConnect)
-                    socket?.off('connect_error', onError)
-                    resolve(true)
-                }
-
-                // 设置连接失败监听器
-                const onError = () => {
-                    socket?.off('connect', onConnect)
-                    socket?.off('connect_error', onError)
-                    resolve(false)
-                }
-
-                socket.on('connect', onConnect)
-                socket.on('connect_error', onError)
-
-                // 尝试连接
-                socket.connect()
-
-                // 设置超时
-                setTimeout(() => {
-                    socket?.off('connect', onConnect)
-                    socket?.off('connect_error', onError)
-                    resolve(false)
-                }, 5000)
-            } else {
-                resolve(false)
-            }
-        })
+        try {
+            return socketManager.isConnected(NAMESPACE)
+        } catch (error) {
+            console.error('获取Socket连接失败:', error)
+            return false
+        }
     }
 
     /**
      * 发送添加任务日志请求
      * @param taskId 任务ID
-     * @param taskName 任务名称（可选）
      */
-    const addTaskLog = async (taskId: string, taskName?: string): Promise<boolean> => {
+    const addTaskLog = async (taskId: string): Promise<boolean> => {
         try {
             // 确保Socket连接可用
             const isConnected = await ensureSocketConnection()
@@ -193,8 +108,9 @@ export const useTaskLogStore = defineStore('tasklog', () => {
             }
 
             // 发送addlog请求
-            socket!.emit('add-log', { log_id: taskId })
-            console.log(`发送addlog请求: ${taskId}`)
+            console.log(`准备发送addlog请求，NAMESPACE: ${NAMESPACE}, taskId: ${taskId}`)
+            socketManager.emit(NAMESPACE, 'add-log', { log_id: taskId })
+            console.log(`已发送addlog请求: ${taskId}`)
 
             // 创建一个基础任务日志记录
             const baseTaskLog: TaskLogData = {
@@ -202,7 +118,8 @@ export const useTaskLogStore = defineStore('tasklog', () => {
                 isError: false,
                 log: '',
                 log_id: taskId,
-                taskId: taskId
+                taskId: taskId,
+                stdout: ''
             }
             taskLogs.set(taskId, baseTaskLog)
 
@@ -229,12 +146,15 @@ export const useTaskLogStore = defineStore('tasklog', () => {
      * @param data 任务日志数据
      */
     const updateTaskLog = (data: TaskLogData) => {
-        if (!data.taskId) {
-            console.warn('收到无效的任务日志数据，缺少log_id或taskId')
+        // console.log('收到任务日志数据:', data)
+        
+        if (!data.taskId && !data.log_id) {
+            // console.warn('收到无效的任务日志数据，缺少log_id或taskId')
             return
         }
 
         const taskId = data.log_id || data.taskId
+        // console.log('处理任务日志，taskId:', taskId)
 
         // 更新或创建任务日志记录
         const existingLog = taskLogs.get(taskId)
@@ -244,7 +164,7 @@ export const useTaskLogStore = defineStore('tasklog', () => {
                 ...existingLog,
                 ...data,
                 // 累加log内容
-                log: (existingLog.log || '') + (data.log || ''),
+                log: (existingLog.log || '') + (data.stdout || ''),
                 // 保持log_id和taskId的一致性
                 log_id: taskId,
                 taskId: taskId
@@ -275,9 +195,8 @@ export const useTaskLogStore = defineStore('tasklog', () => {
     /**
      * 完成任务日志记录
      * @param taskId 任务ID
-     * @param endTime 完成时间（可选）
      */
-    const completeTaskLog = (taskId: string, endTime?: string) => {
+    const completeTaskLog = (taskId: string) => {
         const existingLog = taskLogs.get(taskId)
         if (existingLog) {
             const updatedLog = {
@@ -285,7 +204,7 @@ export const useTaskLogStore = defineStore('tasklog', () => {
                 finished: true
             }
             taskLogs.set(taskId, updatedLog)
-            console.log(`任务日志 ${taskId} 已完成`)
+            // console.log(`任务日志 ${taskId} 已完成`)
 
             // 持久化存储
             saveToLocalStorage()
@@ -401,10 +320,9 @@ export const useTaskLogStore = defineStore('tasklog', () => {
      * 断开Socket连接
      */
     const disconnect = () => {
-        if (socket) {
-            socket.disconnect()
-            socket = null
-        }
+        // 移除事件监听器
+        socketManager.off(NAMESPACE, 'task_logs', `${HANDLER_ID}_task_logs`)
+        socketManager.off(NAMESPACE, 'task_complete', `${HANDLER_ID}_task_complete`)
     }
 
     // 初始化时加载本地存储的数据
