@@ -96,6 +96,7 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { Login } from '@/api'
 import { useUserStore } from '@/stores/user'
+import { socketInitializer } from '@/utils/socketInit'
 import loginLottie from '@/assets/login/login-animate.json'
 import LottieWeb from '@/components/LottieWeb/index.vue'
 import GlowBorder from '@/components/GlowBorder/index.vue'
@@ -135,6 +136,9 @@ const handleLogin = async () => {
     const res = await Login(loginForm)
 
     userStore.setToken(res.token)
+
+    // 登录成功后初始化Socket连接
+    await socketInitializer.checkTokenAndInitialize()
 
     ElMessage.success('登录成功！')
 

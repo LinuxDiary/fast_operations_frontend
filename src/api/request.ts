@@ -100,11 +100,11 @@ service.interceptors.response.use(
 
     return Promise.resolve(data.data)
   },
-  (error) => {
+  async (error) => {
     if (error.status === 401) {
       // 使用防抖机制避免重复提示
       showLoginTimeoutMessage(error)
-      useUserStore().logout()
+      await useUserStore().logout()
       router.push({
         path: '/login',
       })

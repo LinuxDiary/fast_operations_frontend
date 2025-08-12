@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick, watch } from "vue";
-import { deepClone, downloadBinaryFile } from "@/utils";
+import { ref, onMounted, onUnmounted, nextTick, watch, computed } from "vue";
+import { deepClone } from "@/utils";
 import { ElMessage, } from "element-plus";
 
 import ObjectInput from "@/views/clientConfigTemplate/components/ObjectInput.vue";
-import { downloadTaskFile, execTask, getTaskFile, getTaskInfo } from "@/api";
+import {  execTask, getTaskFile, getTaskInfo } from "@/api";
 import { useTaskLogStore } from "@/stores/tasklog";
-import { useDownloadStore } from '@/stores/download'
+import { SourceType, useDownloadStore } from '@/stores/download'
 
 
 const drawer = ref(false);
@@ -15,6 +15,13 @@ const taskLogStore = useTaskLogStore();
 const downloadStore = useDownloadStore(); // 下载管理
 const currentTaskId = ref<string>('');
 const logContainer = ref<HTMLElement>();
+
+// 计算属性：当前任务的日志数据
+const currentTaskLog = computed(() => {
+  if (!currentTaskId.value) return null;
+  const log = taskLogStore.getTaskLogById(currentTaskId.value);
+  return log;
+});
 
 const title = ref('修改');
 // 开启弹框方法
@@ -61,7 +68,7 @@ const handleConfirm = async () => {
         currentTaskId.value = taskId
 
         // 发送addlog命令开始监听任务日志（连接检查在addTaskLog内部处理）
-        const success = await taskLogStore.addTaskLog(taskId, '打包任务')
+        const success = await taskLogStore.addTaskLog(taskId)
 
         if (success) {
           console.log(`开始监听任务日志: ${taskId}`)
@@ -93,10 +100,7 @@ let unsubscribeScroll: (() => void) | null = null
 
 // 监听任务完成状态，自动更新任务数据
 watch(
-  () => {
-    const taskLog = taskLogStore.getTaskLogById(currentTaskId.value)
-    return taskLog?.finished
-  },
+  () => currentTaskLog.value?.finished,
   async (isFinished, wasFinished) => {
     // 当任务从未完成变为完成状态时
     if (isFinished && !wasFinished && currentTaskId.value) {
@@ -176,7 +180,7 @@ const handleDownloadFile = async () => {
     const downloadId = `build_${serverData.value.task_id}_${Date.now()}`;
     downloadStore.startDownload(
       downloadId,
-      'task',
+      SourceType.TASK,
       serverData.value.task_id.toString(),
       serverData.value.name || `构建任务${serverData.value.task_id}`,
       filename
@@ -277,23 +281,22 @@ const handleGetFile = async () => {
           日志
         </span>
         <div class="detil-log">
-          <div v-if="currentTaskId && taskLogStore.getTaskLogById(currentTaskId)" class="log-content">
+          <div v-if="currentTaskId && currentTaskLog" class="log-content">
             <!-- <div class="log-header">
               <span class="log-task-id">任务ID: {{ currentTaskId }}</span>
               <span class="log-status" :class="{
-                'running': !taskLogStore.getTaskLogById(currentTaskId)?.finished,
-                'completed': taskLogStore.getTaskLogById(currentTaskId)?.finished
+                'running': !currentTaskLog?.finished,
+                'completed': currentTaskLog?.finished
               }">
-                {{ !taskLogStore.getTaskLogById(currentTaskId)?.finished ? '运行中' : '已完成' }}
+                {{ !currentTaskLog?.finished ? '运行中' : '已完成' }}
               </span>
             </div> -->
             <div class="log-output" ref="logContainer">
-              <pre
-                v-if="taskLogStore.getTaskLogById(currentTaskId)?.log">{{ taskLogStore.getTaskLogById(currentTaskId)?.log }}</pre>
+              <pre >{{ currentTaskLog.log }}</pre>
             </div>
           </div>
           <div v-else class="log-placeholder">
-            [mceempov@dany1~]$ 等待任务开始...
+            [mceempov@dany1~]$ 等待任务开始... (当前任务ID: {{ currentTaskId }})
           </div>
         </div>
       </div>

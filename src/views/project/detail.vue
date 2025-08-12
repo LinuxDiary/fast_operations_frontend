@@ -24,7 +24,7 @@
                         <template v-if="rightGroup">
                             <p>指令</p>
                             <el-button :loading="loadingButtion === item.id" size="large" style="margin-bottom: 8px;"
-                                plain v-for="item in buttonList" @click="handleButtonClick(item)">
+                                plain v-for="item in buttonList" :key="item.id" @click="handleButtonClick(item)">
                                 {{ item.name }}
                             </el-button>
                         </template>
@@ -137,10 +137,9 @@
     <!-- <LogDrawer /> -->
 </template>
 <script setup lang="ts">
-import { deleteProjectFile, getCommandDetail, getCommandLogs, getProject, getProjectFileList, getServerList, getTemplateDetail, runProject } from '@/api';
+import { deleteProjectFile, getCommandDetail, getCommandLogs, getProject, getProjectFileList, getServerList, runProject } from '@/api';
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
 import { computed, onMounted, ref } from 'vue';
-import UploadDialog from "./UploadDialog.vue"
 // import LogDrawer from '@/components/logDrawer/index.vue'
 import { useLogStore } from '@/stores/log'
 
@@ -177,12 +176,6 @@ const open = async (row: any) => {
 const buttonList = computed(() => {
     if (rightGroup.value) {
         return actionScript.value.filter((item: { id: any; }) => rightGroup.value.action_ids.find((item1: any) => item1 === item.id))
-    }
-    return []
-})
-const projectHosts = computed(() => {
-    if (rightGroup.value.host_ids && hostList.value.length > 0) {
-        return hostList.value.filter((item: { id: any; }) => rightGroup.value.host_ids.find((item1: any) => item1 === item.id))
     }
     return []
 })
