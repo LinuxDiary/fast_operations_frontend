@@ -459,3 +459,34 @@ export const updateCloudflareAccount = (data: any): Promise<any> => {
 export const mapToServer = (data: any): Promise<any> => {
   return request.post('/ec2instance/ec2instance/map', data);
 };
+
+
+export const  script={
+  getList:(data:any):Promise<any>=>{
+    return request.post('/action-script/list',data)
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/action-script',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/action-script/update/'+data.id,data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/action-script/delete-many',data)
+  }
+}
+
+export const task={
+  getList:(data:any):Promise<any>=>{
+    return request.post('/task/tasks',data)
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/task',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/task/update',data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/task/delete-many',data)
+  }
+}

@@ -28,6 +28,9 @@
             <el-input style="width: 200px" clearable v-model="searchForm.email" placeholder="请输入邮箱"
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
+           <el-form-item label="标签">
+            <TagSelector style="width: 200px" v-model="searchForm.tags" />
+          </el-form-item>
           <!-- <el-form-item label="备注">
             <el-input style="width: 200px" v-model="searchForm.mark" placeholder="请输入备注" clearable @keyup.enter="handleSearchClick"></el-input>
           </el-form-item> -->
@@ -259,6 +262,8 @@ import {
   updateCloudHost,
   updateSecurityGroup,
 } from '@/api';
+import TagSelector from '@/components/TagSelector/index.vue'
+
 import { formatTime } from '@/utils';
 import editHost from './edit.vue'
 import Shell from './components/shell.vue'
@@ -307,7 +312,7 @@ const updateClientConfigHandler = (row: any) => {
 };
 
 const handleBatchMap = async () => {
-  // selectedServers.value 
+  // selectedServers.value
   await ElMessageBox.confirm('确定映射选中的主机吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -793,7 +798,8 @@ const searchForm = reactive({
   name: '',
   email: '',
   mark: '',
-  key: ''
+  key: '',
+  tags:[]
 })
 const handleSearchClick = () => {
   query.value.page = 1

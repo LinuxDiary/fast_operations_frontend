@@ -2,7 +2,9 @@
   <div class="cloud-params-container">
     <div class="cloud-params-list">
       <div v-for="(param, index) in cloudParams" :key="index" class="param-item">
-        <el-input :value="param.key" placeholder="参数名" class="key-input" readonly disabled  style="width: 81px;"/>
+        <el-tooltip :content="param.key" placement="top">
+          <el-input :value="param.key" placeholder="参数名" class="key-input" readonly disabled  style="width: 81px;"/>
+        </el-tooltip>
         <el-input v-if="param.type === 'textarea'" v-model="param.default" type="textarea" :rows="3"
           :placeholder="param.desc || '请输入参数值'" class="value-input" @input="updateValue" />
         <el-select v-model="param.default" v-else-if="param.type === 'cloud_build_machine'"   class="value-input" @change="updateValue">

@@ -12,6 +12,12 @@
             <el-input style="width: 200px" v-model="searchForm.remark" placeholder="请输入备注" clearable
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
+           <el-form-item label="标签">
+            <TagSelector style="width: 200px" v-model="searchForm.tags" />
+          </el-form-item>
+           <el-form-item label="脚本">
+            <SelectScript style="width: 200px" v-model="searchForm.script_id" />
+          </el-form-item>
           <el-form-item>
             <el-button type="default" @click="handleResetClick">重置</el-button>
             <el-button type="primary" @click="handleSearchClick">搜索</el-button>
@@ -19,30 +25,29 @@
         </el-form>
       </div>
       <div class="create_btn host-actions">
-        <el-button id="create-host-btn" type="primary" @click="createClientHandler"
-          style="text-align: right;">创建账号</el-button>
+        <el-button id="create-host-btn" type="primary" @click="createScriptHandler"
+          style="text-align: right;">创建任务</el-button>
       </div>
       <div>
         <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
           class="host-table" @cell-dblclick="updateClientConfigHandler">
-          <el-table-column prop="cfid" label="cfid">
+          <el-table-column prop="id" label="id">
             <template #default="{ row }">
-
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.cfid)" title="点击复制实例ID">
-                {{ row.cfid }}
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
+                {{ row.id }}
               </el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="name" label="名称"></el-table-column>
-          <el-table-column prop="remark" label="备注"></el-table-column>
-          <el-table-column label="创建时间">
+          <el-table-column prop="description" label="描述"></el-table-column>
+          <el-table-column prop="script_type" label="脚本类型"></el-table-column>
+          <el-table-column  label="标签">
             <template #default="{ row }">
-              {{ formatTime(row.create_time) }}
-            </template>
-          </el-table-column>
-          <el-table-column label="更新时间">
-            <template #default="{ row }">
-              {{ formatTime(row.update_time) }}
+              <div>
+                <el-tag v-for="tag in row.tags" :key="tag" >
+                  {{ tag }}
+                </el-tag>
+              </div>
             </template>
           </el-table-column>
           <el-table-column label="操作" :width="160" fixed="right">
@@ -61,7 +66,7 @@
         :page-sizes="[10, 20, 30, 50]" @change="getData" />
     </div>
   </div>
-  <editAccount ref="editAccountRef" @close="getCloseCallBack" />
+  <editScript ref="editScriptRef" @close="getCloseCallBack" />
   <el-dialog v-model="editDialogVisible" title="修改ssh_user" width="500px">
     <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
       <el-form-item label="ssh_user" prop="ssh_user">
@@ -79,13 +84,10 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
 import {
-  deleteCloudflareAccount,
-  getCloudflareAccountList,
-  updateCloudHost,
+  task,
 } from '@/api';
-import { formatTime } from '@/utils';
-
-import editAccount from './edit.vue'
+import SelectScript from '@/components/selectScript/index.vue'
+import editScript from './edit.vue'
 import { ElMessage, ElMessageBox } from 'element-plus';
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -94,29 +96,35 @@ const query = ref({
   page: 1,
   size: 10
 })
-const editAccountRef = ref()
+const editScriptRef = ref()
 const listData = ref<any>([]);
 
 
 //默认查询
-const getData = () => {
-  getList()
-};
-const getList = async () => {
+const getData = async() => {
   tableLoading.value = true;
-  await getCloudflareAccountList({ ...query.value, ...searchForm }).then(res => {
+  const params:any = {
+    ...query.value,
+    ...searchForm
+  }
+  Object.keys(params).forEach(key => {
+    if (params[key] === '' || params[key].length===0) {
+      delete params[key]
+    }
+  })
+  await task.getList(params).then((res:any) => {
     listData.value = res.list;
     total.value = res.total
   })
   tableLoading.value = false;
-}
+};
 //创建项目
-const createClientHandler = () => {
-  editAccountRef.value.open()
+const createScriptHandler = () => {
+  editScriptRef.value.open()
 };
 //修改项目主机
 const updateClientConfigHandler = (row: any) => {
-  editAccountRef.value.open(row)
+  editScriptRef.value.open(row)
 };
 const handleDeleteClick = (row: any) => {
   ElMessageBox.confirm('确定删除吗？', '提示', {
@@ -124,7 +132,7 @@ const handleDeleteClick = (row: any) => {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
-    await deleteCloudflareAccount({ cfids: [row.cfid] })
+    await script.delete({ ids: [row.id] })
     getData()
   }).catch(() => {
     // 取消删除
@@ -167,6 +175,7 @@ const handleEditSubmit = async () => {
 const searchForm = reactive({
   name: '',
   remark: '',
+  tags: []
 })
 const handleSearchClick = () => {
   query.value.page = 1
@@ -176,6 +185,7 @@ const handleResetClick = () => {
   query.value.page = 1
   searchForm.name = ''
   searchForm.remark = ''
+  searchForm.tags = []
   getData()
 }
 /**

@@ -570,7 +570,7 @@ const handleExportScript = () => {
 
   // 生成文件名：类型_名称.扩展名
   const fileName = `${scriptForm.value.script_type || 'script'}_${scriptForm.value.name}${fileExtension}`
-  
+
   // 创建下载链接
   const blob = new Blob([scriptForm.value.cmd], { type: 'text/plain;charset=utf-8' })
   const url = URL.createObjectURL(blob)
@@ -581,7 +581,7 @@ const handleExportScript = () => {
   link.click()
   document.body.removeChild(link)
   URL.revokeObjectURL(url)
-  
+
   ElMessage.success(`脚本文件 ${fileName} 导出成功`)
 }
 </script>
@@ -829,7 +829,9 @@ const handleExportScript = () => {
         </el-col>
         <el-col :span="16">
           <el-form-item label="命令" prop="scirpt">
-            <codeEdit v-model="scriptForm.cmd" ref="codeEditRef" :options="{ language: 'shell',fontSize:14 }" />
+            <div style="height: 800px;">
+              <codeEdit v-model="scriptForm.cmd" ref="codeEditRef" :options="{ language: 'shell',fontSize:14 }" codeHeight="100%" />
+            </div>
           </el-form-item>
           <el-form-item>
               <el-button @click="handleExportScript">导出脚本</el-button>

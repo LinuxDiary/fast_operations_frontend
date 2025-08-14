@@ -24,9 +24,19 @@ const router = createRouter({
           component: () => import('@/views/project/index.vue'),
         },
         {
-          path: '/clientConfigTemplate',
-          name: 'clientConfigTemplate',
-          component: () => import('@/views/clientConfigTemplate/index.vue'),
+          path: '/template',
+          name: 'template',
+          component: () => import('@/views/templateManagement/index.vue'),
+        },
+        {
+          path: '/script',
+          name: 'script',
+          component: () => import('@/views/scriptManagement/index.vue'),
+        },
+        {
+          path: '/task',
+          name: 'task',
+          component: () => import('@/views/taskManagement/index.vue'),
         },
         {
           path: '/log',
@@ -80,15 +90,6 @@ const router = createRouter({
           }
         },
         {
-          path:'/domainAccount',
-          name:'domainAccount',
-          component: () => import('@/views/domainAccountManagement/index.vue'),
-          meta: {
-            title: '域名账号管理',
-            icon: 'el-icon-setting'
-          }
-        },
-        {
           path: '/manual',
           name: 'manual',
           component: () => import('@/views/manual/index.vue'),
@@ -96,9 +97,22 @@ const router = createRouter({
             title: '使用说明',
             icon: 'el-icon-document'
           }
+        },
+        {
+          path: '/404',
+          name: 'NotFound',
+          component: () => import('@/views/404/index.vue'),
+          meta: {
+            title: '页面未找到',
+          }
         }
       ]
     },
+    // 404页面路由 - 必须放在最后
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: '/404'
+    }
   ],
 })
 

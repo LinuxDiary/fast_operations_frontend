@@ -1,0 +1,345 @@
+<template>
+  <el-dialog v-model="dialogVisble" fullscreen :title="isEdit ? '编辑脚本' : '新增脚本'">
+    <el-form ref="scriptFormRef" :model="scriptForm" :rules="actionRules" label-width="100px" class="demo-form">
+      <el-row>
+        <el-col :span="8">
+          <el-form-item label="名称" prop="name">
+            <el-input v-model="scriptForm.name" placeholder="请输入名称" clearable style="width: 300px;" />
+          </el-form-item>
+          <!-- <el-form-item label="排序" prop="index">
+            <el-input-number :min="1" v-model="scriptForm.index" placeholder="请输入" clearable />
+          </el-form-item> -->
+          <el-form-item label="类型" prop="script_type">
+            <el-radio-group :disabled="isEdit" v-model="scriptForm.script_type" @change="handleScriptTypeChange">
+              <el-radio v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
+                }}</el-radio>
+            </el-radio-group>
+            <!-- <el-select v-model="scriptForm.script_type" placeholder="请选择类型" clearable style="width: 300px;"
+              @change="handleScriptTypeChange">
+              <el-option v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
+              }}</el-option>
+            </el-select> -->
+          </el-form-item>
+          <el-form-item label="云函数" prop="cloud_name" v-if="scriptForm.script_type === 'cloud_func'">
+            <el-select v-model="scriptForm.cloud_name" placeholder="请选择云函数" clearable style="width: 300px;"
+              @change="handleCloudeFuncsChange">
+              <el-option v-for="item in cloudFuncsList" :key="item.key" :value="item.key"
+                :label="item.cloud_desc"></el-option>
+            </el-select>
+          </el-form-item>
+          <!-- <el-form-item label="描述" prop="description">
+            <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 300px;" />
+          </el-form-item> -->
+          <el-form-item label="描述">
+            <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 300px;" />
+          </el-form-item>
+          <el-form-item label="标签">
+            <TagSelector v-model="scriptForm.tags" />
+          </el-form-item>
+          <!-- <el-form-item label="环境" prop="env">
+            <el-input v-model="scriptForm.env" placeholder="请输入环境" clearable style="width: 300px;" />
+          </el-form-item>
+          <el-form-item label="工作目录" prop="work_dir">
+            <el-input v-model="scriptForm.work_dir" placeholder="请输入工作目录" clearable style="width: 300px;" />
+          </el-form-item> -->
+          <!-- <el-form-item label="本地执行" prop="local">
+            <el-switch v-model="scriptForm.local" active-text="是" inactive-text="否" />
+          </el-form-item> -->
+          <!-- <el-form-item label="配置文件名称" prop="cfg">
+            <el-select v-model="scriptForm.config_file_name" style="width: 300px;" filterable allow-create
+              default-first-option>
+              <template #header>
+                <el-button size="small" type="primary" @click="uploadFile(true)">上传</el-button>
+              </template>
+<template #default>
+                <el-option v-for="item in fileList" :key="item.name" :value="item.name" :label="item.name">{{ item.name
+                }}</el-option>
+              </template>
+
+<template #empty>
+                <el-empty description="请先上传文件">
+                </el-empty>
+              </template>
+</el-select>
+</el-form-item> -->
+
+          <el-form-item label="云函数变量" prop="cloud_params" v-if="scriptForm.script_type === 'cloud_func'">
+            <CloudParamsInput :model-value="scriptForm.cloud_params" @update:modelValue="handleCloudParamsUpdate" />
+          </el-form-item>
+
+          <el-form-item label="自定义字段" prop="env" v-else>
+            <!-- <ObjectInput :model-value="scriptForm.parameters" @update:modelValue="(val: any) => {
+              scriptForm.parameters = val
+            }" /> -->
+            <customFieldBuilder v-model="scriptForm.form_str" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="16">
+          <el-form-item label="命令" prop="scirpt">
+            <div class="code-box">
+              <codeEdit v-model="scriptForm.cmd" ref="codeEditRef" :options="{ language: 'shell', fontSize: 14 }"
+                codeHeight="100%" />
+            </div>
+          </el-form-item>
+          <el-form-item>
+            <el-button @click="handleExportScript">导出脚本</el-button>
+          </el-form-item>
+        </el-col>
+      </el-row>
+    </el-form>
+    <template #footer>
+      <el-button @click="dialogVisble = false">取消</el-button>
+      <el-button type="primary" @click="handleAddScriptConfirm">确定</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- 上传弹窗 -->
+  <UploadDialog v-model="uploadDialogVisible" :related-id="currentUploadId" @success="handleUploadSuccess"
+    @error="handleUploadError" />
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import CloudParamsInput from "@/views/templateManagement/components/CloudParamsInput.vue";
+// import ObjectInput from "@/views/templateManagement/components/ObjectInput.vue";
+import codeEdit from "@/components/codeEdit/index.vue";
+import { createActionScript, getCloudFuncs, script, } from '@/api';
+import { ElMessage } from 'element-plus';
+import TagSelector from "@/components/TagSelector/index.vue";
+import customFieldBuilder from "@/components/fast-form/builder/index.vue"
+const typeList = [
+  'shell', 'javascript', 'ansible', 'cloud_func'
+]
+const dialogVisble = ref(false)
+const isEdit = ref(false)
+const scriptForm = ref<any>({})
+const fileList = ref([])
+interface Script {
+  name: string
+  index: number
+  script_type: string
+  cloud_name: string
+  description: string
+  env: string
+  work_dir: string
+  local: boolean
+  config_file_name: string
+  cloud_params: any
+  parameters: any
+  cmd: string
+  id?: number
+}
+const emit = defineEmits(['close'])
+const open = (row?: Script) => {
+  if (row) {
+    scriptForm.value = {
+      ...row
+    }
+  }else{
+    scriptForm.value = {
+      script_type: 'shell',
+      cloud_name: '',
+      description: '',
+      env: '',
+      work_dir: '',
+      local: false,
+      config_file_name: '',
+      cloud_params: [],
+      parameters: {},
+      cmd: '',
+    }
+  }
+  isEdit.value = !!row
+  dialogVisble.value = true
+
+}
+const scriptFormRef = ref()
+/**
+ * 确认添加/编辑脚本
+ */
+const handleAddScriptConfirm = async () => {
+  const valid = await scriptFormRef.value.validate((valid: any) => valid)
+  if (!valid) { return }
+
+  if (isEdit.value) {
+    try {
+      await script.update({
+        ...scriptForm.value,
+      })
+      ElMessage.success('修改成功')
+      dialogVisble.value = false
+      emit('close')
+    } catch {
+
+    }
+    return
+  }
+  const params = {
+    ...scriptForm.value,
+  }
+  try {
+    await createActionScript(params)
+    ElMessage.success('添加成功')
+    dialogVisble.value = false
+    emit('close')
+
+  } catch {
+
+  }
+}
+
+const cloudFuncsList = ref<any>([])
+const getCloudeFuncs = async () => {
+  const res = await getCloudFuncs()
+  cloudFuncsList.value = res
+}
+/**
+ * 处理云函数选择变化
+ * @param value 选择的云函数值
+ */
+const handleCloudeFuncsChange = (value: string) => {
+  const find = cloudFuncsList.value.find((find: any) => find.key === value)
+  if (find) {
+    if (!scriptForm.value.parameters) {
+      scriptForm.value.parameters = {}
+    }
+
+    if (find.cloud_params && Array.isArray(find.cloud_params)) {
+      // 清空之前的云函数参数键名记录
+
+      // 设置云函数参数列表
+      scriptForm.value.cloud_params = find.cloud_params.map((param: any) => ({
+        key: param.key || '',
+        desc: param.desc || '',
+        type: param.type || 'input',
+        default: param.default || '',
+        required: param.required || false
+      }))
+
+    } else {
+      // cloudFuncParams.value = []
+    }
+  } else {
+    // 如果没有选择云函数，清空相关数据
+    // cloudFuncParams.value = []
+  }
+}
+const handleScriptTypeChange = (value: string) => {
+  if (value !== 'cloud_func') {
+    scriptForm.value.cloud_name = ''
+  }
+}
+/**
+ * 处理云函数参数更新
+ * @param params 更新后的参数列表
+ */
+const handleCloudParamsUpdate = (params: any[]) => {
+  scriptForm.value.cloud_params = params
+}
+
+
+const isCover = ref(false)
+
+/**
+ * 打开上传弹窗
+ * @param id - 关联的模板ID
+ */
+const uploadFile = (cover = false) => {
+  isCover.value = cover
+  // currentUploadId.value = formData.value.id;
+  uploadDialogVisible.value = true;
+};
+// 上传弹窗相关状态
+const uploadDialogVisible = ref(false);
+const currentUploadId = ref('');
+
+
+/**
+ * 导出脚本文件
+ */
+const handleExportScript = () => {
+  if (!scriptForm.value.name || !scriptForm.value.cmd) {
+    ElMessage.warning('请先填写脚本名称和命令内容')
+    return
+  }
+
+  // 根据脚本类型确定文件扩展名
+  let fileExtension = '.sh' // 默认为shell脚本
+  if (scriptForm.value.script_type) {
+    switch (scriptForm.value.script_type.toLowerCase()) {
+      case 'bash':
+      case 'shell':
+        fileExtension = '.sh'
+        break
+      case 'python':
+        fileExtension = '.py'
+        break
+      case 'powershell':
+        fileExtension = '.ps1'
+        break
+      case 'batch':
+        fileExtension = '.bat'
+        break
+      default:
+        fileExtension = '.txt'
+    }
+  }
+
+  // 生成文件名：类型_名称.扩展名
+  const fileName = `${scriptForm.value.script_type || 'script'}_${scriptForm.value.name}${fileExtension}`
+
+  // 创建下载链接
+  const blob = new Blob([scriptForm.value.cmd], { type: 'text/plain;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+
+  ElMessage.success(`脚本文件 ${fileName} 导出成功`)
+}
+const actionRules = {
+  name: [{ required: true, message: '请输入名称' }],
+  script_type: [{ required: true, message: '请输入脚本类型' }]
+}
+
+
+/**
+ * 上传成功回调
+ * @param files - 上传成功的文件列表
+ */
+const handleUploadSuccess = async (fileName: string) => {
+  // ElMessage.success('文件上传成功');
+  console.log('fileName', fileName)
+  uploadDialogVisible.value = false;
+  // 可以在这里刷新列表或执行其他操作
+  // getData();
+  // await getFileListData(formData.value.id)
+  if (isCover.value && !scriptForm.value.config_file_name) {
+    scriptForm.value.config_file_name = fileName
+  }
+};
+onMounted(() => {
+  getCloudeFuncs()
+})
+defineExpose({ open })
+
+/**
+ * 上传失败回调
+ * @param error - 错误信息
+ */
+const handleUploadError = (error: any) => {
+  console.error('上传失败:', error);
+  ElMessage.error('文件上传失败');
+};
+</script>
+
+<style lang="scss" scoped>
+.code-box {
+  height: calc(100vh - 200px);
+  width: 100%;
+}
+</style>

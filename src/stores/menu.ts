@@ -42,10 +42,26 @@ export const useMenuStore = defineStore(
         }
       },
       {
-        path: '/clientConfigTemplate',
-        name: 'clientConfigTemplate',
+        path: '/template',
+        name: 'template',
         meta: {
           title: '模板管理',
+          icon: 'template'
+        }
+      },
+      {
+        path: '/script',
+        name: 'script',
+        meta: {
+          title: '脚本管理',
+          icon: 'template'
+        }
+      },
+      {
+        path: '/task',
+        name: 'task',
+        meta: {
+          title: '任务管理',
           icon: 'template'
         }
       },
@@ -77,7 +93,7 @@ export const useMenuStore = defineStore(
           path:'/account',
           name:'account',
           meta: {
-            title: 'aws账号管理',
+            title: '账号管理',
             icon: 'template'
           }
         },
@@ -89,14 +105,14 @@ export const useMenuStore = defineStore(
             icon: 'template'
           }
         },
-        {
-          path:'/domainAccount',
-          name:'domainAccount',
-          meta: {
-            title: '域名账号管理',
-            icon: 'template'
-          }
-        },
+        // {
+        //   path:'/domainAccount',
+        //   name:'domainAccount',
+        //   meta: {
+        //     title: '域名账号管理',
+        //     icon: 'template'
+        //   }
+        // },
       {
         path: '/log',
         name: 'log',

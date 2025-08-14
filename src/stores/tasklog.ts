@@ -68,7 +68,7 @@ export const useTaskLogStore = defineStore('tasklog', () => {
      * 初始化Socket连接
      */
     const initSocket = () => {
-        
+
         // 注册任务日志数据监听器
         socketManager.on(NAMESPACE, 'task_logs', (data: TaskLogData) => {
             updateTaskLog(data)
@@ -78,7 +78,7 @@ export const useTaskLogStore = defineStore('tasklog', () => {
         socketManager.on(NAMESPACE, 'task_complete', (data: { task_id: string }) => {
             completeTaskLog(data.task_id)
         }, `${HANDLER_ID}_task_complete`)
-        
+
     }
 
     /**
@@ -147,7 +147,7 @@ export const useTaskLogStore = defineStore('tasklog', () => {
      */
     const updateTaskLog = (data: TaskLogData) => {
         // console.log('收到任务日志数据:', data)
-        
+
         if (!data.taskId && !data.log_id) {
             // console.warn('收到无效的任务日志数据，缺少log_id或taskId')
             return
