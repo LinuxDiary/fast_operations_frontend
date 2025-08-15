@@ -34,10 +34,11 @@
               </el-tooltip>
 
             </div>
+
             <div class="script-type">
               <el-tag class="script-tag" size="small" type="info">{{ item.script_type }}</el-tag>
+              <span class="script-desc">{{ item.description }}</span>
             </div>
-            <span class="script-desc">{{ item.description }}</span>
           </continue>
         </div>
         <div v-if="item.remark" class="option-remark">
@@ -208,7 +209,7 @@ watch(searchKeyword, (newVal) => {
 
 .search-header {
   /* padding: 8px 12px; */
-  border-bottom: 1px solid #e4e7ed;
+  // border-bottom: 1px solid #e4e7ed;
   background-color: #fafafa;
 }
 

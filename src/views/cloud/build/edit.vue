@@ -3,7 +3,7 @@ import { ref, onMounted, onUnmounted, nextTick, watch, computed } from "vue";
 import { deepClone } from "@/utils";
 import { ElMessage, } from "element-plus";
 
-import ObjectInput from "@/views/clientConfigTemplate/components/ObjectInput.vue";
+import ObjectInput from "@/views/templateManagement/components/ObjectInput.vue";
 import {  execTask, getTaskFile, getTaskInfo } from "@/api";
 import { useTaskLogStore } from "@/stores/tasklog";
 import { SourceType, useDownloadStore } from '@/stores/download'

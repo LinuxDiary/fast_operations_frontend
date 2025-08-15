@@ -3,6 +3,9 @@
     <el-button type="primary" @click="addScript">添加脚本</el-button>
     <div  class="script-form">
       <el-card title="111" class="script-card" v-for="(item, index) in scriptList" :key="index">
+        <template #header>
+          <span>脚本：{{item.script_name || "未选择"}}</span>
+        </template>
         <el-form-item label="脚本">
           <SelectScript style="width: 200px" v-model="item.script_id"  @change="(value)=>handleScriptChange(index,value)"/>
         </el-form-item>
@@ -92,6 +95,8 @@ const handleAddScriptConfirm = async () => {
 const handleScriptChange=(index:number,value:any)=>{
   scriptList.value[index].form_str = value.form_str
   scriptList.value[index].parameters=TypeParser.typeChange(value.form_str)
+  scriptList.value[index].script_name=value.name
+  scriptList.value[index].script_id=value.id
 }
 
 
@@ -108,7 +113,7 @@ defineExpose({ open })
 }
 
 .script-form {
-  height: calc(100vh - 140px);
+  height: calc(100vh - 180px);
   .script-card {
     margin-top: 20px;
   }

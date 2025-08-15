@@ -64,7 +64,8 @@
 </el-form-item> -->
 
           <el-form-item label="云函数变量" prop="cloud_params" v-if="scriptForm.script_type === 'cloud_func'">
-            <CloudParamsInput :model-value="scriptForm.cloud_params" @update:modelValue="handleCloudParamsUpdate" />
+            <anylysisScript v-if="scriptForm.form_str && scriptForm.cloud_params"
+              :typeObj="TypeParser.parseType(scriptForm.form_str)" v-model="scriptForm.cloud_params" />
           </el-form-item>
 
           <el-form-item label="自定义字段" prop="env" v-else>
@@ -103,10 +104,12 @@ import { onMounted, ref } from 'vue';
 import CloudParamsInput from "@/views/templateManagement/components/CloudParamsInput.vue";
 // import ObjectInput from "@/views/templateManagement/components/ObjectInput.vue";
 import codeEdit from "@/components/codeEdit/index.vue";
-import { createActionScript, getCloudFuncs, script, } from '@/api';
+import { createActionScript, getCloudFuncs, getTaskList, script, } from '@/api';
 import { ElMessage } from 'element-plus';
 import TagSelector from "@/components/TagSelector/index.vue";
 import customFieldBuilder from "@/components/fast-form/builder/index.vue"
+import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue'
+import TypeParser from '@/components/fast-form/utils/analysis'
 const typeList = [
   'shell', 'javascript', 'ansible', 'cloud_func'
 ]
@@ -135,7 +138,7 @@ const open = (row?: Script) => {
     scriptForm.value = {
       ...row
     }
-  }else{
+  } else {
     scriptForm.value = {
       script_type: 'shell',
       cloud_name: '',
@@ -205,16 +208,18 @@ const handleCloudeFuncsChange = (value: string) => {
     }
 
     if (find.cloud_params && Array.isArray(find.cloud_params)) {
-      // 清空之前的云函数参数键名记录
 
       // 设置云函数参数列表
-      scriptForm.value.cloud_params = find.cloud_params.map((param: any) => ({
-        key: param.key || '',
-        desc: param.desc || '',
-        type: param.type || 'input',
-        default: param.default || '',
-        required: param.required || false
-      }))
+
+      const cloudParams = find.cloud_params.map((param: any) => {
+        if (param.type === 'cloud_build_machine') {
+          return `${param.key}:<{"type":"select","placeholder":"${param.desc}","required":"${param.required}","options":${JSON.stringify(cloudBuildMachine.value)}${param.default ? ',"default":"' + param.default + '"' : ''}}>`
+        }
+        return `${param.key}:<{"type":"${param.type}","placeholder":"${param.desc}","required":"${param.required}"${param.default ? ',"default":"' + param.default + '"' : ''}}>`
+
+      })
+      scriptForm.value.form_str = `{${cloudParams.toString()}}`
+      scriptForm.value.cloud_params = TypeParser.typeChange(TypeParser.parseType(scriptForm.value.form_str))
 
     } else {
       // cloudFuncParams.value = []
@@ -224,10 +229,34 @@ const handleCloudeFuncsChange = (value: string) => {
     // cloudFuncParams.value = []
   }
 }
+// [
+//     {
+//       "label": "",
+//       "value": ""
+//     },
+//     {
+//       "label": "",
+//       "value": ""
+//     }
+//   ]
+const cloudBuildMachine = ref<any>([])
+const getCloudBuildMachine = async () => {
+  getTaskList().then(res => {
+    cloudBuildMachine.value = res.map((item: any) => {
+      return {
+        label: item.hostname,
+        value: item.clientId
+      }
+    })
+  })
+}
+getCloudBuildMachine()
 const handleScriptTypeChange = (value: string) => {
   if (value !== 'cloud_func') {
     scriptForm.value.cloud_name = ''
   }
+  scriptForm.value.cloud_params = ''
+  scriptForm.value.form_str = ''
 }
 /**
  * 处理云函数参数更新
