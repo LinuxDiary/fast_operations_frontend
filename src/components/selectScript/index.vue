@@ -1,10 +1,10 @@
 <template>
-  <el-select v-model="value" placeholder="请选择脚本" :loading="loading" @visible-change="handleVisibleChange"
+  <el-select v-model="value" placeholder="请选择脚本" :loading="scriptStore.loading" @visible-change="handleVisibleChange"
     @scroll="handleScroll" class="script-select" @change="handleChange">
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">
-        <el-input v-model="searchKeyword" placeholder="搜索脚本名称或备注" clearable @input="handleSearchInput"
+        <el-input v-model="localSearchKeyword" placeholder="搜索脚本名称或备注" clearable @input="handleSearchInput"
           @keyup.enter="handleSearchClick" style="width: 200px;">
         </el-input>
         <el-button type="primary" @click="handleSearchClick" class="search-btn">
@@ -14,7 +14,7 @@
     </template>
 
     <!-- 脚本选项 -->
-    <el-option v-for="item in scriptList" :key="item.id" :label="item.name" :value="item.id" class="script-option">
+    <el-option v-for="item in scriptStore.scriptList" :key="item.id" :label="item.name" :value="item.id" class="script-option">
       <div class="option-content">
         <div class="option-main">
           <continue class="script-warp">
@@ -49,12 +49,12 @@
 
     <!-- 空状态 -->
     <template #empty>
-      <div v-if="!loading" class="empty-state">
+      <div v-if="!scriptStore.loading" class="empty-state">
         <el-empty
-          :description="searchKeyword ? '未找到匹配的脚本' : '暂无脚本数据'"
+          :description="localSearchKeyword ? '未找到匹配的脚本' : '暂无脚本数据'"
           :image-size="80"
         >
-          <template v-if="!searchKeyword">
+          <template v-if="!localSearchKeyword">
             <el-button type="primary" size="small" @click="handleRefresh">
               刷新数据
             </el-button>
@@ -64,7 +64,7 @@
     </template>
 
     <!-- 加载更多提示 -->
-    <template #footer  v-if="loading && scriptList.length > 0 && pagination.page > 1">
+    <template #footer  v-if="scriptStore.loading && scriptStore.scriptList.length > 0 && scriptStore.pagination.page > 1">
       <div class="loading-more">
         <el-icon class="is-loading">
           <Loading />
@@ -76,22 +76,9 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
-import { script } from '@/api'
-import { ElMessage } from 'element-plus'
+import { onMounted, ref, computed } from 'vue'
 import { Loading } from '@element-plus/icons-vue'
-import { debounce } from 'lodash-es'
-
-interface ScriptItem {
-  id: string
-  name: string
-  remark?: string
-  cfid?: string
-  create_time?: string
-  update_time?: string
-  tags?: string[]
-  description?: string
-}
+import { useScriptStore } from '@/stores/script'
 
 interface Props {
   placeholder?: string
@@ -107,98 +94,53 @@ const value = defineModel<string>({
   default: ''
 })
 
-const scriptList = ref<ScriptItem[]>([])
-const loading = ref(false)
-const searchKeyword = ref('')
-const hasMore = ref(true)
-const total = ref(0)
+// 使用脚本store
+const scriptStore = useScriptStore()
+const localSearchKeyword = ref('')
 
-const pagination = ref({
-  page: 1,
-  size: 20
-})
-
-const getScriptList = async (reset = false) => {
-  if (loading.value) return
-
-  try {
-    loading.value = true
-
-    if (reset) {
-      pagination.value.page = 1
-      // scriptList.value = []
-    }
-
-    const params = {
-      page: pagination.value.page,
-      size: pagination.value.size,
-      name: searchKeyword.value || undefined,
-      remark: searchKeyword.value || undefined
-    }
-
-    const res = await script.getList(params)
-
-    if (reset) {
-      scriptList.value = res.list || []
-    } else {
-      scriptList.value.push(...(res.list || []))
-    }
-
-    total.value = res.total || 0
-    hasMore.value = scriptList.value.length < total.value
-
-  } catch (error) {
-    console.error('获取脚本列表失败:', error)
-    ElMessage.error('获取脚本列表失败')
-  } finally {
-    loading.value = false
-  }
+// 处理搜索输入
+const handleSearchInput = () => {
+  scriptStore.searchScripts(localSearchKeyword.value)
 }
-
-const handleSearchInput = debounce(() => {
-  getScriptList(true)
-}, 300)
 
 const handleSearchClick = () => {
-  getScriptList(true)
+  scriptStore.searchScripts(localSearchKeyword.value)
 }
 
-
-
-const handleVisibleChange = (visible: boolean) => {
-  if (visible && scriptList.value.length === 0) {
-    getScriptList(true)
+// 处理下拉框显示状态变化
+const handleVisibleChange = async (visible: boolean) => {
+  if (visible) {
+    // 初始化数据（如果数据不存在或已过期）
+    await scriptStore.initializeData()
   }
 }
 
+// 处理滚动加载更多
 const handleScroll = (e: Event) => {
   const target = e.target as HTMLElement
   const { scrollTop, scrollHeight, clientHeight } = target
 
-  if (scrollTop + clientHeight >= scrollHeight - 10 && hasMore.value && !loading.value) {
-    pagination.value.page++
-    getScriptList(false)
+  if (scrollTop + clientHeight >= scrollHeight - 10 && scriptStore.hasMore && !scriptStore.loading) {
+    scriptStore.loadMore()
   }
 }
+
+// 处理选择变化
 const emit = defineEmits(['change'])
 const handleChange = (val: string) => {
-  const find =scriptList.value.find(item => item.id === val)
+  const find = scriptStore.findScriptById(val)
   emit('change', find)
 }
 
-const handleRefresh = () => {
-  searchKeyword.value = ''
-  getScriptList(true)
+// 刷新数据
+const handleRefresh = async () => {
+  localSearchKeyword.value = ''
+  await scriptStore.refreshData()
 }
 
-onMounted(() => {
-  getScriptList(true)
-})
-
-watch(searchKeyword, (newVal) => {
-  if (!newVal) {
-    getScriptList(true)
-  }
+// 组件挂载时初始化数据
+onMounted(async () => {
+  await scriptStore.initializeData()
 })
 </script>
 

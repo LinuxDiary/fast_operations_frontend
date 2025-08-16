@@ -104,7 +104,7 @@ const listData = ref<any>([]);
 //默认查询
 const getData = async() => {
   tableLoading.value = true;
-  const params = {
+  const params:any = {
     ...query.value,
     ...searchForm
   }

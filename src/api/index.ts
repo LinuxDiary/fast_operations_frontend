@@ -478,15 +478,30 @@ export const  script={
 
 export const task={
   getList:(data:any):Promise<any>=>{
-    return request.post('/task/tasks',data)
+    return request.post('/script-task/list',data)
   },
   create:(data:any):Promise<any>=>{
-    return request.post('/task',data)
+    return request.post('/script-task/create',data)
   },
   update:(data:any):Promise<any>=>{
     return request.post('/task/update',data)
   },
   delete:(data:any):Promise<any>=>{
     return request.post('/task/delete-many',data)
+  }
+}
+
+export const account={
+  getList:(data:any):Promise<any>=>{
+    return request.post('/account/list',data)
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/account/create',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/account/update/'+data.id,data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/account/delete/'+data.id,data)
   }
 }

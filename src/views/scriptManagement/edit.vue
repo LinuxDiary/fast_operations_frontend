@@ -101,7 +101,6 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import CloudParamsInput from "@/views/templateManagement/components/CloudParamsInput.vue";
 // import ObjectInput from "@/views/templateManagement/components/ObjectInput.vue";
 import codeEdit from "@/components/codeEdit/index.vue";
 import { createActionScript, getCloudFuncs, getTaskList, script, } from '@/api';

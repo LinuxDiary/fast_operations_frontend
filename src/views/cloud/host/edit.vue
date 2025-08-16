@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
-import { createCloudHost, getAwsAccountList } from '@/api'
+import { account, createCloudHost, getAwsAccountList } from '@/api'
 import { deepClone } from '@/utils'
 import { useGuide } from '@/composables/useGuide'
 import { useGuideStore } from '@/stores/guide'
@@ -86,7 +86,7 @@ const handleSystemChange = (imageInfo: any) => {
 
 const awsAccountList=ref<any[]>([])
 const getAwsAccountListDate = async () => {
-  const res= await getAwsAccountList({page:1,size:999})
+  const res= await account.getList({page:1,size:999,type:'aws'})
   awsAccountList.value = res.list
 }
 
