@@ -60,12 +60,10 @@ export const importProject = (formData: FormData): Promise<any> => {
 };
 
 export const exportProject = (data: any): Promise<any> => {
-  return request.post(`/project/export/${data}`, {}, { responseType: 'blob' ,
-    timeout: 10 * 1000 * 60});
+  return request.post(`/project/export/${data}`, {}, { responseType: 'blob', timeout: 10 * 1000 * 60 });
 };
 export const exportTemplate = (data: any): Promise<any> => {
-  return request.post(`/template/export/${data}`, {}, { responseType: 'blob',
-    timeout: 10 * 1000 * 60 });
+  return request.post(`/template/export/${data}`, {}, { responseType: 'blob', timeout: 10 * 1000 * 60 });
 };
 
 export const getProjectList = (data: any): Promise<any> => {
@@ -415,7 +413,7 @@ export const downloadSecretKeyManagement = (params: any): Promise<any> => {
       'Content-Type': 'application/x-pem-file',
     },
     responseType: 'blob',
-    timeout: 10 * 1000 * 60
+    timeout: 10 * 1000 * 60,
   });
 };
 
@@ -460,105 +458,104 @@ export const mapToServer = (data: any): Promise<any> => {
   return request.post('/ec2instance/ec2instance/map', data);
 };
 
+export const script = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/action-script/list', data);
+  },
+  create: (data: any): Promise<any> => {
+    return request.post('/action-script', data);
+  },
+  update: (data: any): Promise<any> => {
+    return request.post('/action-script/update/' + data.id, data);
+  },
+  delete: (data: any): Promise<any> => {
+    return request.post('/action-script/delete-many', data);
+  },
+};
 
-export const  script={
-  getList:(data:any):Promise<any>=>{
-    return request.post('/action-script/list',data)
+export const task = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/script-tasks/list', data);
   },
-  create:(data:any):Promise<any>=>{
-    return request.post('/action-script',data)
+  create: (data: any): Promise<any> => {
+    return request.post('/script-tasks/create', data);
   },
-  update:(data:any):Promise<any>=>{
-    return request.post('/action-script/update/'+data.id,data)
+  update: (data: any): Promise<any> => {
+    return request.post(`/script-tasks/update/${data.task_id}`, data);
   },
-  delete:(data:any):Promise<any>=>{
-    return request.post('/action-script/delete-many',data)
-  }
-}
+  delete: (data: any): Promise<any> => {
+    return request.post(`/script-tasks/delete/${data}`);
+  },
+  detail: (data: any): Promise<any> => {
+    return request.post(`/script-tasks/detail/${data.task_id}`);
+  },
+};
 
-export const task={
-  getList:(data:any):Promise<any>=>{
-    return request.post('/script-tasks/list',data)
+export const account = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/account/list', data);
   },
-  create:(data:any):Promise<any>=>{
-    return request.post('/script-tasks/create',data)
+  create: (data: any): Promise<any> => {
+    return request.post('/account/create', data);
   },
-  update:(data:any):Promise<any>=>{
-    return request.post(`/script-tasks/update/${data.task_id}`,data)
+  update: (data: any): Promise<any> => {
+    return request.post('/account/update/' + data.id, data);
   },
-  delete:(data:any):Promise<any>=>{
-    return request.post(`/script-tasks/delete/${data}`)
+  delete: (data: any): Promise<any> => {
+    return request.post('/account/delete/' + data.id, data);
   },
-  detail:(data:any):Promise<any>=>{
-    return request.post(`/script-tasks/detail/${data.task_id}`)
-  }
-}
-
-export const account={
-  getList:(data:any):Promise<any>=>{
-    return request.post('/account/list',data)
+};
+export const template = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/template/list', data);
   },
-  create:(data:any):Promise<any>=>{
-    return request.post('/account/create',data)
+  create: (data: any): Promise<any> => {
+    return request.post('/template', data);
   },
-  update:(data:any):Promise<any>=>{
-    return request.post('/account/update/'+data.id,data)
+  update: (data: any): Promise<any> => {
+    return request.post('/template/update/' + data.id, data);
   },
-  delete:(data:any):Promise<any>=>{
-    return request.post('/account/delete/'+data.id,data)
-  }
-}
-export const template={
-  getList:(data:any):Promise<any>=>{
-    return request.post('/template/list',data)
+  delete: (data: any): Promise<any> => {
+    return request.post('/template/delete/' + data);
   },
-  create:(data:any):Promise<any>=>{
-    return request.post('/template',data)
+  detail: (data: any): Promise<any> => {
+    return request.get('/template/' + data);
   },
-  update:(data:any):Promise<any>=>{
-    return request.post('/template/update/'+data.id,data)
+};
+export const host = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/host/findByTags', data);
   },
-  delete:(data:any):Promise<any>=>{
-    return request.post('/template/delete/'+data)
+  create: (data: any): Promise<any> => {
+    return request.post('/host/create', data);
   },
-  detail:(data:any):Promise<any>=>{
-    return request.get('/template/'+data)
-  }
-}
-export const host={
-  getList:(data:any):Promise<any>=>{
-    return request.post('/host/findByTags',data)
+  update: (data: any): Promise<any> => {
+    return request.post('/host/update/' + data.id, data);
   },
-  create:(data:any):Promise<any>=>{
-    return request.post('/host/create',data)
+  delete: (data: any): Promise<any> => {
+    return request.post('/host/delete/' + data.id, data);
   },
-  update:(data:any):Promise<any>=>{
-    return request.post('/host/update/'+data.id,data)
+};
+export const project = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/project/list', data);
   },
-  delete:(data:any):Promise<any>=>{
-    return request.post('/host/delete/'+data.id,data)
-  }
-}
-export const project={
-  getList:(data:any):Promise<any>=>{
-    return request.post('/project/list',data)
+  create: (data: any): Promise<any> => {
+    return request.post('/project', data);
   },
-  create:(data:any):Promise<any>=>{
-    return request.post('/project',data)
+  update: (data: any): Promise<any> => {
+    return request.post('/project/update/' + data.id, data);
   },
-  update:(data:any):Promise<any>=>{
-    return request.post('/project/update/'+data.id,data)
+  delete: (data: any): Promise<any> => {
+    return request.post('/project/delete/' + data.id, data);
   },
-  delete:(data:any):Promise<any>=>{
-    return request.post('/project/delete/'+data.id,data)
+  detail: (data: any): Promise<any> => {
+    return request.get('/project/' + data);
   },
-  detail:(data:any):Promise<any>=>{
-    return request.get('/project/'+data)
-  }
-}
-export const cronJob={
-  getList:(data:any):Promise<any>=>{
-    return request.post('/schedule-tasks/list',data)
+};
+export const cronJob = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/schedule-tasks/list', data);
   },
   create:(data:any):Promise<any>=>{
     return request.post('/schedule-tasks/create',data)
@@ -566,22 +563,22 @@ export const cronJob={
   update:(data:any):Promise<any>=>{
     return request.post(`/schedule-tasks/update/${data.schedule_id}`,data)
   },
-  delete:(data:any):Promise<any>=>{
-    return request.post('/schedule-tasks/delete/'+data)
+  delete: (data: any): Promise<any> => {
+    return request.post('/schedule-tasks/delete/' + data);
   },
   detail:(data:any):Promise<any>=>{
     return request.post('/schedule-tasks/detail/'+data)
   },
-  disable:(data:any):Promise<any>=>{
-    return request.post('/schedule-tasks/disable/'+data)
+  disable: (data: any): Promise<any> => {
+    return request.post('/schedule-tasks/disable/' + data);
   },
-  enable:(data:any):Promise<any>=>{
-    return request.post('/schedule-tasks/enable/'+data)
-  }
-}
-export const security={
-  getList:(data:any):Promise<any>=>{
-    return request.get('/security-group/list',data)
+  enable: (data: any): Promise<any> => {
+    return request.post('/schedule-tasks/enable/' + data);
+  },
+};
+export const security = {
+  getList: (data: any): Promise<any> => {
+    return request.get('/security-group/list', data);
   },
   create:(data:any):Promise<any>=>{
     return request.post(`/security-group/create/${data.aws_account_id}`,data)
@@ -598,9 +595,9 @@ export const security={
   updateRule:(data:any):Promise<any>=>{
     return request.post(`/security-group/updateSecurityGroupRule/${data.group_id}/${data.aws_account_id}`,data)
   }
-}
-export const vpc={
-  getList:(id:any):Promise<any>=>{
-    return request.get('/ec2instance/vpc/list/'+id)
+};
+export const vpc = {
+  getList: (id: any): Promise<any> => {
+    return request.get('/ec2instance/vpc/list/' + id);
   },
-}
+};
