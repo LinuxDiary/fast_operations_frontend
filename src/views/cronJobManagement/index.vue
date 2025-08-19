@@ -96,7 +96,13 @@
               </div>
             </template>
           </el-table-column>
+          <el-table-column prop="tags" label="状态" width="200">
 
+            <template #default="{ row }">
+              <el-switch v-model="row.status" active-value="enabled" inactive-value="disabled"
+                @change="handleStatusChange(row)" />
+            </template>
+</el-table-column>
           <el-table-column prop="last_execution_time" label="上次执行时间" width="180">
             <template #default="{ row }">
               <tooltipEasyTime v-if="row.lastExecutedAt" :time="row.lastExecutedAt"
@@ -231,7 +237,20 @@ const handleSizeChange = (val: number) => {
   pagination.page = 1
   getCronJobList()
 }
-
+const handleStatusChange = async (row: any) => {
+  try {
+    if(row.enabled){
+      await cronJob.disable(row.schedule_id,)
+    }else{
+      await cronJob.enable(row.schedule_id,)
+    }
+    ElMessage.success('状态更新成功')
+    getCronJobList()
+  } catch (error) {
+    console.error('状态更新失败:', error)
+    // ElMessage.error('状态更新失败')
+  }
+}
 const handleCurrentChange = (val: number) => {
   pagination.page = val
   getCronJobList()
