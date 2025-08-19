@@ -1,20 +1,12 @@
 <template>
-  <el-drawer
-    v-model="drawer"
-    title="定时任务详情"
-    size="50%"
-    class="cron-job-detail-drawer"
-  >
+  <el-drawer v-model="drawer" title="定时任务详情" size="50%" class="cron-job-detail-drawer">
     <div class="detail-content" v-if="jobData">
       <!-- 基本信息 -->
       <el-card class="detail-card" shadow="never">
         <template #header>
           <div class="card-header">
             <span class="card-title">基本信息</span>
-            <el-tag
-              :type="getStatusTagType(jobData.status)"
-              size="small"
-            >
+            <el-tag :type="getStatusTagType(jobData.status)" size="small">
               {{ getStatusLabel(jobData.status) }}
             </el-tag>
           </div>
@@ -22,44 +14,31 @@
 
         <el-descriptions :column="2" border>
           <el-descriptions-item label="任务名称">
-            <span class="job-name">{{ jobData.name }}</span>
+            <span class="job-name">{{ jobData.task_name }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="任务类型">
-            <el-tag
-              :type="getTypeTagType(jobData.type)"
-              size="small"
-            >
-              {{ getTypeLabel(jobData.type) }}
+            <el-tag :type="getTypeTagType(jobData.schedule_type)" size="small">
+              {{ getTypeLabel(jobData.schedule_type) }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="任务描述" :span="2">
             <span class="job-description">{{ jobData.description || '-' }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="定时配置">
-            <el-tag type="info" size="small">{{ jobData.cron_expression }}</el-tag>
+            <el-tag type="info" size="small">{{ jobData.schedule_config }}</el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="创建时间">
-            <tooltipEasyTime
-              v-if="jobData.created_at"
-              :time="jobData.created_at"
-              format="YYYY-MM-DD HH:mm:ss"
-            />
+            <tooltipEasyTime v-if="jobData.created_at" :time="jobData.created_at" format="YYYY-MM-DD HH:mm:ss" />
             <span v-else>-</span>
           </el-descriptions-item>
           <el-descriptions-item label="上次执行时间">
-            <tooltipEasyTime
-              v-if="jobData.last_execution_time"
-              :time="jobData.last_execution_time"
-              format="YYYY-MM-DD HH:mm:ss"
-            />
+            <tooltipEasyTime v-if="jobData.last_execution_time" :time="jobData.last_execution_time"
+              format="YYYY-MM-DD HH:mm:ss" />
             <span v-else>-</span>
           </el-descriptions-item>
           <el-descriptions-item label="下次执行时间">
-            <tooltipEasyTime
-              v-if="jobData.next_execution_time"
-              :time="jobData.next_execution_time"
-              format="YYYY-MM-DD HH:mm:ss"
-            />
+            <tooltipEasyTime v-if="jobData.next_execution_time" :time="jobData.next_execution_time"
+              format="YYYY-MM-DD HH:mm:ss" />
             <span v-else>-</span>
           </el-descriptions-item>
         </el-descriptions>
@@ -71,92 +50,70 @@
           <span class="card-title">标签</span>
         </template>
         <div class="tags-container">
-          <el-tag
-            v-for="tag in jobData.tags"
-            :key="tag"
-            size="small"
-            class="tag-item"
-          >
+          <el-tag v-for="tag in jobData.tags" :key="tag" size="small" class="tag-item">
             {{ tag }}
           </el-tag>
         </div>
       </el-card>
 
-      <!-- 任务配置 -->
+      <!-- 执行服务器配置 -->
       <el-card class="detail-card" shadow="never">
         <template #header>
-          <span class="card-title">任务配置</span>
+          <span class="card-title">执行服务器</span>
         </template>
+        <div class="host-list" v-if="jobData.hosts?.length">
+          <el-tag v-for="host in jobData.hosts" :key="host.id" size="small" class="host-tag">
+            {{ host.name || host.hostname }}
+          </el-tag>
+        </div>
+        <span v-else class="text-muted">未配置执行服务器</span>
+      </el-card>
 
-        <!-- 脚本任务配置 -->
-        <template v-if="jobData.type === 'script'">
-          <el-descriptions :column="2" border>
-            <el-descriptions-item label="脚本ID">
-              {{ jobData.script_id || '-' }}
-            </el-descriptions-item>
-            <el-descriptions-item label="脚本名称">
-              {{ jobData.script_name || '-' }}
-            </el-descriptions-item>
-            <el-descriptions-item label="执行服务器" :span="2">
-              <div class="host-list" v-if="jobData.hosts?.length">
-                <el-tag
-                  v-for="host in jobData.hosts"
-                  :key="host.id"
-                  size="small"
-                  class="host-tag"
-                >
-                  {{ host.name || host.hostname }}
-                </el-tag>
-              </div>
-              <span v-else>-</span>
-            </el-descriptions-item>
-          </el-descriptions>
+      <!-- 脚本配置 -->
+      <el-card class="detail-card" shadow="never" v-if="jobData.scripts?.length">
+        <template #header>
+          <span class="card-title">脚本配置</span>
         </template>
-
-        <!-- 模板任务配置 -->
-        <template v-if="jobData.type === 'template'">
-          <el-descriptions :column="2" border>
-            <el-descriptions-item label="模板ID">
-              {{ jobData.template_id || '-' }}
-            </el-descriptions-item>
-            <el-descriptions-item label="模板名称">
-              {{ jobData.template_name || '-' }}
-            </el-descriptions-item>
-            <el-descriptions-item label="执行服务器" :span="2">
-              <div class="host-list" v-if="jobData.hosts?.length">
-                <el-tag
-                  v-for="host in jobData.hosts"
-                  :key="host.id"
-                  size="small"
-                  class="host-tag"
-                >
-                  {{ host.name || host.hostname }}
-                </el-tag>
-              </div>
-              <span v-else>-</span>
-            </el-descriptions-item>
-          </el-descriptions>
-        </template>
-
-        <!-- API任务配置 -->
-        <template v-if="jobData.type === 'api'">
-          <el-descriptions :column="2" border>
-            <el-descriptions-item label="请求方法">
-              <el-tag size="small" type="primary">{{ jobData.api_method }}</el-tag>
-            </el-descriptions-item>
-            <el-descriptions-item label="API地址">
-              <el-link :href="jobData.api_url" target="_blank" type="primary">
-                {{ jobData.api_url }}
-              </el-link>
-            </el-descriptions-item>
-            <el-descriptions-item label="请求头" :span="2" v-if="jobData.api_headers">
-              <pre class="json-content">{{ formatJson(jobData.api_headers) }}</pre>
-            </el-descriptions-item>
-            <el-descriptions-item label="请求体" :span="2" v-if="jobData.api_body">
-              <pre class="json-content">{{ formatJson(jobData.api_body) }}</pre>
-            </el-descriptions-item>
-          </el-descriptions>
-        </template>
+        
+        <div class="scripts-list">
+          <div v-for="(script, index) in jobData.scripts" :key="script.id || index" class="script-item">
+            <div class="script-header">
+              <h4>第{{ index + 1 }}步：{{ script.script_name || script.name || '未命名脚本' }}</h4>
+              <el-tag v-if="script.script_type" size="small" type="primary">
+                {{ script.script_type }}
+              </el-tag>
+            </div>
+            
+            <el-descriptions :column="2" border size="small">
+              <el-descriptions-item label="脚本ID">
+                {{ script.id || script.script_id || '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item label="脚本名称">
+                {{ script.script_name || script.name || '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item label="脚本类型" v-if="script.script_type">
+                {{ script.script_type }}
+              </el-descriptions-item>
+              <el-descriptions-item label="描述" v-if="script.description" :span="2">
+                <span class="script-description">{{ script.description }}</span>
+              </el-descriptions-item>
+            </el-descriptions>
+            
+            <!-- 脚本标签 -->
+            <div v-if="script.tags?.length" class="script-tags">
+              <span class="tags-label">标签：</span>
+              <el-tag v-for="tag in script.tags" :key="tag" size="small" class="script-tag">
+                {{ tag }}
+              </el-tag>
+            </div>
+            
+            <!-- 脚本参数 -->
+            <div v-if="script.params || script.parameters" class="script-params">
+              <h5>参数配置：</h5>
+              <pre class="json-content">{{ formatJson(script.params || script.parameters) }}</pre>
+            </div>
+          </div>
+        </div>
       </el-card>
 
       <!-- 高级配置 -->
@@ -173,10 +130,7 @@
             {{ jobData.retry_count || 0 }}次
           </el-descriptions-item>
           <el-descriptions-item label="失败通知">
-            <el-tag
-              :type="jobData.notify_on_failure ? 'success' : 'info'"
-              size="small"
-            >
+            <el-tag :type="jobData.notify_on_failure ? 'success' : 'info'" size="small">
               {{ jobData.notify_on_failure ? '开启' : '关闭' }}
             </el-tag>
           </el-descriptions-item>
@@ -195,26 +149,15 @@
           </div>
         </template>
 
-        <el-table
-          :data="executionHistory"
-          v-loading="historyLoading"
-          size="small"
-          max-height="300"
-        >
+        <el-table :data="executionHistory" v-loading="historyLoading" size="small" max-height="300">
           <el-table-column prop="execution_time" label="执行时间" width="180">
             <template #default="{ row }">
-              <tooltipEasyTime
-                :time="row.execution_time"
-                format="YYYY-MM-DD HH:mm:ss"
-              />
+              <tooltipEasyTime :time="row.execution_time" format="YYYY-MM-DD HH:mm:ss" />
             </template>
           </el-table-column>
           <el-table-column prop="status" label="执行状态" width="100">
             <template #default="{ row }">
-              <el-tag
-                :type="row.status === 'success' ? 'success' : 'danger'"
-                size="small"
-              >
+              <el-tag :type="row.status === 'success' ? 'success' : 'danger'" size="small">
                 {{ row.status === 'success' ? '成功' : '失败' }}
               </el-tag>
             </template>
@@ -233,11 +176,7 @@
           </el-table-column>
         </el-table>
 
-        <el-empty
-          v-if="!historyLoading && !executionHistory.length"
-          description="暂无执行历史"
-          :image-size="60"
-        />
+        <el-empty v-if="!historyLoading && !executionHistory.length" description="暂无执行历史" :image-size="60" />
       </el-card>
     </div>
   </el-drawer>
@@ -246,6 +185,7 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
 import tooltipEasyTime from '@/components/tooltipEasyTime/index.vue'
+import { cronJob } from '@/api'
 // import { cronJob } from '@/api' // 需要添加相应的API
 
 const drawer = ref(false)
@@ -259,40 +199,14 @@ const open = async (row: any) => {
   jobData.value = { ...row }
 
   // 获取执行历史
-  await getExecutionHistory(row.id)
+  await getExecutionHistory(row.schedule_id)
 }
 
 // 获取执行历史
 const getExecutionHistory = async (jobId: string) => {
   try {
     historyLoading.value = true
-
-    // 模拟数据，实际应该调用API
-    // const res = await cronJob.getExecutionHistory({ job_id: jobId, limit: 10 })
-    const res = [
-      {
-        id: '1',
-        execution_time: '2024-01-15 14:25:00',
-        status: 'success',
-        duration: 12,
-        message: '执行成功'
-      },
-      {
-        id: '2',
-        execution_time: '2024-01-15 14:20:00',
-        status: 'success',
-        duration: 8,
-        message: '执行成功'
-      },
-      {
-        id: '3',
-        execution_time: '2024-01-15 14:15:00',
-        status: 'failed',
-        duration: 5,
-        message: '连接超时'
-      }
-    ]
-
+    const res = await cronJob.detail(jobId)
     executionHistory.value = res || []
 
   } catch (error) {
@@ -313,6 +227,7 @@ const refreshHistory = () => {
 // 获取任务类型标签类型
 const getTypeTagType = (type: string) => {
   const typeMap: Record<string, string> = {
+    cron: 'primary',
     script: 'primary',
     template: 'success',
     api: 'warning'
@@ -323,6 +238,7 @@ const getTypeTagType = (type: string) => {
 // 获取任务类型标签文本
 const getTypeLabel = (type: string) => {
   const labelMap: Record<string, string> = {
+    cron: '定时任务',
     script: '脚本任务',
     template: '模板任务',
     api: 'API任务'
@@ -444,6 +360,79 @@ defineExpose({
 
   .error-text {
     color: #f56c6c;
+  }
+  
+  .scripts-list {
+    .script-item {
+      margin-bottom: 24px;
+      padding: 16px;
+      border: 1px solid #e4e7ed;
+      border-radius: 8px;
+      background: #fafafa;
+      
+      &:last-child {
+        margin-bottom: 0;
+      }
+      
+      .script-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #e4e7ed;
+        
+        h4 {
+          margin: 0;
+          font-size: 16px;
+          font-weight: 600;
+          color: #303133;
+        }
+      }
+      
+      .script-description {
+        color: #606266;
+        line-height: 1.5;
+      }
+      
+      .script-tags {
+        margin-top: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        
+        .tags-label {
+          font-size: 14px;
+          color: #606266;
+          font-weight: 500;
+        }
+        
+        .script-tag {
+          margin: 0;
+        }
+      }
+      
+      .script-params {
+        margin-top: 16px;
+        
+        h5 {
+          margin: 0 0 8px 0;
+          font-size: 14px;
+          color: #606266;
+          font-weight: 500;
+        }
+        
+        .json-content {
+          margin-top: 8px;
+          max-height: 150px;
+        }
+      }
+    }
+  }
+  
+  .text-muted {
+    color: #909399;
+    font-style: italic;
   }
 }
 

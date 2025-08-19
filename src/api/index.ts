@@ -561,16 +561,16 @@ export const cronJob={
     return request.post('/schedule-tasks/list',data)
   },
   create:(data:any):Promise<any>=>{
-    return request.post('/schedule-tasks',data)
+    return request.post('/schedule-tasks/create',data)
   },
   update:(data:any):Promise<any>=>{
-    return request.post('/schedule-tasks/update/'+data.id,data)
+    return request.post(`/schedule-tasks/update/${data.schedule_id}`,data)
   },
   delete:(data:any):Promise<any>=>{
     return request.post('/schedule-tasks/delete/'+data)
   },
   detail:(data:any):Promise<any>=>{
-    return request.get('/schedule-tasks/'+data)
+    return request.post('/schedule-tasks/detail/'+data)
   },
   disable:(data:any):Promise<any>=>{
     return request.post('/schedule-tasks/disable/'+data)
@@ -584,17 +584,20 @@ export const security={
     return request.get('/security-group/list',data)
   },
   create:(data:any):Promise<any>=>{
-    return request.post('/security-group',data)
+    return request.post(`/security-group/create/${data.aws_account_id}`,data)
   },
   update:(data:any):Promise<any>=>{
-    return request.post('/security-group/update/'+data.id,data)
+    return request.post('/security-group/edit/'+data.id,data)
   },
   delete:(data:any):Promise<any>=>{
-    return request.post('/security-group/delete/'+data.id,data)
+    return request.post(`/security-group/delete/${data.aws_account_id}/${data.group_id}`)
   },
   detail:(data:any):Promise<any>=>{
-    return request.get('/security-group/'+data)
+    return request.get('/security-group/detail/'+data)
   },
+  updateRule:(data:any):Promise<any>=>{
+    return request.post(`/security-group/updateSecurityGroupRule/${data.group_id}/${data.aws_account_id}`,data)
+  }
 }
 export const vpc={
   getList:(id:any):Promise<any>=>{

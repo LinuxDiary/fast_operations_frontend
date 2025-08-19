@@ -45,9 +45,9 @@
       <div>
         <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
           class="cron-job-table">
-          <el-table-column prop="name" label="任务名称" width="200" show-overflow-tooltip>
+          <el-table-column prop="task_name" label="任务名称" width="200" show-overflow-tooltip>
             <template #default="{ row }">
-              <span class="job-name">{{ row.name }}</span>
+              <span class="job-name">{{ row.task_name }}</span>
             </template>
           </el-table-column>
 
@@ -57,9 +57,9 @@
             </template>
           </el-table-column>
 
-          <el-table-column prop="cron_expression" label="定时配置" width="150">
+          <el-table-column prop="schedule_config" label="定时配置" width="150">
             <template #default="{ row }">
-              <el-tag size="small" type="info">{{ row.cron_expression }}</el-tag>
+              <el-tag size="small" type="info">{{ row.schedule_config }}</el-tag>
             </template>
           </el-table-column>
 
@@ -152,6 +152,7 @@ import TagSelector from '@/components/TagSelector/index.vue'
 import tooltipEasyTime from '@/components/tooltipEasyTime/index.vue'
 import CronJobEdit from './components/edit.vue'
 import CronJobDetail from './components/detail.vue'
+import { cronJob } from '@/api'
 
 // 搜索表单
 const searchForm = reactive({
@@ -187,50 +188,16 @@ const getCronJobList = async () => {
       size: pagination.size,
       ...searchForm
     }
-
+    Object.keys(params).forEach(key => {
+      if (params[key as keyof typeof params] === '') {
+        delete params[key as keyof typeof params]
+      }
+    })
     // 模拟数据，实际应该调用API
-    // const res = await cronJob.getList(params)
-    const res = {
-      data: [
-        {
-          id: '1',
-          name: '数据备份任务',
-          description: '每日凌晨备份数据库',
-          cron_expression: '0 0 2 * * ?',
-          type: 'script',
-          status: 'enabled',
-          tags: ['备份', '数据库', '重要'],
-          last_execution_time: '2024-01-15 02:00:00',
-          next_execution_time: '2024-01-16 02:00:00'
-        },
-        {
-          id: '2',
-          name: '日志清理任务',
-          description: '清理30天前的日志文件',
-          cron_expression: '0 0 3 * * ?',
-          type: 'template',
-          status: 'enabled',
-          tags: ['清理', '日志'],
-          last_execution_time: '2024-01-15 03:00:00',
-          next_execution_time: '2024-01-16 03:00:00'
-        },
-        {
-          id: '3',
-          name: '健康检查任务',
-          description: '检查系统健康状态',
-          cron_expression: '0 */5 * * * ?',
-          type: 'api',
-          status: 'running',
-          tags: ['监控', '健康检查'],
-          last_execution_time: '2024-01-15 14:25:00',
-          next_execution_time: '2024-01-15 14:30:00'
-        }
-      ],
-      total: 3
-    }
+    const res = await cronJob.getList(params)
 
-    listData.value = res.data || []
-    pagination.total = res.total || 0
+    listData.value = res || []
+    // pagination.total = res.total || 0
 
   } catch (error) {
     console.error('获取定时任务列表失败:', error)
@@ -288,7 +255,7 @@ const viewCronJobHandler = (row: any) => {
 // 删除定时任务
 const deleteCronJobHandler = (row: any) => {
   ElMessageBox.confirm(
-    `确定要删除定时任务 "${row.name}" 吗？`,
+    `确定要删除定时任务 "${row.task_name}" 吗？`,
     '删除确认',
     {
       confirmButtonText: '确定',
@@ -297,7 +264,7 @@ const deleteCronJobHandler = (row: any) => {
     }
   ).then(async () => {
     try {
-      // await cronJob.delete({ id: row.id })
+      await cronJob.delete( row.schedule_id )
       ElMessage.success('删除成功')
       getCronJobList()
     } catch (error) {

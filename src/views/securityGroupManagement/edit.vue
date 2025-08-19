@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
-import { account, project, vpc } from '@/api'
-import { deepClone } from '@/utils'
+import { account, project, security, vpc } from '@/api'
 import TagSelector from "@/components/TagSelector/index.vue";
 
 const drawer = ref(false);
@@ -13,7 +12,34 @@ const isEdit = ref(false);
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { rules:[] };
+  if(row){
+    const res=await security.detail(row.id)
+    let rules=[]
+    if (res.group.IpPermissions && res.group.IpPermissions.length > 0) {
+      rules = res.group.IpPermissions.map((permission: any) => {
+        // 获取第一个IP范围的信息（如果存在）
+        const firstIpRange = permission.IpRanges && permission.IpRanges.length > 0 ? permission.IpRanges[0] : {}
+
+        return {
+          fromPort: permission.FromPort || 0,
+          toPort: permission.ToPort || 0,
+          protocol: permission.IpProtocol === '-1' ? '-1' : permission.IpProtocol || 'tcp',
+          oldCidr: firstIpRange.CidrIp || '0.0.0.0/0',
+          newCidr: firstIpRange.CidrIp || '0.0.0.0/0',
+          description: firstIpRange.Description || ''
+        }
+      })
+    }
+    serverData.value={...res,rules:rules,vpc_id:res.group.VpcId}
+  }else{
+    serverData.value = {
+      aws_account_id: '',
+      vpc_id: '',
+      name: '',
+      description: '',
+      rules: []
+    };
+  }
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
 
@@ -23,7 +49,8 @@ const serverData = ref<any>({
   vpc_id: '',
   name: '',
   description: '',
-  rules: []
+  rules: [],
+  type: '1'
 }
 )
 
@@ -43,6 +70,7 @@ const validateFormData = () => {
   const commonFields = [
     { key: 'name', label: '名称' },
     { key: 'aws_account_id', label: '用户' },
+    { key: 'type', label: '类型' },
   ];
 
    const typeSpecificFields = [
@@ -80,13 +108,13 @@ const handleConfirm = async () => {
 
     const data = {
       ...serverData.value,
-      min_count: serverData.value.max_count || 1,
     }
     if (serverData.value.id) {
-      await account.update(data)
+      await security.update(data)
+      await security.updateRule({group_id:data.group_id,aws_account_id:data.aws_account_id,rules:data.rules})
       ElMessage.success("修改成功");
     } else {
-      await account.create(data)
+      await security.create(data)
       ElMessage.success("创建成功");
     }
     emit('close')
@@ -145,6 +173,16 @@ defineExpose({
         <span class="form-title">名称</span>
         <el-form-item>
           <el-input v-model="serverData.name" placeholder="请输入名称" />
+        </el-form-item>
+      </div>
+      <div class="form-warp">
+        <span class="form-title">类型</span>
+        <el-form-item >
+          <el-radio-group v-model="serverData.type" style="margin-left: 10px;">
+            <el-radio label="1">公有</el-radio>
+            <el-radio label="2">项目公有</el-radio>
+            <el-radio label="3">私有</el-radio>
+          </el-radio-group>
         </el-form-item>
       </div>
       <div class="form-warp">

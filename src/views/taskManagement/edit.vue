@@ -164,7 +164,7 @@ const scriptRefs = ref<(HTMLElement | null)[]>([])
 const isScrolling = ref(false)
 
 // 设置脚本元素ref
-const setScriptRef = (el: HTMLElement | null, index: number) => {
+const setScriptRef = (el: any, index: number) => {
   if (el) {
     scriptRefs.value[index] = el
   }
@@ -181,7 +181,6 @@ const scrollToScript = async (index: number) => {
   const targetElement = scriptRefs.value[index]
 
   if (targetElement) {
-    const containerTop = container.scrollTop
     const containerHeight = container.clientHeight
     const elementTop = targetElement.offsetTop
     const elementHeight = targetElement.clientHeight
