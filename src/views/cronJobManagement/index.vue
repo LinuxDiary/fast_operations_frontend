@@ -99,7 +99,7 @@
 
           <el-table-column prop="last_execution_time" label="上次执行时间" width="180">
             <template #default="{ row }">
-              <tooltipEasyTime v-if="row.last_execution_time" :time="row.last_execution_time"
+              <tooltipEasyTime v-if="row.lastExecutedAt" :time="row.lastExecutedAt"
                 format="YYYY-MM-DD HH:mm:ss" />
               <span v-else class="text-muted">-</span>
             </template>
@@ -107,7 +107,7 @@
 
           <el-table-column prop="next_execution_time" label="下次执行时间" width="180">
             <template #default="{ row }">
-              <tooltipEasyTime v-if="row.next_execution_time" :time="row.next_execution_time"
+              <tooltipEasyTime v-if="row.nextExecuteAt" :time="row.nextExecuteAt"
                 format="YYYY-MM-DD HH:mm:ss" />
               <span v-else class="text-muted">-</span>
             </template>

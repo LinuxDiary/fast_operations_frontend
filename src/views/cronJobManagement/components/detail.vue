@@ -74,7 +74,7 @@
         <template #header>
           <span class="card-title">脚本配置</span>
         </template>
-        
+
         <div class="scripts-list">
           <div v-for="(script, index) in jobData.scripts" :key="script.id || index" class="script-item">
             <div class="script-header">
@@ -83,7 +83,7 @@
                 {{ script.script_type }}
               </el-tag>
             </div>
-            
+
             <el-descriptions :column="2" border size="small">
               <el-descriptions-item label="脚本ID">
                 {{ script.id || script.script_id || '-' }}
@@ -98,7 +98,7 @@
                 <span class="script-description">{{ script.description }}</span>
               </el-descriptions-item>
             </el-descriptions>
-            
+
             <!-- 脚本标签 -->
             <div v-if="script.tags?.length" class="script-tags">
               <span class="tags-label">标签：</span>
@@ -106,7 +106,7 @@
                 {{ tag }}
               </el-tag>
             </div>
-            
+
             <!-- 脚本参数 -->
             <div v-if="script.params || script.parameters" class="script-params">
               <h5>参数配置：</h5>
@@ -196,10 +196,11 @@ const executionHistory = ref<any[]>([])
 // 打开详情弹窗
 const open = async (row: any) => {
   drawer.value = true
-  jobData.value = { ...row }
+  const res = await cronJob.detail(row.schedule_id)
+  jobData.value = { ...res }
 
   // 获取执行历史
-  await getExecutionHistory(row.schedule_id)
+  // await getExecutionHistory(row.schedule_id)
 }
 
 // 获取执行历史
@@ -361,7 +362,7 @@ defineExpose({
   .error-text {
     color: #f56c6c;
   }
-  
+
   .scripts-list {
     .script-item {
       margin-bottom: 24px;
@@ -369,11 +370,11 @@ defineExpose({
       border: 1px solid #e4e7ed;
       border-radius: 8px;
       background: #fafafa;
-      
+
       &:last-child {
         margin-bottom: 0;
       }
-      
+
       .script-header {
         display: flex;
         justify-content: space-between;
@@ -381,7 +382,7 @@ defineExpose({
         margin-bottom: 16px;
         padding-bottom: 12px;
         border-bottom: 1px solid #e4e7ed;
-        
+
         h4 {
           margin: 0;
           font-size: 16px;
@@ -389,39 +390,39 @@ defineExpose({
           color: #303133;
         }
       }
-      
+
       .script-description {
         color: #606266;
         line-height: 1.5;
       }
-      
+
       .script-tags {
         margin-top: 12px;
         display: flex;
         align-items: center;
         gap: 8px;
-        
+
         .tags-label {
           font-size: 14px;
           color: #606266;
           font-weight: 500;
         }
-        
+
         .script-tag {
           margin: 0;
         }
       }
-      
+
       .script-params {
         margin-top: 16px;
-        
+
         h5 {
           margin: 0 0 8px 0;
           font-size: 14px;
           color: #606266;
           font-weight: 500;
         }
-        
+
         .json-content {
           margin-top: 8px;
           max-height: 150px;
@@ -429,7 +430,7 @@ defineExpose({
       }
     }
   }
-  
+
   .text-muted {
     color: #909399;
     font-style: italic;

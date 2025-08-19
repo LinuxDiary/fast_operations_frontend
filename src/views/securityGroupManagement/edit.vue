@@ -12,26 +12,34 @@ const isEdit = ref(false);
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  if(row){
-    const res=await security.detail(row.id)
-    let rules=[]
-    if (res.group.IpPermissions && res.group.IpPermissions.length > 0) {
-      rules = res.group.IpPermissions.map((permission: any) => {
-        // 获取第一个IP范围的信息（如果存在）
-        const firstIpRange = permission.IpRanges && permission.IpRanges.length > 0 ? permission.IpRanges[0] : {}
+  if (row) {
+    loading.value = true
+    try {
+      const res = await security.detail(row.id)
+      let rules = []
+      if (res.group.IpPermissions && res.group.IpPermissions.length > 0) {
+        rules = res.group.IpPermissions.map((permission: any) => {
+          // 获取第一个IP范围的信息（如果存在）
+          const firstIpRange = permission.IpRanges && permission.IpRanges.length > 0 ? permission.IpRanges[0] : {}
 
-        return {
-          fromPort: permission.FromPort || 0,
-          toPort: permission.ToPort || 0,
-          protocol: permission.IpProtocol === '-1' ? '-1' : permission.IpProtocol || 'tcp',
-          oldCidr: firstIpRange.CidrIp || '0.0.0.0/0',
-          newCidr: firstIpRange.CidrIp || '0.0.0.0/0',
-          description: firstIpRange.Description || ''
-        }
-      })
+          return {
+            fromPort: permission.FromPort || 0,
+            toPort: permission.ToPort || 0,
+            protocol: permission.IpProtocol === '-1' ? '-1' : permission.IpProtocol || 'tcp',
+            oldCidr: firstIpRange.CidrIp || '0.0.0.0/0',
+            newCidr: firstIpRange.CidrIp || '0.0.0.0/0',
+            description: firstIpRange.Description || ''
+          }
+        })
+      }
+      serverData.value = { ...res, rules: rules, vpc_id: res.group.VpcId }
+
+    } catch {
+
+    } finally {
+      loading.value = true
     }
-    serverData.value={...res,rules:rules,vpc_id:res.group.VpcId}
-  }else{
+  } else {
     serverData.value = {
       aws_account_id: '',
       vpc_id: '',
@@ -73,9 +81,9 @@ const validateFormData = () => {
     { key: 'type', label: '类型' },
   ];
 
-   const typeSpecificFields = [
-      { key: 'aws_account_id', label: '用户' },
-    ];
+  const typeSpecificFields = [
+    { key: 'aws_account_id', label: '用户' },
+  ];
 
   // 校验通用字段
   for (const field of commonFields) {
@@ -111,7 +119,7 @@ const handleConfirm = async () => {
     }
     if (serverData.value.id) {
       await security.update(data)
-      await security.updateRule({group_id:data.group_id,aws_account_id:data.aws_account_id,rules:data.rules})
+      await security.updateRule({ group_id: data.group_id, aws_account_id: data.aws_account_id, rules: data.rules })
       ElMessage.success("修改成功");
     } else {
       await security.create(data)
@@ -161,6 +169,7 @@ const addSecurityGroupRule = () => {
   })
 }
 const emit = defineEmits(["close"]);
+const loading = ref(false)
 defineExpose({
   open,
 });
@@ -168,7 +177,7 @@ defineExpose({
 
 <template>
   <div>
-    <el-drawer v-model="drawer" :title="title + '安全组'" size="900px" class="cloud-host-edit-drawer">
+    <el-drawer v-model="drawer" :title="title + '安全组'" size="900px" class="cloud-host-edit-drawer" v-loading="loading">
       <div class="form-warp">
         <span class="form-title">名称</span>
         <el-form-item>
@@ -177,7 +186,7 @@ defineExpose({
       </div>
       <div class="form-warp">
         <span class="form-title">类型</span>
-        <el-form-item >
+        <el-form-item>
           <el-radio-group v-model="serverData.type" style="margin-left: 10px;">
             <el-radio label="1">公有</el-radio>
             <el-radio label="2">项目公有</el-radio>
@@ -213,7 +222,7 @@ defineExpose({
         <span class="form-title">描述</span>
         <el-button style="margin-left: 10px;" type="primary" icon="Plus" @click="addSecurityGroupRule">新增规则</el-button>
         <el-form-item>
-          <div class="security-group-content" >
+          <div class="security-group-content">
             <template v-for="(item, index) in serverData.rules" :key="index">
               <div class="security-rule-card">
                 <div class="rule-header">
@@ -338,41 +347,42 @@ defineExpose({
     left: -10px;
   }
 }
-  .security-group-content {
-    max-height: 500px;
-    overflow-y: auto;
-      width: 100%;
 
-    .security-rule-card {
-      border: 1px solid #ebeef5;
-      border-radius: 8px;
-      padding: 20px;
+.security-group-content {
+  max-height: 500px;
+  overflow-y: auto;
+  width: 100%;
+
+  .security-rule-card {
+    border: 1px solid #ebeef5;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+    background-color: #fafafa;
+
+    .rule-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       margin-bottom: 16px;
-      background-color: #fafafa;
 
-      .rule-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 16px;
-
-        .rule-title {
-          font-weight: 600;
-          color: #303133;
-          font-size: 16px;
-        }
-      }
-
-      .rule-form {
-        .el-form-item {
-          margin-bottom: 16px;
-        }
+      .rule-title {
+        font-weight: 600;
+        color: #303133;
+        font-size: 16px;
       }
     }
 
-    .empty-state {
-      text-align: center;
-      padding: 40px 0;
+    .rule-form {
+      .el-form-item {
+        margin-bottom: 16px;
+      }
     }
   }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 0;
+  }
+}
 </style>

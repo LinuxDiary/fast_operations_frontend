@@ -56,6 +56,18 @@
         <el-button type="default" plain @click="handleBatchMap" :disabled="selectedServers.length === 0">
           批量映射到服务器 ({{ selectedServers.length }})
         </el-button>
+        <el-button type="default" plain @click="handleBatchStart" :disabled="selectedServers.length === 0">
+          开机 ({{ selectedServers.length }})
+        </el-button>
+        <el-button type="default" plain @click="handleBatchStop" :disabled="selectedServers.length === 0">
+          关机 ({{ selectedServers.length }})
+        </el-button>
+        <el-button type="default" plain @click="handleBatchRestart" :disabled="selectedServers.length === 0">
+          重启 ({{ selectedServers.length }})
+        </el-button>
+        <el-button type="default" plain @click="handleBatchTerminate" :disabled="selectedServers.length === 0">
+          终止 ({{ selectedServers.length }})
+        </el-button>
       </div>
       <div>
         <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
@@ -358,9 +370,81 @@ const getCloseCallBack = () => {
   getData()
 };
 
+const handleBatchStart = async () => {
+  await ElMessageBox.confirm('确定启动选中的主机吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  })
+  try {
+    const ids = selectedServers.value.map(item => item.instance_id)
+    tableLoading.value = true
+    await startServer({ instanceIds:ids })
+    ElMessage.success('启动成功')
+    getData()
+    tableLoading.value = false
+  } catch {
+    // ElMessage.error('映射失败')
+    tableLoading.value = false
+  }
+}
 
+const handleBatchStop = async () => {
+  await ElMessageBox.confirm('确定停止选中的主机吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  })
+  try {
+    const ids = selectedServers.value.map(item => item.instance_id)
+    tableLoading.value = true
+    await stopServer({ instanceIds:ids })
+    ElMessage.success('停止成功')
+    getData()
+    tableLoading.value = false
+  } catch {
+    // ElMessage.error('映射失败')
+    tableLoading.value = false
+  }
+}
 
+const handleBatchRestart = async () => {
+  await ElMessageBox.confirm('确定重启选中的主机吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  })
+  try {
+    const ids = selectedServers.value.map(item => item.instance_id)
+    tableLoading.value = true
+    await restartServer({ instanceIds:ids })
+    ElMessage.success('重启成功')
+    getData()
+    tableLoading.value = false
+  } catch {
+    // ElMessage.error('映射失败')
+    tableLoading.value = false
+  }
+}
 
+const handleBatchTerminate = async () => {
+  await ElMessageBox.confirm('确定终止选中的主机吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  })
+  try {
+    const ids = selectedServers.value.map(item => item.instance_id)
+    tableLoading.value = true
+    await terminateServer({ instanceIds:ids })
+    ElMessage.success('终止成功')
+    getData()
+    tableLoading.value = false
+  } catch {
+    // ElMessage.error('映射失败')
+    tableLoading.value = false
+  }
+}
 // const getHostStatus = (status: number) => {
 //   switch (status) {
 //     case 0:

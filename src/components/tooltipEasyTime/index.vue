@@ -20,14 +20,22 @@ const formatTime = (time: string) => {
   if (time === '') {
     return ''
   }
-  return dayjs(Number(time)).format('YYYY-MM-DD HH:mm:ss')
-
+  if (Number.isNaN(Number(time))) {
+    return dayjs(time).format('YYYY-MM-DD HH:mm:ss')
+  } else {
+    return dayjs(Number(time)).format('YYYY-MM-DD HH:mm:ss')
+  }
 }
 const formatEasyTime = (time: string) => {
   if (time === '') {
     return ''
   }
-  return dayjs(Number(time)).format('MM-DD')
+  if (Number.isNaN(Number(time))) {
+    return dayjs(time).format('MM-DD')
+  } else {
+    return dayjs(Number(time)).format('MM-DD')
+
+  }
 }
 
 
