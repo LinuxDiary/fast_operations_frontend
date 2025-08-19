@@ -2,17 +2,24 @@
   <el-dialog v-model="dialogVisble" fullscreen :title="isEdit ? '编辑任务' : '新增任务'">
     <el-row>
       <el-col :span="12" class="script-form">
-        <el-form :model="scriptForm" ref="scriptFormRef" label-width="80px">
+        <el-form :model="scriptForm" :rules="scriptFormRules" ref="scriptFormRef" label-width="80px">
           <el-form-item label="任务名称" prop="task_name">
             <el-input v-model="scriptForm.task_name" placeholder="请输入任务名称" />
           </el-form-item>
-          <el-form-item label="标签" prop="task_name">
+          <el-form-item label="分类" prop="category">
+            <el-radio-group v-model="scriptForm.category" style="display: inline-block;">
+              <el-radio label="系统维护">系统维护</el-radio>
+              <el-radio label="系统监控">系统监控</el-radio>
+              <el-radio label="系统优化">系统优化</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="标签" prop="tags">
             <TagSelector v-model="scriptForm.tags" />
           </el-form-item>
           <el-form-item label="描述" prop="description">
             <el-input v-model="scriptForm.description" placeholder="请输入描述" />
           </el-form-item>
-          <el-form-item label="脚本" prop="description">
+          <el-form-item label="脚本" prop="script_list">
             <div>
               <el-button type="primary" @click="addScript">添加脚本</el-button>
               <VueDraggable v-model="scriptList" :animation="150" ghostClass="ghost" class="container">
@@ -52,7 +59,7 @@
                   @change="(value) => handleScriptChange(index, value)" placeholder="选择脚本" />
               </el-form-item>
               <el-form-item label="脚本类型" v-if="script.script_type">
-              {{ script.script_type }}
+                {{ script.script_type }}
               </el-form-item>
               <el-form-item label="标签" v-if="script.tags && script.tags.length > 0">
                 <el-tag v-for="tag in script.tags" :key="tag" style="margin-right: 8px;">{{ tag }}</el-tag>
@@ -87,22 +94,42 @@ import SelectScript from '@/components/selectScript/index.vue'
 import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue'
 import TypeParser from '@/components/fast-form/utils/analysis'
 import { VueDraggable } from 'vue-draggable-plus';
+import { task } from '@/api';
 
 const dialogVisble = ref(false)
 const isEdit = ref(false)
 const scriptForm = ref<any>({})
 const emit = defineEmits(['close'])
-const open = (row?: any) => {
+const loading = ref(false)
+const open = async (row?: any) => {
   if (row) {
-    scriptForm.value = {
-      ...row
-    }
-    // 确保现有的脚本项都有index_id
-    if (row.scripts && Array.isArray(row.scripts)) {
-      scriptList.value = row.scripts.map((script: any) => ({
-        ...script,
-        index_id: script.index_id || Math.random().toString(36).substr(2, 9)
-      }))
+    try {
+
+      loading.value = true
+      const res = await task.detail(row)
+      scriptForm.value = {
+        ...res
+      }
+      // 确保现有的脚本项都有index_id
+      if (res.scripts && Array.isArray(res.scripts)) {
+        scriptList.value = res.scripts.map((script: any) => ({
+          // ...script,
+          index_id: script.index_id || Math.random().toString(36).substr(2, 9),
+          name: script.name,
+          parameters: script.params,
+          form_str: script.scriptEntity.form_str,
+          script_type: script.scriptEntity.script_type,
+          description: script.scriptEntity.description,
+          tags: script.scriptEntity.tags,
+          script_id: script.id,
+          // params: TypeParser.typeChange(TypeParser.parseType(script.form_str))
+        }))
+      }
+    } catch {
+
+    } finally {
+      loading.value = false
+
     }
   } else {
     scriptForm.value = {}
@@ -206,34 +233,43 @@ const selectScript = (index: number) => {
   selectedIndex.value = index
   scrollToScript(index)
 }
+const scriptFormRef = ref()
 const handleAddScriptConfirm = async () => {
-
+  console.log(scriptForm.value)
+  console.log(scriptList.value)
+  const valid = await scriptFormRef.value.validate()
+  if (!valid) { return }
+  const params = {
+    ...scriptForm.value,
+    scripts: scriptList.value.map((item: any) => {
+      return {
+        id: item.script_id,
+        form_str: item.form_str,
+        params: item.parameters
+      }
+    })
+  }
   if (isEdit.value) {
     try {
-
+      await task.update(params)
+      ElMessage.success('更新成功')
+      dialogVisble.value = false
+      emit('close')
     } catch {
 
     }
-    return
+  } else {
+
+    try {
+      await task.create(params)
+      ElMessage.success('添加成功')
+      dialogVisble.value = false
+      emit('close')
+    } catch {
+
+    }
   }
-  const params = {
-    ...scriptForm.value,
-    // button_id: rightScript.value.id
-  }
 
-  try {
-    console.log(scriptForm.value)
-    console.log(scriptList.value)
-
-    return
-    // await createActionScript(params)
-    ElMessage.success('添加成功')
-    dialogVisble.value = false
-    emit('close')
-
-  } catch {
-
-  }
 }
 
 const handleScriptChange = (index: number, value: any) => {
@@ -246,7 +282,11 @@ const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].tags = value.tags
 }
 
-
+const scriptFormRules = {
+  task_name: [
+    { required: true, message: '请输入任务名称', trigger: 'blur' }
+  ],
+}
 onMounted(() => {
 })
 defineExpose({ open })
@@ -371,11 +411,6 @@ defineExpose({ open })
       .script-form {
         .description-text {
           color: #606266;
-          line-height: 1.6;
-          padding: 8px 12px;
-          background: #f8f9fa;
-          border-radius: 6px;
-          border-left: 3px solid #03bf8a;
         }
       }
     }

@@ -478,16 +478,19 @@ export const  script={
 
 export const task={
   getList:(data:any):Promise<any>=>{
-    return request.post('/script-task/list',data)
+    return request.post('/script-tasks/list',data)
   },
   create:(data:any):Promise<any>=>{
-    return request.post('/script-task/create',data)
+    return request.post('/script-tasks/create',data)
   },
   update:(data:any):Promise<any>=>{
-    return request.post('/task/update',data)
+    return request.post(`/script-tasks/update/${data.task_id}`,data)
   },
   delete:(data:any):Promise<any>=>{
-    return request.post('/task/delete-many',data)
+    return request.post(`/script-tasks/delete/${data}`)
+  },
+  detail:(data:any):Promise<any>=>{
+    return request.post(`/script-tasks/detail/${data.task_id}`)
   }
 }
 
@@ -504,4 +507,97 @@ export const account={
   delete:(data:any):Promise<any>=>{
     return request.post('/account/delete/'+data.id,data)
   }
+}
+export const template={
+  getList:(data:any):Promise<any>=>{
+    return request.post('/template/list',data)
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/template',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/template/update/'+data.id,data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/template/delete/'+data)
+  },
+  detail:(data:any):Promise<any>=>{
+    return request.get('/template/'+data)
+  }
+}
+export const host={
+  getList:(data:any):Promise<any>=>{
+    return request.post('/host/findByTags',data)
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/host/create',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/host/update/'+data.id,data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/host/delete/'+data.id,data)
+  }
+}
+export const project={
+  getList:(data:any):Promise<any>=>{
+    return request.post('/project/list',data)
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/project',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/project/update/'+data.id,data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/project/delete/'+data.id,data)
+  },
+  detail:(data:any):Promise<any>=>{
+    return request.get('/project/'+data)
+  }
+}
+export const cronJob={
+  getList:(data:any):Promise<any>=>{
+    return request.post('/schedule-tasks/list',data)
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/schedule-tasks',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/schedule-tasks/update/'+data.id,data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/schedule-tasks/delete/'+data)
+  },
+  detail:(data:any):Promise<any>=>{
+    return request.get('/schedule-tasks/'+data)
+  },
+  disable:(data:any):Promise<any>=>{
+    return request.post('/schedule-tasks/disable/'+data)
+  },
+  enable:(data:any):Promise<any>=>{
+    return request.post('/schedule-tasks/enable/'+data)
+  }
+}
+export const security={
+  getList:(data:any):Promise<any>=>{
+    return request.get('/security-group/list',data)
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/security-group',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/security-group/update/'+data.id,data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/security-group/delete/'+data.id,data)
+  },
+  detail:(data:any):Promise<any>=>{
+    return request.get('/security-group/'+data)
+  },
+}
+export const vpc={
+  getList:(id:any):Promise<any>=>{
+    return request.get('/ec2instance/vpc/list/'+id)
+  },
 }

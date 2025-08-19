@@ -47,6 +47,8 @@
 import { ref, nextTick } from 'vue'
 import TypeParser from '@/components/fast-form/utils/analysis'
 import SelectScript from '@/components/selectScript/index.vue'
+// import anylysisScript
+import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue'
 
 const scriptList = defineModel<any>({
   default: () => []
@@ -192,11 +194,6 @@ defineExpose({
     .script-form {
       .description-text {
         color: #606266;
-        line-height: 1.6;
-        padding: 8px 12px;
-        background: #f8f9fa;
-        border-radius: 6px;
-        border-left: 3px solid #03bf8a;
       }
     }
   }

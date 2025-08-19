@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
-import { getCloudFuncs, getTemplateDetail } from '@/api';
-import { deepClone } from "../../utils/index";
+import { ref, onMounted, computed } from "vue";
+import { getCloudFuncs, project, template } from '@/api';
 import DataEditor from "@/components/DataEditor/index.vue"
 import ScriptDetail from "@/views/templateManagement/components/scriptDetail/index.vue"
 import GroupList from "@/views/templateManagement/components/groupList/index.vue"
-const rulesDataRules = {
-  name: { required: true, message: '请输入模板名称' },
-  version: { required: true, message: '请输入版本' },
-  type: { required: true, message: '请输入类型' },
-  config_template: { required: true, message: '请输入配置模板' }
-}
+import selectHost from "@/components/selectHost/index.vue"
+import selectTemplate from "@/components/selectTemplate/index.vue"
 
+const props = defineProps({
+  isPorject: {
+    type: Boolean,
+    default: false,
+  }
+})
+const rulesDataRules = {
+  name: { required: true, message: `请输入${props.isPorject ? '项目' : '模板'}名称` },
+}
 const drawer = ref(false)
 // 项目模板的值
 const formData = ref<any>({
@@ -21,42 +25,104 @@ const formData = ref<any>({
 // form表单实例
 const formRef = ref();
 //
-const isEditTemplate = ref(false)
+const isEdit = ref(false)
 const fileList = ref<any>([])
 // 开启
 const loading = ref(false)
+const getTemplateDetail = async (id: number) => {
+  const res = await template.detail(id)
+  if (props.isPorject) {
+    // rulesDataRules.name.message = `请输入项目名称`
+    formData.value.config = res.config[0].params
+  } else {
+    formData.value = {
+      name: res.name,
+      id: res.id,
+      config: res.config[0].params,
+      description: res.description,
+      tags: res.tags,
+    }
+  }
+  groupList.value = res.script_groups.map((item: any) => {
+    return {
+      name: item.name,
+      hosts: item.hosts,
+      scripts: item.scripts.map((script: any) => {
+        return {
+          name: script.name,
+          parameters: script.params,
+          form_str: script.script_entity.form_str,
+          script_type: script.script_entity.script_type,
+          description: script.script_entity.description,
+          tags: script.script_entity.tags,
+          script_id: script.script_id,
+        }
+      })
+    }
+  })
+  if (groupList.value.length > 0) {
+    currentGroupIndex.value = 0
+    rightScript.value = groupList.value[0]
+    console.log(rightScript.value)
+    scriptList.value = groupList.value[0].scripts
 
+  }
+}
+const getProjectDetail = async (id: number) => {
+  const res = await project.detail(id)
+  formData.value = {
+    name: res.name,
+    id: res.id,
+    config: res.config[0].params,
+    description: res.description,
+    tags: res.tags,
+    template_id: res.template_id,
+  }
+  groupList.value = res.script_groups.map((item: any) => {
+    return {
+      name: item.name,
+      hosts: item.hosts,
+      scripts: item.scripts.map((script: any) => {
+        return {
+          name: script.name,
+          parameters: script.params,
+          form_str: script.script_entity.form_str,
+          script_type: script.script_entity.script_type,
+          description: script.script_entity.description,
+          tags: script.script_entity.tags,
+          script_id: script.script_id,
+        }
+      })
+    }
+  })
+  if (groupList.value.length > 0) {
+    currentGroupIndex.value = 0
+    rightScript.value = groupList.value[0]
+
+    scriptList.value = groupList.value[0].scripts
+  }
+}
 const open = async (row: any) => {
   drawer.value = true;
   rightScript.value = {}
   fileList.value = []
-  isEditTemplate.value = !!row
+  isEdit.value = !!row
   formData.value = {}
   groupList.value = []
 
 
   if (row) {
     loading.value = true
-
-    const res = await getTemplateDetail(row.id)
-    loading.value = false
-    // 处理从服务器获取的JSON字符串格式的form_str
-    const processedRes = { ...res }
-    if (typeof res.form_str === 'string' && res.form_str) {
-      try {
-        processedRes.form_str = JSON.parse(res.form_str)
-      } catch (error) {
-        console.error('解析form_str JSON失败:', error)
-        processedRes.form_str = []
-      }
-    } else if (!res.form_str) {
-      processedRes.form_str = []
+    if (props.isPorject) {
+      // formData.value.config = {}
+      await getProjectDetail(row.id)
+    } else {
+      await getTemplateDetail(row.id)
     }
-    formData.value = deepClone(processedRes)
+    loading.value = false
   } else {
     try {
-      formData.value = deepClone({ form_str: [] })
-      // getActionScript()
+      formData.value = {}
       formRef.value.resetFields();
     } catch {
 
@@ -64,17 +130,43 @@ const open = async (row: any) => {
 
   }
 }
-
 // 确定设置模板
 const handleConfirm = async () => {
-  console.log(formData.value)
+  const script_groups = groupList.value.map((item: any, index: number) => {
+    return {
+      ...item,
+      index,
+      scripts: item.scripts.map((script: any, scriptIndex: number) => {
+        return {
+          params: script.parameters,
+          script_id: script.script_id,
+          index: scriptIndex,
+        }
+      })
+    }
+  })
+  const params = {
+    ...formData.value,
+    config: [{ params: formData.value.config }],
+    script_groups
+  }
+  // console.log(params)
+  // return
   try {
     await formRef.value.validate();
-
-    // await updateTemlateList({ ...formData.value, form_str: JSON.stringify(formData.value.form_str) });
-    if (isEditTemplate.value) {
+    if (props.isPorject) {
+      // params.config = [{ params: params.config }]
+      if (isEdit.value) {
+        await project.update(params);
+      } else {
+        await project.create(params);
+      }
     } else {
-      // await createTemlateList(formData.value);
+      if (isEdit.value) {
+        await template.update(params);
+      } else {
+        await template.create(params);
+      }
     }
     // await setClientTemplate(formData.value);
     drawer.value = false;
@@ -108,6 +200,7 @@ const getCloudeFuncs = async () => {
   const res = await getCloudFuncs()
   cloudFuncsList.value = res
 }
+const currentGroupIndex = ref(-1)
 
 
 const selectedIndex = ref(-1)
@@ -128,18 +221,43 @@ const removeScript = (index: number) => {
 const editScript = (index: number) => {
   selectScript(index)
 }
+const drawerTitle = computed(() => {
+  return isEdit.value ? (props.isPorject ? '编辑项目' : '编辑模板') : (props.isPorject ? '创建项目' : '创建模板')
+})
+
+const handleTemplateChange = async (val: any) => {
+  await getTemplateDetail(val.id)
+}
 </script>
 <template>
   <div>
-    <el-drawer v-model="drawer" title="添加模板" size="100%" class="tmp-drawer">
+    <el-drawer v-model="drawer" :title="drawerTitle" size="100%" class="tmp-drawer">
       <el-row style="height: 100%;" v-loading="loading">
         <el-col :span="12" class="tmp-drawer-left">
           <div class="templat-left-top">
             <el-form :model="formData" ref="formRef" label-width="auto" require-asterisk-position="right"
               :rules="rulesDataRules">
               <div style="margin-bottom: 20px;">
-                <el-form-item label="模板名称" prop="name" class="template-name-field">
+                <el-form-item v-if="!isPorject" label="模板名称" prop="name" class="template-name-field">
                   <el-input v-model="formData.name" placeholder="请输入模板名称" style="width: 20rem;" clearable />
+                </el-form-item>
+                <template v-else>
+                  <el-form-item label="项目名称" prop="name" class="template-name-field">
+                    <el-input v-model="formData.name" placeholder="请输入项目名称" style="width: 20rem;" clearable />
+                  </el-form-item>
+                  <el-form-item label="选择模板" prop="template" class="template-name-field">
+                    <selectTemplate v-model="formData.template_id" @change="handleTemplateChange" placeholder="请选择模板"
+                      style="width: 20rem;" />
+                  </el-form-item>
+                </template>
+                <el-form-item label="标签" prop="task_name">
+                  <TagSelector v-model="formData.tags" style="width: 20rem;" />
+                </el-form-item>
+                <el-form-item label="描述" prop="description">
+                  <el-input v-model="formData.description" placeholder="请输入描述" />
+                </el-form-item>
+                <el-form-item v-if="isPorject" label="请选择服务器" prop="hosts" class="template-name-field">
+                  <selectHost v-model="formData.hosts" placeholder="请选择服务器" style="width: 20rem;" />
                 </el-form-item>
                 <el-form-item label="自定义字段">
                   <div class="fields-container">
@@ -150,9 +268,10 @@ const editScript = (index: number) => {
             </el-form>
           </div>
           <div class="templat-left-bottom">
-            <GroupList v-model:groutList="groupList" v-model:scriptList="scriptList"
-              v-model:selectedIndex="selectedIndex" @selectScript="selectScript"
-              @handleScriptChange="handleScriptChange" @editScript="editScript" @removeScript="removeScript" />
+            <GroupList v-model:groupList="groupList" v-model:scriptList="scriptList" v-model:rightScript="rightScript"
+              v-model:currentGroupIndex="currentGroupIndex" v-model:selectedIndex="selectedIndex"
+              @selectScript="selectScript" @handleScriptChange="handleScriptChange" @editScript="editScript"
+              @removeScript="removeScript" />
           </div>
         </el-col>
         <el-col :span="12" style="height: 100%;">
@@ -185,6 +304,7 @@ const editScript = (index: number) => {
 
   .el-drawer__body {
     background: #F6F9FA;
+
     .tmp-drawer-left {
       border-radius: 8px;
     }
@@ -201,7 +321,7 @@ const editScript = (index: number) => {
   height: 100%;
 
   .templat-left-top {
-    height: calc(50% - 20px);
+    height: calc(60% - 20px);
     overflow: auto;
     background-color: #fff;
     border-radius: 8px;
@@ -211,15 +331,15 @@ const editScript = (index: number) => {
 
   .fields-container {
     width: 100%;
-    height: calc(100vh - 830px);
+    height: calc(100vh - 930px);
     overflow: auto;
   }
 
   .templat-left-bottom {
     overflow: auto;
     margin-top: 20px;
-    height: calc(50% - 20px);
-    height: 50%;
+    // height: calc(40% - 20px);
+    height: 40%;
 
     background-color: #fff;
     border-radius: 8px;

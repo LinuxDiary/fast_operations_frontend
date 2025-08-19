@@ -58,7 +58,7 @@
     </div>
   </div>
   <!-- 创建项目 -->
-  <editClient ref="editClientConfigRef" @close="getCloseCallBack" />
+  <editProject ref="editClientConfigRef" @callback="getCloseCallBack" isPorject />
 
   <PrrojectDetail ref="detailRef" />
   <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
@@ -66,7 +66,7 @@
 </template>
 <script setup lang="ts">
 import { ref,  onMounted, reactive,  } from 'vue';
-import editClient from './editClient.vue';
+import editProject from '@/views/templateManagement/editTemplate.vue';
 import PrrojectDetail from './detail.vue'
 import {
   cloneProject,

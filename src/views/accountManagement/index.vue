@@ -26,11 +26,11 @@
 
           <el-button id="create-host-btn" type="primary" @click="createClientHandler"
             style="text-align: right;">创建账号</el-button>
-            <el-radio-group v-model="searchForm.type" style="margin-left: 30px;" @change="handleSearchClick">
-              <el-radio label="">全部</el-radio>
-              <el-radio label="aws">aws</el-radio>
-              <el-radio label="cloudflare">cloudflare</el-radio>
-            </el-radio-group>
+          <el-radio-group v-model="searchForm.type" style="margin-left: 30px;" @change="handleSearchClick">
+            <el-radio label="">全部</el-radio>
+            <el-radio label="aws">aws</el-radio>
+            <el-radio label="cloudflare">cloudflare</el-radio>
+          </el-radio-group>
         </div>
       </div>
       <div>
@@ -45,13 +45,23 @@
               <el-tag style="margin: 5px" v-for="tag in row.tags" :key="tag">{{ tag }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column  label="附带信息">
+          <el-table-column label="附带信息">
             <template #default="{ row }">
               <div v-if="row.extra_info" class="extra-info-container">
-                <div v-for="(value, key) in parseExtraInfo(row.extra_info)" :key="key" class="info-item">
-                  <span class="info-key">{{ key }}:</span>
-                  <span class="info-value">{{ value }}</span>
-                </div>
+                <el-tooltip placement="top">
+                  <template #content>
+                    <div v-for="(value, key) in parseExtraInfo(row.extra_info)" :key="key" class="info-item">
+                      <span class="info-key">{{ key }}:</span>
+                      <span class="info-value">{{ value }}</span>
+                    </div>
+                  </template>
+                  <div class="extra-info">
+                    <div v-for="(value, key) in parseExtraInfo(row.extra_info)" :key="key" class="info-item">
+                      <span class="info-key">{{ key }}:</span>
+                      <span class="info-value">{{ value }}</span>
+                    </div>
+                  </div>
+                </el-tooltip>
               </div>
               <span v-else class="no-info">-</span>
             </template>
@@ -62,8 +72,10 @@
               <div class="host-operation-buttons">
                 <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
                 <el-button type="danger" plain size="small" @click="handleDeleteClick(row)">删除</el-button>
-                <el-button type="default" plain size="small" v-if="row.type === 'aws'" @click="handleSyncClick(row)">同步</el-button>
-                <el-button type="default" plain size="small" v-if="row.type === 'aws'" @click="handleCreateHostClick(row)">创建云主机</el-button>
+                <el-button type="default" plain size="small" v-if="row.type === 'aws'"
+                  @click="handleSyncClick(row)">同步</el-button>
+                <el-button type="default" plain size="small" v-if="row.type === 'aws'"
+                  @click="handleCreateHostClick(row)">创建云主机</el-button>
               </div>
             </template>
           </el-table-column>
@@ -318,7 +330,8 @@ const parseExtraInfo = (extraInfo: any) => {
         }
       }
     }
-    .action-flex{
+
+    .action-flex {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -418,12 +431,20 @@ const parseExtraInfo = (extraInfo: any) => {
 }
 
 .extra-info-container {
+  .extra-info{
+    height: 50px;
+    overflow: hidden;
+    margin-right: 20px;
+    // overflow-y: auto
+    // overflow-x: hidden;
+  }
   .info-item {
     display: flex;
     align-items: center;
     margin-bottom: 4px;
     font-size: 12px;
 
+    // word-wrap: no;
     &:last-child {
       margin-bottom: 0;
     }
@@ -438,7 +459,7 @@ const parseExtraInfo = (extraInfo: any) => {
 
     .info-value {
       color: #303133;
-      word-break: break-all;
+      word-break: nowrap;
       flex: 1;
     }
   }

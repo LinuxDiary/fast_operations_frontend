@@ -99,6 +99,33 @@ const router = createRouter({
           }
         },
         {
+          path: '/security',
+          name: 'security',
+          component: () => import('@/views/securityGroupManagement/index.vue'),
+          meta: {
+            title: '安全组管理',
+            icon: 'el-icon-document'
+          }
+        },
+        {
+          path: '/cloudeHostTemplate',
+          name: 'cloudeHostTemplate',
+          component: () => import('@/views/cloud/hostTemplate/index.vue'),
+          meta: {
+            title: '主机模板',
+            icon: 'el-icon-setting'
+          }
+        },
+        {
+          path: '/cron-job-management',
+          name: 'cronJobManagement',
+          component: () => import('@/views/cronJobManagement/index.vue'),
+          meta: {
+            title: '定时任务管理',
+            icon: 'el-icon-setting'
+          }
+        },
+        {
           path: '/404',
           name: 'NotFound',
           component: () => import('@/views/404/index.vue'),

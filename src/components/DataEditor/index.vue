@@ -146,7 +146,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { Plus,  Close } from '@element-plus/icons-vue'
 
 interface FieldItem {
@@ -374,21 +374,44 @@ const initFromData = (data: Record<string, any>) => {
 
 // 手动同步数据到外部
 const syncToParent = () => {
+  isInternalUpdate.value = true
   const data = generateData()
   emit('update:modelValue', data)
+  // 使用nextTick确保DOM更新完成后再重置标记
+  nextTick(() => {
+    isInternalUpdate.value = false
+  })
 }
 
-// 从外部数据初始化（仅在组件挂载时调用）
+// 从外部数据初始化
 const initializeFromProps = () => {
   if (props.modelValue && Object.keys(props.modelValue).length > 0) {
     initFromData(props.modelValue)
   }
 }
 
-// 组件挂载时加载资源列表和初始化数据
+// 标记是否正在内部更新，避免循环
+const isInternalUpdate = ref(false)
+
+// 监听外部数据变化
+watch(
+  () => props.modelValue,
+  (newValue) => {
+    if (!isInternalUpdate.value) {
+      if (newValue && Object.keys(newValue).length > 0) {
+        initFromData(newValue)
+      } else {
+        // 如果外部数据为空，清空字段列表
+        fields.value = []
+      }
+    }
+  },
+  { immediate: true, deep: true }
+)
+
+// 组件挂载时加载资源列表
 onMounted(() => {
   loadResourceOptions()
-  initializeFromProps()
 })
 
 // 暴露方法

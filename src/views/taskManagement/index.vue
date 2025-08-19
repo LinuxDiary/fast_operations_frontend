@@ -5,7 +5,7 @@
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
           <el-form-item label="名称">
-            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable
+            <el-input style="width: 200px" v-model="searchForm.task_name" placeholder="请输入名称" clearable
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
           <el-form-item label="备注">
@@ -31,16 +31,16 @@
       <div>
         <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
           class="host-table" @cell-dblclick="updateClientConfigHandler">
-          <el-table-column prop="id" label="id">
+          <el-table-column prop="task_id" label="id">
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
-                {{ row.id }}
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.task_id)" title="点击复制实例ID">
+                {{ row.task_id }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="name" label="名称"></el-table-column>
+          <el-table-column prop="task_name" label="名称"></el-table-column>
           <el-table-column prop="description" label="描述"></el-table-column>
-          <el-table-column prop="script_type" label="脚本类型"></el-table-column>
+          <el-table-column prop="category" label="脚本分类"></el-table-column>
           <el-table-column  label="标签">
             <template #default="{ row }">
               <div>
@@ -62,7 +62,7 @@
       </div>
       <!-- 分页器 -->
       <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="query.page"
-        v-model:page-size="query.size" :total="total" background layout="->,total, sizes, prev, pager, next, jumper"
+        v-model:page-size="query.pageSize" :total="total" background layout="->,total, sizes, prev, pager, next, jumper"
         :page-sizes="[10, 20, 30, 50]" @change="getData" />
     </div>
   </div>
@@ -84,6 +84,7 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
 import {
+  script,
   task,
 } from '@/api';
 import SelectScript from '@/components/selectScript/index.vue'
@@ -94,7 +95,7 @@ const tableLoading = ref(false);
 const total = ref(0);
 const query = ref({
   page: 1,
-  size: 10
+  pageSize: 10
 })
 const editScriptRef = ref()
 const listData = ref<any>([]);
@@ -113,7 +114,7 @@ const getData = async() => {
     }
   })
   await task.getList(params).then((res:any) => {
-    listData.value = res.list;
+    listData.value = res.data ;
     total.value = res.total
   })
   tableLoading.value = false;
@@ -132,7 +133,7 @@ const handleDeleteClick = (row: any) => {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
-    await script.delete({ ids: [row.id] })
+    await task.delete(row.task_id)
     getData()
   }).catch(() => {
     // 取消删除
@@ -173,9 +174,10 @@ const handleEditSubmit = async () => {
 
 }
 const searchForm = reactive({
-  name: '',
+  task_name: '',
   remark: '',
-  tags: []
+  tags: [],
+  script_id: ''
 })
 const handleSearchClick = () => {
   query.value.page = 1
@@ -183,7 +185,7 @@ const handleSearchClick = () => {
 }
 const handleResetClick = () => {
   query.value.page = 1
-  searchForm.name = ''
+  searchForm.task_name = ''
   searchForm.remark = ''
   searchForm.tags = []
   getData()
@@ -195,7 +197,7 @@ const handleResetClick = () => {
 const handleCopyInstanceId = async (instanceId: string) => {
   try {
     await navigator.clipboard.writeText(instanceId)
-    ElMessage.success('复制到剪贴板')
+    ElMessage.success('复制成功')
   } catch {
     // 降级方案：使用传统的复制方法
     const textArea = document.createElement('textarea')
@@ -204,7 +206,7 @@ const handleCopyInstanceId = async (instanceId: string) => {
     textArea.select()
     try {
       document.execCommand('copy')
-      ElMessage.success('复制到剪贴板')
+      ElMessage.success('复制成功')
     } catch (fallbackError) {
       ElMessage.error('复制失败，请手动复制')
       console.error('复制失败:', fallbackError)

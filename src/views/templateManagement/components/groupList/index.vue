@@ -20,7 +20,7 @@
                   @click="handleDeleteMenu(item, index)">
                   <Delete />
                 </el-icon>
-                <el-icon @click="handleEditAction(item)" color="#03bf8a" size="16">
+                <el-icon @click="handleEditAction(item, index)" color="#03bf8a" size="16">
                   <Edit />
                 </el-icon>
               </div>
@@ -69,9 +69,13 @@
       <el-form-item label="名称" prop="name">
         <el-input v-model="actionForm.name" placeholder="请输入" clearable style="width: 20rem;" />
       </el-form-item>
-      <el-form-item label="描述" prop="description">
-        <el-input v-model="actionForm.description" placeholder="请输入描述" clearable style="width: 20rem;" />
+      <el-form-item label="服务器" prop="hosts">
+        <!-- <el-input v-model="actionForm.description" placeholder="请输入描述" clearable style="width: 20rem;" /> -->
+        <selectHost v-model="actionForm.hosts" placeholder="请选择服务器" style="width: 20rem;"  />
       </el-form-item>
+      <!-- <el-form-item label="描述" prop="description">
+        <el-input v-model="actionForm.description" placeholder="请输入描述" clearable style="width: 20rem;" />
+      </el-form-item> -->
     </el-form>
     <template #footer>
       <el-button @click="addActionDialogVisible = false">取消</el-button>
@@ -86,16 +90,21 @@ import { VueDraggable } from 'vue-draggable-plus';
 import SelectScript from '@/components/selectScript/index.vue'
 import { deepClone } from '@/utils'
 import { ElMessageBox } from 'element-plus'
-const currentGroupIndex = ref(-1)
+import selectHost from '@/components/selectHost/index.vue'
+const currentGroupIndex = defineModel('currentGroupIndex', {
+  default: -1
+})
 const actionForm = ref<any>()
-const rightScript = ref<any>({})
+const rightScript = defineModel('rightScript', {
+  default: () => ({})
+})
 const isEditAction = ref(false)
 const addActionDialogVisible = ref(false)
 const actionFormRef = ref()
 
 const defaultActionRow = {
   name: '',
-  description: ''
+  // description: ''
 }
 const actionRules = {
   name: [{ required: true, message: '请输入名称' }],
@@ -138,11 +147,12 @@ const handleDeleteMenu = (item: any, index: number) => {
   })
 }
 const currentActionRow = ref<any>()
-
-const handleEditAction = (row: any) => {
+const currentEditIndex = ref(0)
+const handleEditAction = (row: any, index: number) => {
   actionForm.value = { ...row }
   isEditAction.value = true
   currentActionRow.value = row
+  currentEditIndex.value = index
   addActionDialogVisible.value = true
 }
 const handleAddActionConfirm = async () => {
@@ -150,20 +160,25 @@ const handleAddActionConfirm = async () => {
   if (!valid) {
     return
   }
-  groupList.value.push({
-    name: actionForm.value.name,
-    description: actionForm.value.description,
-    scripts: [{
-      script_id: '',
-      form_str: '',
-      index_id: Math.random().toString(36).substr(2, 9)
-    }]
-  })
-  console.log(groupList.value)
-  currentGroupIndex.value = groupList.value.length - 1
-  scriptList.value = groupList.value[currentGroupIndex.value].scripts
-  rightScript.value = groupList.value[currentGroupIndex.value]
-  addActionDialogVisible.value = false
+  if (isEditAction.value) {
+    groupList.value[currentEditIndex.value].name=actionForm.value.name
+    groupList.value[currentEditIndex.value].hosts=actionForm.value.hosts
+  } else {
+    groupList.value.push({
+      name: actionForm.value.name,
+      // description: actionForm.value.description,
+      hosts: actionForm.value.hosts,
+      scripts: [{
+        script_id: '',
+        form_str: '',
+        index_id: Math.random().toString(36).substr(2, 9)
+      }]
+    })
+    currentGroupIndex.value = groupList.value.length - 1
+    scriptList.value = groupList.value[currentGroupIndex.value].scripts
+    rightScript.value = groupList.value[currentGroupIndex.value]
+    addActionDialogVisible.value = false
+  }
 }
 const emit = defineEmits(['selectScript', 'handleScriptChange', 'editScript', 'removeScript'])
 const handleAddScriptChildren = () => {
