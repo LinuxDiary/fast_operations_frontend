@@ -42,11 +42,35 @@ export const useMenuStore = defineStore(
         }
       },
       {
-        path: '/clientConfigTemplate',
-        name: 'clientConfigTemplate',
+        path: '/template',
+        name: 'template',
         meta: {
           title: '模板管理',
           icon: 'template'
+        }
+      },
+      {
+        path: '/script',
+        name: 'script',
+        meta: {
+          title: '脚本管理',
+          icon: 'script'
+        }
+      },
+      {
+        path: '/cron-job-management',
+        name: 'cronJobManagement',
+        meta: {
+          title: '定时任务管理',
+          icon: 'cron'
+        }
+      },
+      {
+        path: '/task',
+        name: 'task',
+        meta: {
+          title: '任务管理',
+          icon: 'task'
         }
       },
       {
@@ -55,6 +79,22 @@ export const useMenuStore = defineStore(
         meta: {
           title: '云主机',
           icon: 'cloud-serve'
+        }
+      },
+      {
+        path: '/cloudeHostTemplate',
+        name: 'cloudeHostTemplate',
+        meta: {
+          title: '云主机模板',
+          icon: 'cloud-serve'
+        }
+      },
+      {
+        path: '/security',
+        name: 'security',
+        meta: {
+          title: '安全组管理',
+          icon: 'security'
         }
       },
       {
@@ -77,8 +117,8 @@ export const useMenuStore = defineStore(
           path:'/account',
           name:'account',
           meta: {
-            title: 'aws账号管理',
-            icon: 'template'
+            title: '账号管理',
+            icon: 'account'
           }
         },
         {
@@ -86,17 +126,17 @@ export const useMenuStore = defineStore(
           name:'key',
           meta: {
             title: 'aws密钥管理',
-            icon: 'template'
+            icon: 'key'
           }
         },
-        {
-          path:'/domainAccount',
-          name:'domainAccount',
-          meta: {
-            title: '域名账号管理',
-            icon: 'template'
-          }
-        },
+        // {
+        //   path:'/domainAccount',
+        //   name:'domainAccount',
+        //   meta: {
+        //     title: '域名账号管理',
+        //     icon: 'template'
+        //   }
+        // },
       {
         path: '/log',
         name: 'log',
@@ -110,7 +150,7 @@ export const useMenuStore = defineStore(
         name: 'manual',
         meta: {
           title: '使用说明',
-          icon: 'manual'
+          icon: 'guid'
         }
       },
     ])

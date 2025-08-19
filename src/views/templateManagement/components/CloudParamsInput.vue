@@ -2,7 +2,9 @@
   <div class="cloud-params-container">
     <div class="cloud-params-list">
       <div v-for="(param, index) in cloudParams" :key="index" class="param-item">
-        <el-input :value="param.key" placeholder="参数名" class="key-input" readonly disabled  style="width: 81px;"/>
+        <el-tooltip :content="param.key" placement="top">
+          <el-input :value="param.key" placeholder="参数名" class="key-input" readonly disabled  style="width: 81px;"/>
+        </el-tooltip>
         <el-input v-if="param.type === 'textarea'" v-model="param.default" type="textarea" :rows="3"
           :placeholder="param.desc || '请输入参数值'" class="value-input" @input="updateValue" />
         <el-select v-model="param.default" v-else-if="param.type === 'cloud_build_machine'"   class="value-input" @change="updateValue">
@@ -29,9 +31,6 @@ const getCloudBuildMachine = async () => {
   })
 }
 getCloudBuildMachine()
-/**
- * 云函数参数结构定义
- */
 interface CloudParam {
   key: string
   desc: string
@@ -39,44 +38,16 @@ interface CloudParam {
   default: string
   required: boolean
 }
-
-/**
- * 组件属性定义
- */
 interface Props {
   modelValue: CloudParam[]
 }
-
-/**
- * 组件事件定义
- */
 interface Emits {
   (e: 'update:modelValue', value: CloudParam[]): void
 }
-
-/**
- * 组件属性
- */
 const props = defineProps<Props>()
-
-/**
- * 组件事件
- */
 const emit = defineEmits<Emits>()
-
-/**
- * 云函数参数列表
- */
 const cloudParams = ref<CloudParam[]>([])
-
-/**
- * 是否正在内部更新（避免循环更新）
- */
 let isInternalUpdate = false
-
-/**
- * 初始化云函数参数
- */
 const initializeParams = () => {
   if (isInternalUpdate) {
     return
@@ -84,7 +55,6 @@ const initializeParams = () => {
 
   try {
     if (props.modelValue && Array.isArray(props.modelValue)) {
-      // 深拷贝参数数组，避免直接修改props
       cloudParams.value = props.modelValue.map(param => ({
         key: param.key || '',
         desc: param.desc || '',
@@ -99,12 +69,7 @@ const initializeParams = () => {
     cloudParams.value = []
   }
 }
-
-/**
- * 更新参数值
- */
 const updateValue = () => {
-  // 检查新值是否与当前modelValue相同，避免不必要的更新
   const currentModelValue = props.modelValue || []
 
   let isChanged = false
@@ -121,7 +86,6 @@ const updateValue = () => {
     }
   }
 
-  // 只有在值真正改变时才触发更新
   if (isChanged) {
     isInternalUpdate = true
     emit('update:modelValue', [...cloudParams.value])
@@ -130,10 +94,6 @@ const updateValue = () => {
     })
   }
 }
-
-/**
- * 监听modelValue变化
- */
 watch(
   () => props.modelValue,
   () => {
@@ -145,7 +105,6 @@ watch(
   }
 )
 
-// 初始化
 initializeParams()
 </script>
 

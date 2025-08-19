@@ -15,7 +15,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
 import { useTagsStore } from '@/stores/tags'
-import { getAllTags } from '@/api'
+// import { getAllTags } from '@/api'
 
 /**
  * 组件属性定义
@@ -93,13 +93,13 @@ const availableTags = computed(() => {
   const storeTags = tagsStore.getRecentTags(props.maxTags)
 
   // 将API获取的标签转换为Tag格式
-  const apiTags: string[] = allTags.value
+  // const apiTags: string[] = allTags.value
 
   // 合并两个数组
-  const combinedTags = [...storeTags, ...apiTags]
+  // const combinedTags = [...storeTags, ...apiTags]
 
   // 去重（基于value字段）
-  const uniqueTags = combinedTags.reduce((acc: string[], current: string) => {
+  const uniqueTags = storeTags.reduce((acc: string[], current: string) => {
     const exists = acc.find(tag => tag === current)
     if (!exists) {
       acc.push(current)
@@ -161,13 +161,13 @@ const handleSelectAllChange = (value: boolean) => {
   isAllSelected.value = value
 }
 
-const allTags = ref<any>([])
-const getTags = async () => {
-  const res = await getAllTags()
-  allTags.value = res.tags
-}
+// const allTags = ref<any>([])
+// const getTags = async () => {
+//   const res = await getAllTags()
+//   allTags.value = res.tags
+// }
 onMounted(async () => {
-  await getTags()
+  // await getTags()
 })
 </script>
 

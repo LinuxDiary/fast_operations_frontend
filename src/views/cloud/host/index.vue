@@ -28,6 +28,13 @@
             <el-input style="width: 200px" clearable v-model="searchForm.email" placeholder="请输入邮箱"
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
+          <el-form-item label="标签">
+            <TagSelector style="width: 200px" v-model="searchForm.tags" />
+          </el-form-item>
+           <el-form-item label="IP">
+             <el-input style="width: 200px" v-model="searchForm.ip" placeholder="请输入IP" clearable
+              @keyup.enter="handleSearchClick"></el-input>
+          </el-form-item>
           <!-- <el-form-item label="备注">
             <el-input style="width: 200px" v-model="searchForm.mark" placeholder="请输入备注" clearable @keyup.enter="handleSearchClick"></el-input>
           </el-form-item> -->
@@ -52,8 +59,7 @@
       </div>
       <div>
         <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
-          class="host-table" @selection-change="handleSelectionChange" @expand-change="handleExpandChange"
-          @cell-dblclick="updateClientConfigHandler">
+          class="host-table" @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
           <el-table-column type="selection" width="55"></el-table-column>
           <el-table-column type="expand" width="120" label="终端">
             <template #default="{ row }">
@@ -80,7 +86,18 @@
             </template>
           </el-table-column>
           <el-table-column prop="ssh_user" label="ssh_user"></el-table-column>
-          <el-table-column prop="account_name" label="账户名"></el-table-column>
+          <el-table-column prop="account_name" label="账户名" width="120">
+            <template #default="{ row }">
+              <div class="account-name">
+                <div>
+                  {{ row.account_name }}
+                </div>
+                <el-icon color="#03bf8a" @click="handleAccountClick(row)">
+                  <Search />
+                </el-icon>
+              </div>
+            </template>
+          </el-table-column>
           <el-table-column prop="account_email" label="账户邮箱"></el-table-column>
           <el-table-column prop="mark" label="账户备注"></el-table-column>
           <el-table-column prop="instance.InstanceType" label="实例类型"></el-table-column>
@@ -112,8 +129,8 @@
           <el-table-column prop="instance.KeyName" label="密钥名称"></el-table-column>
           <el-table-column prop="instance.LaunchTime" label="启动时间">
             <template #default="{ row }">
-              {{ row.instance.LaunchTime === '0' ? '' : formatTime(row.instance.LaunchTime) }}
-
+              <!-- {{ row.instance.LaunchTime === '0' ? '' : formatTime(row.instance.LaunchTime,0,6,'-') }} -->
+              <EasyTime :time="row.instance.LaunchTime" />
             </template>
           </el-table-column>
           <el-table-column label="操作" :width="410" fixed="right">
@@ -248,6 +265,7 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick, reactive } from 'vue';
 import {
+  account,
   getAwsAccountList,
   getCloudHost,
   getSecurityGroup,
@@ -259,6 +277,8 @@ import {
   updateCloudHost,
   updateSecurityGroup,
 } from '@/api';
+import TagSelector from '@/components/TagSelector/index.vue'
+import EasyTime from '@/components/tooltipEasyTime/index.vue'
 import { formatTime } from '@/utils';
 import editHost from './edit.vue'
 import Shell from './components/shell.vue'
@@ -307,7 +327,7 @@ const updateClientConfigHandler = (row: any) => {
 };
 
 const handleBatchMap = async () => {
-  // selectedServers.value 
+  // selectedServers.value
   await ElMessageBox.confirm('确定映射选中的主机吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -793,7 +813,9 @@ const searchForm = reactive({
   name: '',
   email: '',
   mark: '',
-  key: ''
+  key: '',
+  tags: [],
+  ip: ''
 })
 const handleSearchClick = () => {
   query.value.page = 1
@@ -803,13 +825,16 @@ const handleResetClick = () => {
   query.value.page = 1
   searchForm.name = ''
   searchForm.email = ''
-  // searchForm.mark = ''
+  searchForm.mark = ''
+  searchForm.key = ''
+  searchForm.tags = []
+  searchForm.ip = ''
   getData()
 }
 const accountList = ref<any>([])
 const filteredAccountList = ref<any>([])
 const getAccountList = async () => {
-  const res = await getAwsAccountList({ page: 1, page_size: 999 })
+  const res = await account.getList({ page: 1, page_size: 999,type:'aws' })
   accountList.value = res.list
   filteredAccountList.value = res.list
 }
@@ -822,6 +847,10 @@ const filterAccount = (query: string) => {
   } else {
     filteredAccountList.value = accountList.value
   }
+}
+const handleAccountClick = (item: any) => {
+  searchForm.name = item.account_name
+  handleSearchClick()
 }
 getAccountList()
 </script>
@@ -980,5 +1009,15 @@ getAccountList()
 .host-pagination {
   display: flex;
   justify-content: flex-end;
+}
+
+.account-name {
+  display: flex;
+  align-items: center;
+
+  .el-icon {
+    cursor: pointer;
+    margin-left: 4px;
+  }
 }
 </style>

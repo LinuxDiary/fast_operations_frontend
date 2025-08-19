@@ -1,0 +1,3 @@
+[submodule "src/components/fast-form"]
+	path = src/components/fast-form
+	url = http://192.168.3.37/wh/frontend/fast_form.git

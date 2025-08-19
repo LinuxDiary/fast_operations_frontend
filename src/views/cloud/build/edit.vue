@@ -3,7 +3,7 @@ import { ref, onMounted, onUnmounted, nextTick, watch, computed } from "vue";
 import { deepClone } from "@/utils";
 import { ElMessage, } from "element-plus";
 
-import ObjectInput from "@/views/clientConfigTemplate/components/ObjectInput.vue";
+import ObjectInput from "@/views/templateManagement/components/ObjectInput.vue";
 import {  execTask, getTaskFile, getTaskInfo } from "@/api";
 import { useTaskLogStore } from "@/stores/tasklog";
 import { SourceType, useDownloadStore } from '@/stores/download'
@@ -68,7 +68,7 @@ const handleConfirm = async () => {
         currentTaskId.value = taskId
 
         // 发送addlog命令开始监听任务日志（连接检查在addTaskLog内部处理）
-        const success = await taskLogStore.addTaskLog(taskId)
+        const success = await taskLogStore.addTaskLog(taskId, '打包任务')
 
         if (success) {
           console.log(`开始监听任务日志: ${taskId}`)
@@ -175,7 +175,7 @@ const handleDownloadFile = async () => {
     const filename = serverData.value.local_target_path ?
       serverData.value.local_target_path.split('\\').pop() || 'download_file.apk' :
       'download_file.apk'
-    
+
     // 使用WebSocket下载功能
     const downloadId = `build_${serverData.value.task_id}_${Date.now()}`;
     downloadStore.startDownload(

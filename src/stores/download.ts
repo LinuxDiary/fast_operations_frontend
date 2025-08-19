@@ -52,7 +52,7 @@ export const useDownloadStore = defineStore('download', () => {
     const currentDownloadId = ref<string>('')
     const downloads = reactive<Map<string, DownloadData>>(new Map())
     const downloadIds = ref<string[]>([])
-    
+
     const NAMESPACE = '/download'
     const HANDLER_ID = 'download'
 
@@ -89,7 +89,7 @@ export const useDownloadStore = defineStore('download', () => {
      * 初始化Socket连接
      */
     const initSocket = () => {
-        
+
         // 注册下载开始事件监听器
         socketManager.on(NAMESPACE, 'download_started', (data: {
             msg: string
@@ -167,7 +167,7 @@ export const useDownloadStore = defineStore('download', () => {
                 errorDownload(data.downloadId, data.msg)
             }
         }, `${HANDLER_ID}_download_error`)
-        
+
     }
 
     /**
@@ -191,7 +191,7 @@ export const useDownloadStore = defineStore('download', () => {
 
         try {
             const id = downloadId || `${sourceType}_${sourceId}_${Date.now()}`
-            
+
             // 使用通用方法创建下载记录
             const downloadData = getOrCreateDownload(id, true, filename || `${sourceType}_${sourceId}`)
             if (downloadData) {
@@ -201,21 +201,21 @@ export const useDownloadStore = defineStore('download', () => {
                     source_name: sourceName
                 })
             }
-            
+
             currentDownloadId.value = id
-            
+
             // 发送下载请求
             socketManager.emit(NAMESPACE, 'start_download', {
               downloadId: downloadId,
               type:sourceType,
-              id:sourceId  
+              id:sourceId
               // downloadId: id,
                 // type: sourceType,
                 // id: sourceId
             })
-            
+
             openDownloadDrawer()
-            
+
             console.log(`开始下载: ${id}`)
             return id
         } catch (error) {
@@ -274,15 +274,15 @@ export const useDownloadStore = defineStore('download', () => {
             download.filename = filename
             download.total_size = totalSize
             download.progress = 100
-            
+
             // 合并所有分片并下载文件
             await downloadFile(downloadId)
-            
+
             // 发送下载完成事件
             if (socketManager.isConnected(NAMESPACE)) {
                 socketManager.emit(NAMESPACE, 'download_finished', { downloadId })
             }
-            
+
             console.log(`下载完成: ${downloadId}`)
         }
     }
@@ -330,16 +330,16 @@ export const useDownloadStore = defineStore('download', () => {
         try {
             // 计算总大小
             const totalSize = download.chunks.reduce((sum, chunk) => sum + chunk.length, 0)
-            
+
             // 合并所有分片
             const mergedData = new Uint8Array(totalSize)
             let offset = 0
-            
+
             for (const chunk of download.chunks) {
                 mergedData.set(chunk, offset)
                 offset += chunk.length
             }
-            
+
             // MD5校验（如果服务器提供了MD5值）
             if (download.md5) {
                 console.log('开始MD5校验...')
@@ -359,11 +359,11 @@ export const useDownloadStore = defineStore('download', () => {
                     return
                 }
             }
-            
+
             // 创建Blob并下载
             const blob = new Blob([mergedData])
             const url = URL.createObjectURL(blob)
-            
+
             const link = document.createElement('a')
             link.href = url
             link.download = download.filename
@@ -371,10 +371,10 @@ export const useDownloadStore = defineStore('download', () => {
             document.body.appendChild(link)
             link.click()
             document.body.removeChild(link)
-            
+
             // 清理URL对象
             URL.revokeObjectURL(url)
-            
+
             console.log(`文件下载成功: ${download.filename}`)
         } catch (error) {
             console.error('文件下载失败:', error)
@@ -418,7 +418,7 @@ export const useDownloadStore = defineStore('download', () => {
         if (index > -1) {
             downloadIds.value.splice(index, 1)
         }
-        
+
         // 如果删除的是当前查看的下载，切换到第一个可用下载
         if (currentDownloadId.value === downloadId) {
             currentDownloadId.value = downloadIds.value.length > 0 ? downloadIds.value[0] : ''
@@ -465,11 +465,11 @@ export const useDownloadStore = defineStore('download', () => {
      */
     const formatFileSize = (bytes: number): string => {
         if (!bytes || bytes === 0) return '0 B'
-        
+
         const units = ['B', 'KB', 'MB', 'GB', 'TB']
         const k = 1024
         const i = Math.floor(Math.log(bytes) / Math.log(k))
-        
+
         return `${(bytes / Math.pow(k, i)).toFixed(2)} ${units[i]}`
     }
 
@@ -483,26 +483,26 @@ export const useDownloadStore = defineStore('download', () => {
             console.warn('下载记录不存在')
             return false
         }
-        
+
         // 只有正在下载的任务才能取消
         if (download.status !== DownloadStatus.DOWNLOADING) {
             console.warn('只能取消正在下载的任务')
             return false
         }
-        
+
         try {
             // 发送取消下载事件
             if (socketManager.isConnected(NAMESPACE)) {
                 socketManager.emit(NAMESPACE, 'cancel_download', { downloadId })
             }
-            
+
             // 更新下载状态为错误
             Object.assign(download, {
                 status: DownloadStatus.ERROR,
                 error_message: '用户取消下载',
                 end_time: new Date().toISOString()
             })
-            
+
             console.log(`已取消下载: ${downloadId}`)
             return true
         } catch (error) {
@@ -521,15 +521,15 @@ export const useDownloadStore = defineStore('download', () => {
             console.error('下载记录不存在:', downloadId)
             return false
         }
-        
+
         if (download.status !== DownloadStatus.ERROR) {
             console.warn('只能重试失败的下载任务')
             return false
         }
-        
+
         // 生成新的下载ID
         const newDownloadId = `download_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
-        
+
         // 重新开始下载，使用新的下载ID替换原有记录
         const success = startDownload(
             newDownloadId,
@@ -538,12 +538,12 @@ export const useDownloadStore = defineStore('download', () => {
             download.source_name,
             download.filename
         )
-        
+
         if (success) {
             // 删除原有的失败记录
             removeDownload(downloadId)
         }
-        
+
         return success
     }
 
@@ -553,7 +553,7 @@ export const useDownloadStore = defineStore('download', () => {
         currentDownloadId,
         downloads,
         downloadIds,
-        
+
         // 方法
         initSocket,
         startDownload,

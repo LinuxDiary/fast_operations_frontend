@@ -22,28 +22,60 @@
         </el-form>
       </div>
       <div class="create_btn host-actions">
-        <el-button id="create-host-btn" type="primary" @click="createClientHandler"
-          style="text-align: right;">创建账号</el-button>
+        <div class="action-flex">
+
+          <el-button id="create-host-btn" type="primary" @click="createClientHandler"
+            style="text-align: right;">创建账号</el-button>
+          <el-radio-group v-model="searchForm.type" style="margin-left: 30px;" @change="handleSearchClick">
+            <el-radio label="">全部</el-radio>
+            <el-radio label="aws">aws</el-radio>
+            <el-radio label="cloudflare">cloudflare</el-radio>
+          </el-radio-group>
+        </div>
       </div>
       <div>
         <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
           class="host-table" @cell-dblclick="updateClientConfigHandler">
           <el-table-column prop="name" label="名称"></el-table-column>
-          <el-table-column prop="region" label="区域"></el-table-column>
-          <el-table-column prop="access_key_id" label="access_key_id"></el-table-column>
-          <el-table-column prop="email" label="账户邮箱"></el-table-column>
+          <el-table-column prop="type" label="账号类型"></el-table-column>
+          <!-- <el-table-column prop="access_key_id" label="access_key_id"></el-table-column>-->
+          <el-table-column prop="email" label="邮箱"></el-table-column>
           <el-table-column prop="tags" label="标签">
             <template #default="{ row }">
               <el-tag style="margin: 5px" v-for="tag in row.tags" :key="tag">{{ tag }}</el-tag>
             </template>
           </el-table-column>
+          <el-table-column label="附带信息">
+            <template #default="{ row }">
+              <div v-if="row.extra_info" class="extra-info-container">
+                <el-tooltip placement="top">
+                  <template #content>
+                    <div v-for="(value, key) in parseExtraInfo(row.extra_info)" :key="key" class="info-item">
+                      <span class="info-key">{{ key }}:</span>
+                      <span class="info-value">{{ value }}</span>
+                    </div>
+                  </template>
+                  <div class="extra-info">
+                    <div v-for="(value, key) in parseExtraInfo(row.extra_info)" :key="key" class="info-item">
+                      <span class="info-key">{{ key }}:</span>
+                      <span class="info-value">{{ value }}</span>
+                    </div>
+                  </div>
+                </el-tooltip>
+              </div>
+              <span v-else class="no-info">-</span>
+            </template>
+          </el-table-column>
+
           <el-table-column label="操作" :width="280" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons">
                 <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
                 <el-button type="danger" plain size="small" @click="handleDeleteClick(row)">删除</el-button>
-                <el-button type="default" plain size="small" @click="handleSyncClick(row)">同步</el-button>
-                <el-button type="default" plain size="small" @click="handleCreateHostClick(row)">创建云主机</el-button>
+                <el-button type="default" plain size="small" v-if="row.type === 'aws'"
+                  @click="handleSyncClick(row)">同步</el-button>
+                <el-button type="default" plain size="small" v-if="row.type === 'aws'"
+                  @click="handleCreateHostClick(row)">创建云主机</el-button>
               </div>
             </template>
           </el-table-column>
@@ -73,8 +105,7 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
 import {
-  deleteAwsAccount,
-  getAwsAccountList,
+  account,
   syncAwsAccount,
   updateCloudHost,
 } from '@/api';
@@ -95,12 +126,18 @@ const listData = ref<any>([]);
 
 
 //默认查询
-const getData = () => {
-  getList()
-};
-const getList = async () => {
+const getData = async () => {
   tableLoading.value = true;
-  await getAwsAccountList({ ...query.value, ...searchForm }).then(res => {
+  const params: any = {
+    ...query.value,
+    ...searchForm
+  }
+  Object.keys(params).forEach(key => {
+    if (params[key] === '' || params[key].length === 0) {
+      delete params[key]
+    }
+  })
+  await account.getList(params).then(res => {
     listData.value = res.list;
     total.value = res.total
   })
@@ -120,7 +157,7 @@ const handleDeleteClick = (row: any) => {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
-    await deleteAwsAccount(row)
+    await account.delete(row)
     getData()
   }).catch(() => {
     // 取消删除
@@ -192,7 +229,8 @@ const searchForm = reactive({
   name: '',
   email: '',
   key: '',
-  tags: []
+  tags: [],
+  type: ''
 })
 const handleSearchClick = () => {
   query.value.page = 1
@@ -204,7 +242,29 @@ const handleResetClick = () => {
   searchForm.email = ''
   searchForm.key = ''
   searchForm.tags = []
+  searchForm.type = ''
   getData()
+}
+
+// 解析附带信息JSON对象
+const parseExtraInfo = (extraInfo: any) => {
+  if (!extraInfo) return {}
+
+  try {
+    // 如果是字符串，尝试解析为JSON
+    if (typeof extraInfo === 'string') {
+      return JSON.parse(extraInfo)
+    }
+    // 如果已经是对象，直接返回
+    if (typeof extraInfo === 'object' && extraInfo !== null) {
+      return extraInfo
+    }
+    return {}
+  } catch (error) {
+    console.warn('解析附带信息失败:', error)
+    // 如果解析失败，返回原始值作为单个键值对
+    return { '原始数据': extraInfo }
+  }
 }
 </script>
 <style lang="scss" scoped>
@@ -269,6 +329,12 @@ const handleResetClick = () => {
           margin-left: 10px;
         }
       }
+    }
+
+    .action-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
   }
 }
@@ -362,5 +428,45 @@ const handleResetClick = () => {
 .host-pagination {
   display: flex;
   justify-content: flex-end;
+}
+
+.extra-info-container {
+  .extra-info{
+    height: 50px;
+    overflow: hidden;
+    margin-right: 20px;
+    // overflow-y: auto
+    // overflow-x: hidden;
+  }
+  .info-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 4px;
+    font-size: 12px;
+
+    // word-wrap: no;
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    .info-key {
+      font-weight: 500;
+      color: #606266;
+      margin-right: 6px;
+      min-width: 0;
+      flex-shrink: 0;
+    }
+
+    .info-value {
+      color: #303133;
+      word-break: nowrap;
+      flex: 1;
+    }
+  }
+}
+
+.no-info {
+  color: #c0c4cc;
+  font-style: italic;
 }
 </style>
