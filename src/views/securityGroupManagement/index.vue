@@ -8,9 +8,8 @@
             <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
-          <el-form-item label="备注">
-            <el-input style="width: 200px" v-model="searchForm.remark" placeholder="请输入备注" clearable
-              @keyup.enter="handleSearchClick"></el-input>
+          <el-form-item label="标签">
+            <TagSelector style="width: 200px" v-model="searchForm.tags" />
           </el-form-item>
           <el-form-item>
             <el-button type="default" @click="handleResetClick">重置</el-button>
@@ -19,37 +18,43 @@
         </el-form>
       </div>
       <div class="create_btn host-actions">
-        <el-button id="create-host-btn" type="primary" @click="createClientHandler"
-          style="text-align: right;">创建账号</el-button>
+        <div class="action-flex">
+
+          <el-button id="create-host-btn" type="primary" @click="createClientHandler"
+            style="text-align: right;">创建安全组</el-button>
+        </div>
       </div>
       <div>
         <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
           class="host-table" @cell-dblclick="updateClientConfigHandler">
-          <el-table-column prop="cfid" label="cfid">
-            <template #default="{ row }">
-
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.cfid)" title="点击复制实例ID">
-                {{ row.cfid }}
-              </el-tag>
-            </template>
-          </el-table-column>
           <el-table-column prop="name" label="名称"></el-table-column>
-          <el-table-column prop="remark" label="备注"></el-table-column>
-          <el-table-column label="创建时间">
+          <el-table-column prop="description" label="描述" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="name" label="创建时间">
             <template #default="{ row }">
-              {{ formatTime(row.create_time) }}
+              <EasyTime :time="row.create_time" />
             </template>
           </el-table-column>
-          <el-table-column label="更新时间">
+          <el-table-column prop="name" label="修改时间">
             <template #default="{ row }">
-              {{ formatTime(row.update_time) }}
+              <EasyTime :time="row.update_time" />
             </template>
           </el-table-column>
-          <el-table-column label="操作" :width="160" fixed="right">
+          <!-- <el-table-column prop="access_key_id" label="access_key_id"></el-table-column>-->
+          <el-table-column prop="tags" label="标签">
+            <template #default="{ row }">
+              <el-tag style="margin: 5px" v-for="tag in row.tags" :key="tag">{{ tag }}</el-tag>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="操作" :width="280" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons">
                 <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
                 <el-button type="danger" plain size="small" @click="handleDeleteClick(row)">删除</el-button>
+                <el-button type="default" plain size="small" v-if="row.type === 'aws'"
+                  @click="handleSyncClick(row)">同步</el-button>
+                <el-button type="default" plain size="small" v-if="row.type === 'aws'"
+                  @click="handleCreateHostClick(row)">创建云主机</el-button>
               </div>
             </template>
           </el-table-column>
@@ -57,7 +62,7 @@
       </div>
       <!-- 分页器 -->
       <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="query.page"
-        v-model:page-size="query.size" :total="total" background layout="->,total, sizes, prev, pager, next, jumper"
+        v-model:page-size="query.pageSize" :total="total" background layout="->,total, sizes, prev, pager, next, jumper"
         :page-sizes="[10, 20, 30, 50]" @change="getData" />
     </div>
   </div>
@@ -74,17 +79,18 @@
     </template>
   </el-dialog>
 
-
+  <createHost ref="createHostRef" @close="createCloseCallBack" />
 </template>
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
 import {
-  deleteCloudflareAccount,
-  getCloudflareAccountList,
+  account,
+  security,
+  syncAwsAccount,
   updateCloudHost,
 } from '@/api';
-import { formatTime } from '@/utils';
-
+import EasyTime from '@/components/tooltipEasyTime/index.vue'
+import createHost from '@/views/cloud/host/edit.vue'
 import editAccount from './edit.vue'
 import { ElMessage, ElMessageBox } from 'element-plus';
 const tableRef = ref();
@@ -92,19 +98,27 @@ const tableLoading = ref(false);
 const total = ref(0);
 const query = ref({
   page: 1,
-  size: 10
+  pageSize: 10
 })
+import TagSelector from '@/components/TagSelector/index.vue'
+import { useRouter } from 'vue-router';
 const editAccountRef = ref()
 const listData = ref<any>([]);
 
 
 //默认查询
-const getData = () => {
-  getList()
-};
-const getList = async () => {
+const getData = async () => {
   tableLoading.value = true;
-  await getCloudflareAccountList({ ...query.value, ...searchForm }).then(res => {
+  const params: any = {
+    ...query.value,
+    ...searchForm
+  }
+  Object.keys(params).forEach(key => {
+    if (params[key] === '' || params[key].length === 0) {
+      delete params[key]
+    }
+  })
+  await security.getList(params).then(res => {
     listData.value = res.list;
     total.value = res.total
   })
@@ -124,11 +138,28 @@ const handleDeleteClick = (row: any) => {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
-    await deleteCloudflareAccount({ cfids: [row.cfid] })
+    await account.delete(row)
     getData()
   }).catch(() => {
     // 取消删除
   });
+}
+const handleSyncClick = async (row: any) => {
+  try {
+
+    tableLoading.value = true;
+    await syncAwsAccount(row.id)
+    ElMessage.success('同步成功')
+    getData()
+  } catch (error) {
+    console.error(error)
+    tableLoading.value = false
+  }
+}
+const createHostRef = ref()
+const handleCreateHostClick = (row: any) => {
+  // console.log(row)
+  createHostRef.value.accoundOpen({ aws_account_id: row.id })
 }
 // 创建项目回调
 const getCloseCallBack = () => {
@@ -149,7 +180,18 @@ const rules = {
 }
 const serverData = ref<any>({})
 const editDialogVisible = ref(false)
-
+const router = useRouter()
+const createCloseCallBack = () => {
+  ElMessageBox.confirm('创建完成，是否进入云主机页面查看', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'success'
+  }).then(() => {
+    router.push({ path: '/cloudHost' })
+  }).catch(() => {
+    // 取消创建
+  });
+}
 const handleEditSubmit = async () => {
   const params = {
     ssh_user: serverData.value.ssh_user,
@@ -166,7 +208,10 @@ const handleEditSubmit = async () => {
 }
 const searchForm = reactive({
   name: '',
-  remark: '',
+  email: '',
+  key: '',
+  tags: [],
+  type: ''
 })
 const handleSearchClick = () => {
   query.value.page = 1
@@ -175,34 +220,13 @@ const handleSearchClick = () => {
 const handleResetClick = () => {
   query.value.page = 1
   searchForm.name = ''
-  searchForm.remark = ''
+  searchForm.email = ''
+  searchForm.key = ''
+  searchForm.tags = []
+  searchForm.type = ''
   getData()
 }
-/**
- * 复制实例ID到剪贴板
- * @param instanceId 实例ID
- */
-const handleCopyInstanceId = async (instanceId: string) => {
-  try {
-    await navigator.clipboard.writeText(instanceId)
-    ElMessage.success('复制到剪贴板')
-  } catch {
-    // 降级方案：使用传统的复制方法
-    const textArea = document.createElement('textarea')
-    textArea.value = instanceId
-    document.body.appendChild(textArea)
-    textArea.select()
-    try {
-      document.execCommand('copy')
-      ElMessage.success('复制到剪贴板')
-    } catch (fallbackError) {
-      ElMessage.error('复制失败，请手动复制')
-      console.error('复制失败:', fallbackError)
-    } finally {
-      document.body.removeChild(textArea)
-    }
-  }
-}
+
 </script>
 <style lang="scss" scoped>
 .log-warp {
@@ -266,6 +290,12 @@ const handleCopyInstanceId = async (instanceId: string) => {
           margin-left: 10px;
         }
       }
+    }
+
+    .action-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
   }
 }
@@ -359,5 +389,38 @@ const handleCopyInstanceId = async (instanceId: string) => {
 .host-pagination {
   display: flex;
   justify-content: flex-end;
+}
+
+.extra-info-container {
+  .info-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 4px;
+    font-size: 12px;
+
+    // word-wrap: no;
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    .info-key {
+      font-weight: 500;
+      color: #606266;
+      margin-right: 6px;
+      min-width: 0;
+      flex-shrink: 0;
+    }
+
+    .info-value {
+      color: #303133;
+      word-break: nowrap;
+      flex: 1;
+    }
+  }
+}
+
+.no-info {
+  color: #c0c4cc;
+  font-style: italic;
 }
 </style>

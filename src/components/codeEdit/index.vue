@@ -9,8 +9,8 @@ import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker'
 
 const props = defineProps({
     codeHeight: {
-        type: Number,
-        default: 500
+        type: String,
+        default: '500px'
     },
     disabled: {
         type: Boolean,
@@ -95,8 +95,8 @@ defineExpose({
 </script>
 
 <template>
-    <div style="width:100%">
-        <div id="monacoEditor" :style="{ height: `${codeHeight}px` }"></div>
+    <div style="width:100%;height: 100%;">
+        <div id="monacoEditor" :style="{ height: `${codeHeight}` }"></div>
     </div>
 </template>
 

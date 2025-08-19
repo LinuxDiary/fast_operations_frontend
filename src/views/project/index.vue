@@ -1,6 +1,20 @@
 <template>
   <div class="page_client_config page-container">
-
+      <div class="host-search">
+        <el-form :inline="true" :model="searchForm" class="demo-form-inline">
+          <el-form-item label="项目名">
+            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入项目名" clearable
+              @keyup.enter="handleSearchClick"></el-input>
+          </el-form-item>
+          <el-form-item label="标签">
+            <TagSelector style="width: 200px" v-model="searchForm.tags" />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="default" @click="handleResetClick">重置</el-button>
+            <el-button type="primary" @click="handleSearchClick">搜索</el-button>
+          </el-form-item>
+        </el-form>
+      </div>
     <div class="table_date project-list">
       <div class="create_btn project-actions">
         <el-button id="create-project-btn" type="primary" @click="createClientHandler" style="text-align: right;">创建项目</el-button>
@@ -8,7 +22,7 @@
 
       </div>
 
-      <div style="height: calc(100vh - 250px);">
+      <div style="height: calc(100vh - 300px);">
         <el-table :data="clientConfigDate" ref="tableRef" row-key="key" v-loading="tableLoading" class="project-table"
           @cell-dblclick="handleOpenDetail">
           <el-table-column type="index" label="序号" width="100"></el-table-column>
@@ -44,15 +58,15 @@
     </div>
   </div>
   <!-- 创建项目 -->
-  <editClient ref="editClientConfigRef" @close="getCloseCallBack" />
+  <editProject ref="editClientConfigRef" @callback="getCloseCallBack" isPorject />
 
   <PrrojectDetail ref="detailRef" />
   <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
 
 </template>
 <script setup lang="ts">
-import { ref,  onMounted,  } from 'vue';
-import editClient from './editClient.vue';
+import { ref,  onMounted, reactive,  } from 'vue';
+import editProject from '@/views/templateManagement/editTemplate.vue';
 import PrrojectDetail from './detail.vue'
 import {
   cloneProject,
@@ -64,6 +78,7 @@ import { useClipboard } from '@vueuse/core'
 import { ElMessage, ElMessageBox } from 'element-plus';
 import importCodeDialog from '@/components/importCodeDialog/index.vue'
 import { SourceType, useDownloadStore } from '@/stores/download'
+import TagSelector from '@/components/TagSelector/index.vue'
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -91,7 +106,7 @@ const handleOpenDetail = (row: any) => {
 }
 const getList = async () => {
   tableLoading.value = true;
-  await getProjectList({ ...query.value }).then(res => {
+  await getProjectList({ ...query.value,...searchForm }).then(res => {
     clientConfigDate.value = res.data;
   })
   tableLoading.value = false;
@@ -144,7 +159,7 @@ const handleExport = async (item: any) => {
       item.name || `项目${item.id}`,
       filename
     );
-    
+
     ElMessage.success('已添加到下载队列');
   } catch (error) {
     console.error('导出项目失败:', error);
@@ -181,6 +196,23 @@ const handleCloneClick = (row: any) => {
   }).catch(() => {
     // 用户取消操作
   });
+}
+
+const searchForm = reactive({
+  name: '',
+  tags: []
+})
+const handleSearchClick = () => {
+  query.value.page = 1
+  getData()
+}
+const handleResetClick = () => {
+  query.value.page = 1
+  searchForm.name = ''
+  // searchForm.email = ''
+  // searchForm.key = ''
+  searchForm.tags = []
+  getData()
 }
 </script>
 <style lang="scss" scoped>

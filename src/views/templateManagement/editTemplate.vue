@@ -1,0 +1,452 @@
+<script setup lang="ts">
+import { ref, onMounted, computed } from "vue";
+import { getCloudFuncs, project, template } from '@/api';
+import DataEditor from "@/components/DataEditor/index.vue"
+import ScriptDetail from "@/views/templateManagement/components/scriptDetail/index.vue"
+import GroupList from "@/views/templateManagement/components/groupList/index.vue"
+import selectHost from "@/components/selectHost/index.vue"
+import selectTemplate from "@/components/selectTemplate/index.vue"
+
+const props = defineProps({
+  isPorject: {
+    type: Boolean,
+    default: false,
+  }
+})
+const rulesDataRules = {
+  name: { required: true, message: `请输入${props.isPorject ? '项目' : '模板'}名称` },
+}
+const drawer = ref(false)
+// 项目模板的值
+const formData = ref<any>({
+  action_script: []
+});
+
+// form表单实例
+const formRef = ref();
+//
+const isEdit = ref(false)
+const fileList = ref<any>([])
+// 开启
+const loading = ref(false)
+const getTemplateDetail = async (id: number) => {
+  const res = await template.detail(id)
+  if (props.isPorject) {
+    // rulesDataRules.name.message = `请输入项目名称`
+    formData.value.config = res.config[0].params
+  } else {
+    formData.value = {
+      name: res.name,
+      id: res.id,
+      config: res.config[0].params,
+      description: res.description,
+      tags: res.tags,
+    }
+  }
+  groupList.value = res.script_groups.map((item: any) => {
+    return {
+      name: item.name,
+      hosts: item.hosts,
+      scripts: item.scripts.map((script: any) => {
+        return {
+          name: script.name,
+          parameters: script.params,
+          form_str: script.script_entity.form_str,
+          script_type: script.script_entity.script_type,
+          description: script.script_entity.description,
+          tags: script.script_entity.tags,
+          script_id: script.script_id,
+        }
+      })
+    }
+  })
+  if (groupList.value.length > 0) {
+    currentGroupIndex.value = 0
+    rightScript.value = groupList.value[0]
+    console.log(rightScript.value)
+    scriptList.value = groupList.value[0].scripts
+
+  }
+}
+const getProjectDetail = async (id: number) => {
+  const res = await project.detail(id)
+  formData.value = {
+    name: res.name,
+    id: res.id,
+    config: res.config[0].params,
+    description: res.description,
+    tags: res.tags,
+    template_id: res.template_id,
+  }
+  groupList.value = res.script_groups.map((item: any) => {
+    return {
+      name: item.name,
+      hosts: item.hosts,
+      scripts: item.scripts.map((script: any) => {
+        return {
+          name: script.name,
+          parameters: script.params,
+          form_str: script.script_entity.form_str,
+          script_type: script.script_entity.script_type,
+          description: script.script_entity.description,
+          tags: script.script_entity.tags,
+          script_id: script.script_id,
+        }
+      })
+    }
+  })
+  if (groupList.value.length > 0) {
+    currentGroupIndex.value = 0
+    rightScript.value = groupList.value[0]
+
+    scriptList.value = groupList.value[0].scripts
+  }
+}
+const open = async (row: any) => {
+  drawer.value = true;
+  rightScript.value = {}
+  fileList.value = []
+  isEdit.value = !!row
+  formData.value = {}
+  groupList.value = []
+
+
+  if (row) {
+    loading.value = true
+    if (props.isPorject) {
+      // formData.value.config = {}
+      await getProjectDetail(row.id)
+    } else {
+      await getTemplateDetail(row.id)
+    }
+    loading.value = false
+  } else {
+    try {
+      formData.value = {}
+      formRef.value.resetFields();
+    } catch {
+
+    }
+
+  }
+}
+// 确定设置模板
+const handleConfirm = async () => {
+  const script_groups = groupList.value.map((item: any, index: number) => {
+    return {
+      ...item,
+      index,
+      scripts: item.scripts.map((script: any, scriptIndex: number) => {
+        return {
+          params: script.parameters,
+          script_id: script.script_id,
+          index: scriptIndex,
+        }
+      })
+    }
+  })
+  const params = {
+    ...formData.value,
+    config: [{ params: formData.value.config }],
+    script_groups
+  }
+  // console.log(params)
+  // return
+  try {
+    await formRef.value.validate();
+    if (props.isPorject) {
+      // params.config = [{ params: params.config }]
+      if (isEdit.value) {
+        await project.update(params);
+      } else {
+        await project.create(params);
+      }
+    } else {
+      if (isEdit.value) {
+        await template.update(params);
+      } else {
+        await template.create(params);
+      }
+    }
+    // await setClientTemplate(formData.value);
+    drawer.value = false;
+    emit('callback');
+  } catch (err) {
+    console.log(err);
+  }
+}
+
+const emit = defineEmits(['callback'])
+
+const groupList = ref<any>([])
+
+defineExpose({
+  open
+})
+onMounted(() => {
+  // 初始化类型选项
+  getCloudeFuncs()
+})
+const rightScript = ref<any>({})
+
+const scriptDetailRef = ref()
+const scriptList = ref<any>([])
+const selectScript = (index: number) => {
+  selectedIndex.value = index
+  scriptDetailRef.value.scrollToScript(index)
+}
+const cloudFuncsList = ref<any>([])
+const getCloudeFuncs = async () => {
+  const res = await getCloudFuncs()
+  cloudFuncsList.value = res
+}
+const currentGroupIndex = ref(-1)
+
+
+const selectedIndex = ref(-1)
+
+import TypeParser from '@/components/fast-form/utils/analysis'
+const handleScriptChange = (index: number, value: any) => {
+  scriptList.value[index].form_str = value.form_str
+  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str))
+  scriptList.value[index].script_name = value.name
+  scriptList.value[index].script_id = value.id
+  scriptList.value[index].script_type = value.script_type
+  scriptList.value[index].description = value.description
+  scriptList.value[index].tags = value.tags
+}
+const removeScript = (index: number) => {
+  scriptList.value.splice(index, 1)
+}
+const editScript = (index: number) => {
+  selectScript(index)
+}
+const drawerTitle = computed(() => {
+  return isEdit.value ? (props.isPorject ? '编辑项目' : '编辑模板') : (props.isPorject ? '创建项目' : '创建模板')
+})
+
+const handleTemplateChange = async (val: any) => {
+  await getTemplateDetail(val.id)
+}
+</script>
+<template>
+  <div>
+    <el-drawer v-model="drawer" :title="drawerTitle" size="100%" class="tmp-drawer">
+      <el-row style="height: 100%;" v-loading="loading">
+        <el-col :span="12" class="tmp-drawer-left">
+          <div class="templat-left-top">
+            <el-form :model="formData" ref="formRef" label-width="auto" require-asterisk-position="right"
+              :rules="rulesDataRules">
+              <div style="margin-bottom: 20px;">
+                <el-form-item v-if="!isPorject" label="模板名称" prop="name" class="template-name-field">
+                  <el-input v-model="formData.name" placeholder="请输入模板名称" style="width: 20rem;" clearable />
+                </el-form-item>
+                <template v-else>
+                  <el-form-item label="项目名称" prop="name" class="template-name-field">
+                    <el-input v-model="formData.name" placeholder="请输入项目名称" style="width: 20rem;" clearable />
+                  </el-form-item>
+                  <el-form-item label="选择模板" prop="template" class="template-name-field">
+                    <selectTemplate v-model="formData.template_id" @change="handleTemplateChange" placeholder="请选择模板"
+                      style="width: 20rem;" />
+                  </el-form-item>
+                </template>
+                <el-form-item label="标签" prop="task_name">
+                  <TagSelector v-model="formData.tags" style="width: 20rem;" />
+                </el-form-item>
+                <el-form-item label="描述" prop="description">
+                  <el-input v-model="formData.description" placeholder="请输入描述" />
+                </el-form-item>
+                <el-form-item v-if="isPorject" label="请选择服务器" prop="hosts" class="template-name-field">
+                  <selectHost v-model="formData.hosts" placeholder="请选择服务器" style="width: 20rem;" />
+                </el-form-item>
+                <el-form-item label="自定义字段">
+                  <div class="fields-container">
+                    <DataEditor v-model="formData.config" />
+                  </div>
+                </el-form-item>
+              </div>
+            </el-form>
+          </div>
+          <div class="templat-left-bottom">
+            <GroupList v-model:groupList="groupList" v-model:scriptList="scriptList" v-model:rightScript="rightScript"
+              v-model:currentGroupIndex="currentGroupIndex" v-model:selectedIndex="selectedIndex"
+              @selectScript="selectScript" @handleScriptChange="handleScriptChange" @editScript="editScript"
+              @removeScript="removeScript" />
+          </div>
+        </el-col>
+        <el-col :span="12" style="height: 100%;">
+          <div class="templat-right">
+            <div class="templat-right-bottom">
+              <ScriptDetail v-model="scriptList" v-model:selectedIndex="selectedIndex" ref="scriptDetailRef" />
+            </div>
+          </div>
+        </el-col>
+      </el-row>
+      <template #footer>
+        <span class="dialog-footer template-footer-actions">
+          <el-button @click="drawer = false">取消</el-button>
+          <el-button type="primary" @click="handleConfirm">确定</el-button>
+        </span>
+      </template>
+    </el-drawer>
+  </div>
+
+
+
+</template>
+<style lang="scss">
+.tmp-drawer {
+  .el-drawer__header {
+    padding-bottom: 20px;
+    margin-bottom: 0;
+    border-bottom: 1px solid transparent;
+  }
+
+  .el-drawer__body {
+    background: #F6F9FA;
+
+    .tmp-drawer-left {
+      border-radius: 8px;
+    }
+
+  }
+}
+</style>
+<style lang="scss" scoped>
+.el-form-item .el-form-item {
+  margin-bottom: 18px;
+}
+
+.tmp-drawer-left {
+  height: 100%;
+
+  .templat-left-top {
+    height: calc(60% - 20px);
+    overflow: auto;
+    background-color: #fff;
+    border-radius: 8px;
+    padding: 10px;
+
+  }
+
+  .fields-container {
+    width: 100%;
+    height: calc(100vh - 930px);
+    overflow: auto;
+  }
+
+  .templat-left-bottom {
+    overflow: auto;
+    margin-top: 20px;
+    // height: calc(40% - 20px);
+    height: 40%;
+
+    background-color: #fff;
+    border-radius: 8px;
+  }
+
+  .action-header {
+    padding-left: 20px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #eee;
+  }
+}
+
+.templat-right {
+  height: 100%;
+  // border-left: 1px solid #eee;
+  padding: 0 20px;
+
+  &-top {
+    height: calc(50% - 20px);
+    overflow: auto;
+    background-color: #fff;
+    border-radius: 8px;
+  }
+
+  &-bottom {
+    overflow: auto;
+    // margin-top: 20px;
+    background-color: #fff;
+    border-radius: 8px;
+    height: 100%;
+    overflow: auto;
+
+
+  }
+
+  .upload-warp {
+    padding: 10px;
+    height: calc(100% - 40px);
+  }
+
+  .action-header {
+    padding-left: 20px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #eee;
+  }
+}
+
+.template-menu {
+  margin-top: 10px;
+
+  .el-menu-item {
+    border-left: 2px solid transparent;
+
+    &.is-active {
+      background-color: rgba(3, 191, 138, 0.1);
+      border-left: 2px solid #03bf8a;
+    }
+  }
+}
+
+.menu-item {
+  display: flex;
+  // flex-direction: column;
+  justify-content: space-between;
+  // line-height: 20px;
+  width: 100%;
+
+  .menu-item-title {
+    font-size: 16px;
+    width: 230px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    // color: #000000;
+  }
+
+  .menu-item-tools {
+    color: var(--el-color-primary);
+
+    &-delete {
+      color: #FF4D4F;
+    }
+  }
+
+}
+
+.script-right-title {
+  font-size: 24px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  .right-card {
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    padding: 10px;
+    border-radius: 4px;
+
+  }
+
+  .el-icon {
+    cursor: pointer;
+    margin-left: 10px;
+  }
+}
+</style>

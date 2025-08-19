@@ -24,9 +24,19 @@ const router = createRouter({
           component: () => import('@/views/project/index.vue'),
         },
         {
-          path: '/clientConfigTemplate',
-          name: 'clientConfigTemplate',
-          component: () => import('@/views/clientConfigTemplate/index.vue'),
+          path: '/template',
+          name: 'template',
+          component: () => import('@/views/templateManagement/index.vue'),
+        },
+        {
+          path: '/script',
+          name: 'script',
+          component: () => import('@/views/scriptManagement/index.vue'),
+        },
+        {
+          path: '/task',
+          name: 'task',
+          component: () => import('@/views/taskManagement/index.vue'),
         },
         {
           path: '/log',
@@ -79,15 +89,15 @@ const router = createRouter({
             icon: 'el-icon-setting',
           },
         },
-        {
-          path: '/domainAccount',
-          name: 'domainAccount',
-          component: () => import('@/views/domainAccountManagement/index.vue'),
-          meta: {
-            title: '域名账号管理',
-            icon: 'el-icon-setting',
-          },
-        },
+        // {
+        //   path: '/domainAccount',
+        //   name: 'domainAccount',
+        //   component: () => import('@/views/domainAccountManagement/index.vue'),
+        //   meta: {
+        //     title: '域名账号管理',
+        //     icon: 'el-icon-setting',
+        //   },
+        // },
         {
           path: '/internalNetworkManagement',
           name: 'internalNetworkManagement',
@@ -133,7 +143,47 @@ const router = createRouter({
             icon: 'el-icon-document',
           },
         },
+        {
+          path: '/security',
+          name: 'security',
+          component: () => import('@/views/securityGroupManagement/index.vue'),
+          meta: {
+            title: '安全组管理',
+            icon: 'el-icon-document',
+          },
+        },
+        {
+          path: '/cloudeHostTemplate',
+          name: 'cloudeHostTemplate',
+          component: () => import('@/views/cloud/hostTemplate/index.vue'),
+          meta: {
+            title: '主机模板',
+            icon: 'el-icon-setting',
+          },
+        },
+        {
+          path: '/cron-job-management',
+          name: 'cronJobManagement',
+          component: () => import('@/views/cronJobManagement/index.vue'),
+          meta: {
+            title: '定时任务管理',
+            icon: 'el-icon-setting',
+          },
+        },
+        {
+          path: '/404',
+          name: 'NotFound',
+          component: () => import('@/views/404/index.vue'),
+          meta: {
+            title: '页面未找到',
+          },
+        },
       ],
+    },
+    // 404页面路由 - 必须放在最后
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: '/404',
     },
   ],
 });

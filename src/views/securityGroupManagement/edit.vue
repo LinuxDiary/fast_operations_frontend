@@ -1,0 +1,340 @@
+<script setup lang="ts">
+import { onMounted, ref, watch } from "vue";
+import { ElMessage } from "element-plus";
+import { account, project, vpc } from '@/api'
+import { deepClone } from '@/utils'
+import TagSelector from "@/components/TagSelector/index.vue";
+
+const drawer = ref(false);
+
+const title = ref('修改');
+
+const isEdit = ref(false);
+// 开启弹框方法
+const open = async (row: any) => {
+  drawer.value = true;
+  serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { rules:[] };
+  isEdit.value = row ? true : false;
+  title.value = row ? '修改' : '创建';
+
+};
+const serverData = ref<any>({
+  aws_account_id: '',
+  vpc_id: '',
+  name: '',
+  description: '',
+  rules: []
+}
+)
+
+
+const projectList = ref<any>([])
+const getProjectList = async () => {
+  const res = await project.getList({ page: 1, size: 999 })
+  projectList.value = res.data
+}
+getProjectList()
+/**
+ * 检测数据完整性
+ * @returns {boolean} 数据是否完整
+ */
+const validateFormData = () => {
+  // 通用必填字段
+  const commonFields = [
+    { key: 'name', label: '名称' },
+    { key: 'aws_account_id', label: '用户' },
+  ];
+
+   const typeSpecificFields = [
+      { key: 'aws_account_id', label: '用户' },
+    ];
+
+  // 校验通用字段
+  for (const field of commonFields) {
+    const value = serverData.value[field.key];
+    if (!value || (Array.isArray(value) && value.length === 0)) {
+      ElMessage.warning(`请输入${field.label}`);
+      return false;
+    }
+  }
+
+  // 校验类型特定字段
+  for (const field of typeSpecificFields) {
+    // 编辑模式下跳过敏感字段的校验
+    if (isEdit.value && (field.key === 'access_key_id' || field.key === 'secret_access_key' || field.key === 'cfid')) {
+      continue;
+    }
+
+  }
+
+  return true;
+};
+
+// 确认提交
+const handleConfirm = async () => {
+  try {
+    // 检测数据完整性
+    if (!validateFormData()) {
+      return;
+    }
+
+    const data = {
+      ...serverData.value,
+      min_count: serverData.value.max_count || 1,
+    }
+    if (serverData.value.id) {
+      await account.update(data)
+      ElMessage.success("修改成功");
+    } else {
+      await account.create(data)
+      ElMessage.success("创建成功");
+    }
+    emit('close')
+    drawer.value = false;
+  } catch (error) {
+    console.log(error);
+  }
+};
+const awsAccountList = ref<any[]>([])
+const getAwsAccountListDate = async () => {
+  const res = await account.getList({ page: 1, size: 999, type: 'aws' })
+  awsAccountList.value = res.list
+}
+
+const vpcList = ref<any[]>([])
+const getVpcListDate = async (id: string) => {
+  const res = await vpc.getList(id)
+  vpcList.value = res
+}
+onMounted(() => {
+  getAwsAccountListDate()
+})
+watch(() => serverData.value.aws_account_id, async (id) => {
+  if (id) {
+    await getVpcListDate(id)
+  }
+})
+
+// 删除安全组规则
+const removeSecurityGroupRule = (index: number) => {
+  if (serverData.value.rules.length > 1) {
+    serverData.value.rules.splice(index, 1)
+  }
+}
+// 新增安全组规则
+const addSecurityGroupRule = () => {
+  serverData.value.rules.push({
+    fromPort: 80,
+    toPort: 80,
+    protocol: 'tcp',
+    oldCidr: '0.0.0.0/0',
+    newCidr: '0.0.0.0/0',
+    description: ''
+  })
+}
+const emit = defineEmits(["close"]);
+defineExpose({
+  open,
+});
+</script>
+
+<template>
+  <div>
+    <el-drawer v-model="drawer" :title="title + '安全组'" size="900px" class="cloud-host-edit-drawer">
+      <div class="form-warp">
+        <span class="form-title">名称</span>
+        <el-form-item>
+          <el-input v-model="serverData.name" placeholder="请输入名称" />
+        </el-form-item>
+      </div>
+      <div class="form-warp">
+        <span class="form-title">用户</span>
+        <el-form-item>
+          <el-select v-model="serverData.aws_account_id" placeholder="请选择用户">
+            <el-option v-for="item in awsAccountList" :label="item.name" :value="item.id" :key="item.id"></el-option>
+          </el-select>
+        </el-form-item>
+      </div>
+      <div class="form-warp" v-if="serverData.aws_account_id">
+        <span class="form-title">VPC</span>
+        <el-form-item>
+          <el-select v-model="serverData.vpc_id" placeholder="请选择VPC">
+            <el-option v-for="item in vpcList" :label="item.cidr_block" :value="item.id" :key="item.id"></el-option>
+          </el-select>
+        </el-form-item>
+      </div>
+      <div class="form-warp">
+        <span class="form-title">关联项目</span>
+        <el-form-item>
+          <el-select v-model="serverData.project_id" placeholder="请选择关联项目" multiple>
+            <el-option v-for="item in projectList" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+      </div>
+      <div class="form-warp">
+        <span class="form-title">描述</span>
+        <el-button style="margin-left: 10px;" type="primary" icon="Plus" @click="addSecurityGroupRule">新增规则</el-button>
+        <el-form-item>
+          <div class="security-group-content" >
+            <template v-for="(item, index) in serverData.rules" :key="index">
+              <div class="security-rule-card">
+                <div class="rule-header">
+                  <span class="rule-title">规则 {{ index + 1 }}</span>
+                  <el-button type="danger" size="small" icon="Delete" circle @click="removeSecurityGroupRule(index)"
+                    :disabled="serverData.rules.length <= 1" />
+                </div>
+
+                <el-form :model="item" :rules="serverData.rules" ref="formRef" label-width="100px" class="rule-form">
+                  <el-row :gutter="20">
+                    <el-col :span="8">
+                      <el-form-item label="fromPort" prop="fromPort">
+                        <el-input-number v-model="item.fromPort" :min="0" :max="65535" placeholder="fromPort"
+                          style="width: 100%" />
+                      </el-form-item>
+                    </el-col>
+
+                    <el-col :span="8">
+                      <el-form-item label="toPort" prop="toPort">
+                        <el-input-number v-model="item.toPort" :min="0" :max="65535" placeholder="toPort"
+                          style="width: 100%" />
+                      </el-form-item>
+                    </el-col>
+
+                    <el-col :span="8">
+                      <el-form-item label="协议" prop="protocol">
+                        <el-select v-model="item.protocol" placeholder="选择协议" style="width: 100%">
+                          <el-option label="TCP" value="tcp" />
+                          <el-option label="UDP" value="udp" />
+                          <el-option label="ICMP" value="icmp" />
+                          <el-option label="所有协议" value="-1" />
+                        </el-select>
+                      </el-form-item>
+                    </el-col>
+                  </el-row>
+
+                  <el-row :gutter="20">
+                    <el-col :span="12">
+                      <el-form-item label="原CIDR" prop="oldCidr">
+                        <el-input v-model="item.oldCidr" placeholder="例如: 0.0.0.0/0" />
+                      </el-form-item>
+                    </el-col>
+
+                    <el-col :span="12">
+                      <el-form-item label="新CIDR" prop="newCidr">
+                        <el-input v-model="item.newCidr" placeholder="例如: 0.0.0.0/0" />
+                      </el-form-item>
+                    </el-col>
+                  </el-row>
+
+                  <el-form-item label="描述" prop="description">
+                    <el-input v-model="item.description" type="textarea" :rows="2" placeholder="请输入规则描述信息"
+                      maxlength="200" show-word-limit />
+                  </el-form-item>
+                </el-form>
+              </div>
+            </template>
+
+            <!-- 空状态 -->
+            <div v-if="serverData.rules.length === 0" class="empty-state">
+              <el-empty description="暂无安全组规则">
+                <el-button type="primary" @click="addSecurityGroupRule">添加第一条规则</el-button>
+              </el-empty>
+            </div>
+          </div>
+        </el-form-item>
+      </div>
+      <div class="form-warp">
+        <span class="form-title">描述</span>
+        <el-form-item>
+          <el-input v-model="serverData.description" placeholder="请输入描述" />
+        </el-form-item>
+      </div>
+      <div class="form-warp">
+        <span class="form-title">标签</span>
+        <el-form-item>
+          <TagSelector v-model="serverData.tags" style="width: 100%;" />
+        </el-form-item>
+      </div>
+
+      <template #footer>
+        <el-button @click="drawer = false">取消</el-button>
+        <el-button type="primary" @click="handleConfirm">确定</el-button>
+      </template>
+    </el-drawer>
+
+
+
+  </div>
+
+</template>
+
+<style lang="scss" scoped>
+:deep(.el-drawer__body) {
+  // border-top: 1px solid #dedede;
+}
+
+.form-warp {
+  margin-bottom: 40px;
+}
+
+
+
+.form-title {
+  display: inline-block;
+  margin-bottom: 20px;
+  height: 16px;
+  font-weight: 800;
+  font-size: 16px;
+  color: rgba(0, 0, 0, 0.8);
+  line-height: 16px;
+  margin-left: 10px;
+  position: relative;
+
+  &::before {
+    content: ' ';
+    height: 16px;
+    width: 3px;
+    background: var(--el-color-primary);
+    position: absolute;
+    top: 0;
+    left: -10px;
+  }
+}
+  .security-group-content {
+    max-height: 500px;
+    overflow-y: auto;
+      width: 100%;
+
+    .security-rule-card {
+      border: 1px solid #ebeef5;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+      background-color: #fafafa;
+
+      .rule-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+
+        .rule-title {
+          font-weight: 600;
+          color: #303133;
+          font-size: 16px;
+        }
+      }
+
+      .rule-form {
+        .el-form-item {
+          margin-bottom: 16px;
+        }
+      }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 0;
+    }
+  }
+</style>

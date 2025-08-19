@@ -37,12 +37,14 @@ self.MonacoEnvironment = {
         return new editorWorker();
     },
 };
+import TagSelector from '@/components/TagSelector/index.vue'
 
 
 monaco.languages.typescript.typescriptDefaults.setEagerModelSync(true);
 
 loader.config({ monaco });
 const app = createApp(App)
+app.component('TagSelector', TagSelector)
 import piniaPluginPersistence from 'pinia-plugin-persistedstate'
 import { socketInitializer } from './utils/socketInit'
 
