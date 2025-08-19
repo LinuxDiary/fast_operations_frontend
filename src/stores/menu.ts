@@ -97,6 +97,38 @@ export const useMenuStore = defineStore(
             icon: 'template'
           }
         },
+         {
+          path: '/internalNetworkManagement',
+          name: 'internalNetworkManagement',
+          meta: {
+            title: '内网管理',
+            icon: 'cloud-build',
+          },
+        },
+        {
+          path: '/pushManagement',
+          name: 'pushManagement',
+          meta: {
+            title: '推送管理',
+            icon: 'cloud-build',
+          },
+        },
+        {
+          path: '/userManagement',
+          name: 'userManagement',
+          meta: {
+            title: '用户管理',
+            icon: 'server',
+          },
+        },
+        {
+          path:'/resource',
+          name:'resource',
+          meta: {
+            title: '资源管理',
+            icon: 'template'
+          }
+        },
       {
         path: '/log',
         name: 'log',

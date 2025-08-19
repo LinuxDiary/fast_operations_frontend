@@ -459,3 +459,18 @@ export const updateCloudflareAccount = (data: any): Promise<any> => {
 export const mapToServer = (data: any): Promise<any> => {
   return request.post('/ec2instance/ec2instance/map', data);
 };
+
+export const account={
+  getList:(data:any):Promise<any>=>{
+    return request.post('/account/list',data)
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/account/create',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/account/update/'+data.id,data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/account/delete/'+data.id,data)
+  }
+}
