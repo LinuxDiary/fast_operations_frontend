@@ -528,7 +528,7 @@ export const useDownloadStore = defineStore('download', () => {
         }
 
         // 生成新的下载ID
-        const newDownloadId = `download_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+        const newDownloadId = `download_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`
 
         // 重新开始下载，使用新的下载ID替换原有记录
         const success = startDownload(

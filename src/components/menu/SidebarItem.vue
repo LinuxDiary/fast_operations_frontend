@@ -12,10 +12,10 @@
         :base-path="resolvePath(item.path)" :hoveredMenuPath="hoveredMenuPath" @menu-hover="handleMenuHover" />
     </el-sub-menu>
 
-    <el-menu-item 
-      v-else 
-      :index="item.path" 
-      @click="handleLink(item)" 
+    <el-menu-item
+      v-else
+      :index="item.path"
+      @click="handleLink(item)"
       @mouseenter="handleMouseEnter"
       :class="{ 'keep-hover-style': shouldKeepHoverStyle }">
       <!-- <el-icon v-if="item.meta?.icon" size="20">
@@ -100,7 +100,7 @@ const handleLink = (item: MenuItem) => {
 const handleMouseEnter = (event: MouseEvent) => {
   const target = event.currentTarget as HTMLElement
   if (!target) return
-  
+
   // 向父组件发送悬浮事件，包含菜单路径
   emit('menu-hover', target, props.item.path)
 }
@@ -131,8 +131,8 @@ const handleMenuHover = (element: HTMLElement, menuPath: string) => {
   font-size: 18px;
   // border-radius: 8px;
   height: 44px!important;
-  margin-top: 16px;
-  margin-bottom: 16px;
+  margin-top: 12px;
+  margin-bottom: 12px;
   margin-right: 10px;
   transition: all 0.1s ease;
   position: relative;
@@ -199,7 +199,7 @@ const handleMenuHover = (element: HTMLElement, menuPath: string) => {
 /* 菜单项悬停弹跳动画 */
 .menu-item-hover {
   // transition: all 0.2s ease;
-  
+
 }
 
 </style>

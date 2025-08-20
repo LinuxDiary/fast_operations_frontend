@@ -171,6 +171,15 @@ const router = createRouter({
           },
         },
         {
+          path: '/integration',
+          name: 'integration',
+          component: () => import('@/views/integrationManagement/index.vue'),
+          meta: {
+            title: '集成服务管理',
+            icon: 'el-icon-setting',
+          },
+        },
+        {
           path: '/404',
           name: 'NotFound',
           component: () => import('@/views/404/index.vue'),

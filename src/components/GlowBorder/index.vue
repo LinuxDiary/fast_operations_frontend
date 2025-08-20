@@ -1,5 +1,5 @@
 <template>
-  <div 
+  <div
     class="glow-border-wrapper"
     @mousemove="handleMouseMove"
     @mouseenter="setVisible(true)"
@@ -9,7 +9,7 @@
     <!-- 边框蒙版层 -->
     <div class="glow-mask">
       <!-- 圆形渐变背景跟随鼠标 -->
-      <div 
+      <div
         class="glow-circle"
         :style="{
           left: mouseX + 'px',
@@ -19,7 +19,7 @@
         }"
       ></div>
     </div>
-    
+
     <!-- 插槽内容 -->
     <div class="glow-content">
       <slot></slot>
@@ -28,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 
 // 定义组件属性
 interface Props {
@@ -55,7 +55,7 @@ const wrapperRef = ref<HTMLElement>()
  */
 const handleMouseMove = (event: MouseEvent) => {
   if (!wrapperRef.value) return
-  
+
   const rect = wrapperRef.value.getBoundingClientRect()
   mouseX.value = event.clientX - rect.left
   mouseY.value = event.clientY - rect.top
@@ -88,12 +88,12 @@ const setVisible = (isVisible: boolean) => {
   pointer-events: none;
   border-radius: 12px;
   /* 创建边框蒙版，只有边框部分可以透光 */
-  mask: 
-    linear-gradient(#fff 0 0) content-box, 
+  mask:
+    linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
   mask-composite: xor;
-  -webkit-mask: 
-    linear-gradient(#fff 0 0) content-box, 
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   padding: v-bind('props.borderHeight + "px"');

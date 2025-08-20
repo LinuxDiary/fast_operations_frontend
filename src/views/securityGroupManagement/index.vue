@@ -138,7 +138,8 @@ const handleDeleteClick = (row: any) => {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
-    await account.delete(row)
+    await security.delete(row)
+    ElMessage.success('删除成功')
     getData()
   }).catch(() => {
     // 取消删除
