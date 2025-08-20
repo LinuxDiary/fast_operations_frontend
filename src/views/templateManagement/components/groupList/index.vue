@@ -171,7 +171,7 @@ const handleAddActionConfirm = async () => {
       scripts: [{
         script_id: '',
         form_str: '',
-        index_id: Math.random().toString(36).substr(2, 9)
+        index_id: Math.random().toString(36).slice(2, 11)
       }]
     })
     const index=groupList.value.length - 1
@@ -187,7 +187,7 @@ const handleAddScriptChildren = () => {
   scriptList.value.push({
     script_id: '',
     form_str: '',
-    index_id: Math.random().toString(36).substr(2, 9)
+    index_id: Math.random().toString(36).slice(2, 11)
   })
 }
 </script>

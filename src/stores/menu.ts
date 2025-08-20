@@ -112,6 +112,14 @@ export const useMenuStore = defineStore('menu', () => {
       },
     },
     {
+      path: '/integration',
+      name: 'integration',
+      meta: {
+        title: '集成服务管理',
+        icon: 'integration',
+      },
+    },
+    {
       path: '/account',
       name: 'account',
       meta: {

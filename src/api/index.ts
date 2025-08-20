@@ -601,3 +601,20 @@ export const vpc = {
     return request.get('/ec2instance/vpc/list/' + id);
   },
 };
+export const integration = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/integration/list', data);
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/integration/create',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/integration/update/'+data.isc_id,data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/integration/delete/'+data)
+  },
+  detail:(data:any):Promise<any>=>{
+    return request.post('/integration/detail/'+data)
+  }
+}

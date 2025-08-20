@@ -114,7 +114,7 @@ const open = async (row?: any) => {
       if (res.scripts && Array.isArray(res.scripts)) {
         scriptList.value = res.scripts.map((script: any) => ({
           // ...script,
-          index_id: script.index_id || Math.random().toString(36).substr(2, 9),
+          index_id: script.index_id || Math.random().toString(36).slice(2, 11),
           name: script.name,
           parameters: script.params,
           form_str: script.scriptEntity.form_str,
@@ -146,7 +146,7 @@ const addScript = () => {
   scriptList.value.push({
     script_id: '',
     form_str: '',
-    index_id: Math.random().toString(36).substr(2, 9)
+    index_id: Math.random().toString(36).slice(2, 11)
   })
 }
 

@@ -1,6 +1,6 @@
 <template>
   <el-drawer v-model="drawer" :title="isEdit ? '编辑定时任务' : '创建定时任务'" size="100%" class="cron-job-edit-drawer">
-    <el-row>
+    <el-row v-loading="editLoading">
       <el-col :span="12">
         <el-form :model="formData" :rules="formRules" ref="formRef" label-width="120px" class="cron-job-form">
           <el-row :gutter="20">
@@ -41,12 +41,12 @@
             </el-col>
             <el-col :span="12">
               <el-form-item label="执行服务器" prop="host_ids">
-                  <selectHost v-model="formData.host_ids"  placeholder="请选择执行服务器" />
-                </el-form-item>
-              <el-form-item label="任务状态" prop="status">
-                <el-radio-group v-model="formData.status">
-                  <el-radio label="enabled">启用</el-radio>
-                  <el-radio label="disabled">禁用</el-radio>
+                <selectHost v-model="formData.host_ids" placeholder="请选择执行服务器" />
+              </el-form-item>
+              <el-form-item label="任务状态" prop="enabled">
+                <el-radio-group v-model="formData.enabled">
+                  <el-radio :label="true">启用</el-radio>
+                  <el-radio :label="false">禁用</el-radio>
                 </el-radio-group>
               </el-form-item>
             </el-col>
@@ -262,15 +262,14 @@ const formData = reactive({
   description: '',
   schedule_type: 'cron',
   schedule_config: '',
-  status: 'enabled',
+  enabled: true,
   tags: [],
   template_id: '',
   host_ids: [],
   timeout: 0,
   retry_count: 3,
   notify_on_failure: true,
-  enabled: true,
-  type:'script'
+  type: 'script'
 })
 
 // 表单验证规则
@@ -324,30 +323,45 @@ const formRules = {
     }
   ]
 }
-
+const editLoading=ref(false)
 // 打开弹窗
-const open = (row?: any) => {
+const open = async (row?: any) => {
   drawer.value = true
   isEdit.value = !!row
 
   if (row) {
     // 编辑模式
-    Object.assign(formData, {
-      ...row,
-      tags: row.tags || [],
-      host_ids: row.host_ids || [],
-      timeout: row.timeout || 300,
-      retry_count: row.retry_count || 3,
-      notify_on_failure: row.notify_on_failure !== false
-    })
-    scriptList.value=row.scripts.map((item:any)=>{
-      return {
-        ...item,
-        index_id: Math.random().toString(36).substr(2, 9),
-        parameters:item.params,
-        script_id:item.id,
-      }
-    })
+    try {
+
+      editLoading.value=true
+      const res=await cronJob.detail(row.schedule_id)
+      Object.assign(formData, {
+        ...res,
+        tags: res.tags || [],
+        host_ids: res.host_ids || [],
+        timeout: res.timeout || 300,
+        retry_count: res.retry_count || 3,
+        notify_on_failure: res.notify_on_failure !== false
+      })
+      scriptList.value = res.scripts.map((script: any) => {
+        return {
+          // ...script,
+          index_id: Math.random().toString(36).slice(2, 11),
+          parameters: script.params,
+          script_id: script.id,
+          script_name: script.scriptEntity.name,
+          form_str: script.form_str,
+          script_type: script.scriptEntity.script_type,
+          description: script.scriptEntity.description,
+          tags: script.scriptEntity.tags,
+        }
+      })
+      console.log(scriptList.value, res.scripts)
+    } catch (error) {
+      console.log(error)
+    } finally{
+      editLoading.value=false
+    }
   } else {
     // 创建模式
     Object.assign(formData, {
@@ -356,7 +370,7 @@ const open = (row?: any) => {
       description: '',
       type: 'script',
       cron_expression: '',
-      status: 'enabled',
+      enabled: true,
       tags: [],
       script_id: '',
       template_id: '',
@@ -368,7 +382,7 @@ const open = (row?: any) => {
     scriptList.value.push({
       script_id: '',
       form_str: '',
-      index_id: Math.random().toString(36).substr(2, 9)
+      index_id: Math.random().toString(36).slice(2, 11)
     })
   }
 }
@@ -423,7 +437,7 @@ const addScript = () => {
   scriptList.value.push({
     script_id: '',
     form_str: '',
-    index_id: Math.random().toString(36).substr(2, 9)
+    index_id: Math.random().toString(36).slice(2, 11)
   })
 }
 const selectScript = (index: number) => {

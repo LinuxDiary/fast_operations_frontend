@@ -89,7 +89,7 @@
                 {{ script.id || script.script_id || '-' }}
               </el-descriptions-item>
               <el-descriptions-item label="脚本名称">
-                {{ script.script_name || script.name || '-' }}
+                {{ script.scriptEntity.name || script.name || '-' }}
               </el-descriptions-item>
               <el-descriptions-item label="脚本类型" v-if="script.script_type">
                 {{ script.script_type }}
@@ -364,13 +364,14 @@ defineExpose({
   }
 
   .scripts-list {
+    height: 400px;
+    overflow-y: auto;
     .script-item {
       margin-bottom: 24px;
       padding: 16px;
       border: 1px solid #e4e7ed;
       border-radius: 8px;
       background: #fafafa;
-
       &:last-child {
         margin-bottom: 0;
       }

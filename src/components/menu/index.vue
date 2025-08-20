@@ -5,31 +5,17 @@
       <!-- <span>快速部署</span> -->
       <img class="logo-text" src="@/assets/home/menu-text.png" alt="">
     </div>
-    <el-menu 
-      ref="menuRef"
-      :collapse-transition="false" 
-      :default-active="activeMenu" 
-      :default-openeds="defaultOpeneds"
-      class="el-menu-vertical" 
-      style="border-right: none" 
-      background-color="transparent" 
-      text-color="#BFCBD9"
-      active-text-color="#03BF8A"
-      @mouseleave="handleMenuContainerLeave">
+    <el-menu ref="menuRef" :collapse-transition="false" :default-active="activeMenu" :default-openeds="defaultOpeneds"
+      class="el-menu-vertical" style="border-right: none" background-color="transparent" text-color="#BFCBD9"
+      active-text-color="#03BF8A" @mouseleave="handleMenuContainerLeave">
       <template v-for="menu in menus" :key="menu.path">
-        <sidebar-item 
-          :item="menu" 
-          :activeMenu="activeMenu" 
-          :hoveredMenuPath="hoveredMenuPath"
+        <sidebar-item :item="menu" :activeMenu="activeMenu" :hoveredMenuPath="hoveredMenuPath"
           @menu-hover="handleMenuHover" />
       </template>
     </el-menu>
-    
+
     <!-- 移动指示器 -->
-    <div 
-      ref="indicatorRef"
-      class="menu-moving-indicator"
-      :class="{ 'indicator-visible': indicatorVisible }"></div>
+    <div ref="indicatorRef" class="menu-moving-indicator" :class="{ 'indicator-visible': indicatorVisible }"></div>
   </div>
 </template>
 
@@ -90,21 +76,21 @@ const defaultOpeneds = computed(() => {
  */
 const handleMenuHover = (element: HTMLElement, menuPath: string) => {
   if (!indicatorRef.value || !menuRef.value) return
-  
+
   // 记录当前悬停的菜单项路径
   hoveredMenuPath.value = menuPath
-  
+
   nextTick(() => {
     const menuContainer = indicatorRef.value?.parentElement
     if (!menuContainer) return
-    
+
     const containerRect = menuContainer.getBoundingClientRect()
     const elementRect = element.getBoundingClientRect()
-    
+
     // 计算指示器位置（相对于menu-container）
     const top = elementRect.top - containerRect.top + 9
     const left = 20
-    
+
     // 设置指示器位置和显示
     indicatorRef.value.style.top = `${top}px`
     indicatorRef.value.style.left = `${left}px`
@@ -125,6 +111,7 @@ const handleMenuContainerLeave = () => {
 <style scoped lang="scss">
 .menu-container {
   position: relative;
+  overflow: hidden;
 }
 
 .logo {
@@ -135,12 +122,14 @@ const handleMenuContainerLeave = () => {
   align-items: center;
   background-image: url('@/assets/home/menu-title.png');
   background-size: 100% 100%;
+
   .logo-img {
     width: 26px;
     margin-left: 20px;
     margin-right: 10px;
   }
-  .logo-text{
+
+  .logo-text {
     height: 21px;
   }
 
@@ -159,35 +148,19 @@ const handleMenuContainerLeave = () => {
 //       margin-left: 54px;}
 // }
 .el-menu {
-  margin-top: 38px;
-  // background: #000;
-  // border-right: none !important;
+  // margin-top: 38px;
+  height: calc(100vh - 58px);
+  overflow: auto;
+
   .el-menu-item {
-    // margin-left: 54px;
-    // padding-left: 16px !important;
-    // margin-right: 10px;
-    // border-radius: 8px;
+    &.is-active {}
 
-    &.is-active {
-      // background-color: #ffffff !important;
-      // --el-menu-bg-color: #ffffff !important;
-      // color: #409eff !important;
-      // margin-left: 54px;
-      // margin-right: 10px;
-      // padding-left: 16px;
-      // border-radius: 8px;
-    }
-
-    &:hover {
-      // background-color: rgba($color: #fff, $alpha: 0.5) !important;
-    }
+    &:hover {}
   }
 
   .el-sub-menu {
     .el-sub-menu__title {
-      &:hover {
-        // background-color: rgba($color: #fff, $alpha: 0.5) !important;
-      }
+      &:hover {}
     }
   }
 }
@@ -202,8 +175,9 @@ const handleMenuContainerLeave = () => {
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 1000;
   pointer-events: none;
-  
+
   &.indicator-visible {
     opacity: 1;
   }
-}</style>
+}
+</style>
