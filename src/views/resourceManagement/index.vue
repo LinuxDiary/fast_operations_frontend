@@ -2,38 +2,43 @@
   <div v-loading="isLoaded" style="height: 100%">
     <div class="resource_header">
       <el-row class="resource_query" :gutter="20">
+        <el-col :span="8"></el-col>
+        <el-col :span="8"></el-col>
         <el-col :span="8">
-          <div>
-            <el-input v-model="query.dir" placeholder="路径">
-              <template #prepend>
-                <el-button @click="upbackDir" icon="back"></el-button>
-              </template>
-              <template #append>
-                <el-button icon="Search" @click="getMaterialList(true)"></el-button>
-              </template>
-            </el-input>
+          <div class="search-box">
+            <div class="search-box-title">文件名称</div>
+            <div class="search-box-inp" style="flex: 1">
+              <el-input v-model="query.rs_name" placeholder="请输入文件名称"> </el-input>
+            </div>
+            <div><el-button type="primary" @click="getMaterialList(true)" icon="Search">搜索</el-button></div>
           </div>
         </el-col>
-        <el-col :span="8">
-          <div style="text-align: right">
-            <el-input v-model="query.key" placeholder="文件名">
-              <template #append>
-                <el-button @click="getMaterialList(true)" icon="Search"></el-button>
-              </template>
-            </el-input>
-          </div>
-        </el-col>
-        <el-col :span="8">
-          <div style="text-align: right">
+      </el-row>
+      <el-row>
+        <el-col>
+          <div style="text-align: left">
             <el-button type="primary" @click="createDir">新建文件夹</el-button>
-            <el-button type="primary" v-if="!isSelect" @click="isSelect = true">多选</el-button>
+            <el-button type="primary" v-if="!isSelect" @click="isSelect = true">批量处理</el-button>
             <el-button type="primary" v-else @click="isSelect = false">取消</el-button>
             <el-button type="primary" v-if="isSelect" @click="delobj">删除</el-button>
             <el-button type="primary" v-if="!isSelect" @click="show_upload = true">上传文件</el-button>
           </div>
         </el-col>
+        <el-col style="text-align: right" v-if="isSelect">
+          <div class="table-toolbar">
+            <el-button
+              :type="selectedCount == imgList?.datalist.length ? 'primary' : ''"
+              :icon="Select"
+              size="small"
+              circle
+              @click="toggleSelect"
+            />
+            <span> 全选 </span>
+            <span class="selected-count" style="margin-left: 8px">已选中{{ selectedCount }}项 </span>
+          </div>
+        </el-col>
       </el-row>
-      <el-row>
+      <!-- <el-row>
         <el-col :span="24">
           <el-pagination
             background
@@ -47,7 +52,7 @@
           >
           </el-pagination>
         </el-col>
-      </el-row>
+      </el-row> -->
     </div>
 
     <div class="masonry_img_list">
@@ -60,39 +65,64 @@
             :body-style="{ padding: '10px' }"
           >
             <div @click="selectItem(item)">
-              <div v-if="item.type == 'image'" @dblclick="slsectfile(item)">
+              <div class="card-top">
+                <div class="card-top-sel">
+                  <el-button
+                    v-if="isSelect"
+                    :type="item.isSelect ? 'primary' : ''"
+                    :icon="Select"
+                    size="small"
+                    circle
+                  />
+                </div>
+                <div>
+                  <el-dropdown trigger="click" @command="handleCommand">
+                    <el-button text>
+                      <el-icon><MoreFilled /></el-icon>
+                    </el-button>
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item command="detail">详情</el-dropdown-item>
+                        <el-dropdown-item command="download">下载</el-dropdown-item>
+                        <el-dropdown-item command="rename">重命名</el-dropdown-item>
+                      </el-dropdown-menu>
+                    </template>
+                  </el-dropdown>
+                </div>
+              </div>
+              <!-- v-if="item.rs_type == 'image'" -->
+              <div @dblclick="slsectfile(item)">
                 <el-image
                   :key="item.uuid"
                   :preview-src-list="[item.src]"
-                  :src="item.src"
+                  :src="fileImg"
                   class="image"
                   @error="imgload"
                   @load="imgload"
                 />
-                <div style="padding: 14px">
+                <div style="padding: 14px; text-align: center">
                   <span>{{ item.name }}</span>
-                  <div class="bottom clearfix">
-                    <!-- <span class="time">{{ item.size | toSize }}</span> -->
+                  <!-- <div class="bottom clearfix">
                     <br />
                     <el-button link @click="removeFile(item)" class="button" type="primary">删除</el-button>
-                  </div>
+                  </div> -->
                 </div>
               </div>
-              <div
-                v-else-if="item.type == 'dir'"
+              <!-- <div
+                v-else-if="item.rs_type == 'dir'"
                 @dblclick="(query.dir ? backDir.push(query.dir) : '', (query.dir = item.key), getMaterialList())"
               >
-                <el-image :key="item.uuid" :src="fileImg1" @error="imgload" @load="imgload" alt="" />
-                <div style="padding: 14px">
+                <el-image class="image" :key="item.uuid" :src="fileImg" @error="imgload" @load="imgload" alt="" />
+                <div class="image-title">
                   <span>{{ item.name }}</span>
                 </div>
               </div>
               <div v-else @dblclick="slsectfile(item)">
-                <el-image :key="item.uuid" :src="fileImg2" @error="imgload" @load="imgload" alt="" />
-                <div style="padding: 14px">
+                <el-image class="image" :key="item.uuid" :src="fileImg2" @error="imgload" @load="imgload" alt="" />
+                <div class="image-title">
                   <span>{{ item.name }}</span>
                 </div>
-              </div>
+              </div> -->
             </div>
           </el-card>
         </div>
@@ -143,6 +173,7 @@
       </el-upload>
     </div>
   </el-drawer>
+  <AddResource ref="editAccountRef" @close="getCloseCallBack"></AddResource>
 </template>
 <script lang="ts" setup>
 import {
@@ -150,6 +181,7 @@ import {
   reactive,
   onMounted,
   onBeforeUnmount,
+  computed,
   watch,
   nextTick,
   defineProps,
@@ -157,18 +189,36 @@ import {
   defineComponent,
 } from 'vue';
 import Masonry from 'masonry-layout';
+import { Select, MoreFilled } from '@element-plus/icons-vue';
 import { ElMessageBox, ElMessage } from 'element-plus';
-import fileImg1 from '@/assets/img/fileImg1.png';
+import fileImg from '@/assets/img/fileImg.png';
 import fileImg2 from '@/assets/img/fileImg2.png';
-
+import { resourceSpace } from '@/api/internal';
+import AddResource from './addResource.vue';
+const isSelected = ref(false);
+const toggleSelect = () => {
+  isSelected.value = !isSelected.value;
+  if (imgList.datalist && imgList.datalist.length > 0) {
+    imgList.datalist.forEach(item => {
+      item.isSelect = isSelected.value;
+    });
+  }
+};
+const selectedCount = computed(() => {
+  if (!imgList.datalist) return 0;
+  return imgList.datalist.filter((item: any) => item.isSelect).length;
+});
 const loading = ref(false);
 const backDir = ref(['']);
 const query = reactive({
   page: 1,
-  pageSize: 30,
-  dir: '',
-  key: '',
-  total: 0,
+  pageSize: 999,
+  rs_name: '',
+  rs_type: '',
+  rs_path: '',
+  // dir: '',
+  // key: '',
+  // total: 0,
 });
 const masonry = ref();
 // const isLoaded = ref(true);
@@ -238,192 +288,165 @@ const getMaterialList = async (isResetting?: boolean | undefined) => {
   if (loading.value) {
     return;
   }
+
   loading.value = true;
+
   if (isResetting) {
     query.page = 1;
   }
   const querydata = {
     ...query,
   };
-  const res: any = {
-    list: [
-      {
-        create_time: '2025-04-24T15:03:23.639Z',
-        update_time: '2025-04-24T15:03:23.639Z',
-        resource_id: 280,
-        key: '6666/',
-        size: 0,
-        type: 'dir',
-      },
-      {
-        create_time: '2025-03-29T18:34:23.800Z',
-        update_time: '2025-03-29T18:34:23.800Z',
-        resource_id: 89,
-        key: 'qweq/',
-        size: 0,
-        type: 'dir',
-      },
-      {
-        create_time: '2025-03-29T18:34:02.383Z',
-        update_time: '2025-03-29T18:34:02.383Z',
-        resource_id: 87,
-        key: 's3123/',
-        size: 0,
-        type: 'dir',
-      },
-      {
-        create_time: '2025-03-29T18:34:02.279Z',
-        update_time: '2025-03-29T18:34:02.279Z',
-        resource_id: 86,
-        key: '123/',
-        size: 0,
-        type: 'dir',
-      },
-      {
-        create_time: '2025-03-29T18:22:42.464Z',
-        update_time: '2025-03-29T18:22:42.464Z',
-        resource_id: 81,
-        key: 's3/',
-        size: 0,
-        type: 'dir',
-      },
-    ],
-    total: 5,
-    pageSize: 30,
-    page: 1,
-  };
-  query.total = res.total;
+  // const res: any = {
+  //   list: [
+  //     {
+  //       create_time: '2025-04-24T15:03:23.639Z',
+  //       update_time: '2025-04-24T15:03:23.639Z',
+  //       resource_id: 280,
+  //       key: '6666/',
+  //       size: 0,
+  //       type: 'dir',
+  //     },
+  //     {
+  //       create_time: '2025-03-29T18:34:23.800Z',
+  //       update_time: '2025-03-29T18:34:23.800Z',
+  //       resource_id: 89,
+  //       key: 'qweq/',
+  //       size: 0,
+  //       type: 'dir',
+  //     },
+  //     {
+  //       create_time: '2025-03-29T18:34:02.383Z',
+  //       update_time: '2025-03-29T18:34:02.383Z',
+  //       resource_id: 87,
+  //       key: 's3123/',
+  //       size: 0,
+  //       type: 'dir',
+  //     },
+  //     {
+  //       create_time: '2025-03-29T18:34:02.279Z',
+  //       update_time: '2025-03-29T18:34:02.279Z',
+  //       resource_id: 86,
+  //       key: '123/',
+  //       size: 0,
+  //       type: 'dir',
+  //     },
+  //     {
+  //       create_time: '2025-03-29T18:22:42.464Z',
+  //       update_time: '2025-03-29T18:22:42.464Z',
+  //       resource_id: 81,
+  //       key: 's3/',
+  //       size: 0,
+  //       type: 'dir',
+  //     },
+  //   ],
+  //   total: 5,
+  //   pageSize: 30,
+  //   page: 1,
+  // };
+
+  const res = await resourceSpace.getResourceList(querydata);
+  console.log(res, 'res');
+  // const res = await queryResourceList(querydata);
+  // query.total = res.total;
   imgList.imgloadlist = [];
-  const resFilterData = res.list.map((item: { key: string; type: string }) => {
-    const name_list = item.key.split('/');
+  const resFilterData = res.list.map((item: any) => {
+    // const name_list = item.key.split('/');
     return {
       ...item,
       src: `${baseUrl.value ? baseUrl.value : `http://s2.gnip.vip:29350/static/oss/`}${item.key}`,
-      name: item.type == 'dir' ? name_list[name_list.length - 2] : name_list.pop(),
+      // name: item.type == 'dir' ? name_list[name_list.length - 2] : name_list.pop(),
+      name: item.rs_name,
       isSelect: false,
       // uuid: uuidv4(),
     };
   });
   imgList.datalist = resFilterData;
   console.log(imgList.datalist, '55');
-
-  try {
-    isLoaded.value = true;
-    // const token = configStore.token
-    // const res = await queryResourceList(querydata)
-    const res: any = {
-      code: 200,
-      data: {
-        list: [
-          {
-            create_time: '2025-04-24T15:03:23.639Z',
-            update_time: '2025-04-24T15:03:23.639Z',
-            resource_id: 280,
-            key: '6666/',
-            size: 0,
-            type: 'dir',
-          },
-          {
-            create_time: '2025-03-29T18:34:23.800Z',
-            update_time: '2025-03-29T18:34:23.800Z',
-            resource_id: 89,
-            key: 'qweq/',
-            size: 0,
-            type: 'dir',
-          },
-          {
-            create_time: '2025-03-29T18:34:02.383Z',
-            update_time: '2025-03-29T18:34:02.383Z',
-            resource_id: 87,
-            key: 's3123/',
-            size: 0,
-            type: 'dir',
-          },
-          {
-            create_time: '2025-03-29T18:34:02.279Z',
-            update_time: '2025-03-29T18:34:02.279Z',
-            resource_id: 86,
-            key: '123/',
-            size: 0,
-            type: 'dir',
-          },
-          {
-            create_time: '2025-03-29T18:22:42.464Z',
-            update_time: '2025-03-29T18:22:42.464Z',
-            resource_id: 81,
-            key: 's3/',
-            size: 0,
-            type: 'dir',
-          },
-        ],
-        total: 5,
-        pageSize: 30,
-        page: 1,
-      },
-      msg: '请求成功',
-    };
-    query.total = res.total;
-    imgList.imgloadlist = [];
-    // const resFilterData = await Promise.all(res.list.map(async (item: { key: string; type: string; }) => {
-    //   const name_list = item.key.split('/');
-    //   let base64Src = ''
-    //   if (item.type === 'image') {
-    //     base64Src = await fetchImageAsBase64(`${import.meta.env.MODE === 'development' ? '' : 'http://s2.gnip.vip:29350'}/api/admin/oss/${item.key}`, token);
-    //   }
-    //   return {
-    //     ...item,
-    //     base64Src,
-    //     name: item.type == 'dir' ? name_list[name_list.length - 2] : name_list.pop(),
-    //     isSelect: false,
-    //     uuid: uuidv4()
-    //   };
-    // }));
-
-    const resFilterData = res.list.map((item: { key: string; type: string }) => {
-      const name_list = item.key.split('/');
-      return {
-        ...item,
-        src: `${baseUrl.value ? baseUrl.value : `http://s2.gnip.vip:29350/static/oss/`}${item.key}`,
-        name: item.type == 'dir' ? name_list[name_list.length - 2] : name_list.pop(),
-        isSelect: false,
-        // uuid: uuidv4(),
-      };
+  loading.value = false;
+  // 手动触发布局更新
+  nextTick(() => {
+    masonry.value = new Masonry('.resource_list_box', {
+      itemSelector: '.resource_list_box_item',
+      gutter: 28,
+      percentPosition: true,
+      transitionDuration: '0.3s',
     });
+  });
 
-    if (res.list.length == 0) {
-      isLoaded.value = false;
-    }
-    imgList.datalist = resFilterData;
-    loading.value = false;
-  } catch (error) {
-    console.error('请求失败:', error);
-  } finally {
-    // 手动触发布局更新
-    // nextTick(() => {
-    //   masonry.value.layout();
-    // });
-  }
+  // try {
+  //   isLoaded.value = true;
+  //   // const token = configStore.token
+  //   // const res = await queryResourceList(querydata)
+
+  //   // query.total = res.total;
+  //   imgList.imgloadlist = [];
+  //   // const resFilterData = await Promise.all(res.list.map(async (item: { key: string; type: string; }) => {
+  //   //   const name_list = item.key.split('/');
+  //   //   let base64Src = ''
+  //   //   if (item.type === 'image') {
+  //   //     base64Src = await fetchImageAsBase64(`${import.meta.env.MODE === 'development' ? '' : 'http://s2.gnip.vip:29350'}/api/admin/oss/${item.key}`, token);
+  //   //   }
+  //   //   return {
+  //   //     ...item,
+  //   //     base64Src,
+  //   //     name: item.type == 'dir' ? name_list[name_list.length - 2] : name_list.pop(),
+  //   //     isSelect: false,
+  //   //     uuid: uuidv4()
+  //   //   };
+  //   // }));
+
+  //   const resFilterData = res.list.map((item: { key: string; type: string }) => {
+  //     const name_list = item.key.split('/');
+  //     return {
+  //       ...item,
+  //       src: `${baseUrl.value ? baseUrl.value : `http://s2.gnip.vip:29350/static/oss/`}${item.key}`,
+  //       name: item.type == 'dir' ? name_list[name_list.length - 2] : name_list.pop(),
+  //       isSelect: false,
+  //       // uuid: uuidv4(),
+  //     };
+  //   });
+
+  //   if (res.list.length == 0) {
+  //     isLoaded.value = false;
+  //   }
+  //   imgList.datalist = resFilterData;
+  //   loading.value = false;
+  // } catch (error) {
+  //   console.error('请求失败:', error);
+  // } finally {
+  //   // 手动触发布局更新
+  //   nextTick(() => {
+  //     masonry.value.layout();
+  //   });
+  // }
 };
 
-// 创建
+// 创建文件夹
+const editAccountRef = ref();
 const createDir = () => {
-  ElMessageBox.prompt('请输入文件夹名称', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-  })
-    .then(({ value }) => {
-      console.log(value);
-      // editDir({ dir: query.dir + value + '/' }).then(res => {
-      //   console.log(res)
-      //   getMaterialList()
-      // })
-    })
-    .catch(() => {
-      ElMessage({
-        type: 'info',
-        message: '取消输入',
-      });
-    });
+  editAccountRef.value.open();
+  // ElMessageBox.prompt('请输入文件夹名称', '提示', {
+  //   confirmButtonText: '确定',
+  //   cancelButtonText: '取消',
+  // })
+  //   .then(({ value }) => {
+  //     console.log(value);
+  //     // editDir({ dir: query.dir + value + '/' }).then(res => {
+  //     //   console.log(res)
+  //     //   getMaterialList()
+  //     // })
+  //   })
+  //   .catch(() => {
+  //     ElMessage({
+  //       type: 'info',
+  //       message: '取消输入',
+  //     });
+  //   });
+};
+// 创建用户回调
+const getCloseCallBack = () => {
+  getMaterialList();
 };
 const delobj = async () => {
   // const selectList = imgList.datalist.filter(item => item.isSelect)
@@ -476,7 +499,7 @@ const selectItem = (item: { isSelect: boolean }) => {
     return;
   }
   item.isSelect = !item.isSelect;
-  console.log(item);
+  // console.log(item);
 };
 const slsectfile = (item: { key: string }) => {
   if (!props.slsectFile) {
@@ -559,6 +582,20 @@ const submitUpload = () => {
   console.log(upfiles.value);
 };
 
+const handleCommand = (command: string) => {
+  switch (command) {
+    case 'detail':
+      // Handle detail action
+      break;
+    case 'download':
+      // Handle download action
+      break;
+    case 'rename':
+      // Handle rename action
+      break;
+  }
+};
+
 onMounted(async () => {
   await getInitData();
   await getMaterialList();
@@ -606,7 +643,7 @@ watch(
   }
 
   .select_box_select {
-    border: 3px solid red;
+    border: 3px solid #03bf8a;
     border-radius: 4px;
   }
 
@@ -614,6 +651,30 @@ watch(
     width: 240px;
     margin-bottom: 20px;
     // transition: transform 1s ease;
+    .image {
+      padding-left: 10px;
+    }
+    .image-title {
+      text-align: center;
+      padding-bottom: 15px;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      &-sel {
+        margin-top: 5px;
+      }
+    }
+  }
+}
+.search-box {
+  display: flex;
+  justify-content: space-between;
+  &-title {
+    line-height: 32px;
+  }
+  &-inp {
+    margin: 0 15px;
   }
 }
 </style>
