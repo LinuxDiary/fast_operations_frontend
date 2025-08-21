@@ -2,7 +2,22 @@
   <div v-loading="isLoaded" style="height: 100%">
     <div class="resource_header">
       <el-row class="resource_query" :gutter="20">
-        <el-col :span="8"></el-col>
+        <el-col :span="8">
+          <div class="path-navigator">
+            <el-breadcrumb separator=">">
+              <el-breadcrumb-item @click="handlePath">
+                <img style="height: 16px" :src="resource_home" alt="" />
+              </el-breadcrumb-item>
+              <el-breadcrumb-item
+                v-for="(path, index) in currentPath"
+                :key="index"
+                style="font-size: 16px; line-height: 18px"
+              >
+                <span @click="handlePathClick(index)">{{ path }}</span>
+              </el-breadcrumb-item>
+            </el-breadcrumb>
+          </div>
+        </el-col>
         <el-col :span="8"></el-col>
         <el-col :span="8">
           <div class="search-box">
@@ -21,7 +36,7 @@
             <el-button type="primary" v-if="!isSelect" @click="isSelect = true">批量处理</el-button>
             <el-button type="primary" v-else @click="isSelect = false">取消</el-button>
             <el-button type="primary" v-if="isSelect" @click="delobj">删除</el-button>
-            <el-button type="primary" v-if="!isSelect" @click="show_upload = true">上传文件</el-button>
+            <el-button type="primary" v-if="!isSelect" @click="handleKey">上传文件</el-button>
           </div>
         </el-col>
         <el-col style="text-align: right" v-if="isSelect">
@@ -76,29 +91,32 @@
                   />
                 </div>
                 <div>
-                  <el-dropdown trigger="click" @command="handleCommand">
-                    <el-button text>
-                      <el-icon><MoreFilled /></el-icon>
-                    </el-button>
+                  <el-dropdown>
+                    <img @click.stop style="width: 25px; cursor: pointer" :src="resource_drop" alt="" />
+                    <!-- <el-button text>
+                      <el-icon></el-icon>
+                    </el-button> -->
                     <template #dropdown>
                       <el-dropdown-menu>
-                        <el-dropdown-item command="detail">详情</el-dropdown-item>
-                        <el-dropdown-item command="download">下载</el-dropdown-item>
-                        <el-dropdown-item command="rename">重命名</el-dropdown-item>
+                        <!-- <el-dropdown-item command="detail">详情</el-dropdown-item> -->
+                        <el-dropdown-item @click="handleDown(item)">下载</el-dropdown-item>
+                        <el-dropdown-item @click="handleUpdate(item)">重命名</el-dropdown-item>
                       </el-dropdown-menu>
                     </template>
                   </el-dropdown>
                 </div>
               </div>
+              <div>{{ item.rs_path }}</div>
               <!-- v-if="item.rs_type == 'image'" -->
               <div @dblclick="slsectfile(item)">
                 <el-image
                   :key="item.uuid"
                   :preview-src-list="[item.src]"
-                  :src="fileImg"
+                  :src="item.rs_type == 'directory' ? fileImg_1 : fileImg_2"
                   class="image"
                   @error="imgload"
                   @load="imgload"
+                  style="pointer-events: none; user-select: none"
                 />
                 <div style="padding: 14px; text-align: center">
                   <span>{{ item.name }}</span>
@@ -131,48 +149,8 @@
   </div>
 
   <!-- 上传文件 -->
-  <el-drawer
-    title="上传列表"
-    :append-to-body="slsectFile"
-    v-model="show_upload"
-    direction="rtl"
-    size="40%"
-    :before-close="handleClose"
-  >
-    <div class="upload">
-      <el-upload
-        class="upload-demo"
-        ref="upload"
-        action="/api/admin/upload"
-        drag
-        :data="uploadData"
-        :accept="fileType.join(',')"
-        :on-preview="handlePreview"
-        :headers="uploadHeaders"
-        name="files"
-        multiple
-        :on-success="handleSuccess"
-        :on-error="handleError"
-        :on-change="handleChange"
-        :file-list="upfiles"
-        :auto-upload="false"
-        :before-upload="handleBeforeUpload"
-      >
-        <template #trigger>
-          <el-icon class="el-icon--upload"><upload-filled /></el-icon>
-          <div class="el-upload__text">将文件拖放到此处或<em>点击上传</em></div>
-        </template>
-        <el-button style="margin-left: 10px" size="small" type="success" @click="submitUpload">上传到服务器</el-button>
-        <el-switch
-          style="margin-left: 10px"
-          v-model="uploadData.keepOriginName"
-          :active-value="true"
-          :inactive-value="false"
-          active-text="是否使用原名"
-        />
-      </el-upload>
-    </div>
-  </el-drawer>
+  <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
+
   <AddResource ref="editAccountRef" @close="getCloseCallBack"></AddResource>
 </template>
 <script lang="ts" setup>
@@ -191,10 +169,13 @@ import {
 import Masonry from 'masonry-layout';
 import { Select, MoreFilled } from '@element-plus/icons-vue';
 import { ElMessageBox, ElMessage } from 'element-plus';
-import fileImg from '@/assets/img/fileImg.png';
-import fileImg2 from '@/assets/img/fileImg2.png';
+import fileImg_1 from '@/assets/img/fileImg_1.png';
+import fileImg_2 from '@/assets/img/fileImg_2.png';
+import resource_home from '@/assets/img/resource_home.png';
+import resource_drop from '@/assets/img/resource_drop.png';
 import { resourceSpace } from '@/api/internal';
 import AddResource from './addResource.vue';
+import importCodeDialog from '@/components/importCodeDialog/index.vue';
 const isSelected = ref(false);
 const toggleSelect = () => {
   isSelected.value = !isSelected.value;
@@ -208,6 +189,7 @@ const selectedCount = computed(() => {
   if (!imgList.datalist) return 0;
   return imgList.datalist.filter((item: any) => item.isSelect).length;
 });
+
 const loading = ref(false);
 const backDir = ref(['']);
 const query = reactive({
@@ -215,17 +197,29 @@ const query = reactive({
   pageSize: 999,
   rs_name: '',
   rs_type: '',
-  rs_path: '',
+  rs_path: '/',
   // dir: '',
   // key: '',
   // total: 0,
 });
+
+// 路径
+const currentPath = ref<string[]>([]);
+const handlePath = () => {
+  query.rs_path = '/';
+  currentPath.value = [];
+  getMaterialList(true);
+};
+const handlePathClick = (index: number) => {
+  const newPath = currentPath.value.slice(0, index + 1);
+  currentPath.value = newPath;
+  query.rs_path = '/' + newPath.join('/');
+  getMaterialList(true);
+};
 const masonry = ref();
 // const isLoaded = ref(true);
 const isSelect = ref(false);
 const show_upload = ref(false);
-const upload = ref<any>({});
-
 interface ImgList {
   datalist: any[];
   imgloadlist: any[];
@@ -425,7 +419,7 @@ const getMaterialList = async (isResetting?: boolean | undefined) => {
 // 创建文件夹
 const editAccountRef = ref();
 const createDir = () => {
-  editAccountRef.value.open();
+  editAccountRef.value.open('add', query.rs_path);
   // ElMessageBox.prompt('请输入文件夹名称', '提示', {
   //   confirmButtonText: '确定',
   //   cancelButtonText: '取消',
@@ -444,34 +438,53 @@ const createDir = () => {
   //     });
   //   });
 };
+// 更新文件夹
+const handleUpdate = (row: any) => {
+  editAccountRef.value.open('edit', row);
+};
+// 文件下载
+const handleDown = async (row: any) => {
+  console.log(row);
+  try {
+    await resourceSpace.fileDownload(row.rs_id);
+    ElMessage.success('下载成功');
+  } catch (error) {
+    console.error('请求失败:', error);
+  }
+};
 // 创建用户回调
 const getCloseCallBack = () => {
   getMaterialList();
 };
+// 删除
 const delobj = async () => {
-  // const selectList = imgList.datalist.filter(item => item.isSelect)
-  // console.log(selectList)
-  // if (selectList.length == 0) {
-  //   ElMessage.error('请选择要删除的文件')
-  //   return
-  // }
-  // const isdel = await ElMessageBox.confirm('此操作将永久删除该文件, 是否继续?', '提示', {
-  //   confirmButtonText: '确定',
-  //   cancelButtonText: '取消',
-  //   type: 'warning'
-  // })
-  //   .then(() => {
-  //     return true
-  //   })
-  //   .catch(() => {
-  //     return false
-  //   })
-  // if (!isdel) {
-  //   return
-  // }
-  // const res = await deleteMaterial({ resource_id: selectList.map(item => item.resource_id) })
-  // console.log(res)
-  // getMaterialList()
+  const selectList = imgList.datalist.filter(item => item.isSelect);
+  console.log(selectList);
+  if (selectList.length == 0) {
+    ElMessage.error('请选择要删除的文件');
+    return;
+  }
+  const isdel = await ElMessageBox.confirm('此操作将永久删除该文件, 是否继续?', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  })
+    .then(() => {
+      return true;
+    })
+    .catch(() => {
+      return false;
+    });
+  if (!isdel) {
+    return;
+  }
+  try {
+    await resourceSpace.deleteResourceSpace({ ids: selectList.map(item => item.rs_id) });
+    ElMessage.success('删除成功');
+    getMaterialList();
+  } catch (error) {
+    console.error('请求失败:', error);
+  }
 };
 
 const onDrop = (e: { dataTransfer: { files: any } }) => {
@@ -501,10 +514,26 @@ const selectItem = (item: { isSelect: boolean }) => {
   item.isSelect = !item.isSelect;
   // console.log(item);
 };
-const slsectfile = (item: { key: string }) => {
-  if (!props.slsectFile) {
-    return;
+const splitPath = (path: string, depth?: number): string[] => {
+  if (!path) return [];
+  const parts = path.split('/').filter(Boolean);
+  return depth ? parts.slice(0, depth) : parts;
+};
+// 双击卡片
+const slsectfile = (item: any) => {
+  // if (!props.slsectFile) {
+  //   return;
+  // }
+  console.log(item);
+
+  if (item.rs_path) {
+    const allDirs = item.rs_type == 'directory' ? splitPath(item.rs_path) : splitPath(item.rs_path).slice(0, -1);
+    currentPath.value = allDirs;
+    query.rs_path = '/' + allDirs.join('/') + '/';
+    getMaterialList(true);
+    console.log(query.rs_path);
   }
+
   // emit('slsectfile', './oss/' + item.key)
 };
 const imgload = async () => {
@@ -576,23 +605,26 @@ const handleBeforeUpload = (file: any) => {
   return true;
 };
 
-const submitUpload = () => {
-  console.log(upload.value);
-  upload.value.submit();
-  console.log(upfiles.value);
+// 文件上传
+const importCodeDialogRef = ref();
+const handleKey = () => {
+  // currentRow.value = row;
+  importCodeDialogRef.value.open();
 };
-
-const handleCommand = (command: string) => {
-  switch (command) {
-    case 'detail':
-      // Handle detail action
-      break;
-    case 'download':
-      // Handle download action
-      break;
-    case 'rename':
-      // Handle rename action
-      break;
+const importCodeSubmit = async (formData: FormData) => {
+  // await uploadSecretKeyManagement(formData);
+  formData.append('path', query.rs_path);
+  try {
+    await resourceSpace.fileUpload(formData);
+    ElMessage.success('文件上传成功');
+    importCodeDialogRef.value.close();
+    getMaterialList();
+  } catch (error: any) {
+    if (error.code === 400 && error.message === 'Invalid file path') {
+      ElMessage.error('文件路径格式无效，请确保路径格式正确');
+    } else {
+      ElMessage.error('文件上传失败');
+    }
   }
 };
 
@@ -661,9 +693,9 @@ watch(
     .card-top {
       display: flex;
       justify-content: space-between;
-      &-sel {
-        margin-top: 5px;
-      }
+      // &-sel {
+      //   margin-top: 5px;
+      // }
     }
   }
 }
@@ -675,6 +707,24 @@ watch(
   }
   &-inp {
     margin: 0 15px;
+  }
+}
+.path-navigator {
+  padding: 8px 0;
+
+  :deep(.el-breadcrumb) {
+    font-size: 14px;
+
+    .el-breadcrumb__item {
+      .el-breadcrumb__inner {
+        color: #606266;
+        cursor: pointer;
+
+        &:hover {
+          color: #409eff;
+        }
+      }
+    }
   }
 }
 </style>

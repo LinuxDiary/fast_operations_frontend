@@ -59,15 +59,33 @@ export const resourceSpace = {
     return request.post(`/resource-spaces/detail/${id}`);
   },
   // 更新资源空间
-  updateResourceSpace: (id: any): Promise<any> => {
-    return request.post(`/resource-spaces/update/${id}`);
+  updateResourceSpace: (id: any, data: any): Promise<any> => {
+    return request.post(`/resource-spaces/update/${id}`, data);
   },
   // 删除资源空间
-  deleteResourceSpace: (id: any): Promise<any> => {
-    return request.post(`/resource-spaces/delete/${id}`);
+  deleteResourceSpace: (ids: any): Promise<any> => {
+    return request.post(`/resource-spaces/delete`, ids);
   },
   // 获取资源访问链接
   getResoureLink: (id: any): Promise<any> => {
     return request.get(`/resource/${id}`);
+  },
+  // 文件上传
+  // fileUpload: (file: any, path?: any): Promise<any> => {
+  //   const formData = new FormData();
+  //   formData.append('file', file);
+  //   formData.append('path', path);
+  //   return request.post(`/resource-spaces/upload`, formData, {
+  //     headers: {
+  //       'Content-Type': 'multipart/form-data',
+  //     },
+  //   });
+  // },
+  fileUpload: (formData: any): Promise<any> => {
+    return request.post(`/resource-spaces/upload`, formData);
+  },
+  // 文件下载
+  fileDownload: (id: any): Promise<any> => {
+    return request.post(`/resource/${id}`, {}, { responseType: 'blob', timeout: 60 * 1000 * 60 });
   },
 };

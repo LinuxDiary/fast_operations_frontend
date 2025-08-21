@@ -7,12 +7,12 @@
           <el-input v-model="serverData.rs_name" placeholder="请输入文件名" />
         </el-form-item>
       </div>
-      <div class="form-warp">
+      <!-- <div class="form-warp">
         <span class="form-title">路径</span>
         <el-form-item>
-          <el-input v-model="serverData.rs_path" placeholder="请输入路径" />
+          <el-input v-model="serverData.rs_path" :disabled="isEdit" placeholder="请输入路径" />
         </el-form-item>
-      </div>
+      </div> -->
       <div class="form-warp">
         <span class="form-title">描述</span>
         <el-form-item>
@@ -39,11 +39,21 @@ const title = ref('修改');
 
 const isEdit = ref(false);
 // 开启弹框方法
-const open = async (row: any) => {
+const open = async (type: string, row: any) => {
+  console.log(type, row);
+
   drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : {};
-  isEdit.value = row ? true : false;
-  title.value = row ? '修改' : '创建';
+  if (type == 'add') {
+    serverData.value = {};
+    serverData.value.rs_path = row;
+
+    title.value = '创建';
+    isEdit.value = false;
+  } else {
+    serverData.value = { ...deepClone(row), ...{ id: row.rs_id } };
+    isEdit.value = true;
+    title.value = '修改';
+  }
 };
 const serverData = ref<any>();
 
@@ -54,7 +64,7 @@ const serverData = ref<any>();
 const validateFormData = () => {
   const requiredFields = [
     { key: 'rs_name', label: '名称' },
-    { key: 'rs_path', label: '区域' },
+    // { key: 'rs_path', label: '区域' },
   ];
 
   for (const field of requiredFields) {
@@ -80,16 +90,30 @@ const handleConfirm = async () => {
       return;
     }
 
-    const data = {
-      ...serverData.value,
-    };
+    // const data = {
+    //   ...serverData.value,
+    // };
 
     if (serverData.value.id) {
-      // await resourceSpace.createResource(data);
+      // console.log(serverData.value.id, data);
+      const params = {
+        rs_name: serverData.value.rs_name,
+        rs_description: serverData.value.rs_description,
+      };
+
+      await resourceSpace.updateResourceSpace(serverData.value.id, params);
+
       ElMessage.success('修改成功');
     } else {
+      const params = {
+        rs_name: serverData.value.rs_name,
+        rs_path: serverData.value.rs_path + serverData.value.rs_name + '/',
+        rs_description: serverData.value.rs_description,
+      };
+      console.log(params);
+
       // await createAwsAccount(data)
-      await resourceSpace.createResource(data);
+      await resourceSpace.createResource(params);
       ElMessage.success('创建成功');
     }
     emit('close');

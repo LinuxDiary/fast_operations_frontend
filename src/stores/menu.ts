@@ -140,15 +140,23 @@ export const useMenuStore = defineStore('menu', () => {
       name: 'internalNetworkManagement',
       meta: {
         title: '内网管理',
-        icon: 'cloud-build',
+        icon: 'internal',
       },
     },
     {
       path: '/pushManagement',
       name: 'pushManagement',
       meta: {
-        title: '推送管理',
-        icon: 'cloud-build',
+        title: '推送服务配置',
+        icon: 'push-server',
+      },
+    },
+    {
+      path: 'pushNotice',
+      name: 'pushNotice',
+      meta: {
+        title: '推送通知配置',
+        icon: 'push',
       },
     },
     {
@@ -156,15 +164,23 @@ export const useMenuStore = defineStore('menu', () => {
       name: 'userManagement',
       meta: {
         title: '用户管理',
-        icon: 'server',
+        icon: 'user',
       },
     },
+    // {
+    //   path: '',
+    //   name: '',
+    //   meta: {
+    //     title: '工单管理',
+    //     icon: 'order',
+    //   },
+    // },
     {
       path: '/resource',
       name: 'resource',
       meta: {
         title: '资源管理',
-        icon: 'template',
+        icon: 'resource',
       },
     },
     // {
