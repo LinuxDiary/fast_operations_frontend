@@ -12,7 +12,7 @@
           <el-form-item label="类型" prop="script_type">
             <el-radio-group :disabled="isEdit" v-model="scriptForm.script_type" @change="handleScriptTypeChange">
               <el-radio v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
-                }}</el-radio>
+              }}</el-radio>
             </el-radio-group>
             <!-- <el-select v-model="scriptForm.script_type" placeholder="请选择类型" clearable style="width: 300px;"
               @change="handleScriptTypeChange">
@@ -76,15 +76,16 @@
           </el-form-item>
         </el-col>
         <el-col :span="16">
-          <el-form-item label="命令" prop="scirpt">
+          <el-form-item>
+            <el-button @click="handleExportScript">导出脚本</el-button>
+          </el-form-item>
+          <el-form-item  prop="scirpt">
             <div class="code-box">
               <codeEdit v-model="scriptForm.cmd" ref="codeEditRef" :options="{ language: 'shell', fontSize: 14 }"
                 codeHeight="100%" />
             </div>
           </el-form-item>
-          <el-form-item>
-            <el-button @click="handleExportScript">导出脚本</el-button>
-          </el-form-item>
+
         </el-col>
       </el-row>
     </el-form>

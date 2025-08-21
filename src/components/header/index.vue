@@ -4,7 +4,7 @@
     </div>
   </div>
   <div class="header-right">
-    <el-icon size="24" color="#8890A1" title="日志" style="margin-right: 12px; cursor: pointer"
+    <el-icon size="24" color="#8890A1" title="日志" style="margin-right: 24px; cursor: pointer"
       @click="handleDocumentClick">
       <img style="width: 24px;" src="@/assets/home/log.png" alt="">
     </el-icon>

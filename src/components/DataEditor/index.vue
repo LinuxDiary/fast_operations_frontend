@@ -16,18 +16,18 @@
              <el-tag size="small" :type="getTypeTagType(field.type)">{{ getTypeLabel(field.type) }}</el-tag>
            </div>
            <div class="field-actions" @click.stop>
-             <el-button 
-               type="primary" 
-               size="small" 
-               text 
+             <el-button
+               type="primary"
+               size="small"
+               text
                @click="toggleEdit(index)"
              >
                {{ field.isEditing ? '收起' : '编辑' }}
              </el-button>
-             <el-button 
-               type="danger" 
-               size="small" 
-               text 
+             <el-button
+               type="danger"
+               size="small"
+               text
                @click="removeField(index)"
              >
                删除
@@ -191,7 +191,7 @@ const fields = ref<FieldItem[]>([])
 
 // 生成唯一ID
 const generateId = () => {
-  return Date.now().toString(36) + Math.random().toString(36).substr(2)
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 11)
 }
 
 // 添加字段

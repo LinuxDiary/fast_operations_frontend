@@ -171,13 +171,15 @@ const handleAddActionConfirm = async () => {
       scripts: [{
         script_id: '',
         form_str: '',
-        index_id: Math.random().toString(36).substr(2, 9)
+        index_id: Math.random().toString(36).slice(2, 11)
       }]
     })
-    currentGroupIndex.value = groupList.value.length - 1
-    scriptList.value = groupList.value[currentGroupIndex.value].scripts
-    rightScript.value = groupList.value[currentGroupIndex.value]
+    const index=groupList.value.length - 1
+    currentGroupIndex.value = index
+    scriptList.value = groupList.value[index].scripts
+    rightScript.value = groupList.value[index]
     addActionDialogVisible.value = false
+
   }
 }
 const emit = defineEmits(['selectScript', 'handleScriptChange', 'editScript', 'removeScript'])
@@ -185,7 +187,7 @@ const handleAddScriptChildren = () => {
   scriptList.value.push({
     script_id: '',
     form_str: '',
-    index_id: Math.random().toString(36).substr(2, 9)
+    index_id: Math.random().toString(36).slice(2, 11)
   })
 }
 </script>

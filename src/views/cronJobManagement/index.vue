@@ -45,25 +45,25 @@
       <div>
         <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
           class="cron-job-table">
-          <el-table-column prop="name" label="任务名称" width="200" show-overflow-tooltip>
+          <el-table-column prop="task_name" label="任务名称" width="200" show-overflow-tooltip>
             <template #default="{ row }">
-              <span class="job-name">{{ row.name }}</span>
+              <span class="job-name">{{ row.task_name }}</span>
             </template>
           </el-table-column>
 
-          <el-table-column prop="description" label="备注" width="200" show-overflow-tooltip>
+          <el-table-column prop="description" label="备注" show-overflow-tooltip>
             <template #default="{ row }">
               <span class="job-description">{{ row.description || '-' }}</span>
             </template>
           </el-table-column>
 
-          <el-table-column prop="cron_expression" label="定时配置" width="150">
+          <el-table-column prop="schedule_config" label="定时配置">
             <template #default="{ row }">
-              <el-tag size="small" type="info">{{ row.cron_expression }}</el-tag>
+              <el-tag size="small" type="info">{{ row.schedule_config }}</el-tag>
             </template>
           </el-table-column>
 
-          <el-table-column prop="type" label="任务类型" width="120">
+          <el-table-column prop="type" label="任务类型" >
             <template #default="{ row }">
               <el-tag size="small" :type="getTypeTagType(row.type)">
                 {{ getTypeLabel(row.type) }}
@@ -71,7 +71,7 @@
             </template>
           </el-table-column>
 
-          <el-table-column prop="status" label="任务状态" width="120">
+          <el-table-column prop="status" label="任务状态" >
             <template #default="{ row }">
               <el-tag size="small" :type="getStatusTagType(row.status)">
                 {{ getStatusLabel(row.status) }}
@@ -79,7 +79,7 @@
             </template>
           </el-table-column>
 
-          <el-table-column prop="tags" label="标签" width="200">
+          <el-table-column prop="tags" label="标签" >
             <template #default="{ row }">
               <div class="tags-container">
                 <el-tag v-for="tag in row.tags?.slice(0, 2)" :key="tag" size="small" class="tag-item">
@@ -96,19 +96,23 @@
               </div>
             </template>
           </el-table-column>
+          <el-table-column prop="tags" label="状态">
 
-          <el-table-column prop="last_execution_time" label="上次执行时间" width="180">
             <template #default="{ row }">
-              <tooltipEasyTime v-if="row.last_execution_time" :time="row.last_execution_time"
-                format="YYYY-MM-DD HH:mm:ss" />
+              <el-switch v-model="row.enabled"
+                @change="handleStatusChange(row)" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="last_execution_time" label="上次执行时间">
+            <template #default="{ row }">
+              <tooltipEasyTime v-if="row.lastExecutedAt" :time="row.lastExecutedAt" format="YYYY-MM-DD HH:mm:ss" />
               <span v-else class="text-muted">-</span>
             </template>
           </el-table-column>
 
-          <el-table-column prop="next_execution_time" label="下次执行时间" width="180">
+          <el-table-column prop="next_execution_time" label="下次执行时间" >
             <template #default="{ row }">
-              <tooltipEasyTime v-if="row.next_execution_time" :time="row.next_execution_time"
-                format="YYYY-MM-DD HH:mm:ss" />
+              <tooltipEasyTime v-if="row.nextExecuteAt" :time="row.nextExecuteAt" format="YYYY-MM-DD HH:mm:ss" />
               <span v-else class="text-muted">-</span>
             </template>
           </el-table-column>
@@ -133,7 +137,7 @@
 
       <!-- 分页 -->
       <div class="pagination-container">
-        <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.size"
+        <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.pageSize"
           :page-sizes="[10, 20, 50, 100]" :total="pagination.total" layout="->, total, sizes, prev, pager, next, jumper"
           @size-change="handleSizeChange" @current-change="handleCurrentChange" />
       </div>
@@ -152,6 +156,7 @@ import TagSelector from '@/components/TagSelector/index.vue'
 import tooltipEasyTime from '@/components/tooltipEasyTime/index.vue'
 import CronJobEdit from './components/edit.vue'
 import CronJobDetail from './components/detail.vue'
+import { cronJob } from '@/api'
 
 // 搜索表单
 const searchForm = reactive({
@@ -164,7 +169,7 @@ const searchForm = reactive({
 // 分页信息
 const pagination = reactive({
   page: 1,
-  size: 20,
+  pageSize: 20,
   total: 0
 })
 
@@ -184,50 +189,16 @@ const getCronJobList = async () => {
 
     const params = {
       page: pagination.page,
-      size: pagination.size,
+      pageSize: pagination.pageSize,
       ...searchForm
     }
-
+    Object.keys(params).forEach(key => {
+      if (params[key as keyof typeof params] === '') {
+        delete params[key as keyof typeof params]
+      }
+    })
     // 模拟数据，实际应该调用API
-    // const res = await cronJob.getList(params)
-    const res = {
-      data: [
-        {
-          id: '1',
-          name: '数据备份任务',
-          description: '每日凌晨备份数据库',
-          cron_expression: '0 0 2 * * ?',
-          type: 'script',
-          status: 'enabled',
-          tags: ['备份', '数据库', '重要'],
-          last_execution_time: '2024-01-15 02:00:00',
-          next_execution_time: '2024-01-16 02:00:00'
-        },
-        {
-          id: '2',
-          name: '日志清理任务',
-          description: '清理30天前的日志文件',
-          cron_expression: '0 0 3 * * ?',
-          type: 'template',
-          status: 'enabled',
-          tags: ['清理', '日志'],
-          last_execution_time: '2024-01-15 03:00:00',
-          next_execution_time: '2024-01-16 03:00:00'
-        },
-        {
-          id: '3',
-          name: '健康检查任务',
-          description: '检查系统健康状态',
-          cron_expression: '0 */5 * * * ?',
-          type: 'api',
-          status: 'running',
-          tags: ['监控', '健康检查'],
-          last_execution_time: '2024-01-15 14:25:00',
-          next_execution_time: '2024-01-15 14:30:00'
-        }
-      ],
-      total: 3
-    }
+    const res = await cronJob.getList(params)
 
     listData.value = res.data || []
     pagination.total = res.total || 0
@@ -260,11 +231,24 @@ const handleResetClick = () => {
 
 // 分页处理
 const handleSizeChange = (val: number) => {
-  pagination.size = val
+  pagination.pageSize = val
   pagination.page = 1
   getCronJobList()
 }
-
+const handleStatusChange = async (row: any) => {
+  try {
+    if (row.enabled) {
+      await cronJob.enable(row.schedule_id,)
+    } else {
+      await cronJob.disable(row.schedule_id,)
+    }
+    ElMessage.success('状态更新成功')
+    getCronJobList()
+  } catch (error) {
+    console.error('状态更新失败:', error)
+    // ElMessage.error('状态更新失败')
+  }
+}
 const handleCurrentChange = (val: number) => {
   pagination.page = val
   getCronJobList()
@@ -288,7 +272,7 @@ const viewCronJobHandler = (row: any) => {
 // 删除定时任务
 const deleteCronJobHandler = (row: any) => {
   ElMessageBox.confirm(
-    `确定要删除定时任务 "${row.name}" 吗？`,
+    `确定要删除定时任务 "${row.task_name}" 吗？`,
     '删除确认',
     {
       confirmButtonText: '确定',
@@ -297,7 +281,7 @@ const deleteCronJobHandler = (row: any) => {
     }
   ).then(async () => {
     try {
-      // await cronJob.delete({ id: row.id })
+      await cronJob.delete(row.schedule_id)
       ElMessage.success('删除成功')
       getCronJobList()
     } catch (error) {
