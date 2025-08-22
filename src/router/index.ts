@@ -112,7 +112,16 @@ const router = createRouter({
           name: 'pushManagement',
           component: () => import('@/views/pushManagement/index.vue'),
           meta: {
-            title: '推送管理',
+            title: '推送服务配置',
+            icon: 'el-icon-setting',
+          },
+        },
+        {
+          path: '/pushNotice',
+          name: 'pushNotice',
+          component: () => import('@/views/pushNotice/index.vue'),
+          meta: {
+            title: '推送通知配置',
             icon: 'el-icon-setting',
           },
         },

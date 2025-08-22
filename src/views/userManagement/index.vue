@@ -2,14 +2,17 @@
   <div class="user-management">
     <!-- 搜索栏 -->
     <el-form :inline="true" :model="queryForm" class="search-form">
-      <el-form-item label="用户名">
-        <el-input style="width: 200px" v-model="queryForm.username" placeholder="请输入用户名" clearable />
+      <el-form-item label="用户名称">
+        <el-input style="width: 200px" v-model="queryForm.username" placeholder="请输入用户名称" clearable />
       </el-form-item>
       <el-form-item label="状态">
-        <el-select style="width: 200px" v-model="queryForm.status" placeholder="请选择状态" clearable>
+        <el-select style="width: 200px" v-model="queryForm.status" placeholder="请选择用户状态" clearable>
           <el-option label="启用" value="1" />
           <el-option label="禁用" value="0" />
         </el-select>
+      </el-form-item>
+      <el-form-item label="用户手机号">
+        <el-input style="width: 200px" v-model="queryForm.phone" placeholder="请输入用户手机号" clearable />
       </el-form-item>
       <el-form-item>
         <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -17,14 +20,14 @@
       </el-form-item>
     </el-form>
     <!-- 表格工具栏 -->
-    <div class="table-toolbar">
+    <!-- <div class="table-toolbar">
       <el-button type="primary" @click="handleAdd">新增用户</el-button>
-    </div>
+    </div> -->
     <!-- 用户表格 -->
     <el-table :data="tableData" v-loading="loading" border>
-      <el-table-column type="index" label="序号" width="60" />
-      <el-table-column prop="username" label="用户名" />
-      <el-table-column prop="email" label="邮箱" />
+      <!-- <el-table-column type="index" label="序号" width="60" /> -->
+      <el-table-column prop="username" label="用户名称" />
+
       <el-table-column prop="status" label="状态">
         <template #default="{ row }">
           <el-tag :type="row.status === '1' ? 'success' : 'danger'">
@@ -32,11 +35,19 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="createTime" label="创建时间" />
+      <el-table-column prop="phone" label="用户手机号" />
+      <el-table-column prop="verification_status" label="是否二次验证">
+        <template #default="{ row }">
+          <el-tag :type="row.verification_status === '1' ? 'success' : 'danger'">
+            {{ row.status === '1' ? '启用' : '禁用' }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
           <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
           <el-button type="primary" link @click="handleDelete(row)">删除</el-button>
+          <el-button type="primary" link>启用二次验证</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -52,17 +63,18 @@
     />
   </div>
 
-  <editAccount ref="editAccountRef" @close="getCloseCallBack" />
+  <!-- <editAccount ref="editAccountRef" @close="getCloseCallBack" /> -->
 </template>
 <script setup lang="ts">
 import { ref, reactive } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import editAccount from './edit.vue';
+// import editAccount from './edit.vue';
 const editAccountRef = ref();
 // 查询表单
 const queryForm = reactive({
   username: '',
   status: '',
+  phone: '',
   page: 1,
   pageSize: 10,
 });
@@ -78,12 +90,13 @@ const handleSearch = () => {
 const handleReset = () => {
   queryForm.username = '';
   queryForm.status = '';
+  queryForm.phone = '';
   handleSearch();
 };
 // 新增用户
-const handleAdd = () => {
-  editAccountRef.value.open();
-};
+// const handleAdd = () => {
+//   editAccountRef.value.open();
+// };
 // 编辑用户
 const handleEdit = (row: any) => {
   editAccountRef.value.open(row);
@@ -108,9 +121,9 @@ const handleCurrentChange = (val: number) => {
 };
 
 // 创建用户回调
-const getCloseCallBack = () => {
-  // getData()
-};
+// const getCloseCallBack = () => {
+//   // getData()
+// };
 </script>
 <style scoped lang="scss">
 .user-management {
