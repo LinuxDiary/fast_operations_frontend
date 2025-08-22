@@ -163,8 +163,8 @@ export const getSubnets = (aws_account_id: string): Promise<any> => {
 };
 
 // 密钥对
-export const getKeyPairs = (): Promise<any> => {
-  return request.get('/ec2instance/key-pairs/list');
+export const getKeyPairs = (data:any): Promise<any> => {
+  return request.get('/key-pair/list',{params:data});
 };
 // 创建密钥对
 export const createKeyPairs = (data: any): Promise<any> => {
@@ -535,6 +535,9 @@ export const host = {
   delete: (data: any): Promise<any> => {
     return request.post('/host/delete/' + data.id, data);
   },
+  runTask: (data: any): Promise<any> => {
+    return request.post('/host/run-task', data);
+  },
 };
 export const project = {
   getList: (data: any): Promise<any> => {
@@ -616,5 +619,33 @@ export const integration = {
   },
   detail:(data:any):Promise<any>=>{
     return request.post('/integration/detail/'+data)
+  }
+}
+export const startUp = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/startup-task/list', data);
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/startup-task',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/startup-task/update/'+data.id,data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/startup-task/delete/'+data.id,data)
+  },
+  details:(data:any):Promise<any>=>{
+    return request.get('/startup-task/details/'+data.id)
+  },
+}
+export const ec2instance = {
+  enableSsh:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/instance/enable-ssh',data)
+  },
+  disableSsh:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/instance/disable-ssh',data)
+  },
+  runTask:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/instance/run-task',data)
   }
 }

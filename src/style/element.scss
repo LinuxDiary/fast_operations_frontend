@@ -57,15 +57,18 @@
 // .el-input__wrapper.is-focus {
 //   box-shadow: 0 0 0 1px $primary inset !important;
 // }
-// .el-button.is-link:focus {
-//   color: transparent;
-// }
+.el-button.is-link:focus {
+  box-shadow: none !important;
+}
+.el-button.is-link:hover {
+  box-shadow: none !important;
+}
 // 表格
 
-.el-button:focus {
-  //color: #fff;
-  background-color: var(--el-button-bg-color);
-}
+// .el-button:focus {
+//   //color: #fff;
+//   background-color: var(--el-button-bg-color);
+// }
 
 // 消息通知弹窗
 .el-notification__group {

@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
-import { account, createCloudHost, getAwsAccountList } from '@/api'
+import { account, createCloudHost } from '@/api'
 import { deepClone } from '@/utils'
 import { useGuide } from '@/composables/useGuide'
 import { useGuideStore } from '@/stores/guide'
-import KeyPairSelector from './components/KeyPairSelector.vue'
-import SystemSelector from './components/SystemSelector.vue'
-import InstanceTypeSelector from './components/InstanceTypeSelector.vue'
-import SecurityGroupSelector from './components/SecurityGroupSelector.vue'
-import SubnetSelector from './components/SubnetSelector.vue'
-import TagSelector from './components/TagSelector.vue'
+import KeyPairSelector from '@/views/cloud/host/components/KeyPairSelector.vue'
+import SystemSelector from '@/views/cloud/host/components/SystemSelector.vue'
+import InstanceTypeSelector from '@/views/cloud/host/components/InstanceTypeSelector.vue'
+import SecurityGroupSelector from '@/views/cloud/host/components/SecurityGroupSelector.vue'
+import SubnetSelector from '@/views/cloud/host/components/SubnetSelector.vue'
+import TagSelector from '@/views/cloud/host/components/TagSelector.vue'
 
 onMounted(()=>{
   getAwsAccountListDate()
