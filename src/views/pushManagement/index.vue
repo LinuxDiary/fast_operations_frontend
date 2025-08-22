@@ -19,7 +19,9 @@ vue
         </el-select>
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" @click="handleSearch">搜索</el-button>
+        <el-button type="primary" @click="handleSearch"
+          ><el-icon><Search /></el-icon>搜索</el-button
+        >
         <el-button @click="handleReset">重置</el-button>
       </el-form-item>
     </el-form>
@@ -59,12 +61,13 @@ vue
       @current-change="handleCurrentChange"
     />
   </div>
-  <!-- <editPush ref="editPushRef" @close="getCloseCallBack" /> -->
+  <editPush ref="editPushRef" @close="getCloseCallBack" />
 </template>
 <script setup lang="ts">
 import { ref, reactive } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-// import editPush from './edit.vue';
+import { Search } from '@element-plus/icons-vue';
+import editPush from './edit.vue';
 const editPushRef = ref();
 // 查询表单
 const queryForm = reactive({
@@ -104,15 +107,7 @@ const handleDelete = (row: any) => {
     ElMessage.success('删除成功');
   });
 };
-// 发送推送
-const handleSend = (row: any) => {
-  ElMessageBox.confirm('确定要发送该推送吗？', '提示', {
-    type: 'warning',
-  }).then(() => {
-    // TODO: 实现发送逻辑
-    ElMessage.success('发送成功');
-  });
-};
+
 // 分页方法
 const handleSizeChange = (val: number) => {
   queryForm.pageSize = val;

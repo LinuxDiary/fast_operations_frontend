@@ -1,5 +1,6 @@
 <template>
-  <div v-loading="isLoaded" style="height: 100%">
+  <!-- v-loading="isLoaded" -->
+  <div style="height: 100%" v-loading="loading">
     <div class="resource_header">
       <el-row class="resource_query" :gutter="20">
         <el-col :span="8">
@@ -71,7 +72,7 @@
     </div>
 
     <div class="masonry_img_list">
-      <div class="resource_list_box" @dragover.prevent @drop.prevent="onDrop">
+      <div class="resource_list_box" @dragover.prevent>
         <div class="resource_list_box_item" v-for="item in imgList?.datalist" :key="item">
           <el-card
             shadow="hover"
@@ -108,9 +109,9 @@
               </div>
               <div>{{ item.rs_path }}</div>
               <!-- v-if="item.rs_type == 'image'" -->
-              <div @dblclick="slsectfile(item)">
+              <!-- <div @dblclick="slsectfile(item)">
                 <el-image
-                  :key="item.uuid"
+                  :key="item.rs_id"
                   :preview-src-list="[item.src]"
                   :src="item.rs_type == 'directory' ? fileImg_1 : fileImg_2"
                   class="image"
@@ -120,27 +121,40 @@
                 />
                 <div style="padding: 14px; text-align: center">
                   <span>{{ item.name }}</span>
-                  <!-- <div class="bottom clearfix">
-                    <br />
-                    <el-button link @click="removeFile(item)" class="button" type="primary">删除</el-button>
-                  </div> -->
-                </div>
-              </div>
-              <!-- <div
-                v-else-if="item.rs_type == 'dir'"
-                @dblclick="(query.dir ? backDir.push(query.dir) : '', (query.dir = item.key), getMaterialList())"
-              >
-                <el-image class="image" :key="item.uuid" :src="fileImg" @error="imgload" @load="imgload" alt="" />
-                <div class="image-title">
-                  <span>{{ item.name }}</span>
-                </div>
-              </div>
-              <div v-else @dblclick="slsectfile(item)">
-                <el-image class="image" :key="item.uuid" :src="fileImg2" @error="imgload" @load="imgload" alt="" />
-                <div class="image-title">
-                  <span>{{ item.name }}</span>
                 </div>
               </div> -->
+
+              <div v-if="item.rs_type == 'image'">
+                <el-image
+                  :key="item.rs_id"
+                  :preview-src-list="[item.src]"
+                  :src="item.src"
+                  class="image"
+                  @error="imgload"
+                  @load="imgload"
+                  style="width: 220px; height: 220px"
+                  fit="fill"
+                />
+                <div style="padding: 14px; text-align: center">
+                  <span>{{ item.name }}</span>
+                </div>
+              </div>
+
+              <div v-else @dblclick="slsectfile(item)">
+                <!-- :src="item.rs_type == 'directory' ? fileImg_1 : fileImg_2" -->
+                <el-image
+                  :key="item.rs_id"
+                  :preview-src-list="[item.src]"
+                  :src="getFileTypeIcon(item.rs_type)"
+                  class="image"
+                  @error="imgload"
+                  @load="imgload"
+                  style="width: 220px; height: 220px; pointer-events: none; user-select: none"
+                />
+                <div style="padding: 14px; text-align: center">
+                  <span>{{ item.name }}</span>
+                </div>
+              </div>
             </div>
           </el-card>
         </div>
@@ -154,20 +168,9 @@
   <AddResource ref="editAccountRef" @close="getCloseCallBack"></AddResource>
 </template>
 <script lang="ts" setup>
-import {
-  ref,
-  reactive,
-  onMounted,
-  onBeforeUnmount,
-  computed,
-  watch,
-  nextTick,
-  defineProps,
-  defineEmits,
-  defineComponent,
-} from 'vue';
+import { ref, reactive, onMounted, computed, watch, nextTick, defineProps } from 'vue';
 import Masonry from 'masonry-layout';
-import { Select, MoreFilled } from '@element-plus/icons-vue';
+import { Select } from '@element-plus/icons-vue';
 import { ElMessageBox, ElMessage } from 'element-plus';
 import fileImg_1 from '@/assets/img/fileImg_1.png';
 import fileImg_2 from '@/assets/img/fileImg_2.png';
@@ -176,6 +179,25 @@ import resource_drop from '@/assets/img/resource_drop.png';
 import { resourceSpace } from '@/api/internal';
 import AddResource from './addResource.vue';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
+import img_ini from '@/assets/img/resource/ini.svg';
+import img_sh from '@/assets/img/resource/sh.svg';
+import img_shell from '@/assets/img/resource/shell.svg';
+import img_txt from '@/assets/img/resource/txt.svg';
+import img_yaml from '@/assets/img/resource/yaml.svg';
+const getFileTypeIcon = (fileType: string): string => {
+  const typeMap: { [key: string]: string } = {
+    ini: img_ini,
+    sh: img_sh,
+    shell: img_shell,
+    txt: img_txt,
+    text: img_txt,
+    yaml: img_yaml,
+    yml: img_yaml,
+    directory: fileImg_1,
+    other: img_txt,
+  };
+  return typeMap[fileType.toLowerCase()] || fileImg_2;
+};
 const isSelected = ref(false);
 const toggleSelect = () => {
   isSelected.value = !isSelected.value;
@@ -219,7 +241,7 @@ const handlePathClick = (index: number) => {
 const masonry = ref();
 // const isLoaded = ref(true);
 const isSelect = ref(false);
-const show_upload = ref(false);
+// const show_upload = ref(false);
 interface ImgList {
   datalist: any[];
   imgloadlist: any[];
@@ -229,16 +251,9 @@ const imgList: ImgList = reactive({
   imgloadlist: [],
 });
 
-const baseUrl = ref('');
-const upfiles = ref<any>([]);
-const fileType = ref([]);
-const uploadHeaders = reactive({
-  // Authorization: configStore.token
-});
-const uploadData = reactive({
-  dir: '',
-  keepOriginName: false,
-});
+const baseUrl = ref(import.meta.env.VITE_API_BASE_URL);
+// const upfiles = ref<any>([]);
+// const fileType = ref([]);
 
 const props = defineProps({
   slsectFile: {
@@ -254,29 +269,6 @@ const props = defineProps({
     default: false,
   },
 });
-
-const handleSizeChange = (val: number) => {
-  query.pageSize = val;
-  getMaterialList(true);
-};
-
-const handleCurrentChange = (val: number) => {
-  query.page = val;
-  getMaterialList();
-};
-
-const upbackDir = () => {
-  // query.dir = backDir.value[backDir.value.length - 1]
-  // if (backDir.value.length != 1) {
-  //   backDir.value.pop()
-  // }
-  // getMaterialList(true)
-};
-const getInitData = async () => {
-  // const { list: config } = await getSystemConfig({ page: 1, pageSize: 9999 })
-  // baseUrl.value = config.find((item: any) => item.name == '管理端资源baseUrl')?.config || ''
-  // fileType.value = (config.find((item: any) => item.name == '管理端上传资源类型')?.config || []).map((type: string) => `.${type}`)
-};
 
 const getMaterialList = async (isResetting?: boolean | undefined) => {
   if (loading.value) {
@@ -338,8 +330,9 @@ const getMaterialList = async (isResetting?: boolean | undefined) => {
   //   pageSize: 30,
   //   page: 1,
   // };
-
+  // isLoaded.value = true;
   const res = await resourceSpace.getResourceList(querydata);
+
   console.log(res, 'res');
   // const res = await queryResourceList(querydata);
   // query.total = res.total;
@@ -348,16 +341,49 @@ const getMaterialList = async (isResetting?: boolean | undefined) => {
     // const name_list = item.key.split('/');
     return {
       ...item,
-      src: `${baseUrl.value ? baseUrl.value : `http://s2.gnip.vip:29350/static/oss/`}${item.key}`,
-      // name: item.type == 'dir' ? name_list[name_list.length - 2] : name_list.pop(),
+      src: `${baseUrl.value + '/api/resource/'}${item.rs_id}`,
       name: item.rs_name,
       isSelect: false,
       // uuid: uuidv4(),
     };
   });
+  // const resFilterData = await Promise.all(
+  //   res.list.map(async (item: any) => {
+  //     // Check if the item has rs_type as image
+  //     if (item.rs_type === 'image') {
+  //       try {
+  //         // Fetch the resource link for images
+  //         const imageLink = await resourceSpace.getResoureLink(item.rs_id);
+  //         console.log(imageLink, '55ss');
+
+  //         return {
+  //           ...item,
+  //           name: item.rs_name,
+  //           src: imageLink, // Use the fetched image link
+  //           isSelect: false,
+  //         };
+  //       } catch (error) {
+  //         console.error('Error fetching image link:', error);
+  //         return {
+  //           ...item,
+  //           name: item.rs_name,
+  //           src: '', // Empty src if failed to fetch
+  //           isSelect: false,
+  //         };
+  //       }
+  //     }
+
+  //     // For non-image resources
+  //     return {
+  //       ...item,
+  //       name: item.rs_name,
+  //       isSelect: false,
+  //     };
+  //   })
+  // );
   imgList.datalist = resFilterData;
-  console.log(imgList.datalist, '55');
   loading.value = false;
+
   // 手动触发布局更新
   nextTick(() => {
     masonry.value = new Masonry('.resource_list_box', {
@@ -367,76 +393,12 @@ const getMaterialList = async (isResetting?: boolean | undefined) => {
       transitionDuration: '0.3s',
     });
   });
-
-  // try {
-  //   isLoaded.value = true;
-  //   // const token = configStore.token
-  //   // const res = await queryResourceList(querydata)
-
-  //   // query.total = res.total;
-  //   imgList.imgloadlist = [];
-  //   // const resFilterData = await Promise.all(res.list.map(async (item: { key: string; type: string; }) => {
-  //   //   const name_list = item.key.split('/');
-  //   //   let base64Src = ''
-  //   //   if (item.type === 'image') {
-  //   //     base64Src = await fetchImageAsBase64(`${import.meta.env.MODE === 'development' ? '' : 'http://s2.gnip.vip:29350'}/api/admin/oss/${item.key}`, token);
-  //   //   }
-  //   //   return {
-  //   //     ...item,
-  //   //     base64Src,
-  //   //     name: item.type == 'dir' ? name_list[name_list.length - 2] : name_list.pop(),
-  //   //     isSelect: false,
-  //   //     uuid: uuidv4()
-  //   //   };
-  //   // }));
-
-  //   const resFilterData = res.list.map((item: { key: string; type: string }) => {
-  //     const name_list = item.key.split('/');
-  //     return {
-  //       ...item,
-  //       src: `${baseUrl.value ? baseUrl.value : `http://s2.gnip.vip:29350/static/oss/`}${item.key}`,
-  //       name: item.type == 'dir' ? name_list[name_list.length - 2] : name_list.pop(),
-  //       isSelect: false,
-  //       // uuid: uuidv4(),
-  //     };
-  //   });
-
-  //   if (res.list.length == 0) {
-  //     isLoaded.value = false;
-  //   }
-  //   imgList.datalist = resFilterData;
-  //   loading.value = false;
-  // } catch (error) {
-  //   console.error('请求失败:', error);
-  // } finally {
-  //   // 手动触发布局更新
-  //   nextTick(() => {
-  //     masonry.value.layout();
-  //   });
-  // }
 };
 
 // 创建文件夹
 const editAccountRef = ref();
 const createDir = () => {
   editAccountRef.value.open('add', query.rs_path);
-  // ElMessageBox.prompt('请输入文件夹名称', '提示', {
-  //   confirmButtonText: '确定',
-  //   cancelButtonText: '取消',
-  // })
-  //   .then(({ value }) => {
-  //     console.log(value);
-  //     // editDir({ dir: query.dir + value + '/' }).then(res => {
-  //     //   console.log(res)
-  //     //   getMaterialList()
-  //     // })
-  //   })
-  //   .catch(() => {
-  //     ElMessage({
-  //       type: 'info',
-  //       message: '取消输入',
-  //     });
-  //   });
 };
 // 更新文件夹
 const handleUpdate = (row: any) => {
@@ -445,8 +407,20 @@ const handleUpdate = (row: any) => {
 // 文件下载
 const handleDown = async (row: any) => {
   console.log(row);
+  if (row.rs_type == 'directory') {
+    ElMessage.error('暂不支持文件夹下载');
+    return;
+  }
   try {
-    await resourceSpace.fileDownload(row.rs_id);
+    // await resourceSpace.fileDownload(row.rs_id);
+    const response = await resourceSpace.fileDownload(row.rs_id);
+    const url = window.URL.createObjectURL(response);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = row.rs_id;
+    link.click();
+    window.URL.revokeObjectURL(url);
+
     ElMessage.success('下载成功');
   } catch (error) {
     console.error('请求失败:', error);
@@ -485,26 +459,6 @@ const delobj = async () => {
   } catch (error) {
     console.error('请求失败:', error);
   }
-};
-
-const onDrop = (e: { dataTransfer: { files: any } }) => {
-  // const files = e.dataTransfer.files
-  // console.log(files)
-  // const filesArr = Array.prototype.slice.call(files)
-  // upfiles.value = filesArr.map(item => {
-  //   const uid = new Date().getTime()
-  //   item.uid = uid
-  //   return {
-  //     name: item.name,
-  //     size: item.size,
-  //     url: URL.createObjectURL(item),
-  //     percentage: 0,
-  //     status: 'ready',
-  //     raw: item,
-  //     uid
-  //   }
-  // })
-  // show_upload.value = true
 };
 
 const selectItem = (item: { isSelect: boolean }) => {
@@ -550,61 +504,6 @@ const imgload = async () => {
   }
 };
 
-const removeFile = async (item: any) => {
-  // await deleteMaterial(item)
-  getMaterialList();
-};
-
-const handleClose = (done: () => void) => {
-  upfiles.value = [];
-  getMaterialList(true);
-  done();
-};
-const handlePreview = (file: any) => {
-  console.log(file);
-};
-
-// 添加以下变量
-const uploadingFiles = ref(0);
-const uploadedFiles = ref(0);
-
-// 修改上传成功处理函数
-const handleSuccess = (response: any, file: any) => {
-  uploadedFiles.value++;
-  if (response.code == 500) {
-    ElMessage.error(response.msg);
-    return;
-  }
-
-  // 所有文件上传完成
-  if (uploadedFiles.value === uploadingFiles.value) {
-    ElMessage.success('所有文件上传完成');
-    handleClose(() => {
-      show_upload.value = false;
-    });
-    uploadedFiles.value = 0;
-    uploadingFiles.value = 0;
-  }
-};
-
-// 添加文件改变事件处理
-const handleChange = (file: any, fileList: any[]) => {
-  uploadingFiles.value = fileList.length;
-};
-
-//上传之前
-const handleBeforeUpload = (file: any) => {
-  console.log(file, fileType.value, 'file');
-  const allowedTypes = fileType.value as string[];
-  const fileExtension = '.' + file.name.split('.').pop();
-  const isAllowedExtension = allowedTypes.includes(fileExtension);
-  if (!isAllowedExtension) {
-    ElMessage.error(`只能上传${allowedTypes.join(',')} 文件!`);
-    return false;
-  }
-  return true;
-};
-
 // 文件上传
 const importCodeDialogRef = ref();
 const handleKey = () => {
@@ -629,7 +528,6 @@ const importCodeSubmit = async (formData: FormData) => {
 };
 
 onMounted(async () => {
-  await getInitData();
   await getMaterialList();
   masonry.value = new Masonry('.resource_list_box', {
     itemSelector: '.resource_list_box_item',
@@ -683,9 +581,12 @@ watch(
     width: 240px;
     margin-bottom: 20px;
     // transition: transform 1s ease;
-    .image {
-      padding-left: 10px;
-    }
+    // .image {
+    //   width: 100%;
+    //   margin: 0 auto;
+    //   display: block;
+    // }
+
     .image-title {
       text-align: center;
       padding-bottom: 15px;

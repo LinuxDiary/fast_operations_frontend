@@ -86,6 +86,18 @@ export const resourceSpace = {
   },
   // 文件下载
   fileDownload: (id: any): Promise<any> => {
-    return request.post(`/resource/${id}`, {}, { responseType: 'blob', timeout: 60 * 1000 * 60 });
+    return request.post(
+      `/resource-spaces/download/${id}`,
+      {},
+      {
+        responseType: 'blob',
+        timeout: 60 * 1000 * 60,
+        headers: {
+          Accept: 'application/zip,application/x-pem-file,image/*',
+          'Content-Type': 'application/json',
+          'Content-Disposition': 'attachment',
+        },
+      }
+    );
   },
 };

@@ -152,7 +152,7 @@ export const useMenuStore = defineStore('menu', () => {
       },
     },
     {
-      path: 'pushNotice',
+      path: '/pushNotice',
       name: 'pushNotice',
       meta: {
         title: '推送通知配置',

@@ -95,10 +95,10 @@ const handleConfirm = async () => {
       return;
     }
 
-    const data = {
-      ...serverData.value,
-      min_count: serverData.value.max_count || 1,
-    };
+    // const data = {
+    //   ...serverData.value,
+    //   min_count: serverData.value.max_count || 1,
+    // };
     if (serverData.value.id) {
       // await updateAwsAccount(data)
       ElMessage.success('修改成功');
@@ -120,9 +120,9 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
-:deep(.el-drawer__body) {
-  // border-top: 1px solid #dedede;
-}
+// :deep(.el-drawer__body) {
+//   // border-top: 1px solid #dedede;
+// }
 
 .form-warp {
   margin-bottom: 40px;
