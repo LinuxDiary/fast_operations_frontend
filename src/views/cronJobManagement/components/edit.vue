@@ -402,7 +402,7 @@ const handleConfirm = async () => {
         return {
           id: item.script_id,
           form_str: item.form_str,
-          params: item.parameters
+          params: item.parameters===""?{}:item.parameters
         }
       })
     }

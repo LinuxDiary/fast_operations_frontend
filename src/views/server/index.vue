@@ -9,6 +9,8 @@
           <div class="left_buttons server-batch-actions">
             <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand"
               :disabled="selectedServers.length === 0">批量发送命令</el-button>
+            <el-button id="batch-command-btn" type="default" plain @click="handleBatchTask"
+              :disabled="selectedServers.length === 0">批量执行任务</el-button>
             <el-button id="batch-file-btn" type="default" plain @click="handleBatchFile"
               :disabled="selectedServers.length === 0">批量发送文件</el-button>
             <span v-if="selectedServers.length > 0" class="selected_count">已选择 {{ selectedServers.length }} 台服务器</span>
@@ -31,9 +33,6 @@
           @selection-change="handleSelectionChange" @expand-change="handleExpandChange"
           @cell-dblclick="updateClientConfigHandler">
           <el-table-column type="selection" width="55">
-            <template name="">
-
-            </template>
           </el-table-column>
           <el-table-column type="expand" width="120" label="终端">
             <template #default="{ row }">
@@ -110,6 +109,18 @@
   <editClient ref="editClientConfigRef" @close="getCloseCallBack" />
   <batchUploadFileDialog v-model="uploadDialogVisible" :related-id="selectedServers" @success="handleUploadSuccess" />
   <Shell ref="shellRef" />
+  <el-dialog v-model="taskDialogVisible" title="批量执行任务" width="500px">
+    <el-form :model="taskData" ref="formRef" label-width="120px">
+      <el-form-item label="任务名称" prop="name">
+        <!-- <el-input v-model="taskData.name" clearable /> -->
+        <selectTask v-model="taskData.task_id" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="taskDialogVisible = false">取消</el-button>
+      <el-button type="primary" @click="handleTaskSubmit">确定</el-button>
+    </template>
+  </el-dialog>
 </template>
 <script setup lang="ts">
 import Shell from './components/shell.vue'
@@ -118,6 +129,8 @@ import TagSelector from '@/components/TagSelector/index.vue'
 import { ref, onMounted, nextTick } from 'vue';
 import batchUploadFileDialog from './components/BatchUploadFileDialog.vue';
 import editClient from './editClient.vue';
+import selectTask from '@/components/selectTask/index.vue'
+
 const handleUploadSuccess = () => {
   uploadDialogVisible.value = false
   getData()
@@ -127,6 +140,7 @@ import {
   deleteServer,
   getProjectList,
   getServerList,
+  host,
   updateServer
 } from '@/api';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -307,7 +321,33 @@ const handleBatchCommand = () => {
   }
   commandDialogVisible.value = true
 }
-
+const handleBatchTask = () => {
+  if (selectedServers.value.length === 0) {
+    ElMessage.warning('请先选择要执行任务的服务器')
+    return
+  }
+  taskDialogVisible.value = true
+}
+const taskDialogVisible = ref(false)
+const taskData = ref({
+  task_id: ''
+})
+const handleTaskSubmit = async () => {
+  if (!taskData.value.task_id) {
+    ElMessage.warning('请选择任务');
+    return;
+  }
+  try {
+    const res = await host.runTask({
+      hostIds: selectedServers.value.map(item => item.id),
+      taskId: taskData.value.task_id
+    })
+    ElMessage.success('任务执行成功')
+    taskDialogVisible.value = false
+  } catch (error) {
+    // ElMessage.error('任务执行失败')
+  }
+}
 /**
  * 发送命令到选中的服务器
  * @param data 包含服务器列表和命令内容的对象

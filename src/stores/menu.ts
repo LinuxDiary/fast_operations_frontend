@@ -80,6 +80,14 @@ export const useMenuStore = defineStore('menu', () => {
       },
     },
     {
+      path: '/startTask',
+      name: 'startTask',
+      meta: {
+        title: '开机任务管理',
+        icon: 'cloud-serve',
+      },
+    },
+    {
       path: '/cloudeHostTemplate',
       name: 'cloudeHostTemplate',
       meta: {

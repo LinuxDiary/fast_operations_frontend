@@ -189,6 +189,15 @@ const router = createRouter({
           },
         },
         {
+          path: '/startTask',
+          name: 'startTask',
+          component: () => import('@/views/startTaskManagement/index.vue'),
+          meta: {
+            title: '开机任务管理',
+            icon: 'el-icon-setting',
+          },
+        },
+        {
           path: '/404',
           name: 'NotFound',
           component: () => import('@/views/404/index.vue'),

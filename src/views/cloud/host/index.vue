@@ -53,8 +53,18 @@
           :disabled="selectedServers.length === 0">
           批量发送命令 ({{ selectedServers.length }})
         </el-button>
+        <el-button id="batch-task-btn" type="default" plain @click="handleBatchTask"
+          :disabled="selectedServers.length === 0">
+          批量执行任务 ({{ selectedServers.length }})
+        </el-button>
         <el-button type="default" plain @click="handleBatchMap" :disabled="selectedServers.length === 0">
           批量映射到服务器 ({{ selectedServers.length }})
+        </el-button>
+        <el-button type="default" plain @click="handleBatchSecurityGroup" :disabled="selectedServers.length === 0">
+          开启安全门 ({{ selectedServers.length }})
+        </el-button>
+        <el-button type="default" plain @click="handleBatchSecurityGroupClose" :disabled="selectedServers.length === 0">
+          关闭安全门 ({{ selectedServers.length }})
         </el-button>
         <el-button type="success" plain @click="handleBatchStart" :disabled="selectedServers.length === 0">
           开机 ({{ selectedServers.length }})
@@ -110,8 +120,11 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="account_email" label="账户邮箱"></el-table-column>
-          <el-table-column prop="mark" label="账户备注"></el-table-column>
+          <el-table-column prop="instance.InstanceType" label="安全门" width="80">
+            <template #default="{ row }">
+              <el-switch v-model="row.has_22" @change="handleSecurityGroupsChange(row)" />
+            </template>
+          </el-table-column>
           <el-table-column prop="instance.InstanceType" label="实例类型"></el-table-column>
           <el-table-column prop="instance.PublicDnsName" label="公有IPv4 DNS" show-overflow-tooltip width="180">
             <template #default="{ row }">
@@ -119,7 +132,7 @@
                 title="点击复制ID" type="primary">{{ row.instance.PublicDnsName || '-' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PublicIpAddress" label="公有IPv4 地址" width="180" show-overflow-tooltip>
+          <el-table-column prop="instance.PublicIpAddress" label="公有IPv4 地址" width="140" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
                 title="点击复制ID" type="primary">{{ row.instance.PublicIpAddress || '-' }}</el-tag>
@@ -131,7 +144,7 @@
                 title="点击复制ID" type="primary">{{ row.instance.PrivateDnsName || '-' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PrivateIpAddress" label="私有IPv4 地址" width="180" show-overflow-tooltip>
+          <el-table-column prop="instance.PrivateIpAddress" label="私有IPv4 地址" width="140" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateIpAddress)"
                 title="点击复制ID" type="primary">{{
@@ -145,26 +158,39 @@
               <EasyTime :time="row.instance.LaunchTime" />
             </template>
           </el-table-column>
-          <el-table-column label="操作" :width="410" fixed="right">
+          <el-table-column label="操作" :width="160" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons">
-                <el-popconfirm title="你确定要终止吗?" @confirm="handleDelete(row)">
+                <!-- <el-popconfirm title="你确定要终止吗?" @confirm="handleDelete(row)">
                   <template #reference>
                     <el-button type="primary" size="small">终止</el-button>
                   </template>
-                </el-popconfirm>
+      </el-popconfirm> -->
                 <!-- <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button> -->
 
-                <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
-                <el-button type="success" plain size="small" v-if="row.status === 48"
+                <!-- <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button> -->
+                <el-button type="success" plain size="small" v-if="row.instance.State.Code === 48"
                   @click="handleStartClick(row)">启动</el-button>
                 <el-button type="danger" plain size="small" v-else @click="handleStopClick(row)">关闭</el-button>
-                <el-button type="default" plain size="small" @click="handleRestartClick(row)">重启</el-button>
+                <!-- <el-button type="default" plain size="small" @click="handleRestartClick(row)">重启</el-button> -->
                 <!-- <el-button type="default" plain size="small" @click="handleRefreshClick(row)">刷新</el-button> -->
-                <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button>
-                <el-button type="default" plain size="small"
+                <!-- <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button> -->
+                <!-- <el-button type="default" plain size="small"
                   v-if="row.instance.SecurityGroups && row.instance.SecurityGroups.length > 0"
-                  @click="handleUpdateSecurityGroup(row)">更新安全策略组</el-button>
+                  @click="handleUpdateSecurityGroup(row)">更新安全策略组</el-button> -->
+                <el-dropdown @click="updateClientConfigHandler(row)" split-button type="primary" size="small">
+                  修改
+                  <!-- <el-button type="primary" size="small" >更多操作</el-button> -->
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item @click="handleRestartClick(row)">重启</el-dropdown-item>
+                      <el-dropdown-item @click="handleShell(row)">Shell</el-dropdown-item>
+                      <el-dropdown-item @click="handleDelete(row)">终止</el-dropdown-item>
+                      <!-- <el-dropdown-item @click="handleBatchSecurityGroup(row)">开启安全门</el-dropdown-item>
+                      <el-dropdown-item @click="handleBatchSecurityGroupClose(row)">关闭安全门</el-dropdown-item> -->
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </div>
             </template>
           </el-table-column>
@@ -180,7 +206,7 @@
   <Shell ref="shellRef" />
   <BatchCommandDialog v-model="commandDialogVisible" :selected-servers="selectedServers"
     @send-command="handleSendCommand" />
-  <el-dialog v-model="editDialogVisible" title="修改ssh_user" width="500px">
+  <!-- <el-dialog v-model="editDialogVisible" title="修改ssh_user" width="500px">
     <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
       <el-form-item label="ssh_user" prop="ssh_user">
         <el-input v-model="serverData.ssh_user" clearable />
@@ -190,113 +216,44 @@
       <el-button @click="editDialogVisible = false">取消</el-button>
       <el-button type="primary" @click="handleEditSubmit">确定</el-button>
     </template>
-  </el-dialog>
-
-
-  <el-dialog v-model="editSecurityGroupDialogVisible" title="修改安全策略组" width="900px" class="security-group-dialog">
-    <!-- 操作栏 -->
-    <div class="security-group-header">
-      <el-button type="primary" icon="Plus" @click="addSecurityGroupRule">新增规则</el-button>
-      <span class="rule-count">共 {{ securityGroupRow.length }} 条规则</span>
-    </div>
-
-    <!-- 规则列表 -->
-    <div class="security-group-content" v-loading="updateLoading">
-      <template v-for="(item, index) in securityGroupRow" :key="index">
-        <div class="security-rule-card">
-          <div class="rule-header">
-            <span class="rule-title">规则 {{ index + 1 }}</span>
-            <el-button type="danger" size="small" icon="Delete" circle @click="removeSecurityGroupRule(index)"
-              :disabled="securityGroupRow.length <= 1" />
-          </div>
-
-          <el-form :model="item" :rules="securityGroupRules" ref="formRef" label-width="100px" class="rule-form">
-            <el-row :gutter="20">
-              <el-col :span="8">
-                <el-form-item label="fromPort" prop="fromPort">
-                  <el-input-number v-model="item.fromPort" :min="0" :max="65535" placeholder="fromPort"
-                    style="width: 100%" />
-                </el-form-item>
-              </el-col>
-
-              <el-col :span="8">
-                <el-form-item label="toPort" prop="toPort">
-                  <el-input-number v-model="item.toPort" :min="0" :max="65535" placeholder="toPort"
-                    style="width: 100%" />
-                </el-form-item>
-              </el-col>
-
-              <el-col :span="8">
-                <el-form-item label="协议" prop="protocol">
-                  <el-select v-model="item.protocol" placeholder="选择协议" style="width: 100%">
-                    <el-option label="TCP" value="tcp" />
-                    <el-option label="UDP" value="udp" />
-                    <el-option label="ICMP" value="icmp" />
-                    <el-option label="所有协议" value="-1" />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-            </el-row>
-
-            <el-row :gutter="20">
-              <el-col :span="12">
-                <el-form-item label="原CIDR" prop="oldCidr">
-                  <el-input v-model="item.oldCidr" placeholder="例如: 0.0.0.0/0" />
-                </el-form-item>
-              </el-col>
-
-              <el-col :span="12">
-                <el-form-item label="新CIDR" prop="newCidr">
-                  <el-input v-model="item.newCidr" placeholder="例如: 0.0.0.0/0" />
-                </el-form-item>
-              </el-col>
-            </el-row>
-
-            <el-form-item label="描述" prop="description">
-              <el-input v-model="item.description" type="textarea" :rows="2" placeholder="请输入规则描述信息" maxlength="200"
-                show-word-limit />
-            </el-form-item>
-          </el-form>
-        </div>
-      </template>
-
-      <!-- 空状态 -->
-      <div v-if="securityGroupRow.length === 0" class="empty-state">
-        <el-empty description="暂无安全组规则">
-          <el-button type="primary" @click="addSecurityGroupRule">添加第一条规则</el-button>
-        </el-empty>
-      </div>
-    </div>
-
+  </el-dialog> -->
+  <hostConfig ref="hostConfigRef" />
+  <el-dialog v-model="taskDialogVisible" title="批量执行任务" width="500px">
+    <el-form :model="taskData" :rules="rules" ref="formRef" label-width="120px">
+      <el-form-item label="任务名称" prop="name">
+        <!-- <el-input v-model="taskData.name" clearable /> -->
+        <selectTask v-model="taskData.task_id" />
+      </el-form-item>
+    </el-form>
     <template #footer>
-      <el-button @click="editSecurityGroupDialogVisible = false">取消</el-button>
-      <el-button type="primary" @click="handleUpdateSecurityGroupSubmit" :loading="updateLoading">确定</el-button>
+      <el-button @click="taskDialogVisible = false">取消</el-button>
+      <el-button type="primary" @click="handleTaskSubmit">确定</el-button>
     </template>
   </el-dialog>
 </template>
 <script setup lang="ts">
+import hostConfig from './config.vue'
 import { ref, onMounted, nextTick, reactive } from 'vue';
 import {
   account,
-  getAwsAccountList,
+  ec2instance,
   getCloudHost,
-  getSecurityGroup,
+  host,
   mapToServer,
   restartServer,
   startServer,
   stopServer,
   terminateServer,
   updateCloudHost,
-  updateSecurityGroup,
 } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue'
 import EasyTime from '@/components/tooltipEasyTime/index.vue'
-import { formatTime } from '@/utils';
 import editHost from './edit.vue'
 import Shell from './components/shell.vue'
 import tableShell from './components/tableShell.vue'
 import BatchCommandDialog from './components/BatchCommandDialog.vue'
 import { ElMessage, ElMessageBox } from 'element-plus';
+import selectTask from '@/components/selectTask/index.vue'
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
@@ -329,11 +286,13 @@ const getList = async () => {
 const createClientHandler = () => {
   editHostRef.value.open()
 };
+const hostConfigRef = ref()
 //修改项目主机
 const updateClientConfigHandler = (row: any) => {
   // editHostRef.value.open(row)
-  serverData.value = row
-  editDialogVisible.value = true
+  hostConfigRef.value.open(row)
+  // serverData.value = row
+  // editDialogVisible.value = true
 
 
 };
@@ -359,6 +318,11 @@ const handleBatchMap = async () => {
 }
 const handleDelete = async (row: any) => {
   try {
+    await ElMessageBox.confirm('确定终止选中的主机吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
     await terminateServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id })
     ElMessage.success('删除成功')
     getData();
@@ -495,101 +459,6 @@ const handleShell = (row: any) => {
   console.log('打开Shell终端:', row)
   shellRef.value?.open(row)
 }
-
-const editSecurityGroupDialogVisible = ref(false)
-
-const getSecurityGroupRow = ref()
-const securityGroupRow = ref<any>([])
-const updateLoading = ref(false)
-const securityGroupRules = {
-  fromPort: [{ required: true, message: '请输入起始端口', trigger: 'blur' }],
-  toPort: [{ required: true, message: '请输入结束端口', trigger: 'blur' }],
-  protocol: [{ required: true, message: '请选择协议', trigger: 'change' }],
-  oldCidr: [{ required: true, message: '请输入原CIDR地址', trigger: 'blur' }],
-  newCidr: [{ required: true, message: '请输入新CIDR地址', trigger: 'blur' }]
-}
-
-// 新增安全组规则
-const addSecurityGroupRule = () => {
-  securityGroupRow.value.push({
-    fromPort: 80,
-    toPort: 80,
-    protocol: 'tcp',
-    oldCidr: '0.0.0.0/0',
-    newCidr: '0.0.0.0/0',
-    description: ''
-  })
-}
-
-// 删除安全组规则
-const removeSecurityGroupRule = (index: number) => {
-  if (securityGroupRow.value.length > 1) {
-    securityGroupRow.value.splice(index, 1)
-  }
-}
-const handleUpdateSecurityGroup = async (row: any) => {
-  getSecurityGroupRow.value = row
-  updateLoading.value = true
-  editSecurityGroupDialogVisible.value = true
-  securityGroupRow.value = []
-  try {
-
-    const res = await getSecurityGroup(row.instance.SecurityGroups[0].GroupId, { aws_account_id: row.aws_account_id })
-    // 将AWS格式的IpPermissions转换为目标格式
-    if (res.IpPermissions && res.IpPermissions.length > 0) {
-      securityGroupRow.value = res.IpPermissions.map((permission: any) => {
-        // 获取第一个IP范围的信息（如果存在）
-        const firstIpRange = permission.IpRanges && permission.IpRanges.length > 0 ? permission.IpRanges[0] : {}
-
-        return {
-          fromPort: permission.FromPort || 0,
-          toPort: permission.ToPort || 0,
-          protocol: permission.IpProtocol === '-1' ? '-1' : permission.IpProtocol || 'tcp',
-          oldCidr: firstIpRange.CidrIp || '0.0.0.0/0',
-          newCidr: firstIpRange.CidrIp || '0.0.0.0/0',
-          description: firstIpRange.Description || ''
-        }
-      })
-    } else {
-      // 如果没有规则，添加一个默认规则
-      securityGroupRow.value = [{
-        fromPort: 80,
-        toPort: 80,
-        protocol: 'tcp',
-        oldCidr: '0.0.0.0/0',
-        newCidr: '0.0.0.0/0',
-        description: ''
-      }]
-    }
-
-  } catch (error) {
-    console.error('获取安全组失败:', error)
-  } finally {
-    updateLoading.value = false
-  }
-}
-const handleUpdateSecurityGroupSubmit = async () => {
-  updateLoading.value = true
-  try {
-    await updateSecurityGroup({ rules: securityGroupRow.value, aws_account_id: getSecurityGroupRow.value.aws_account_id }, getSecurityGroupRow.value.instance.SecurityGroups[0].GroupId)
-    // 这里添加提交安全组更新的逻辑
-    console.log('提交安全组规则:', securityGroupRow.value)
-    ElMessage.success('安全组规则更新成功')
-    editSecurityGroupDialogVisible.value = false
-    getList()
-  } catch (error) {
-    console.error('更新安全组失败:', error)
-    ElMessage.error('更新安全组失败')
-  } finally {
-    updateLoading.value = false
-  }
-}
-
-/**
- * 设置tableShell组件的ref
- * @param el 组件实例
- * @param serverId 服务器ID
- */
 const setTableShellRef = (el: any, serverId: string) => {
   if (el) {
     tableShellRefs.value[serverId] = el;
@@ -637,6 +506,21 @@ const handleSelectionChange = (selection: any[]) => {
   console.log('选中的服务器:', selectedServers.value);
 };
 
+const handleSecurityGroupsChange = async (row: any) => {
+  try {
+    if (row.has_22) {
+      await ec2instance.enableSsh({ instanceIds: [row.id] })
+      ElMessage.success('开启成功')
+    } else {
+      await ec2instance.disableSsh({ instanceIds: [row.id] })
+      ElMessage.success('关闭成功')
+    }
+  } catch (error) {
+    console.log(error)
+  } finally {
+    getList()
+  }
+}
 /**
  * 打开批量命令弹窗
  */
@@ -647,7 +531,33 @@ const handleBatchCommand = () => {
   }
   commandDialogVisible.value = true;
 };
-
+const taskDialogVisible = ref(false)
+const handleBatchTask = () => {
+  if (selectedServers.value.length === 0) {
+    ElMessage.warning('请先选择要执行任务的云主机');
+    return;
+  }
+  taskDialogVisible.value = true;
+}
+const taskData = ref({
+  task_id: ''
+})
+const handleTaskSubmit = async () => {
+  if (!taskData.value.task_id) {
+    ElMessage.warning('请选择任务');
+    return;
+  }
+  try {
+    const res = await ec2instance.runTask({
+      instanceIds: selectedServers.value.map(item => item.id),
+      taskId: taskData.value.task_id
+    })
+    ElMessage.success('任务执行成功')
+    taskDialogVisible.value = false
+  } catch (error) {
+    // ElMessage.error('任务执行失败')
+  }
+}
 /**
  * 获取实例状态对应的标签类型
  * @param status 实例状态
@@ -937,6 +847,59 @@ const handleAccountClick = (item: any) => {
   handleSearchClick()
 }
 getAccountList()
+
+const handleBatchSecurityGroup = async (row: any) => {
+  try {
+
+    if (row) {
+      await ElMessageBox.confirm('确定开启安全门吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      })
+      await ec2instance.enableSsh({ instanceIds: [row.id] })
+      ElMessage.success('开启成功')
+    } else {
+      await ElMessageBox.confirm('确定批量开启安全门吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      })
+      await ec2instance.enableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) })
+      ElMessage.success('开启成功')
+    }
+  } catch {
+
+  } finally {
+    getData()
+  }
+
+}
+const handleBatchSecurityGroupClose = async (row: any) => {
+  try {
+    if (row) {
+      await ElMessageBox.confirm('确定关闭安全门吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      })
+      await ec2instance.disableSsh({ instanceIds: [row.id] })
+      ElMessage.success('关闭成功')
+    } else {
+      await ElMessageBox.confirm('确定批量关闭安全门吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      })
+      await ec2instance.disableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) })
+      ElMessage.success('关闭成功')
+    }
+  } catch {
+
+  } finally {
+    getData()
+  }
+}
 </script>
 <style lang="scss" scoped>
 .log-warp {

@@ -71,7 +71,7 @@ const selectedValue = computed({
  */
 const getKeyPairsList = async () => {
   try {
-    const res= await getKeyPairs({aws_account_id:props.aws_account_id!,page:1,pageSize:999})
+    const res= await getKeyPairs({account_id:props.aws_account_id!,page:1,pageSize:999})
     keyPairsList.value =res.list
   } catch (error) {
     console.error('获取密钥列表失败:', error)

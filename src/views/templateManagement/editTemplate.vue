@@ -138,7 +138,7 @@ const handleConfirm = async () => {
       index,
       scripts: item.scripts.map((script: any, scriptIndex: number) => {
         return {
-          params: script.parameters,
+          params: script.parameters===""?{}:item.parameters,
           script_id: script.script_id,
           index: scriptIndex,
         }
