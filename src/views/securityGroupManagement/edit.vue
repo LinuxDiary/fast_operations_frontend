@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
-import { account, project, security, vpc } from '@/api'
+import { account, project, security } from '@/api'
 import TagSelector from "@/components/TagSelector/index.vue";
+import { internalNetwork } from "@/api/internal";
 
 const drawer = ref(false);
 
@@ -139,7 +140,7 @@ const getAwsAccountListDate = async () => {
 
 const vpcList = ref<any[]>([])
 const getVpcListDate = async (id: string) => {
-  const res = await vpc.getList(id)
+  const res = await internalNetwork.getVpcList(id)
   vpcList.value = res
 }
 onMounted(() => {

@@ -10,6 +10,7 @@
 
 // 路由:修改成本数据 post /Cost/update
 
+import { id } from 'element-plus/es/locales.mjs';
 import request from './request';
 export type * from './type';
 
@@ -147,11 +148,11 @@ export const getCommandDetail = (data: any): Promise<any> => {
 };
 
 //云主机
-export const getInstanceType = (aws_account_id: string): Promise<any> => {
-  return request.get(`/ec2instance/instance_type/list/${aws_account_id}`);
+export const getInstanceType = (): Promise<any> => {
+  return request.get(`/ec2instance/instance_type/list`);
 };
-export const searchAmiList = (aws_account_id: string): Promise<any> => {
-  return request.get(`/ec2instance/ami/${aws_account_id}`);
+export const searchAmiList = (): Promise<any> => {
+  return request.get(`/ec2instance/ami`);
 };
 // 安全组
 export const getSecurityGroups = (aws_account_id: string): Promise<any> => {
@@ -580,8 +581,8 @@ export const cronJob = {
   },
 };
 export const security = {
-  getList: (data: any): Promise<any> => {
-    return request.get('/security-group/list', data);
+  getList: (params: any): Promise<any> => {
+    return request.post('/security-group/list', params);
   },
   create:(data:any):Promise<any>=>{
     return request.post(`/security-group/create/${data.aws_account_id}`,data)
@@ -647,5 +648,47 @@ export const ec2instance = {
   },
   runTask:(data:any):Promise<any>=>{
     return request.post('/ec2instance/instance/run-task',data)
+  },
+  getDiskDetail:(data:any):Promise<any>=>{
+    return request.post(`/ec2instance/volume/details/${data.account_id}`,data)
+  },
+  listFiles:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/ec2instance/listFiles',data)
+  },
+  uploadFiles: (formData:FormData): Promise<any> => {
+    return request.post(`/ec2instance/ec2instance/uploadFiles`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+  },
+  syncFiles:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/ec2instance/syncFiles',data)
+  },
+  adjustVolumeSize:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/ec2instance/volumn/adjust',data)
+  },
+  instanceDetail:(data:any):Promise<any>=>{
+    return request.get(`/ec2instance/instance/${data.instanceId}`)
+  },
+  toTemplate:(data:any):Promise<any>=>{
+    return request.post(`/ec2instance/instance/to-template/${data.id}`)
+  }
+};
+export const hostTemplate = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/cloud-template/list', data);
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/cloud-template',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/cloud-template/update',data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/cloud-template/delete',data)
+  },
+  detail:(data:any):Promise<any>=>{
+    return request.post(`/cloud-template/${data}`)
   }
 }

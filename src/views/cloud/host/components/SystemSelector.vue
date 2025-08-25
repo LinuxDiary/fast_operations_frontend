@@ -18,7 +18,7 @@
       <el-option v-for="item in displayOptions" :key="item.ImageId" :label="item.Description" :value="item.ImageId"
         :class="{ 'custom-image-option': item.isCustom, 'empty-placeholder-option': item.isEmpty }"
         :disabled="item.isEmpty">
-        <template #default="scoped" v-if="!item.isEmpty">
+        <template #default v-if="!item.isEmpty">
           <div class="system-option-description">
             <el-popover placement="left" :width="300" trigger="hover">
               <template #reference>
@@ -40,7 +40,7 @@
           </div>
         </template>
         <!-- 空状态显示 -->
-        <template #default="scoped" v-else>
+        <template #default v-else>
           <el-empty :description="`当前${getSystemTypeName()}类型下暂无可用的系统镜像`" />
         </template>
       </el-option>
@@ -108,7 +108,6 @@ const systemTypeList = [
 // 定义props和emits
 interface Props {
   modelValue?: any
-  aws_account_id?: string
 }
 interface Emits {
   (e: 'update:modelValue', value: any): void
@@ -267,16 +266,16 @@ const checkHasMore = computed(() => {
   const typeImages = categorizedImages.value[checkedType.value]
   return currentPage.value * pageSize < typeImages.length
 })
-watch(()=>props.aws_account_id,()=>{
-  getSystemOption()
-})
+// watch(()=>props.aws_account_id,()=>{
+//   getSystemOption()
+// })
 /**
  * 获取系统镜像列表
  */
 const getSystemOption = async () => {
   try {
     loading.value = true
-    const data = await searchAmiList(props.aws_account_id!)
+    const data = await searchAmiList()
     allSystemImages.value = data
 
     // 数据获取后立即进行分类，避免每次切换都重新计算

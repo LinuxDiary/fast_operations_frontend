@@ -11,8 +11,9 @@ import InstanceTypeSelector from '@/views/cloud/host/components/InstanceTypeSele
 import SecurityGroupSelector from '@/views/cloud/host/components/SecurityGroupSelector.vue'
 import SubnetSelector from '@/views/cloud/host/components/SubnetSelector.vue'
 import TagSelector from '@/views/cloud/host/components/TagSelector.vue'
+import SelectStartupTask from '@/components/selectStartupTask/index.vue'
 
-onMounted(()=>{
+onMounted(() => {
   getAwsAccountListDate()
 })
 
@@ -37,11 +38,11 @@ const open = async (row: any) => {
     }, 300);
   }
 };
-const accoundOpen=(row: any)=>{
-    drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ max_count:1 } } : { max_count: 1 };
-  isEdit.value =  false;
-  title.value =  '修改' ;
+const accoundOpen = (row: any) => {
+  drawer.value = true;
+  serverData.value = row ? { ...deepClone(row), ...{ max_count: 1 } } : { max_count: 1 };
+  isEdit.value = false;
+  title.value = '修改';
 }
 const serverData = ref<any>()
 const selectedImageArchitecture = ref<string>('')
@@ -84,13 +85,13 @@ const handleSystemChange = (imageInfo: any) => {
   }
 }
 
-const awsAccountList=ref<any[]>([])
+const awsAccountList = ref<any[]>([])
 const getAwsAccountListDate = async () => {
-  const res= await account.getList({page:1,size:999,type:'aws'})
+  const res = await account.getList({ page: 1, size: 999, type: 'aws' })
   awsAccountList.value = res.list
 }
 
-const createLoading=ref(false)
+const createLoading = ref(false)
 // 确认提交
 const handleConfirm = async () => {
   try {
@@ -98,7 +99,7 @@ const handleConfirm = async () => {
     if (!validateFormData()) {
       return;
     }
-    createLoading.value=true
+    createLoading.value = true
     const data = {
       ...serverData.value,
       min_count: serverData.value.max_count || 1,
@@ -115,7 +116,7 @@ const handleConfirm = async () => {
   } catch (error) {
     console.log(error);
   } finally {
-    createLoading.value=false
+    createLoading.value = false
   }
 };
 
@@ -206,7 +207,7 @@ const startCloudHostEditGuide = () => {
 
 const emit = defineEmits(["close"]);
 defineExpose({
-  open,accoundOpen
+  open, accoundOpen
 });
 </script>
 
@@ -216,9 +217,15 @@ defineExpose({
       <div class="form-warp">
         <span class="form-title">用户</span>
         <el-form-item label="用户：">
-           <el-select v-model="serverData.aws_account_id" placeholder="请选择用户">
-              <el-option v-for="item in awsAccountList" :label="item.name" :value="item.id" :key="item.id"></el-option>
-           </el-select>
+          <el-select v-model="serverData.aws_account_id" placeholder="请选择用户">
+            <el-option v-for="item in awsAccountList" :label="item.name" :value="item.id" :key="item.id"></el-option>
+          </el-select>
+        </el-form-item>
+      </div>
+      <div class="form-warp">
+        <span class="form-title">开机任务</span>
+        <el-form-item label="开机任务：">
+          <SelectStartupTask v-model="serverData.boot_task_id" />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="serverData.aws_account_id">
@@ -230,13 +237,15 @@ defineExpose({
       <div class="form-warp" v-if="serverData.aws_account_id">
         <span class="form-title">选择系统</span>
         <el-form-item label="系统：">
-          <SystemSelector v-model="serverData.image_id" :aws_account_id="serverData.aws_account_id" @system-change="handleSystemChange" />
+          <SystemSelector v-model="serverData.image_id" :aws_account_id="serverData.aws_account_id"
+            @system-change="handleSystemChange" />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="serverData.aws_account_id">
         <span class="form-title">实例</span>
         <el-form-item label="实例：">
-          <InstanceTypeSelector v-model="serverData.instance_type" :aws_account_id="serverData.aws_account_id" :architecture-filter="selectedImageArchitecture" />
+          <InstanceTypeSelector v-model="serverData.instance_type" :aws_account_id="serverData.aws_account_id"
+            :architecture-filter="selectedImageArchitecture" />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="!isEdit">
@@ -309,5 +318,4 @@ defineExpose({
     left: -10px;
   }
 }
-
 </style>

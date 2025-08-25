@@ -77,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, reactive } from "vue";
+import { ref, onMounted } from "vue";
 import { getkeyList, uploadSecretKeyManagement, downloadSecretKeyManagement } from "@/api";
 import { ElMessage } from "element-plus";
 import importCodeDialog from "@/components/importCodeDialog/index.vue";

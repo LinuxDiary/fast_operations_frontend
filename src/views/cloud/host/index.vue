@@ -5,21 +5,7 @@
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
           <el-form-item label="账号">
-            <el-select v-model="searchForm.name" placeholder="请选择账号" style="width: 200px" clearable filterable
-              allow-create :filter-method="filterAccount">
-              <el-option v-for="item in filteredAccountList" :label="item.name" :value="item.name" :key="item.id">
-                <template #default>
-                  <div>
-                    <span>{{ item.name }}</span>
-                    <span style="font-size: 12px; color: #909399;">(
-                      <span v-for="tag in item.tags" :key="tag">
-                        {{ tag }}
-                      </span>
-                      )</span>
-                  </div>
-                </template>
-              </el-option>
-            </el-select>
+            <SelectAccount v-model="searchForm.name" @change="handleAccountChange" />
           </el-form-item>
           <!-- <el-form-item label="账户key">
             <el-input style="width: 200px" v-model="searchForm.key" placeholder="请输入账户key" clearable @keyup.enter="handleSearchClick"></el-input>
@@ -98,6 +84,7 @@
               </el-tag>
             </template>
           </el-table-column>
+          <el-table-column prop="name" label="名称" />
           <el-table-column prop="instance.State.Name" label="实例状态">
             <template #default="{ row }">
               <el-tooltip :content="row.instance.State.Name">
@@ -165,7 +152,7 @@
                   <template #reference>
                     <el-button type="primary" size="small">终止</el-button>
                   </template>
-      </el-popconfirm> -->
+  </el-popconfirm> -->
                 <!-- <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button> -->
 
                 <!-- <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button> -->
@@ -179,15 +166,16 @@
                   v-if="row.instance.SecurityGroups && row.instance.SecurityGroups.length > 0"
                   @click="handleUpdateSecurityGroup(row)">更新安全策略组</el-button> -->
                 <el-dropdown @click="updateClientConfigHandler(row)" split-button type="primary" size="small">
-                  修改
+                  配置
                   <!-- <el-button type="primary" size="small" >更多操作</el-button> -->
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item @click="handleRestartClick(row)">重启</el-dropdown-item>
+                      <el-dropdown-item @click="handleRefreshClick(row)">刷新</el-dropdown-item>
                       <el-dropdown-item @click="handleShell(row)">Shell</el-dropdown-item>
                       <el-dropdown-item @click="handleDelete(row)">终止</el-dropdown-item>
-                      <!-- <el-dropdown-item @click="handleBatchSecurityGroup(row)">开启安全门</el-dropdown-item>
-                      <el-dropdown-item @click="handleBatchSecurityGroupClose(row)">关闭安全门</el-dropdown-item> -->
+                      <el-dropdown-item @click="handleSaveTemplate(row)">保存为模板</el-dropdown-item>
+                      <el-dropdown-item @click="updateClientSSH(row)">修改ssh_user</el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
                 </el-dropdown>
@@ -206,7 +194,7 @@
   <Shell ref="shellRef" />
   <BatchCommandDialog v-model="commandDialogVisible" :selected-servers="selectedServers"
     @send-command="handleSendCommand" />
-  <!-- <el-dialog v-model="editDialogVisible" title="修改ssh_user" width="500px">
+  <el-dialog v-model="editDialogVisible" title="修改ssh_user" width="500px">
     <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
       <el-form-item label="ssh_user" prop="ssh_user">
         <el-input v-model="serverData.ssh_user" clearable />
@@ -216,7 +204,7 @@
       <el-button @click="editDialogVisible = false">取消</el-button>
       <el-button type="primary" @click="handleEditSubmit">确定</el-button>
     </template>
-  </el-dialog> -->
+  </el-dialog>
   <hostConfig ref="hostConfigRef" />
   <el-dialog v-model="taskDialogVisible" title="批量执行任务" width="500px">
     <el-form :model="taskData" :rules="rules" ref="formRef" label-width="120px">
@@ -248,6 +236,7 @@ import {
 } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue'
 import EasyTime from '@/components/tooltipEasyTime/index.vue'
+import SelectAccount from '@/components/selectAccount/index.vue'
 import editHost from './edit.vue'
 import Shell from './components/shell.vue'
 import tableShell from './components/tableShell.vue'
@@ -296,7 +285,10 @@ const updateClientConfigHandler = (row: any) => {
 
 
 };
-
+const updateClientSSH = async (row: any) => {
+  serverData.value = row
+  editDialogVisible.value = true
+}
 const handleBatchMap = async () => {
   // selectedServers.value
   await ElMessageBox.confirm('确定映射选中的主机吗？', '提示', {
@@ -323,7 +315,7 @@ const handleDelete = async (row: any) => {
       cancelButtonText: '取消',
       type: 'warning'
     })
-    await terminateServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id })
+    await terminateServer({ instanceIds: [row.instance_id], aws_account_id: row.account_id })
     ElMessage.success('删除成功')
     getData();
   } catch {
@@ -451,6 +443,20 @@ const handleRestartClick = async (row: any) => {
   } catch {
   }
 };
+
+const handleRefreshClick = async (row: any) => {
+  try {
+    const res = await ec2instance.instanceDetail({ instanceId: row.instance_id });
+    ElMessage.success('刷新成功');
+    row.instance = res
+    // getData();
+  } catch {
+  }
+}
+const handleSaveTemplate = async (row: any) => {
+  await ec2instance.toTemplate({ id: row.id })
+  ElMessage.success('保存成功')
+}
 onMounted(async () => {
   getData()
 });
@@ -557,6 +563,10 @@ const handleTaskSubmit = async () => {
   } catch (error) {
     // ElMessage.error('任务执行失败')
   }
+}
+const handleAccountClick = (item: any) => {
+  searchForm.name = item.account_name
+  handleSearchClick()
 }
 /**
  * 获取实例状态对应的标签类型
@@ -825,28 +835,14 @@ const handleResetClick = () => {
   searchForm.ip = ''
   getData()
 }
-const accountList = ref<any>([])
-const filteredAccountList = ref<any>([])
-const getAccountList = async () => {
-  const res = await account.getList({ page: 1, page_size: 999, type: 'aws' })
-  accountList.value = res.list
-  filteredAccountList.value = res.list
-}
-const filterAccount = (query: string) => {
-  if (query) {
-    filteredAccountList.value = accountList.value.filter((item: any) => {
-      return item.name.toLowerCase().includes(query.toLowerCase()) ||
-        (item.tags && item.tags.some((tag: string) => tag.toLowerCase().includes(query.toLowerCase())))
-    })
-  } else {
-    filteredAccountList.value = accountList.value
+// 处理账号选择变化
+const handleAccountChange = (selectedAccount: any) => {
+  if (selectedAccount) {
+    console.log('选中的账号:', selectedAccount)
+    // 可以在这里处理账号选择后的逻辑
+    handleSearchClick()
   }
 }
-const handleAccountClick = (item: any) => {
-  searchForm.name = item.account_name
-  handleSearchClick()
-}
-getAccountList()
 
 const handleBatchSecurityGroup = async (row: any) => {
   try {
@@ -946,6 +942,7 @@ const handleBatchSecurityGroupClose = async (row: any) => {
     .create_btn {
       // text-align: right;
       display: flex;
+      flex-wrap: wrap;
       // justify-content: space-between;
       align-items: center;
       margin-bottom: 20px;

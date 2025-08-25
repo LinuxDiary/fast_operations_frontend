@@ -4,133 +4,42 @@
     <div class="table_date host-list">
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
-          <el-form-item label="账号">
-            <el-select v-model="searchForm.name" placeholder="请选择账号" style="width: 200px" clearable filterable
-              allow-create :filter-method="filterAccount">
-              <el-option v-for="item in filteredAccountList" :label="item.name" :value="item.name" :key="item.id">
-                <template #default>
-                  <div>
-                    <span>{{ item.name }}</span>
-                    <span style="font-size: 12px; color: #909399;">(
-                      <span v-for="tag in item.tags" :key="tag">
-                        {{ tag }}
-                      </span>
-                      )</span>
-                  </div>
-                </template>
-              </el-option>
-            </el-select>
-          </el-form-item>
-          <!-- <el-form-item label="账户key">
-            <el-input style="width: 200px" v-model="searchForm.key" placeholder="请输入账户key" clearable @keyup.enter="handleSearchClick"></el-input>
-          </el-form-item> -->
-          <el-form-item label="邮箱">
-            <el-input style="width: 200px" clearable v-model="searchForm.email" placeholder="请输入邮箱"
-              @keyup.enter="handleSearchClick"></el-input>
-          </el-form-item>
           <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" />
           </el-form-item>
-          <el-form-item label="IP">
-            <el-input style="width: 200px" v-model="searchForm.ip" placeholder="请输入IP" clearable
-              @keyup.enter="handleSearchClick"></el-input>
-          </el-form-item>
-          <!-- <el-form-item label="备注">
+          <el-form-item label="描述">
             <el-input style="width: 200px" v-model="searchForm.mark" placeholder="请输入备注" clearable @keyup.enter="handleSearchClick"></el-input>
-          </el-form-item> -->
+          </el-form-item>
           <el-form-item>
             <el-button type="default" @click="handleResetClick">重置</el-button>
             <el-button type="primary" @click="handleSearchClick">搜索</el-button>
           </el-form-item>
         </el-form>
-        <!-- <el-input v-model="searchText" placeholder="请输入实例ID或名称" clearable @keyup.enter="handleSearch"></el-input>
-        <el-button type="primary" @click="handleSearch">搜索</el-button> -->
       </div>
       <div class="create_btn host-actions">
         <el-button id="create-host-btn" type="primary" @click="createClientHandler"
-          style="text-align: right;">创建主机模板</el-button>
-        <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand"
-          :disabled="selectedServers.length === 0">
-          批量发送命令 ({{ selectedServers.length }})
-        </el-button>
-        <el-button type="default" plain @click="handleBatchMap" :disabled="selectedServers.length === 0">
-          批量映射到服务器 ({{ selectedServers.length }})
-        </el-button>
+          style="text-align: right;">创建开机模板</el-button>
       </div>
       <div>
         <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
-          class="host-table" @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
-          <el-table-column type="selection" width="55"></el-table-column>
-          <el-table-column type="expand" width="120" label="终端">
+          class="host-table">
+          <el-table-column prop="id" label="ID" width="180">
             <template #default="{ row }">
-              <div style="height: 300px;">
-                <tableShell :ref="(el: any) => setTableShellRef(el, row.id)"></tableShell>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column prop="instance_id" label="ID" width="180">
-            <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance_id)"
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.id)"
                 title="点击复制实例ID">
-                {{ row.instance_id }}
+                {{ row.id }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.State.Name" label="实例状态">
+          <el-table-column prop="name" label="名称"></el-table-column>
+          <el-table-column prop="create_time" label="创建时间">
             <template #default="{ row }">
-              <el-tooltip :content="row.instance.State.Name">
-                <el-tag :type="getInstanceStatusType(row.instance.State.Name)" size="small">
-                  {{ getInstanceStatusText(row.instance.State.Name) }}
-                </el-tag>
-              </el-tooltip>
+              <EasyTime :time="row.create_time" />
             </template>
           </el-table-column>
-          <el-table-column prop="ssh_user" label="ssh_user"></el-table-column>
-          <el-table-column prop="account_name" label="账户名" width="120">
+          <el-table-column prop="update_time" label="更新时间">
             <template #default="{ row }">
-              <div class="account-name">
-                <div>
-                  {{ row.account_name }}
-                </div>
-                <el-icon color="#03bf8a" @click="handleAccountClick(row)">
-                  <Search />
-                </el-icon>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column prop="account_email" label="账户邮箱"></el-table-column>
-          <el-table-column prop="mark" label="账户备注"></el-table-column>
-          <el-table-column prop="instance.InstanceType" label="实例类型"></el-table-column>
-          <el-table-column prop="instance.PublicDnsName" label="公有IPv4 DNS" show-overflow-tooltip width="180">
-            <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicDnsName)"
-                title="点击复制ID" type="primary">{{ row.instance.PublicDnsName || '-' }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="instance.PublicIpAddress" label="公有IPv4 地址" width="180" show-overflow-tooltip>
-            <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
-                title="点击复制ID" type="primary">{{ row.instance.PublicIpAddress || '-' }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="instance.PrivateDnsName" label="私有IPv4 DNS" width="180" show-overflow-tooltip>
-            <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateDnsName)"
-                title="点击复制ID" type="primary">{{ row.instance.PrivateDnsName || '-' }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="instance.PrivateIpAddress" label="私有IPv4 地址" width="180" show-overflow-tooltip>
-            <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateIpAddress)"
-                title="点击复制ID" type="primary">{{
-                  row.instance.PrivateIpAddress || '-' }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="instance.KeyName" label="密钥名称"></el-table-column>
-          <el-table-column prop="instance.LaunchTime" label="启动时间">
-            <template #default="{ row }">
-              <!-- {{ row.instance.LaunchTime === '0' ? '' : formatTime(row.instance.LaunchTime,0,6,'-') }} -->
-              <EasyTime :time="row.instance.LaunchTime" />
+              <EasyTime :time="row.update_time" />
             </template>
           </el-table-column>
           <el-table-column label="操作" :width="140" fixed="right">
@@ -251,25 +160,14 @@
 import { ref, onMounted, nextTick, reactive } from 'vue';
 import {
   account,
-  getAwsAccountList,
-  getCloudHost,
-  getSecurityGroup,
-  mapToServer,
-  restartServer,
-  startServer,
-  stopServer,
-  terminateServer,
+  hostTemplate,
   updateCloudHost,
   updateSecurityGroup,
 } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue'
 import EasyTime from '@/components/tooltipEasyTime/index.vue'
-import { formatTime } from '@/utils';
 import editHost from './edit.vue'
-import Shell from './components/shell.vue'
-import tableShell from './components/tableShell.vue'
-import BatchCommandDialog from './components/BatchCommandDialog.vue'
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage } from 'element-plus';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
@@ -292,7 +190,7 @@ const getData = () => {
 };
 const getList = async () => {
   tableLoading.value = true;
-  await getCloudHost({ ...query.value, ...searchForm }).then(res => {
+  await hostTemplate.getList({ ...query.value, ...searchForm }).then(res => {
     listData.value = res.list;
     total.value = res.total
   })
@@ -319,33 +217,6 @@ const deleteClientConfigHandler = async (row: any) => {
   }
 }
 
-const handleBatchMap = async () => {
-  // selectedServers.value
-  await ElMessageBox.confirm('确定映射选中的主机吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  })
-  try {
-    const ids = selectedServers.value.map(item => item.id)
-    tableLoading.value = true
-    await mapToServer({ ids })
-    ElMessage.success('映射成功')
-    getData()
-    tableLoading.value = false
-  } catch {
-    // ElMessage.error('映射失败')
-    tableLoading.value = false
-  }
-}
-const handleDelete = async (row: any) => {
-  try {
-    await terminateServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id })
-    ElMessage.success('删除成功')
-    getData();
-  } catch {
-  }
-};
 // 创建项目回调
 const getCloseCallBack = () => {
   getData()
@@ -354,56 +225,9 @@ const getCloseCallBack = () => {
 
 
 
-// const getHostStatus = (status: number) => {
-//   switch (status) {
-//     case 0:
-//       return '启动中';
-//     case 16:
-//       return '正在运行';
-//     case 32:
-//       return '关闭中';
-//     case 48:
-//       return '已终止';
-//     case 64:
-//       return '停止中';
-//     case 80:
-//       return '已停止';
-//     default:
-//       return status;
-//   }
-// }
-const handleStartClick = async (row: any) => {
-  try {
-    await startServer({ instanceIds: [row.instance_id] });
-    ElMessage.success('命令发送成功');
-    getData();
-  } catch {
-  }
-};
-const handleStopClick = async (row: any) => {
-  try {
-    await stopServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id });
-    ElMessage.success('命令发送成功');
-    getData();
-  } catch {
-  }
-};
-const handleRestartClick = async (row: any) => {
-  try {
-    await restartServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id });
-    ElMessage.success('命令发送成功');
-    getData();
-  } catch {
-  }
-};
 onMounted(async () => {
   getData()
 });
-
-const handleShell = (row: any) => {
-  console.log('打开Shell终端:', row)
-  shellRef.value?.open(row)
-}
 
 const editSecurityGroupDialogVisible = ref(false)
 
@@ -436,47 +260,6 @@ const removeSecurityGroupRule = (index: number) => {
     securityGroupRow.value.splice(index, 1)
   }
 }
-const handleUpdateSecurityGroup = async (row: any) => {
-  getSecurityGroupRow.value = row
-  updateLoading.value = true
-  editSecurityGroupDialogVisible.value = true
-  securityGroupRow.value = []
-  try {
-
-    const res = await getSecurityGroup(row.instance.SecurityGroups[0].GroupId, { aws_account_id: row.aws_account_id })
-    // 将AWS格式的IpPermissions转换为目标格式
-    if (res.IpPermissions && res.IpPermissions.length > 0) {
-      securityGroupRow.value = res.IpPermissions.map((permission: any) => {
-        // 获取第一个IP范围的信息（如果存在）
-        const firstIpRange = permission.IpRanges && permission.IpRanges.length > 0 ? permission.IpRanges[0] : {}
-
-        return {
-          fromPort: permission.FromPort || 0,
-          toPort: permission.ToPort || 0,
-          protocol: permission.IpProtocol === '-1' ? '-1' : permission.IpProtocol || 'tcp',
-          oldCidr: firstIpRange.CidrIp || '0.0.0.0/0',
-          newCidr: firstIpRange.CidrIp || '0.0.0.0/0',
-          description: firstIpRange.Description || ''
-        }
-      })
-    } else {
-      // 如果没有规则，添加一个默认规则
-      securityGroupRow.value = [{
-        fromPort: 80,
-        toPort: 80,
-        protocol: 'tcp',
-        oldCidr: '0.0.0.0/0',
-        newCidr: '0.0.0.0/0',
-        description: ''
-      }]
-    }
-
-  } catch (error) {
-    console.error('获取安全组失败:', error)
-  } finally {
-    updateLoading.value = false
-  }
-}
 const handleUpdateSecurityGroupSubmit = async () => {
   updateLoading.value = true
   try {
@@ -494,18 +277,6 @@ const handleUpdateSecurityGroupSubmit = async () => {
   }
 }
 
-/**
- * 设置tableShell组件的ref
- * @param el 组件实例
- * @param serverId 服务器ID
- */
-const setTableShellRef = (el: any, serverId: string) => {
-  if (el) {
-    tableShellRefs.value[serverId] = el;
-  } else {
-    delete tableShellRefs.value[serverId];
-  }
-};
 
 /**
  * 获取指定服务器的tableShell组件实例
@@ -516,84 +287,7 @@ const getTableShellRef = (serverId: string) => {
   return tableShellRefs.value[serverId];
 };
 
-/**
- * 处理表格展开变化事件
- * @param row 当前行数据
- * @param expandedRows 所有展开的行
- */
-const handleExpandChange = (row: any, expandedRows: any[]) => {
-  console.log('表格展开变化:', row, expandedRows);
-  const isExpanded = expandedRows.some(expandedRow => expandedRow.id === row.id);
 
-  if (isExpanded) {
-    // 行被展开，延迟调用tableShell的open方法
-    nextTick(() => {
-      console.log('尝试打开终端:', row.id);
-      const shellRef = getTableShellRef(row.id);
-      if (shellRef && typeof shellRef.open === 'function') {
-        shellRef.open(row);
-      }
-    });
-  }
-};
-
-/**
- * 处理表格选择变化事件
- * @param selection 选中的行数据
- */
-const handleSelectionChange = (selection: any[]) => {
-  selectedServers.value = selection;
-  console.log('选中的服务器:', selectedServers.value);
-};
-
-/**
- * 打开批量命令弹窗
- */
-const handleBatchCommand = () => {
-  if (selectedServers.value.length === 0) {
-    ElMessage.warning('请先选择要发送命令的云主机');
-    return;
-  }
-  commandDialogVisible.value = true;
-};
-
-/**
- * 获取实例状态对应的标签类型
- * @param status 实例状态
- * @returns 标签类型
- */
-const getInstanceStatusType = (status: string) => {
-  const statusMap: Record<string, string> = {
-    'running': 'success',
-    'stopped': 'info',
-    'stopping': 'warning',
-    'pending': 'warning',
-    'shutting-down': 'warning',
-    'terminated': 'danger',
-    'terminating': 'danger',
-    'rebooting': 'warning'
-  }
-  return statusMap[status] || 'info'
-}
-
-/**
- * 获取实例状态对应的显示文本
- * @param status 实例状态
- * @returns 显示文本
- */
-const getInstanceStatusText = (status: string) => {
-  const statusMap: Record<string, string> = {
-    'running': '运行中',
-    'stopped': '已停止',
-    'stopping': '停止中',
-    'pending': '启动中',
-    'shutting-down': '关闭中',
-    'terminated': '已终止',
-    'terminating': '终止中',
-    'rebooting': '重启中'
-  }
-  return statusMap[status] || status
-}
 
 /**
  * 批量发送命令到选中的云主机（并行处理）

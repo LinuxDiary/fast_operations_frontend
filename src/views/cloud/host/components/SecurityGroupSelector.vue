@@ -1,7 +1,7 @@
 <template>
   <div class="security-group-selector">
     <el-select v-model="selectedValue" placeholder="请选择策略安全组" multiple>
-      <el-option v-for="item in securityGroupsList" :key="item.group_id" :label="item.group_name" :value="item.group_id">
+      <el-option v-for="item in securityGroupsList" :key="item.id" :label="item.group_name || item.group_id" :value="item.id">
       </el-option>
     </el-select>
   </div>
@@ -9,7 +9,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed, watch } from 'vue'
-import { getSecurityGroups } from '@/api'
+import {  security } from '@/api'
 
 // 定义props和emits
 interface Props {
@@ -44,7 +44,9 @@ watch(()=>props.aws_account_id,()=>{
  */
 const getSecurityGroupsList = async () => {
   try {
-    securityGroupsList.value = await getSecurityGroups(props.aws_account_id!)
+    securityGroupsList.value = (await security.getList({
+      aws_account_id: props.aws_account_id!
+    })).list || []
   } catch (error) {
     console.error('获取安全组列表失败:', error)
   }
