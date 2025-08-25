@@ -168,6 +168,14 @@ export const useMenuStore = defineStore('menu', () => {
       },
     },
     {
+      path: '/workOrder',
+      name: 'workOrder',
+      meta: {
+        title: '工单模块管理',
+        icon: 'order',
+      },
+    },
+    {
       path: '/userManagement',
       name: 'userManagement',
       meta: {
@@ -175,14 +183,6 @@ export const useMenuStore = defineStore('menu', () => {
         icon: 'user',
       },
     },
-    // {
-    //   path: '',
-    //   name: '',
-    //   meta: {
-    //     title: '工单管理',
-    //     icon: 'order',
-    //   },
-    // },
     {
       path: '/resource',
       name: 'resource',

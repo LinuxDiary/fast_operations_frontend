@@ -134,6 +134,15 @@ const router = createRouter({
             icon: 'el-icon-setting',
           },
         },
+         {
+          path: '/workOrder',
+          name: 'workOrder',
+          component: () => import('@/views/workOrder/index.vue'),
+          meta: {
+            title: '工单管理',
+            icon: 'el-icon-setting',
+          },
+        },
         {
           path: '/resource',
           name: 'resource',

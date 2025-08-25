@@ -101,3 +101,108 @@ export const resourceSpace = {
     );
   },
 };
+
+// 用户管理
+// interface UserList {
+//   page: 0;
+//   pageSize: 0;
+//   id: 0;
+//   username: 'string';
+//   status: 0;
+// }
+// interface UserUpdate {
+//   username: 'string';
+//   password: 'string';
+//   status: 0;
+//   fa2: true;
+//   fa2_secret: 'string';
+//   pages: ['string'];
+// }
+interface userCreate {
+  username: 'string';
+  password: 'string';
+}
+export const userManage = {
+  // 创建用户
+  createUser: (data: userCreate): Promise<any> => {
+    return request.post(`/create/user`, data);
+  },
+  // 获取用户列表
+  getUserList: (data: any): Promise<any> => {
+    return request.post(`/users/list`, data);
+  },
+  // 获取用户详情
+  //   {
+  //   "id": 0
+  // }
+  getUserDetails: (data: any): Promise<any> => {
+    return request.post(`/users/datail`, data);
+  },
+  // 更新用户信息
+  updateUserInfo: (data: any): Promise<any> => {
+    return request.post(`/users/update`, data);
+  },
+  // 删除用户
+  deleteUser: (data: any): Promise<any> => {
+    return request.post(`/users/delete`, data);
+  },
+};
+
+// 工单模块
+// interface workOrderList {
+//   page: 1;
+//   size: 10;
+//   ao_title: 'string';
+//   ao_category: 'string';
+//   ao_tags: ['string'];
+//   ao_status: 'pending';
+// }
+// interface createWorkOrder {
+//   ao_title: 'string';
+//   ao_description: 'string';
+//   ao_priority: 'low';
+//   ao_category: 'string';
+//   ao_collaborators: ['string'];
+//   ao_attachments: ['string'];
+//   ao_extra_info: {};
+//   ao_tags: ['string'];
+// }
+export const workOrder = {
+  // 获取工单列表
+
+  getWorkOrderList: (data: any): Promise<any> => {
+    return request.post(`/assist-order/list`, data);
+  },
+  // 获取工单详情
+  getWorkOrderDetail: (id: string): Promise<any> => {
+    return request.post(`/assist-order/detail/${id}`);
+  },
+  // 创建工单
+  createWorderOrder: (data: any): Promise<any> => {
+    return request.post(`/assist-order/create`, data);
+  },
+  // 更新工单
+  updateWorkOrder: (id: string, data: any): Promise<any> => {
+    return request.post(`/assist-order/update/${id}`, data);
+  },
+  // 删除工单
+  deleteJob: (id: string): Promise<any> => {
+    return request.post(`/assist-order/delete/${id}`);
+  },
+  //   {
+  //   "assignee": 0,
+  //   "assignedBy": "string"
+  // }
+  // 指派工单负责人
+  assignWorkOrderOwner: (id: string, data: any): Promise<any> => {
+    return request.post(`/assist-order/assign/${id}`, data);
+  },
+  // 获取所有工单分类
+  getAllWorkOrderCategories: (): Promise<any> => {
+    return request.post(`/assist-order/categories`);
+  },
+  // 获取所有工单标签
+  getAllWorkOrderTags: (): Promise<any> => {
+    return request.post(`/assist-order/tags`);
+  },
+};
