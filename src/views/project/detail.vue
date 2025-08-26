@@ -184,7 +184,7 @@ const actionScript = ref<any>([])
 const hostId = ref<any>([])
 const loadingButtion = ref<any>(false)
 const handleButtonClick = async (item: any) => {
-    console.log(item)
+    console.log(item,rightGroup.value)
     return
     // if (!hostId.value) {
     //     ElMessage.error('请选择关联服务器')
@@ -192,9 +192,9 @@ const handleButtonClick = async (item: any) => {
     // }
     loadingButtion.value = true
     const params = {
-        button_id: item.id,
+        // button_id: item.id,
         id: formData.value.id,
-        host_id: hostId.value[0],
+        // host_id: hostId.value[0],
     }
     currentButton.value = item
 
