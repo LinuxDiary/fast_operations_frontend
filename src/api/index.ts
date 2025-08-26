@@ -10,7 +10,6 @@
 
 // 路由:修改成本数据 post /Cost/update
 
-import { id } from 'element-plus/es/locales.mjs';
 import request from './request';
 export type * from './type';
 
@@ -99,23 +98,7 @@ export const updateServer = (data: any): Promise<any> => {
 export const deleteServer = (data: any): Promise<any> => {
   return request.post(`/host/delete/${data}`);
 };
-export const runScript = (data: any): Promise<any> => {
-  return request.post(`/host/run/${data.id}`, { config_id: data.config_id });
-};
 
-export const getProject = (data: any): Promise<any> => {
-  return request.get(`/project/${data}`);
-};
-
-export const createActionButtom = (data: any): Promise<any> => {
-  return request.post(`/action-button`, data);
-};
-export const createActionScript = (data: any): Promise<any> => {
-  return request.post(`/action-script`, data);
-};
-export const getActionButtom = (data: any): Promise<any> => {
-  return request.get(`/action-button/${data.id}`);
-};
 
 export const updataActionButtom = (data: any): Promise<any> => {
   return request.post(`/action-button/update/${data.id}`, data);
@@ -133,10 +116,6 @@ export const getFileList = (data: any): Promise<any> => {
 export const getProjectFileList = (data: any): Promise<any> => {
   return request.post(`/project/files/${data}`);
 };
-// export const getProjectList = (data: any): Promise<any> => { return request.post('/project/list', data) }
-// export const createProject = (data: any): Promise<any> => { return request.post('/project', data) }
-// export const updateProject = (data: any): Promise<any> => { return request.post(`/project/${data.id}`, data) }
-// export const deleteProject = (data: any): Promise<any> => { return request.post(`/project/delete/${data}`) }
 export const Login = (data: any): Promise<any> => {
   return request.post(`/login`, data);
 };
@@ -534,7 +513,7 @@ export const host = {
     return request.post('/host/update/' + data.id, data);
   },
   delete: (data: any): Promise<any> => {
-    return request.post('/host/delete/' + data.id, data);
+    return request.post('/host/delete/' + data.id);
   },
   runTask: (data: any): Promise<any> => {
     return request.post('/host/run-task', data);

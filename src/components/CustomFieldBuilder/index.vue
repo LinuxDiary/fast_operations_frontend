@@ -339,12 +339,12 @@ const addField = () => {
     const existingKeys = fields.value.map(field => field.key)
     let counter = 1
     let newKey = `field_${counter}`
-    
+
     while (existingKeys.includes(newKey)) {
       counter++
       newKey = `field_${counter}`
     }
-    
+
     return newKey
   }
 
@@ -568,7 +568,7 @@ watch(
           // 对于array类型字段，需要特殊处理defaultValue
           if (field.type === 'array' && field.defaultValue && Array.isArray(field.defaultValue)) {
             // 如果defaultValue是字段配置数组（包含type、key等字段配置属性），则初始化为空数组，避免递归问题
-            if (field.defaultValue.length > 0 && typeof field.defaultValue[0] === 'object' && 
+            if (field.defaultValue.length > 0 && typeof field.defaultValue[0] === 'object' &&
                 field.defaultValue[0].hasOwnProperty('type') && field.defaultValue[0].hasOwnProperty('key')) {
               newFieldValues[field.key] = []
             } else {

@@ -194,7 +194,7 @@ const handleScroll = (e: Event) => {
 // 处理选择变化
 const emit = defineEmits(['change'])
 const handleChange = (val: string) => {
-  const selectedTask = taskList.value.find(item => item.id === val)
+  const selectedTask = taskList.value.find(item => item.task_id === val)
   emit('change', selectedTask)
 }
 

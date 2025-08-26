@@ -223,10 +223,8 @@
 import hostConfig from './config.vue'
 import { ref, onMounted, nextTick, reactive } from 'vue';
 import {
-  account,
   ec2instance,
   getCloudHost,
-  host,
   mapToServer,
   restartServer,
   startServer,
@@ -560,7 +558,7 @@ const handleTaskSubmit = async () => {
     })
     ElMessage.success('任务执行成功')
     taskDialogVisible.value = false
-  } catch (error) {
+  } catch  {
     // ElMessage.error('任务执行失败')
   }
 }

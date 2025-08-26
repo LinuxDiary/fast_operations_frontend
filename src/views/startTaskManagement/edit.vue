@@ -96,6 +96,7 @@ const scriptForm = ref<any>({})
 const emit = defineEmits(['close'])
 const loading = ref(false)
 const open = async (row?: any) => {
+  scriptList.value = []
   dialogVisble.value = true
   if (row) {
     try {
@@ -107,26 +108,17 @@ const open = async (row?: any) => {
       // 确保现有的脚本项都有index_id
       if (res.script_entities && Array.isArray(res.script_entities)) {
         scriptList.value = res.script_entities.map((item: any) => {
+          const find=res.config.find((find:any)=>find.script_id === item.id).params
           return {
             index_id: item.index_id || Math.random().toString(36).slice(2, 11),
-            name: item.name,
+            script_name: item.name,
             form_str: item.form_str,
             description: item.description,
             tags: item.tags,
             script_id: item.id,
-            parameters: res.params[item.id].params,
+            parameters:  find || {} ,
           }
         })
-        // scriptList.value = res.scripts.map((script: any) => ({
-        //   index_id: script.index_id || Math.random().toString(36).slice(2, 11),
-        //   name: script.name,
-        //   parameters: script.params,
-        //   form_str: script.scriptEntity.form_str,
-        //   script_type: script.scriptEntity.script_type,
-        //   description: script.scriptEntity.description,
-        //   tags: script.scriptEntity.tags,
-        //   script_id: script.id,
-        // }))
       }
     } catch {
 
@@ -238,24 +230,25 @@ const selectScript = (index: number) => {
 const scriptFormRef = ref()
 const handleAddScriptConfirm = async () => {
   const valid = await scriptFormRef.value.validate()
-  const obj = {}
-  scriptList.value.forEach((element: { script_id: string | number; parameters: string; }) => {
-    (obj as Record<string, any>)[element.script_id] = {
+  // const obj = {}
+  if (!valid) { return }
+
+  const config = scriptList.value.map((element: { script_id: string | number; parameters: string; }) => {
+    return {
+      script_id: element.script_id,
       params: element.parameters === "" ? {} : element.parameters
     }
   });
-  if (!valid) { return }
   const params = {
     ...scriptForm.value,
-    scripts: scriptList.value.map((item: any) => {
-      return item.script_id
-      // {
-      // id: item.script_id,
-      // form_str: item.form_str,
-      // params: item.parameters===""?{}:item.parameters
-      // }
+    scripts: scriptList.value.map((item: any, index: number) => {
+      return {
+        index: index,
+        script_id: item.script_id,
+        params: item.parameters === "" ? {} : item.parameters
+      }
     }),
-    params: obj
+    config: config
   }
   if (isEdit.value) {
     try {

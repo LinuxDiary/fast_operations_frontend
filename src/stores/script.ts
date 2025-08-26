@@ -39,6 +39,7 @@ export const useScriptStore = defineStore('script', () => {
   const total = ref(0)
   const searchKeyword = ref('')
   const lastFetchTime = ref(0)
+  const lastRequestTime = ref(0) // 用于组件级别的刷新检查
   const cacheExpireTime = 5 * 60 * 1000 // 5分钟缓存
 
   const pagination = ref({
@@ -164,6 +165,9 @@ export const useScriptStore = defineStore('script', () => {
     total,
     searchKeyword,
     pagination,
+    lastFetchTime,
+    lastRequestTime,
+    cacheExpireTime,
 
     // 计算属性
     isDataFresh,
