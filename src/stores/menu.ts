@@ -151,20 +151,28 @@ export const useMenuStore = defineStore('menu', () => {
         icon: 'internal',
       },
     },
+    // {
+    //   path: '/pushManagement',
+    //   name: 'pushManagement',
+    //   meta: {
+    //     title: '推送服务配置',
+    //     icon: 'push-server',
+    //   },
+    // },
+    // {
+    //   path: '/pushNotice',
+    //   name: 'pushNotice',
+    //   meta: {
+    //     title: '推送通知配置',
+    //     icon: 'push',
+    //   },
+    // },
     {
-      path: '/pushManagement',
-      name: 'pushManagement',
+      path: '/workOrder',
+      name: 'workOrder',
       meta: {
-        title: '推送服务配置',
-        icon: 'push-server',
-      },
-    },
-    {
-      path: '/pushNotice',
-      name: 'pushNotice',
-      meta: {
-        title: '推送通知配置',
-        icon: 'push',
+        title: '工单模块管理',
+        icon: 'order',
       },
     },
     {
@@ -175,14 +183,6 @@ export const useMenuStore = defineStore('menu', () => {
         icon: 'user',
       },
     },
-    // {
-    //   path: '',
-    //   name: '',
-    //   meta: {
-    //     title: '工单管理',
-    //     icon: 'order',
-    //   },
-    // },
     {
       path: '/resource',
       name: 'resource',

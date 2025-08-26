@@ -163,8 +163,8 @@ export const getSubnets = (aws_account_id: string): Promise<any> => {
 };
 
 // 密钥对
-export const getKeyPairs = (data:any): Promise<any> => {
-  return request.get('/key-pair/list',{params:data});
+export const getKeyPairs = (data: any): Promise<any> => {
+  return request.get('/key-pair/list', { params: data });
 };
 // 创建密钥对
 export const createKeyPairs = (data: any): Promise<any> => {
@@ -399,16 +399,16 @@ interface GetkeyPageParams {
 // 获取密钥列表
 export const getkeyList = (params: GetkeyPageParams): Promise<any> => {
   const queryString = new URLSearchParams(params as any).toString();
-  return request.get(`/ec2instance/key-pairs/list?${queryString}`);
+  return request.get(`/key-pair/list?${queryString}`);
 };
 // 上传密钥 密钥管理
 export const uploadSecretKeyManagement = (params: any): Promise<any> => {
-  return request.post(`/ec2instance/key-pairs/upload`, params);
+  return request.post(`/key-pair/upload`, params);
 };
 // 下载密钥 密钥管理
 export const downloadSecretKeyManagement = (params: any): Promise<any> => {
   const queryString = new URLSearchParams(params as any).toString();
-  return request.get(`/ec2instance/key-pairs/download?${queryString}`, {
+  return request.get(`/key-pair/download?${queryString}`, {
     headers: {
       'Content-Type': 'application/x-pem-file',
     },
@@ -560,17 +560,17 @@ export const cronJob = {
   getList: (data: any): Promise<any> => {
     return request.post('/schedule-tasks/list', data);
   },
-  create:(data:any):Promise<any>=>{
-    return request.post('/schedule-tasks/create',data)
+  create: (data: any): Promise<any> => {
+    return request.post('/schedule-tasks/create', data);
   },
-  update:(data:any):Promise<any>=>{
-    return request.post(`/schedule-tasks/update/${data.schedule_id}`,data)
+  update: (data: any): Promise<any> => {
+    return request.post(`/schedule-tasks/update/${data.schedule_id}`, data);
   },
   delete: (data: any): Promise<any> => {
     return request.post('/schedule-tasks/delete/' + data);
   },
-  detail:(data:any):Promise<any>=>{
-    return request.post('/schedule-tasks/detail/'+data)
+  detail: (data: any): Promise<any> => {
+    return request.post('/schedule-tasks/detail/' + data);
   },
   disable: (data: any): Promise<any> => {
     return request.post('/schedule-tasks/disable/' + data);
@@ -583,21 +583,21 @@ export const security = {
   getList: (data: any): Promise<any> => {
     return request.get('/security-group/list', data);
   },
-  create:(data:any):Promise<any>=>{
-    return request.post(`/security-group/create/${data.aws_account_id}`,data)
+  create: (data: any): Promise<any> => {
+    return request.post(`/security-group/create/${data.aws_account_id}`, data);
   },
-  update:(data:any):Promise<any>=>{
-    return request.post('/security-group/edit/'+data.id,data)
+  update: (data: any): Promise<any> => {
+    return request.post('/security-group/edit/' + data.id, data);
   },
-  delete:(data:any):Promise<any>=>{
-    return request.post(`/security-group/delete/${data.aws_account_id}/${data.group_id}`)
+  delete: (data: any): Promise<any> => {
+    return request.post(`/security-group/delete/${data.aws_account_id}/${data.group_id}`);
   },
-  detail:(data:any):Promise<any>=>{
-    return request.get('/security-group/detail/'+data)
+  detail: (data: any): Promise<any> => {
+    return request.get('/security-group/detail/' + data);
   },
-  updateRule:(data:any):Promise<any>=>{
-    return request.post(`/security-group/updateSecurityGroupRule/${data.group_id}/${data.aws_account_id}`,data)
-  }
+  updateRule: (data: any): Promise<any> => {
+    return request.post(`/security-group/updateSecurityGroupRule/${data.group_id}/${data.aws_account_id}`, data);
+  },
 };
 export const vpc = {
   getList: (id: any): Promise<any> => {
@@ -608,44 +608,44 @@ export const integration = {
   getList: (data: any): Promise<any> => {
     return request.post('/integration/list', data);
   },
-  create:(data:any):Promise<any>=>{
-    return request.post('/integration/create',data)
+  create: (data: any): Promise<any> => {
+    return request.post('/integration/create', data);
   },
-  update:(data:any):Promise<any>=>{
-    return request.post('/integration/update/'+data.isc_id,data)
+  update: (data: any): Promise<any> => {
+    return request.post('/integration/update/' + data.isc_id, data);
   },
-  delete:(data:any):Promise<any>=>{
-    return request.post('/integration/delete/'+data)
+  delete: (data: any): Promise<any> => {
+    return request.post('/integration/delete/' + data);
   },
-  detail:(data:any):Promise<any>=>{
-    return request.post('/integration/detail/'+data)
-  }
-}
+  detail: (data: any): Promise<any> => {
+    return request.post('/integration/detail/' + data);
+  },
+};
 export const startUp = {
   getList: (data: any): Promise<any> => {
     return request.post('/startup-task/list', data);
   },
-  create:(data:any):Promise<any>=>{
-    return request.post('/startup-task',data)
+  create: (data: any): Promise<any> => {
+    return request.post('/startup-task', data);
   },
-  update:(data:any):Promise<any>=>{
-    return request.post('/startup-task/update/'+data.id,data)
+  update: (data: any): Promise<any> => {
+    return request.post('/startup-task/update/' + data.id, data);
   },
-  delete:(data:any):Promise<any>=>{
-    return request.post('/startup-task/delete/'+data.id,data)
+  delete: (data: any): Promise<any> => {
+    return request.post('/startup-task/delete/' + data.id, data);
   },
-  details:(data:any):Promise<any>=>{
-    return request.get('/startup-task/details/'+data.id)
+  details: (data: any): Promise<any> => {
+    return request.get('/startup-task/details/' + data.id);
   },
-}
+};
 export const ec2instance = {
-  enableSsh:(data:any):Promise<any>=>{
-    return request.post('/ec2instance/instance/enable-ssh',data)
+  enableSsh: (data: any): Promise<any> => {
+    return request.post('/ec2instance/instance/enable-ssh', data);
   },
-  disableSsh:(data:any):Promise<any>=>{
-    return request.post('/ec2instance/instance/disable-ssh',data)
+  disableSsh: (data: any): Promise<any> => {
+    return request.post('/ec2instance/instance/disable-ssh', data);
   },
-  runTask:(data:any):Promise<any>=>{
-    return request.post('/ec2instance/instance/run-task',data)
-  }
-}
+  runTask: (data: any): Promise<any> => {
+    return request.post('/ec2instance/instance/run-task', data);
+  },
+};
