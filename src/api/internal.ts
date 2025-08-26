@@ -205,4 +205,13 @@ export const workOrder = {
   getAllWorkOrderTags: (): Promise<any> => {
     return request.post(`/assist-order/tags`);
   },
+
+  // 工单评论或回复
+  commentOrReply: (orderId: string, data: Comment): Promise<any> => {
+    return request.post(`/assist-order/${orderId}/comments`, data);
+  },
+  // 获取工单评论列表
+  getCommentList: (orderId: string): Promise<any> => {
+    return request.post(`/assist-order/${orderId}/comments/list`);
+  },
 };

@@ -99,7 +99,11 @@ const handleConfirm = async () => {
         ElMessage.warning('两次密码不一致');
         return;
       }
-      // await userManage.updateUser(data)
+      const params = {
+        id: serverData.value.id,
+        password: serverData.value.newPasswordAgain,
+      };
+      await userManage.updateUserInfo(params);
       ElMessage.success('修改成功');
     } else {
       await userManage.createUser(data);

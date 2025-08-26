@@ -151,22 +151,22 @@ export const useMenuStore = defineStore('menu', () => {
         icon: 'internal',
       },
     },
-    {
-      path: '/pushManagement',
-      name: 'pushManagement',
-      meta: {
-        title: '推送服务配置',
-        icon: 'push-server',
-      },
-    },
-    {
-      path: '/pushNotice',
-      name: 'pushNotice',
-      meta: {
-        title: '推送通知配置',
-        icon: 'push',
-      },
-    },
+    // {
+    //   path: '/pushManagement',
+    //   name: 'pushManagement',
+    //   meta: {
+    //     title: '推送服务配置',
+    //     icon: 'push-server',
+    //   },
+    // },
+    // {
+    //   path: '/pushNotice',
+    //   name: 'pushNotice',
+    //   meta: {
+    //     title: '推送通知配置',
+    //     icon: 'push',
+    //   },
+    // },
     {
       path: '/workOrder',
       name: 'workOrder',

@@ -49,9 +49,9 @@
           </el-tag> -->
           <el-switch
             v-model="row.fa2"
-            :active-value="'1'"
-            :inactive-value="'0'"
-            @click="handleVerificationStatusChange(row)"
+            :active-value="true"
+            :inactive-value="false"
+            @click="handleVerificationStatusChange('switch', row)"
           />
         </template>
       </el-table-column>
@@ -63,7 +63,14 @@
           <el-button type="primary" link @click="handleEdit(row)" class="but-operation" style="border-color: #03bf8a"
             >修改密码</el-button
           >
-          <el-button link class="but-operation" style="border-color: #6a6a6a">启用二次验证</el-button>
+          <el-button
+            link
+            class="but-operation"
+            :disabled="row.fa2"
+            @click="handleVerificationStatusChange('open', row)"
+            style="border-color: #6a6a6a"
+            >启用二次验证</el-button
+          >
         </template>
       </el-table-column>
     </el-table>
@@ -108,9 +115,14 @@ const handleSearch = async (isResetting?: boolean | undefined) => {
   if (isResetting) {
     queryForm.page = 1;
   }
-  const querydata = {
+  const querydata: any = {
     ...queryForm,
   };
+  Object.keys(querydata).forEach(key => {
+    if (querydata[key] === '' || querydata[key]?.length === 0) {
+      delete querydata[key];
+    }
+  });
   const res = await userManage.getUserList(querydata);
   tableData.value = res.data;
   total.value = res.total;
@@ -148,7 +160,10 @@ const handleDelete = async (row: any) => {
     return;
   }
   try {
-    await userManage.deleteUser(row.id);
+    const data = {
+      id: row.id,
+    };
+    await userManage.deleteUser(data);
     ElMessage.success('删除成功');
     handleSearch();
   } catch (error) {
@@ -165,18 +180,47 @@ const handleCurrentChange = (val: number) => {
   handleSearch();
 };
 
-const handleVerificationStatusChange = async (row: any) => {
-  // try {
-  //   // await userManage.updateVerificationStatus({
-  //   //   id: row.id,
-  //   //   fa2: row.fa2
-  //   // })
-  //   ElMessage.success('更新验证状态成功');
-  // } catch (error) {
-  //   // Revert the switch if update fails
-  //   row.fa2 = row.fa2 === '1' ? '0' : '1';
-  //   ElMessage.error('更新验证状态失败');
-  // }
+const handleVerificationStatusChange = async (type: string, row: any) => {
+  console.log(row.fa2);
+  if (type == 'switch') {
+    try {
+      const params = {
+        id: row.id,
+        fa2: row.fa2,
+      };
+      await userManage.updateUserInfo(params);
+      ElMessage.success('更新验证状态成功');
+    } catch (error) {
+      row.fa2 = row.fa2 === true ? false : true;
+      ElMessage.error('更新验证状态失败');
+    }
+  } else if (type == 'open') {
+    const isdel = await ElMessageBox.confirm('确定要开启二次验证吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+      .then(() => {
+        return true;
+      })
+      .catch(() => {
+        return false;
+      });
+    if (!isdel) {
+      return;
+    }
+    try {
+      const params = {
+        id: row.id,
+        fa2: true,
+      };
+      await userManage.updateUserInfo(params);
+      ElMessage.success('开启成功');
+      handleSearch();
+    } catch (error) {
+      console.error('请求失败:', error);
+    }
+  }
 };
 
 // 创建用户回调

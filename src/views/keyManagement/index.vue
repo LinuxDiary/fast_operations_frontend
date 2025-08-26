@@ -85,7 +85,7 @@ const query = ref({
   page: 1,
   size: 10,
 });
-const aws_account_id = ref<number>(3);
+// const aws_account_id = ref<number>();
 const tableRef = ref();
 const tableLoading = ref(false);
 const listData = ref<any>([]);
@@ -96,13 +96,19 @@ const getData = () => {
 };
 const getList = async () => {
   tableLoading.value = true;
-  const params = {
-    aws_account_id: aws_account_id.value,
+  const params: any = {
+    // aws_account_id: aws_account_id.value,
     page: query.value.page,
     pageSize: query.value.size,
   };
+  Object.keys(params).forEach(key => {
+    if (params[key] === '' || params[key]?.length === 0) {
+      delete params[key];
+    }
+  });
   await getkeyList(params).then(res => {
     listData.value = res.list;
+    total.value = res.total;
   });
   tableLoading.value = false;
 };
@@ -157,7 +163,7 @@ const handleCopyInstanceId = async (instanceId: string) => {
 // 上传密钥
 const importCodeDialogRef = ref();
 const importCodeSubmit = async (formData: FormData) => {
-  formData.append('aws_account_id', currentRow.value.aws_account_id);
+  formData.append('aws_account_id', currentRow.value.account_id);
   formData.append('key_id', currentRow.value.key_id);
 
   await uploadSecretKeyManagement(formData);

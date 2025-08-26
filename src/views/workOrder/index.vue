@@ -26,7 +26,7 @@
       <el-button type="primary" @click="handleAdd">创建工单</el-button>
     </div> -->
     <!-- 用户表格 -->
-    <el-table :data="tableData" v-loading="loading" border>
+    <el-table :data="tableData" v-loading="loading" border @row-click="handleView">
       <!-- <el-table-column type="index" label="序号" width="60" /> -->
       <el-table-column prop="ao_title" label="工单标题" />
 
@@ -54,7 +54,7 @@
       <el-table-column prop="ao_tags" label="标签">
         <template #default="{ row }">
           <div style="display: flex; flex-wrap: wrap; gap: 5px">
-            <el-tag v-for="item in row.tags" :key="item">
+            <el-tag v-for="item in row.ao_tags" :key="item">
               {{ item }}
             </el-tag>
           </div>
@@ -62,14 +62,28 @@
       </el-table-column>
       <el-table-column label="操作" width="400" fixed="right">
         <template #default="{ row }">
-          <el-button type="danger" link @click="handleDelete(row)" class="but-operation" style="border-color: #f5414f"
+          <el-button
+            type="danger"
+            link
+            @click.stop="handleDelete(row)"
+            class="but-operation"
+            style="border-color: #f5414f"
             >删除</el-button
           >
-          <el-button type="primary" link @click="handleEdit(row)" class="but-operation" style="border-color: #03bf8a"
+          <el-button
+            type="primary"
+            link
+            @click.stop="handleEdit(row)"
+            class="but-operation"
+            style="border-color: #03bf8a"
             >编辑</el-button
           >
-          <el-button link @click="handleAdd" class="but-operation" style="border-color: #6a6a6a">详情</el-button>
-          <el-button link class="but-operation" style="border-color: #6a6a6a">指派负责人</el-button>
+          <el-button link @click.stop="handleAdd(row)" class="but-operation" style="border-color: #6a6a6a"
+            >详情</el-button
+          >
+          <el-button link class="but-operation" style="border-color: #6a6a6a" @click.stop="assignOwner(row)"
+            >指派负责人</el-button
+          >
         </template>
       </el-table-column>
     </el-table>
@@ -86,13 +100,29 @@
   </div>
 
   <editAccount ref="editAccountRef" @close="getCloseCallBack" />
+  <comments ref="commentsRef" @closeComments="getCloseCommentsCallBack" />
+  <!-- 指派负责人 -->
+  <el-dialog v-model="dialogVisible" title="指派负责人" width="500">
+    <div>
+      <el-select placeholder="请选择负责人" clearable> </el-select>
+    </div>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="dialogVisible = false">确认</el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import comments from './comments.vue';
 import editAccount from './edit.vue';
 import { workOrder } from '@/api/internal';
+import { getStatusText, getOrderType, getOrderText } from './type';
 const editAccountRef = ref();
+const commentsRef = ref();
 // 查询表单
 const queryForm = reactive({
   ao_title: '',
@@ -101,47 +131,7 @@ const queryForm = reactive({
   page: 1,
   size: 10,
 });
-// 获取状态类型
-// const getStatusType = (status: string) => {
-//   const typeMap: Record<string, string> = {
-//     pending: 'warning',
-//     processing: 'primary',
-//     resolved: 'success',
-//     closed: 'warning',
-//   };
-//   return typeMap[status] || 'info';
-// };
 
-// 获取状态文本
-const getStatusText = (status: string) => {
-  const textMap: Record<string, string> = {
-    pending: '待处理',
-    processing: '处理中',
-    resolved: '已解决',
-    closed: '已关闭',
-  };
-  return textMap[status] || '未知';
-};
-// 优先级状态
-const getOrderType = (status: string) => {
-  const typeMap: Record<string, string> = {
-    low: 'info',
-    medium: 'success',
-    high: 'warning',
-    urgent: 'danger',
-  };
-  return typeMap[status] || 'info';
-};
-// 获取状态文本
-const getOrderText = (status: string) => {
-  const textMap: Record<string, string> = {
-    low: '低优先级',
-    medium: '中优先级',
-    high: '高优先级',
-    urgent: '紧急',
-  };
-  return textMap[status] || '未知';
-};
 // 表格数据
 const tableData = ref([]);
 const total = ref(0);
@@ -159,37 +149,64 @@ const handleSearch = async (isResetting?: boolean | undefined) => {
     ...queryForm,
   };
   Object.keys(querydata).forEach(key => {
-    if (querydata[key] === '' || querydata[key].length === 0) {
+    if (querydata[key] === '' || querydata[key]?.length === 0) {
       delete querydata[key];
     }
   });
   const res = await workOrder.getWorkOrderList(querydata);
   tableData.value = res.data;
+  total.value = res.total;
   loading.value = false;
 };
 // 重置查询
 const handleReset = () => {
   queryForm.ao_title = '';
   queryForm.ao_status = '';
-  queryForm.ao_category = '';
+  // queryForm.ao_category = '';
   handleSearch();
 };
-// 新增用户
-const handleAdd = () => {
-  editAccountRef.value.open();
+// 详情
+const handleAdd = (row: any) => {
+  editAccountRef.value.open('info', row);
 };
 // 编辑用户
 const handleEdit = (row: any) => {
-  editAccountRef.value.open(row);
+  editAccountRef.value.open('edit', row);
 };
-// 删除用户
-const handleDelete = (row: any) => {
-  ElMessageBox.confirm('确定要删除该用户吗？', '提示', {
+// 删除工单
+const handleDelete = async (row: any) => {
+  const isdel = await ElMessageBox.confirm('确定要删除该工单吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
     type: 'warning',
-  }).then(() => {
-    // TODO: 实现删除逻辑
+  })
+    .then(() => {
+      return true;
+    })
+    .catch(() => {
+      return false;
+    });
+  if (!isdel) {
+    return;
+  }
+  try {
+    await workOrder.deleteJob(row.ao_id);
     ElMessage.success('删除成功');
-  });
+    handleSearch();
+  } catch (error) {
+    console.error('请求失败:', error);
+  }
+};
+const dialogVisible = ref(false);
+// 指派工单负责人
+const assignOwner = async (row: any) => {
+  dialogVisible.value = true;
+  console.log(row.ao_id);
+};
+// 工单评论
+const handleView = (row: any) => {
+  // TODO: 实现查看逻辑
+  commentsRef.value.open(row);
 };
 // 分页方法
 const handleSizeChange = (val: number) => {
@@ -203,6 +220,10 @@ const handleCurrentChange = (val: number) => {
 
 // 创建用户回调
 const getCloseCallBack = () => {
+  handleSearch();
+};
+// 创建评论回调
+const getCloseCommentsCallBack = () => {
   handleSearch();
 };
 onMounted(async () => {
@@ -245,5 +266,10 @@ onMounted(async () => {
   &.status-closed {
     color: gray;
   }
+}
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 </style>
