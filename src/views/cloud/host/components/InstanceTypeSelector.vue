@@ -39,7 +39,6 @@ import { getInstanceType } from '@/api'
 // 定义props和emits
 interface Props {
   modelValue?: any
-  aws_account_id?: string
   architectureFilter?: string
 }
 
@@ -70,16 +69,16 @@ const filteredInstanceTypes = computed(() => {
   if (!props.architectureFilter || !allInstanceTypes.value.length) {
     return allInstanceTypes.value
   }
-  
+
   return allInstanceTypes.value.filter(instance => {
     const supportedArchitectures = instance.ProcessorInfo?.SupportedArchitectures || []
     return supportedArchitectures.includes(props.architectureFilter)
   })
 })
 
-watch(()=>props.aws_account_id,()=>{
-  getInstanceTypeList()
-})
+// watch(()=>props.aws_account_id,()=>{
+//   getInstanceTypeList()
+// })
 
 // 监听架构过滤变化，更新显示的实例类型
 watch([filteredInstanceTypes, () => props.architectureFilter], () => {
@@ -101,7 +100,7 @@ watch([filteredInstanceTypes, () => props.architectureFilter], () => {
 const getInstanceTypeList = async () => {
   try {
     loading.value = true
-    const data = await getInstanceType(props.aws_account_id!)
+    const data = await getInstanceType()
     allInstanceTypes.value = data
     systemOption.value = filteredInstanceTypes.value
   } catch (error) {

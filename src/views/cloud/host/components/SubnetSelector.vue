@@ -1,7 +1,7 @@
 <template>
   <div class="subnet-selector">
     <el-select v-model="selectedValue" placeholder="请选择子网">
-      <el-option v-for="item in subnetsList" :key="item.subnet_id" :label="item.az" :value="item.subnet_id">
+      <el-option v-for="item in subnetsList" :key="item.id" :label="item.name || item.id" :value="item.id">
       </el-option>
     </el-select>
   </div>
@@ -9,7 +9,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed, watch } from 'vue'
-import { getSubnets } from '@/api'
+import { internalNetwork } from '@/api/internal'
 
 // 定义props和emits
 interface Props {
@@ -44,7 +44,9 @@ const selectedValue = computed({
  */
 const getSubnetsList = async () => {
   try {
-    subnetsList.value = await getSubnets(props.aws_account_id!)
+    subnetsList.value = (await internalNetwork.getSubnetList({
+      aws_account_id: props.aws_account_id!
+    })).list || []
   } catch (error) {
     console.error('获取子网列表失败:', error)
   }

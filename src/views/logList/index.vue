@@ -1,5 +1,6 @@
 <template>
-  <div class="page_client_config log-container">
+  <iframe class="iframe-box" :src="url"/>
+  <!-- <div class="page_client_config log-container">
 
     <div class="table_date log-filters">
       <div style="height: calc(100vh - 250px);overflow: auto;">
@@ -7,9 +8,6 @@
           @cell-dblclick="handleDetail">
           <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
           <el-table-column prop="id" label="ID" fixed="left" align="center">
-            <!-- <template #default="{ row }">
-              <el-tag type="primary" @click="handleCopy(row.id)">{{ row.id }}</el-tag>
-            </template> -->
           </el-table-column>
           <el-table-column prop="cmd" show-overflow-tooltip label="cmd"></el-table-column>
           <el-table-column prop="start_time" label="开始时间">
@@ -31,7 +29,6 @@
           </el-table-column>
         </el-table>
       </div>
-      <!-- 分页器 -->
       <el-pagination class="log-pagination" style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
         :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"
         @change="getData" />
@@ -65,105 +62,110 @@
             </pre>
       </el-descriptions-item>
     </el-descriptions>
-  </el-dialog>
+  </el-dialog> -->
 
 
 </template>
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
-import {
-  deleteProject,
-  getCommandDetail,
-  getCommandLogs,
-  getProjectList
-} from '@/api';
-import { useClipboard, useWebSocket } from '@vueuse/core'
-import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
+const url = import.meta.env.VITE_LOG_URL
+// import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
+// import {
+//   deleteProject,
+//   getCommandDetail,
+//   getCommandLogs,
+//   getProjectList
+// } from '@/api';
+// import { useClipboard, useWebSocket } from '@vueuse/core'
+// import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
 
-const tableRef = ref();
-const tableLoading = ref(false);
+// const tableRef = ref();
+// const tableLoading = ref(false);
 
-const formatTime = (time: string) => {
-  if (!time || time === '0') return ''
-  return dayjs(Number(time)).format('YYYY-MM-DD HH:mm:ss')
-}
-const { copy } = useClipboard({ legacy: true });    // 复制
-const total = ref(0);
-const query = ref({
-  page: 1,
-  size: 100,
-})
-const editClientConfigRef = ref();
+// const formatTime = (time: string) => {
+//   if (!time || time === '0') return ''
+//   return dayjs(Number(time)).format('YYYY-MM-DD HH:mm:ss')
+// }
+// const { copy } = useClipboard({ legacy: true });    // 复制
+// const total = ref(0);
+// const query = ref({
+//   page: 1,
+//   size: 100,
+// })
+// const editClientConfigRef = ref();
 
-const clientConfigDate = ref<any>([]);
+// const clientConfigDate = ref<any>([]);
 
-const previewComponentRef = ref();
+// const previewComponentRef = ref();
 
-const copyClientRef = ref();
-//默认查询
-const getData = () => {
-  getList()
+// const copyClientRef = ref();
+// //默认查询
+// const getData = () => {
+//   getList()
 
-};
-const getList = async () => {
-  tableLoading.value = true;
-  await getCommandLogs({ ...query.value }).then(res => {
-    clientConfigDate.value = res.data;
-  })
-  tableLoading.value = false;
-}
+// };
+// const getList = async () => {
+//   tableLoading.value = true;
+//   await getCommandLogs({ ...query.value }).then(res => {
+//     clientConfigDate.value = res.data;
+//   })
+//   tableLoading.value = false;
+// }
 
-//创建项目
-const createClientHandler = () => {
-  editClientConfigRef.value.open()
-};
-//修改项目配置
-const updateClientConfigHandler = (row: any) => {
-  editClientConfigRef.value.open(row)
+// //创建项目
+// const createClientHandler = () => {
+//   editClientConfigRef.value.open()
+// };
+// //修改项目配置
+// const updateClientConfigHandler = (row: any) => {
+//   editClientConfigRef.value.open(row)
 
-};
-// 创建项目回调
-const getCloseCallBack = () => {
-  getData()
-};
+// };
+// // 创建项目回调
+// const getCloseCallBack = () => {
+//   getData()
+// };
 
 
-const handleDelete = async (key: string) => {
-  await deleteProject(key);
-  ElMessage.success("删除成功");
-  getData();
-};
+// const handleDelete = async (key: string) => {
+//   await deleteProject(key);
+//   ElMessage.success("删除成功");
+//   getData();
+// };
 
-// 复制
-const handleCopy = async (key: string) => {
-  await copy(key);
-  ElMessage.success("复制成功");
-};
-// 复制项目
-const handleCopyClient = (key: string) => {
-  copyClientRef.value.open(key, getList);
-};
-const rowDetail = ref<any>({})
-const dialogVisible = ref(false)
-const currentRow = ref<any>({});
-const handleDetail = async (row:any) => {
-  currentRow.value = row;
-  const res = await getCommandDetail(
-    row.id
-  )
-  rowDetail.value = res
-  dialogVisible.value = true
-}
+// // 复制
+// const handleCopy = async (key: string) => {
+//   await copy(key);
+//   ElMessage.success("复制成功");
+// };
+// // 复制项目
+// const handleCopyClient = (key: string) => {
+//   copyClientRef.value.open(key, getList);
+// };
+// const rowDetail = ref<any>({})
+// const dialogVisible = ref(false)
+// const currentRow = ref<any>({});
+// const handleDetail = async (row:any) => {
+//   currentRow.value = row;
+//   const res = await getCommandDetail(
+//     row.id
+//   )
+//   rowDetail.value = res
+//   dialogVisible.value = true
+// }
 
-onMounted(async () => {
-  getData()
-});
+// onMounted(async () => {
+//   getData()
+// });
 </script>
 <style lang="scss" scoped>
+.iframe-box{
+  width: 100%;height: calc(100vh - 150px);
+  border: 0;
+}
 .stdout-pre{
     white-space: pre-wrap;
     height: 200px;
-    overflow: auto;   
+    overflow: auto;
 }
 .page_client_config {
   .page_search {

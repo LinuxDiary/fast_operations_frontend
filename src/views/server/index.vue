@@ -236,7 +236,7 @@ const getCloseCallBack = () => {
   getData()
 };
 const handleDelete = async (key: string) => {
-  await deleteServer(key)
+  await host.delete(key)
   getData();
 };
 // 多选相关状态

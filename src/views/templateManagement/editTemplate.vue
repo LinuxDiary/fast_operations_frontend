@@ -49,7 +49,7 @@ const getTemplateDetail = async (id: number) => {
       hosts: item.hosts,
       scripts: item.scripts.map((script: any) => {
         return {
-          name: script.name,
+          name: script.script_entity.name,
           parameters: script.params,
           form_str: script.script_entity.form_str,
           script_type: script.script_entity.script_type,
@@ -138,7 +138,7 @@ const handleConfirm = async () => {
       index,
       scripts: item.scripts.map((script: any, scriptIndex: number) => {
         return {
-          params: script.parameters===""?{}:item.parameters,
+          params: script.parameters===""?{}:script.parameters,
           script_id: script.script_id,
           index: scriptIndex,
         }

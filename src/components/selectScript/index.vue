@@ -1,6 +1,6 @@
 <template>
   <el-select v-model="value" placeholder="请选择脚本" :loading="scriptStore.loading" @visible-change="handleVisibleChange"
-    @scroll="handleScroll" class="script-select" @change="handleChange">
+    @scroll="handleScroll" class="script-select" @change="handleChange" clearable>
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">
@@ -97,6 +97,7 @@ const value = defineModel<string>({
 // 使用脚本store
 const scriptStore = useScriptStore()
 const localSearchKeyword = ref('')
+const REFRESH_INTERVAL = 5 * 1000 // 5秒刷新间隔
 
 // 处理搜索输入
 const handleSearchInput = () => {
@@ -110,8 +111,16 @@ const handleSearchClick = () => {
 // 处理下拉框显示状态变化
 const handleVisibleChange = async (visible: boolean) => {
   if (visible) {
-    // 初始化数据（如果数据不存在或已过期）
-    await scriptStore.initializeData()
+    // 每次都检查时间间隔，决定是读取本地数据还是从接口获取
+    const now = Date.now()
+    const timeDiff = now - scriptStore.lastRequestTime
+    const shouldRefresh = timeDiff > REFRESH_INTERVAL
+    if (shouldRefresh) {
+      await scriptStore.refreshData()
+      scriptStore.lastRequestTime = now
+    } else {
+      await scriptStore.initializeData()
+    }
   }
 }
 
@@ -140,7 +149,21 @@ const handleRefresh = async () => {
 
 // 组件挂载时初始化数据
 onMounted(async () => {
-  await scriptStore.initializeData()
+  const now = Date.now()
+  const timeDiff = now - scriptStore.lastRequestTime
+  const shouldRefresh = timeDiff > REFRESH_INTERVAL
+
+
+  if (shouldRefresh) {
+    await scriptStore.refreshData()
+    scriptStore.lastRequestTime = now
+  } else {
+    await scriptStore.initializeData()
+    // 如果是第一次初始化且lastRequestTime为0，也要更新时间戳
+    if (scriptStore.lastRequestTime === 0) {
+      scriptStore.lastRequestTime = now
+    }
+  }
 })
 </script>
 

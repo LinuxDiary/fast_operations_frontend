@@ -133,7 +133,7 @@ const getData = async () => {
     ...searchForm
   }
   Object.keys(params).forEach(key => {
-    if (params[key] === '' || params[key].length === 0) {
+    if (params[key] === '' || params[key]?.length === 0) {
       delete params[key]
     }
   })

@@ -4,6 +4,9 @@
     <div class="table_date host-list">
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
+          <el-form-item label="账号">
+            <SelectAccount v-model="searchForm.aws_account_id" @change="handleSearchClick" type="id" />
+          </el-form-item>
           <el-form-item label="名称">
             <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable
               @keyup.enter="handleSearchClick"></el-input>
@@ -84,7 +87,6 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
 import {
-  account,
   security,
   syncAwsAccount,
   updateCloudHost,
@@ -92,6 +94,8 @@ import {
 import EasyTime from '@/components/tooltipEasyTime/index.vue'
 import createHost from '@/views/cloud/host/edit.vue'
 import editAccount from './edit.vue'
+import SelectAccount from '@/components/selectAccount/index.vue'
+
 import { ElMessage, ElMessageBox } from 'element-plus';
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -114,7 +118,7 @@ const getData = async () => {
     ...searchForm
   }
   Object.keys(params).forEach(key => {
-    if (params[key] === '' || params[key].length === 0) {
+    if (params[key] === '' || params[key]?.length === 0) {
       delete params[key]
     }
   })
@@ -212,7 +216,8 @@ const searchForm = reactive({
   email: '',
   key: '',
   tags: [],
-  type: ''
+  type: '',
+  aws_account_id:''
 })
 const handleSearchClick = () => {
   query.value.page = 1
@@ -225,6 +230,7 @@ const handleResetClick = () => {
   searchForm.key = ''
   searchForm.tags = []
   searchForm.type = ''
+  searchForm.aws_account_id = ''
   getData()
 }
 

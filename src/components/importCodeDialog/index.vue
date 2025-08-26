@@ -18,24 +18,24 @@
             <el-button type="primary" @click="dialogVisible = false">
                 取消
             </el-button>
-            <el-button type="primary" @click="importCodeSubmit">
+            <el-button type="primary" @click="importCodeSubmit" :loading="loading">
                 导入
             </el-button>
         </template>
     </el-dialog>
 </template>
 <script setup lang="ts">
-import codeEdit from '@/components/codeEdit/index.vue'
 import type { UploadRequestOptions } from 'element-plus'
 import { nextTick, ref } from 'vue'
 const dialogVisible = ref(false)
-const importCode = ref('')
 const emit=defineEmits(['submit'])
 const importCodeSubmit = () => {
     // emit('submit',importCode.value)
     uploadRef.value?.submit()
 }
-
+const startLoading = () => {
+    loading.value = true
+}
 const open = () => {
     loading.value = false
     dialogVisible.value = true
@@ -54,7 +54,7 @@ const close = () => {
 }
 defineExpose({
     open,
-    close, clearFiles
+    close, clearFiles,startLoading
 })
 const loading=ref(false)
 const uploadRef=ref()

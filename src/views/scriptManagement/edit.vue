@@ -12,7 +12,7 @@
           <el-form-item label="类型" prop="script_type">
             <el-radio-group :disabled="isEdit" v-model="scriptForm.script_type" @change="handleScriptTypeChange">
               <el-radio v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
-              }}</el-radio>
+                }}</el-radio>
             </el-radio-group>
             <!-- <el-select v-model="scriptForm.script_type" placeholder="请选择类型" clearable style="width: 300px;"
               @change="handleScriptTypeChange">
@@ -79,7 +79,7 @@
           <el-form-item>
             <el-button @click="handleExportScript">导出脚本</el-button>
           </el-form-item>
-          <el-form-item  prop="scirpt">
+          <el-form-item prop="scirpt">
             <div class="code-box">
               <codeEdit v-model="scriptForm.cmd" ref="codeEditRef" :options="{ language: 'shell', fontSize: 14 }"
                 codeHeight="100%" />
@@ -101,10 +101,10 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { nextTick, onMounted, ref } from 'vue';
 // import ObjectInput from "@/views/templateManagement/components/ObjectInput.vue";
 import codeEdit from "@/components/codeEdit/index.vue";
-import { createActionScript, getCloudFuncs, getTaskList, script, } from '@/api';
+import {  getCloudFuncs, getTaskList, script, } from '@/api';
 import { ElMessage } from 'element-plus';
 import TagSelector from "@/components/TagSelector/index.vue";
 import customFieldBuilder from "@/components/fast-form/builder/index.vue"
@@ -115,8 +115,9 @@ const typeList = [
 ]
 const dialogVisble = ref(false)
 const isEdit = ref(false)
-const scriptForm = ref<any>({})
-const fileList = ref([])
+const scriptForm = ref<any>({
+  form_str: ''
+})
 interface Script {
   name: string
   index: number
@@ -132,8 +133,9 @@ interface Script {
   cmd: string
   id?: number
 }
+const codeEditRef = ref()
 const emit = defineEmits(['close'])
-const open = (row?: Script) => {
+const open = async (row?: Script) => {
   if (row) {
     scriptForm.value = {
       ...row
@@ -150,10 +152,13 @@ const open = (row?: Script) => {
       cloud_params: [],
       parameters: {},
       cmd: '',
+      form_str: ''
     }
   }
   isEdit.value = !!row
   dialogVisble.value = true
+  await nextTick()
+  codeEditRef.value.setEditValue('')
 
 }
 const scriptFormRef = ref()
@@ -161,13 +166,19 @@ const scriptFormRef = ref()
  * 确认添加/编辑脚本
  */
 const handleAddScriptConfirm = async () => {
+  console.log(scriptForm.value.form_str)
   const valid = await scriptFormRef.value.validate((valid: any) => valid)
   if (!valid) { return }
-
   if (isEdit.value) {
     try {
-      await script.update({
+      const params = {
         ...scriptForm.value,
+      }
+      if (params.cloud_params === '') {
+        params.cloud_params = []
+      }
+      await script.update({
+        ...params,
       })
       ElMessage.success('修改成功')
       dialogVisble.value = false
@@ -180,8 +191,11 @@ const handleAddScriptConfirm = async () => {
   const params = {
     ...scriptForm.value,
   }
+  if (params.cloud_params === '') {
+    params.cloud_params = []
+  }
   try {
-    await createActionScript(params)
+    await script.create(params)
     ElMessage.success('添加成功')
     dialogVisble.value = false
     emit('close')

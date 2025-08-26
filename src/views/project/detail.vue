@@ -12,7 +12,7 @@
                         <p>分组列表</p>
                         <el-menu class="project-menu" active-text-color="#000" :default-active="currentMenuIndex">
                             <el-menu-item @click="handleMenuSelect(item, index)"
-                                v-for="(item, index) in formData.action_groups" :key="index" :index="index">
+                                v-for="(item, index) in formData.script_groups" :key="index" :index="index">
                                 <!-- {{ item.name }} -->
                                 <div class="menu-item">
                                     <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
@@ -25,7 +25,7 @@
                             <p>指令</p>
                             <el-button :loading="loadingButtion === item.id" size="large" style="margin-bottom: 8px;"
                                 plain v-for="item in buttonList" :key="item.id" @click="handleButtonClick(item)">
-                                {{ item.name }}
+                                {{ item.script_entity.name }}
                             </el-button>
                         </template>
                         <el-empty v-else description="请选择分组"></el-empty>
@@ -137,7 +137,7 @@
     <!-- <LogDrawer /> -->
 </template>
 <script setup lang="ts">
-import { deleteProjectFile, getCommandDetail, getCommandLogs, getProject, getProjectFileList, getServerList, runProject } from '@/api';
+import { deleteProjectFile, getCommandDetail, getCommandLogs,  getProjectFileList, getServerList, project, runProject } from '@/api';
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
 import { computed, onMounted, ref } from 'vue';
 // import LogDrawer from '@/components/logDrawer/index.vue'
@@ -155,12 +155,12 @@ const open = async (row: any) => {
     logList.value = []
     fileList.value = []
     currentButton.value = {}
-    
+
     // 初始化Socket连接
     logStore.initSocket()
-    
+
     // formData.value=row
-    const res = await getProject(row.id)
+    const res = await project.detail(row.id)
     formData.value = res
     if (res.action_groups && res.action_groups.length > 0) {
         rightGroup.value = res.action_groups[0]
@@ -170,12 +170,12 @@ const open = async (row: any) => {
     // buttonList.value = res.actionDetails
 
     // const res1 = await getTemplateDetail(row.template_id)
-    actionScript.value = res.tpl_detail.actionDetails
+    // actionScript.value = res.tpl_detail.actionDetails
     getLogList()
 }
 const buttonList = computed(() => {
     if (rightGroup.value) {
-        return actionScript.value.filter((item: { id: any; }) => rightGroup.value.action_ids.find((item1: any) => item1 === item.id))
+        return rightGroup.value
     }
     return []
 })
@@ -184,7 +184,8 @@ const actionScript = ref<any>([])
 const hostId = ref<any>([])
 const loadingButtion = ref<any>(false)
 const handleButtonClick = async (item: any) => {
-    // console.log(item)
+    console.log(item)
+    return
     // if (!hostId.value) {
     //     ElMessage.error('请选择关联服务器')
     //     return
@@ -196,7 +197,7 @@ const handleButtonClick = async (item: any) => {
         host_id: hostId.value[0],
     }
     currentButton.value = item
-    
+
     try {
         const result = await runProject(params)
         console.log(result)
@@ -204,7 +205,7 @@ const handleButtonClick = async (item: any) => {
         if (result && result.log_id) {
             // 确保Socket连接已建立
             logStore.initSocket()
-            
+
             // 添加日志监听，传递按钮信息
             const buttonInfo = {
                 name: item.name,
@@ -223,7 +224,7 @@ const handleButtonClick = async (item: any) => {
         } else {
             ElMessage.success('执行成功')
         }
-        
+
         // 刷新日志列表
         getLogList()
     } catch (error) {
@@ -346,8 +347,7 @@ const uploadFile = () => {
 const currentMenuIndex = ref()
 const handleMenuSelect = (item: any, index: any) => {
 
-    console.log(item)
-    rightGroup.value = item
+    rightGroup.value = item.scripts
     currentMenuIndex.value = index
 }
 const rightGroup = ref<any>({})
@@ -376,7 +376,7 @@ const handleDeleteFile = (row: any) => {
 .stdout-pre{
     white-space: pre-wrap;
     height: 200px;
-    overflow: auto;   
+    overflow: auto;
 }
 .table-warp {
     // display: flex;

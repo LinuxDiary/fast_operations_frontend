@@ -8,8 +8,8 @@
             <el-input style="width: 200px" v-model="searchForm.task_name" placeholder="请输入名称" clearable
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
-          <el-form-item label="备注">
-            <el-input style="width: 200px" v-model="searchForm.remark" placeholder="请输入备注" clearable
+          <el-form-item label="描述">
+            <el-input style="width: 200px" v-model="searchForm.description" placeholder="请输入描述" clearable
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
            <el-form-item label="标签">
@@ -109,7 +109,7 @@ const getData = async() => {
     ...searchForm
   }
   Object.keys(params).forEach(key => {
-    if (params[key] === '' || params[key].length===0) {
+    if (params[key] === '' || params[key]?.length===0) {
       delete params[key]
     }
   })
@@ -175,7 +175,7 @@ const handleEditSubmit = async () => {
 }
 const searchForm = reactive({
   task_name: '',
-  remark: '',
+  description: '',
   tags: [],
   script_id: ''
 })
@@ -186,8 +186,9 @@ const handleSearchClick = () => {
 const handleResetClick = () => {
   query.value.page = 1
   searchForm.task_name = ''
-  searchForm.remark = ''
+  searchForm.description = ''
   searchForm.tags = []
+  searchForm.script_id = ''
   getData()
 }
 /**
