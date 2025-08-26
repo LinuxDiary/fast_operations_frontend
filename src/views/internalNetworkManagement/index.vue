@@ -1,5 +1,5 @@
 <template>
-  <div class="aws-account-selector">
+  <div class="aws-account-box">
     <div class="aws-account-selector">
       <span class="selector-label">AWS 账号：</span>
       <el-select v-model="selectedAccount" placeholder="请选择AWS账号" clearable @change="handleAccountChange">
@@ -7,6 +7,25 @@
       </el-select>
 
       <el-button type="primary" @click="handleCreateSubnet" :disabled="!selectedAccount">新建子网</el-button>
+    </div>
+    <div>
+      <el-form :inline="true" :model="queryForm">
+        <el-form-item label="用户名称">
+          <el-input style="width: 200px" v-model="queryForm.name" placeholder="请输入用户名称" clearable />
+        </el-form-item>
+        <el-form-item label="标签">
+          <!-- <el-select style="width: 200px" v-model="queryForm.status" placeholder="请选择用户状态" clearable>
+            <el-option label="启用" value="1" />
+            <el-option label="禁用" value="0" />
+          </el-select> -->
+          <TagSelector style="width: 100%" v-model="queryForm.tags" />
+        </el-form-item>
+
+        <el-form-item>
+          <el-button type="primary" @click="getSubnetList(true)">查询</el-button>
+          <el-button @click="handleReset">重置</el-button>
+        </el-form-item>
+      </el-form>
     </div>
   </div>
   <!-- 子网列表 -->
@@ -18,7 +37,17 @@
       <el-table-column prop="instance_count" label="使用数" />
       <el-table-column prop="subnet_id" width="300" label="subnet_id" />
       <el-table-column prop="account_name" label="account_name" />
-      <el-table-column prop="vpc_id" label="vpc_id" />
+      <el-table-column prop="vpc_id" label="vpc_id" width="300" />
+      <el-table-column prop="subnet.CidrBlock" label="子网网段" />
+      <el-table-column prop="tags" label="标签">
+        <template #default="{ row }">
+          <div style="display: flex; flex-wrap: wrap; gap: 5px">
+            <el-tag v-for="item in row.tags" :key="item">
+              {{ item }}
+            </el-tag>
+          </div>
+        </template>
+      </el-table-column>
       <el-table-column prop="create_time" label="创建时间">
         <template #default="{ row }">
           {{ new Date(Number(row.create_time)).toLocaleString() }}
@@ -36,18 +65,37 @@
         </template>
       </el-table-column>
     </el-table>
+    <!-- 分页器 -->
+    <el-pagination
+      class="pagination"
+      v-model:current-page="queryForm.page"
+      v-model:page-size="queryForm.pageSize"
+      :total="total"
+      :page-sizes="[10, 20, 50, 100]"
+      layout="total, sizes, prev, pager, next, jumper"
+      @size-change="handleSizeChange"
+      @current-change="handleCurrentChange"
+    />
   </div>
   <AddView ref="addRef" @close="getCloseCallBack"></AddView>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue';
+import { ref, onMounted, reactive } from 'vue';
 import { account } from '@/api';
 import { internalNetwork } from '@/api/internal';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import AddView from './add.vue';
+import TagSelector from '@/components/TagSelector/index.vue';
 
 const selectedAccount = ref('');
 const awsAccounts = ref<any[]>([]);
+// 查询表单
+const queryForm = reactive({
+  name: '',
+  tags: [],
+  page: 1,
+  pageSize: 10,
+});
 
 // 获取AWS账号列表
 const getAwsAccounts = async () => {
@@ -61,7 +109,7 @@ const getAwsAccounts = async () => {
 };
 // 处理账号变化
 const handleAccountChange = (value: string) => {
-  // console.log('选择的AWS账号:', value);
+  console.log('选择的AWS账号:', value);
   getSubnetList();
 };
 const addRef = ref();
@@ -75,7 +123,7 @@ const getCloseCallBack = () => {
 };
 // 表格数据
 const tableData = ref([]);
-// const total = ref(0);
+const total = ref(0);
 const loading = ref(false);
 
 // 删除用户
@@ -107,20 +155,43 @@ const handleDelete = async (row: any) => {
 // };
 // 获取子网列表
 
-const getSubnetList = async () => {
+const getSubnetList = async (isResetting?: boolean | undefined) => {
+  if (loading.value) {
+    return;
+  }
+  if (isResetting) {
+    queryForm.page = 1;
+  }
   try {
     loading.value = true;
     const data = {
       aws_account_id: selectedAccount.value,
+      ...queryForm,
     };
     const res = await internalNetwork.getSubnetList(data);
     // tableData.value = res;
     tableData.value = res.list;
+    total.value = res.total;
     loading.value = false;
   } catch (error) {
     console.error('获取子网列表失败:', error);
     loading.value = false;
   }
+};
+// 重置查询
+const handleReset = () => {
+  queryForm.name = '';
+  queryForm.tags = [];
+  getSubnetList(true);
+};
+// 分页方法
+const handleSizeChange = (val: number) => {
+  queryForm.pageSize = val;
+  getSubnetList();
+};
+const handleCurrentChange = (val: number) => {
+  queryForm.page = val;
+  getSubnetList();
 };
 
 onMounted(() => {
@@ -130,6 +201,10 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+.aws-account-box {
+  display: flex;
+  justify-content: space-between;
+}
 .internal-network-management {
   padding: 20px;
 }
@@ -149,5 +224,10 @@ onMounted(() => {
   .el-button {
     margin-left: 10px;
   }
+}
+.pagination {
+  display: flex;
+  justify-content: right;
+  margin-top: 10px;
 }
 </style>
