@@ -668,7 +668,7 @@ export const hostTemplate = {
     return request.post('/cloud-template/update',data)
   },
   delete:(data:any):Promise<any>=>{
-    return request.post('/cloud-template/delete',data)
+    return request.post('/cloud-template/delete/' + data)
   },
   detail:(data:any):Promise<any>=>{
     return request.post(`/cloud-template/${data}`)

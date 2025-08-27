@@ -1,0 +1,96 @@
+<template>
+  <VueDraggable v-model="scriptList" :animation="150" ghostClass="ghost" class="container">
+    <div class="script-item" v-for="(item, index) in scriptList" :key="item.index_id || index">
+      <div class="script-item-content" :class="{ 'selected': selectedIndex === index }"
+        @click="emit('selectScript', index)">
+        <img :src="index === selectedIndex ? moveIconActive : moveIcon" class="move-icon" alt="">
+        <span class="step-number">第{{ index + 1 }}步</span>
+        <SelectScript class="script-select" v-model="item.script_id" style="width: 200px"
+          @change="(value) => emit('handleScriptChange', index, value)" placeholder="选择脚本" />
+        <div class="action-buttons">
+          <el-button type="primary" size="small" @click="emit('editScript', index)" text>编辑</el-button>
+          <el-button type="danger" size="small" @click="emit('removeScript', index)" text>删除</el-button>
+        </div>
+      </div>
+    </div>
+  </VueDraggable>
+</template>
+<script setup lang="ts">
+import { VueDraggable } from 'vue-draggable-plus';
+import moveIcon from '@/assets/icon/move/move.png'
+import moveIconActive from '@/assets/icon/move/move-active.png'
+import SelectScript from '@/components/selectScript/index.vue'
+
+const emit = defineEmits(['selectScript', 'handleScriptChange', 'editScript', 'removeScript'])
+const scriptList=defineModel('scriptList',{
+  type: Array,
+  default: () => [] as any[]
+})
+const selectedIndex =defineModel('selectedIndex',{
+  type: Number,
+  default: -1
+})
+</script>
+
+<style scoped lang="scss">
+.script-item {
+  margin-top: 12px;
+
+  .script-item-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+
+    &:hover {
+      background: #f1f3f4;
+      border-color: #d0d7de;
+    }
+
+    &.selected {
+      background: rgba(3, 191, 138, 0.1);
+      border-color: #03bf8a;
+      box-shadow: 0 0 0 2px rgba(3, 191, 138, 0.1);
+
+      .step-number {
+        color: #03bf8a;
+        font-weight: 600;
+      }
+    }
+
+    .move-icon {
+      cursor: move;
+      color: #6c757d;
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+      &:hover {
+        color: #495057;
+      }
+    }
+
+    .step-number {
+      font-weight: 500;
+      color: #495057;
+      min-width: 60px;
+      font-size: 14px;
+    }
+
+    .script-select {
+      flex: 1;
+      max-width: 300px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+  }
+}
+</style>

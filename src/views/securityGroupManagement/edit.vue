@@ -38,7 +38,7 @@ const open = async (row: any) => {
     } catch {
 
     } finally {
-      loading.value = true
+      loading.value = false
     }
   } else {
     serverData.value = {
@@ -114,7 +114,7 @@ const handleConfirm = async () => {
     if (!validateFormData()) {
       return;
     }
-
+    loading.value = true
     const data = {
       ...serverData.value,
     }
@@ -130,6 +130,8 @@ const handleConfirm = async () => {
     drawer.value = false;
   } catch (error) {
     console.log(error);
+  } finally {
+    loading.value = false
   }
 };
 const awsAccountList = ref<any[]>([])
@@ -177,131 +179,134 @@ defineExpose({
 </script>
 
 <template>
-  <div>
-    <el-drawer v-model="drawer" :title="title + '安全组'" size="900px" class="cloud-host-edit-drawer" v-loading="loading">
-      <div class="form-warp">
-        <span class="form-title">名称</span>
-        <el-form-item>
-          <el-input v-model="serverData.name" placeholder="请输入名称" />
-        </el-form-item>
-      </div>
-      <div class="form-warp">
-        <span class="form-title">类型</span>
-        <el-form-item>
-          <el-radio-group v-model="serverData.type" style="margin-left: 10px;">
-            <el-radio label="1">公有</el-radio>
-            <el-radio label="2">项目公有</el-radio>
-            <el-radio label="3">私有</el-radio>
-          </el-radio-group>
-        </el-form-item>
-      </div>
-      <div class="form-warp">
-        <span class="form-title">用户</span>
-        <el-form-item>
-          <el-select v-model="serverData.aws_account_id" placeholder="请选择用户">
-            <el-option v-for="item in awsAccountList" :label="item.name" :value="item.id" :key="item.id"></el-option>
-          </el-select>
-        </el-form-item>
-      </div>
-      <div class="form-warp" v-if="serverData.aws_account_id">
-        <span class="form-title">VPC</span>
-        <el-form-item>
-          <el-select v-model="serverData.vpc_id" placeholder="请选择VPC">
-            <el-option v-for="item in vpcList" :label="item.cidr_block" :value="item.id" :key="item.id"></el-option>
-          </el-select>
-        </el-form-item>
-      </div>
-      <div class="form-warp">
-        <span class="form-title">关联项目</span>
-        <el-form-item>
-          <el-select v-model="serverData.project_id" placeholder="请选择关联项目" multiple>
-            <el-option v-for="item in projectList" :key="item.id" :label="item.name" :value="item.id" />
-          </el-select>
-        </el-form-item>
-      </div>
-      <div class="form-warp">
-        <span class="form-title">描述</span>
-        <el-button style="margin-left: 10px;" type="primary" icon="Plus" @click="addSecurityGroupRule">新增规则</el-button>
-        <el-form-item>
-          <div class="security-group-content">
-            <template v-for="(item, index) in serverData.rules" :key="index">
-              <div class="security-rule-card">
-                <div class="rule-header">
-                  <span class="rule-title">规则 {{ index + 1 }}</span>
-                  <el-button type="danger" size="small" icon="Delete" circle @click="removeSecurityGroupRule(index)"
-                    :disabled="serverData.rules.length <= 1" />
+  <div >
+    <el-drawer v-model="drawer" :title="title + '安全组'" size="900px" class="cloud-host-edit-drawer" >
+      <div  v-loading="loading">
+
+        <div class="form-warp">
+          <span class="form-title">名称</span>
+          <el-form-item>
+            <el-input v-model="serverData.name" placeholder="请输入名称" />
+          </el-form-item>
+        </div>
+        <div class="form-warp">
+          <span class="form-title">类型</span>
+          <el-form-item>
+            <el-radio-group v-model="serverData.type" style="margin-left: 10px;">
+              <el-radio label="1">公有</el-radio>
+              <el-radio label="2">项目公有</el-radio>
+              <el-radio label="3">私有</el-radio>
+            </el-radio-group>
+          </el-form-item>
+        </div>
+        <div class="form-warp">
+          <span class="form-title">用户</span>
+          <el-form-item>
+            <el-select v-model="serverData.aws_account_id" placeholder="请选择用户">
+              <el-option v-for="item in awsAccountList" :label="item.name" :value="item.id" :key="item.id"></el-option>
+            </el-select>
+          </el-form-item>
+        </div>
+        <div class="form-warp" v-if="serverData.aws_account_id">
+          <span class="form-title">VPC</span>
+          <el-form-item>
+            <el-select v-model="serverData.vpc_id" placeholder="请选择VPC">
+              <el-option v-for="item in vpcList" :label="item.cidr_block" :value="item.id" :key="item.id"></el-option>
+            </el-select>
+          </el-form-item>
+        </div>
+        <div class="form-warp">
+          <span class="form-title">关联项目</span>
+          <el-form-item>
+            <el-select v-model="serverData.project_id" placeholder="请选择关联项目" multiple>
+              <el-option v-for="item in projectList" :key="item.id" :label="item.name" :value="item.id" />
+            </el-select>
+          </el-form-item>
+        </div>
+        <div class="form-warp">
+          <span class="form-title">描述</span>
+          <el-button style="margin-left: 10px;" type="primary" icon="Plus" @click="addSecurityGroupRule">新增规则</el-button>
+          <el-form-item>
+            <div class="security-group-content">
+              <template v-for="(item, index) in serverData.rules" :key="index">
+                <div class="security-rule-card">
+                  <div class="rule-header">
+                    <span class="rule-title">规则 {{ index + 1 }}</span>
+                    <el-button type="danger" size="small" icon="Delete" circle @click="removeSecurityGroupRule(index)"
+                      :disabled="serverData.rules.length <= 1" />
+                  </div>
+
+                  <el-form :model="item" :rules="serverData.rules" ref="formRef" label-width="100px" class="rule-form">
+                    <el-row :gutter="20">
+                      <el-col :span="8">
+                        <el-form-item label="fromPort" prop="fromPort">
+                          <el-input-number v-model="item.fromPort" :min="0" :max="65535" placeholder="fromPort"
+                            style="width: 100%" />
+                        </el-form-item>
+                      </el-col>
+
+                      <el-col :span="8">
+                        <el-form-item label="toPort" prop="toPort">
+                          <el-input-number v-model="item.toPort" :min="0" :max="65535" placeholder="toPort"
+                            style="width: 100%" />
+                        </el-form-item>
+                      </el-col>
+
+                      <el-col :span="8">
+                        <el-form-item label="协议" prop="protocol">
+                          <el-select v-model="item.protocol" placeholder="选择协议" style="width: 100%">
+                            <el-option label="TCP" value="tcp" />
+                            <el-option label="UDP" value="udp" />
+                            <el-option label="ICMP" value="icmp" />
+                            <el-option label="所有协议" value="-1" />
+                          </el-select>
+                        </el-form-item>
+                      </el-col>
+                    </el-row>
+
+                    <el-row :gutter="20">
+                      <el-col :span="12">
+                        <el-form-item label="原CIDR" prop="oldCidr">
+                          <el-input v-model="item.oldCidr" placeholder="例如: 0.0.0.0/0" />
+                        </el-form-item>
+                      </el-col>
+
+                      <el-col :span="12">
+                        <el-form-item label="新CIDR" prop="newCidr">
+                          <el-input v-model="item.newCidr" placeholder="例如: 0.0.0.0/0" />
+                        </el-form-item>
+                      </el-col>
+                    </el-row>
+
+                    <el-form-item label="描述" prop="description">
+                      <el-input v-model="item.description" type="textarea" :rows="2" placeholder="请输入规则描述信息"
+                        maxlength="200" show-word-limit />
+                    </el-form-item>
+                  </el-form>
                 </div>
+              </template>
 
-                <el-form :model="item" :rules="serverData.rules" ref="formRef" label-width="100px" class="rule-form">
-                  <el-row :gutter="20">
-                    <el-col :span="8">
-                      <el-form-item label="fromPort" prop="fromPort">
-                        <el-input-number v-model="item.fromPort" :min="0" :max="65535" placeholder="fromPort"
-                          style="width: 100%" />
-                      </el-form-item>
-                    </el-col>
-
-                    <el-col :span="8">
-                      <el-form-item label="toPort" prop="toPort">
-                        <el-input-number v-model="item.toPort" :min="0" :max="65535" placeholder="toPort"
-                          style="width: 100%" />
-                      </el-form-item>
-                    </el-col>
-
-                    <el-col :span="8">
-                      <el-form-item label="协议" prop="protocol">
-                        <el-select v-model="item.protocol" placeholder="选择协议" style="width: 100%">
-                          <el-option label="TCP" value="tcp" />
-                          <el-option label="UDP" value="udp" />
-                          <el-option label="ICMP" value="icmp" />
-                          <el-option label="所有协议" value="-1" />
-                        </el-select>
-                      </el-form-item>
-                    </el-col>
-                  </el-row>
-
-                  <el-row :gutter="20">
-                    <el-col :span="12">
-                      <el-form-item label="原CIDR" prop="oldCidr">
-                        <el-input v-model="item.oldCidr" placeholder="例如: 0.0.0.0/0" />
-                      </el-form-item>
-                    </el-col>
-
-                    <el-col :span="12">
-                      <el-form-item label="新CIDR" prop="newCidr">
-                        <el-input v-model="item.newCidr" placeholder="例如: 0.0.0.0/0" />
-                      </el-form-item>
-                    </el-col>
-                  </el-row>
-
-                  <el-form-item label="描述" prop="description">
-                    <el-input v-model="item.description" type="textarea" :rows="2" placeholder="请输入规则描述信息"
-                      maxlength="200" show-word-limit />
-                  </el-form-item>
-                </el-form>
+              <!-- 空状态 -->
+              <div v-if="serverData.rules.length === 0" class="empty-state">
+                <el-empty description="暂无安全组规则">
+                  <el-button type="primary" @click="addSecurityGroupRule">添加第一条规则</el-button>
+                </el-empty>
               </div>
-            </template>
-
-            <!-- 空状态 -->
-            <div v-if="serverData.rules.length === 0" class="empty-state">
-              <el-empty description="暂无安全组规则">
-                <el-button type="primary" @click="addSecurityGroupRule">添加第一条规则</el-button>
-              </el-empty>
             </div>
-          </div>
-        </el-form-item>
-      </div>
-      <div class="form-warp">
-        <span class="form-title">描述</span>
-        <el-form-item>
-          <el-input v-model="serverData.description" placeholder="请输入描述" />
-        </el-form-item>
-      </div>
-      <div class="form-warp">
-        <span class="form-title">标签</span>
-        <el-form-item>
-          <TagSelector v-model="serverData.tags" style="width: 100%;" />
-        </el-form-item>
+          </el-form-item>
+        </div>
+        <div class="form-warp">
+          <span class="form-title">描述</span>
+          <el-form-item>
+            <el-input v-model="serverData.description" placeholder="请输入描述" />
+          </el-form-item>
+        </div>
+        <div class="form-warp">
+          <span class="form-title">标签</span>
+          <el-form-item>
+            <TagSelector v-model="serverData.tags" style="width: 100%;" />
+          </el-form-item>
+        </div>
       </div>
 
       <template #footer>

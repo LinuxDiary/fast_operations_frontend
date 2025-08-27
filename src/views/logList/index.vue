@@ -1,5 +1,12 @@
 <template>
-  <iframe class="iframe-box" :src="url"/>
+  <iframe 
+    class="iframe-box" 
+    :src="url"
+    allow="camera; microphone; geolocation; storage-access; clipboard-read; clipboard-write; fullscreen; payment; usb; midi; encrypted-media; autoplay; picture-in-picture; display-capture; web-share; accelerometer; gyroscope; magnetometer; ambient-light-sensor; battery; bluetooth; nfc; speaker-selection; sync-xhr; xr-spatial-tracking"
+    sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals allow-orientation-lock allow-pointer-lock allow-presentation allow-storage-access-by-user-activation allow-top-navigation allow-top-navigation-by-user-activation"
+    loading="lazy"
+    referrerpolicy="no-referrer-when-downgrade"
+  />
   <!-- <div class="page_client_config log-container">
 
     <div class="table_date log-filters">

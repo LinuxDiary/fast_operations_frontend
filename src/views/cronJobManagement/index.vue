@@ -17,12 +17,13 @@
           </el-form-item>
           <el-form-item label="执行状态">
             <el-select style="width: 150px" v-model="searchForm.status" placeholder="请选择执行状态" clearable>
-              <el-option label="启用" value="enabled" />
-              <el-option label="禁用" value="disabled" />
+              <el-option label="等待中" value="pending" />
               <el-option label="运行中" value="running" />
-              <el-option label="已完成" value="completed" />
+              <el-option label="成功" value="success" />
               <el-option label="失败" value="failed" />
+              <el-option label="禁用" value="disabled" />
             </el-select>
+
           </el-form-item>
           <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" />
@@ -316,11 +317,11 @@ const getTypeLabel = (type: string) => {
 // 获取状态标签类型
 const getStatusTagType = (status: string) => {
   const statusMap: Record<string, string> = {
-    enabled: 'success',
-    disabled: 'info',
+    pending: 'info',
     running: 'warning',
-    completed: 'success',
-    failed: 'danger'
+    success: 'success',
+    failed: 'danger',
+    disabled: 'info'
   }
   return statusMap[status] || 'info'
 }
@@ -328,11 +329,11 @@ const getStatusTagType = (status: string) => {
 // 获取状态标签文本
 const getStatusLabel = (status: string) => {
   const labelMap: Record<string, string> = {
-    enabled: '启用',
-    disabled: '禁用',
+    pending: '等待中',
     running: '运行中',
-    completed: '已完成',
-    failed: '失败'
+    success: '成功',
+    failed: '失败',
+    disabled: '禁用'
   }
   return labelMap[status] || status
 }

@@ -144,7 +144,8 @@ const getSubnetsList = async (reset = false) => {
     const params: any = {
       aws_account_id: props.aws_account_id,
       page: pagination.value.page,
-      size: pagination.value.size
+      size: pagination.value.size,
+      active:true
     }
 
     // 如果有搜索关键词，添加到请求参数中
@@ -260,31 +261,31 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   margin-bottom: 4px;
-  
+
   .subnet-wrap {
     width: 100%;
     line-height: 14px;
-    
+
     .subnet-name {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-size: 16px;
-      
+
       .option-name {
         font-weight: 500;
         font-size: 16px;
         color: #303133;
       }
     }
-    
+
     .subnet-info {
       margin: 2px 0;
       display: flex;
       align-items: center;
       gap: 8px;
-      
+
       .subnet-desc {
         font-size: 12px;
         color: #666;

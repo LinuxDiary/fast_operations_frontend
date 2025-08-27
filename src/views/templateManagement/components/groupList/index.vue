@@ -36,24 +36,14 @@
             <el-button type="warning" style="" size="" @click="handleAddTask"
               class="template-add-script-btn">添加任务</el-button>
           </div>
+          <div>
+            <hostCheckBox :hosts="hosts" :cloudHosts="cloudHosts" v-model:checkedHosts="groupList[currentGroupIndex].hosts" v-model:checkedCloudHosts="groupList[currentGroupIndex].cloudHosts"/>
+          </div>
           <template v-if="scriptList.length">
-            <VueDraggable v-model="scriptList" :animation="150" ghostClass="ghost" class="container">
-              <div class="script-item" v-for="(item, index) in scriptList" :key="item.index_id || index">
-                <div class="script-item-content" :class="{ 'selected': selectedIndex === index }"
-                  @click="emit('selectScript', index)">
-                  <el-icon class="move-icon">
-                    <DCaret />
-                  </el-icon>
-                  <span class="step-number">第{{ index + 1 }}步</span>
-                  <SelectScript class="script-select" v-model="item.script_id" style="width: 200px"
-                    @change="(value) => emit('handleScriptChange', index, value)" placeholder="选择脚本" />
-                  <div class="action-buttons">
-                    <el-button type="primary" size="small" @click="emit('editScript', index)" text>编辑</el-button>
-                    <el-button type="danger" size="small" @click="emit('removeScript', index)" text>删除</el-button>
-                  </div>
-                </div>
-              </div>
-            </VueDraggable>
+            <ScriptDraggable v-model:scriptList="scriptList" v-model:selectedIndex="selectedIndex"
+              @selectScript="(e) => emit('selectScript', e)"
+              @handleScriptChange="(...arg) => emit('handleScriptChange', ...arg)"
+              @editScript="(e) => emit('editScript', e)" @removeScript="(e) => emit('removeScript', e)" />
           </template>
           <template v-else>
             <el-empty description="暂无脚本"></el-empty>
@@ -71,10 +61,9 @@
       <el-form-item label="名称" prop="name">
         <el-input v-model="actionForm.name" placeholder="请输入" clearable style="width: 20rem;" />
       </el-form-item>
-      <el-form-item label="服务器" prop="hosts">
-        <!-- <el-input v-model="actionForm.description" placeholder="请输入描述" clearable style="width: 20rem;" /> -->
+      <!-- <el-form-item label="服务器" prop="hosts">
         <selectHost v-model="actionForm.hosts" placeholder="请选择服务器" style="width: 20rem;" />
-      </el-form-item>
+      </el-form-item> -->
       <!-- <el-form-item label="描述" prop="description">
         <el-input v-model="actionForm.description" placeholder="请输入描述" clearable style="width: 20rem;" />
       </el-form-item> -->
@@ -98,18 +87,28 @@
 </template>
 <script setup lang="ts">
 import { ref } from 'vue'
-import { VueDraggable } from 'vue-draggable-plus';
 import SelectTask from '@/components/selectTask/index.vue'
-import SelectScript from '@/components/selectScript/index.vue'
 import { ElMessageBox } from 'element-plus'
 import selectHost from '@/components/selectHost/index.vue'
 import { task } from '@/api';
+import ScriptDraggable from '@/components/scriptDraggable/index.vue'
+import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue'
 const currentGroupIndex = defineModel('currentGroupIndex', {
   default: -1
 })
+defineProps({
+  hosts: {
+    type: Array,
+    default: () => []
+  },
+  cloudHosts: {
+    type: Array,
+    default: () => []
+  }
+})
 const actionForm = ref<any>()
 const rightScript = defineModel('rightScript', {
-  default: () => ({})
+  default: () => ({}) as any
 })
 
 const handleAddTask = () => {
@@ -149,7 +148,7 @@ const handleAddTaskConfirm = async () => {
     groupList.value[currentGroupIndex.value].scripts = groupList.value[currentGroupIndex.value].scripts.concat(script)
     scriptList.value = groupList.value[currentGroupIndex.value].scripts
     selectTaskDialogVisible.value = false
-  } catch (error) {
+  } catch  {
 
   } finally {
     addTaskLoading.value = false
@@ -162,10 +161,6 @@ const isEditAction = ref(false)
 const addActionDialogVisible = ref(false)
 const actionFormRef = ref()
 
-const defaultActionRow = {
-  name: '',
-  // description: ''
-}
 const actionRules = {
   name: [{ required: true, message: '请输入名称' }],
   script_type: [{ required: true, message: '请输入脚本类型' }]
@@ -178,10 +173,13 @@ const handleAddScript = () => {
     name: `分组${groupList.value.length + 1}`,
     // description: actionForm.value.description,
     hosts: [],
+    cloudHosts: [],
     scripts: [{
       script_id: '',
       form_str: '',
-      index_id: Math.random().toString(36).slice(2, 11)
+      index_id: Math.random().toString(36).slice(2, 11),
+      hosts: [],
+      cloudHosts: []
     }]
   })
   const index = groupList.value.length - 1
@@ -262,7 +260,9 @@ const handleAddScriptChildren = () => {
   scriptList.value.push({
     script_id: '',
     form_str: '',
-    index_id: Math.random().toString(36).slice(2, 11)
+    index_id: Math.random().toString(36).slice(2, 11),
+    hosts: [],
+    cloudHosts: []
   })
 }
 </script>
@@ -348,6 +348,8 @@ const handleAddScriptChildren = () => {
       cursor: move;
       color: #6c757d;
       font-size: 16px;
+      width: 16px;
+      height: 16px;
 
       &:hover {
         color: #495057;
