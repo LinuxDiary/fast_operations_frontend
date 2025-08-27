@@ -41,6 +41,7 @@ const getTemplateDetail = async (id: number) => {
       config: res.config[0].params,
       description: res.description,
       tags: res.tags,
+      hosts: res.hosts,
     }
   }
   groupList.value = res.script_groups.map((item: any) => {
@@ -77,6 +78,7 @@ const getProjectDetail = async (id: number) => {
     description: res.description,
     tags: res.tags,
     template_id: res.template_id,
+    hosts: res.hosts,
   }
   groupList.value = res.script_groups.map((item: any) => {
     return {

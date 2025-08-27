@@ -263,7 +263,7 @@ const getData = () => {
 };
 const getList = async () => {
   tableLoading.value = true;
-  await getCloudHost({ ...query.value, ...searchForm }).then(res => {
+  await ec2instance.getList({ ...query.value, ...searchForm }).then(res => {
     listData.value = res.list;
     total.value = res.total
   })

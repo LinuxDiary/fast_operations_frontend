@@ -619,6 +619,9 @@ export const startUp = {
   },
 }
 export const ec2instance = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/ec2instance/list', data);
+  },
   enableSsh:(data:any):Promise<any>=>{
     return request.post('/ec2instance/instance/enable-ssh',data)
   },
