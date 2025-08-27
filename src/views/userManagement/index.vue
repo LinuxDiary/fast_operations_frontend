@@ -2,41 +2,75 @@
   <div class="user-management">
     <!-- 搜索栏 -->
     <el-form :inline="true" :model="queryForm" class="search-form">
-      <el-form-item label="用户名">
-        <el-input style="width: 200px" v-model="queryForm.username" placeholder="请输入用户名" clearable />
+      <el-form-item label="用户名称">
+        <el-input style="width: 200px" v-model="queryForm.username" placeholder="请输入用户名称" clearable />
       </el-form-item>
       <el-form-item label="状态">
-        <el-select style="width: 200px" v-model="queryForm.status" placeholder="请选择状态" clearable>
+        <el-select style="width: 200px" v-model="queryForm.status" placeholder="请选择用户状态" clearable>
           <el-option label="启用" value="1" />
           <el-option label="禁用" value="0" />
         </el-select>
       </el-form-item>
+      <!-- <el-form-item label="用户手机号">
+        <el-input style="width: 200px" v-model="queryForm.phone" placeholder="请输入用户手机号" clearable />
+      </el-form-item> -->
       <el-form-item>
-        <el-button type="primary" @click="handleSearch">查询</el-button>
+        <el-button type="primary" @click="handleSearch(true)">查询</el-button>
         <el-button @click="handleReset">重置</el-button>
       </el-form-item>
     </el-form>
     <!-- 表格工具栏 -->
     <div class="table-toolbar">
-      <el-button type="primary" @click="handleAdd">新增用户</el-button>
+      <el-button type="primary" @click="handleAdd">新建用户</el-button>
     </div>
     <!-- 用户表格 -->
     <el-table :data="tableData" v-loading="loading" border>
-      <el-table-column type="index" label="序号" width="60" />
-      <el-table-column prop="username" label="用户名" />
-      <el-table-column prop="email" label="邮箱" />
+      <!-- <el-table-column type="index" label="序号" width="60" /> -->
+      <el-table-column prop="username" label="用户名称" />
+
       <el-table-column prop="status" label="状态">
         <template #default="{ row }">
-          <el-tag :type="row.status === '1' ? 'success' : 'danger'">
-            {{ row.status === '1' ? '启用' : '禁用' }}
-          </el-tag>
+          <div
+            class="status-indicator"
+            :class="{
+              'status-enabled': row.status === 1,
+              'status-disabled': row.status === 0,
+            }"
+          >
+            ● {{ row.status === 1 ? '正常' : '禁用' }}
+          </div>
         </template>
       </el-table-column>
-      <el-table-column prop="createTime" label="创建时间" />
-      <el-table-column label="操作" width="200" fixed="right">
+      <!-- <el-table-column prop="phone" label="用户手机号" /> -->
+      <el-table-column prop="verification_status" label="是否二次验证">
         <template #default="{ row }">
-          <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
-          <el-button type="primary" link @click="handleDelete(row)">删除</el-button>
+          <!-- <el-tag :type="row.verification_status === '1' ? 'success' : 'danger'">
+            {{ row.status === '1' ? '启用' : '禁用' }}
+          </el-tag> -->
+          <el-switch
+            v-model="row.fa2"
+            :active-value="true"
+            :inactive-value="false"
+            @click="handleVerificationStatusChange('switch', row)"
+          />
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="400" fixed="right">
+        <template #default="{ row }">
+          <el-button type="danger" link @click="handleDelete(row)" class="but-operation" style="border-color: #f5414f"
+            >删除</el-button
+          >
+          <el-button type="primary" link @click="handleEdit(row)" class="but-operation" style="border-color: #03bf8a"
+            >修改密码</el-button
+          >
+          <el-button
+            link
+            class="but-operation"
+            :disabled="row.fa2"
+            @click="handleVerificationStatusChange('open', row)"
+            style="border-color: #6a6a6a"
+            >启用二次验证</el-button
+          >
         </template>
       </el-table-column>
     </el-table>
@@ -55,14 +89,16 @@
   <editAccount ref="editAccountRef" @close="getCloseCallBack" />
 </template>
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { userManage } from '@/api/internal';
 import editAccount from './edit.vue';
 const editAccountRef = ref();
 // 查询表单
 const queryForm = reactive({
   username: '',
   status: '',
+  // phone: '',
   page: 1,
   pageSize: 10,
 });
@@ -71,14 +107,33 @@ const tableData = ref([]);
 const total = ref(0);
 const loading = ref(false);
 // 查询方法
-const handleSearch = () => {
-  // TODO: 实现查询逻辑
+const handleSearch = async (isResetting?: boolean | undefined) => {
+  if (loading.value) {
+    return;
+  }
+  loading.value = true;
+  if (isResetting) {
+    queryForm.page = 1;
+  }
+  const querydata: any = {
+    ...queryForm,
+  };
+  Object.keys(querydata).forEach(key => {
+    if (querydata[key] === '' || querydata[key]?.length === 0) {
+      delete querydata[key];
+    }
+  });
+  const res = await userManage.getUserList(querydata);
+  tableData.value = res.data;
+  total.value = res.total;
+  loading.value = false;
 };
 // 重置查询
 const handleReset = () => {
   queryForm.username = '';
   queryForm.status = '';
-  handleSearch();
+  // queryForm.phone = '';
+  handleSearch(true);
 };
 // 新增用户
 const handleAdd = () => {
@@ -89,13 +144,31 @@ const handleEdit = (row: any) => {
   editAccountRef.value.open(row);
 };
 // 删除用户
-const handleDelete = (row: any) => {
-  ElMessageBox.confirm('确定要删除该用户吗？', '提示', {
+const handleDelete = async (row: any) => {
+  const isdel = await ElMessageBox.confirm('确定要删除该用户吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
     type: 'warning',
-  }).then(() => {
-    // TODO: 实现删除逻辑
+  })
+    .then(() => {
+      return true;
+    })
+    .catch(() => {
+      return false;
+    });
+  if (!isdel) {
+    return;
+  }
+  try {
+    const data = {
+      id: row.id,
+    };
+    await userManage.deleteUser(data);
     ElMessage.success('删除成功');
-  });
+    handleSearch();
+  } catch (error) {
+    console.error('请求失败:', error);
+  }
 };
 // 分页方法
 const handleSizeChange = (val: number) => {
@@ -107,10 +180,56 @@ const handleCurrentChange = (val: number) => {
   handleSearch();
 };
 
+const handleVerificationStatusChange = async (type: string, row: any) => {
+  console.log(row.fa2);
+  if (type == 'switch') {
+    try {
+      const params = {
+        id: row.id,
+        fa2: row.fa2,
+      };
+      await userManage.updateUserInfo(params);
+      ElMessage.success('更新验证状态成功');
+    } catch (error) {
+      row.fa2 = row.fa2 === true ? false : true;
+      ElMessage.error('更新验证状态失败');
+    }
+  } else if (type == 'open') {
+    const isdel = await ElMessageBox.confirm('确定要开启二次验证吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+      .then(() => {
+        return true;
+      })
+      .catch(() => {
+        return false;
+      });
+    if (!isdel) {
+      return;
+    }
+    try {
+      const params = {
+        id: row.id,
+        fa2: true,
+      };
+      await userManage.updateUserInfo(params);
+      ElMessage.success('开启成功');
+      handleSearch();
+    } catch (error) {
+      console.error('请求失败:', error);
+    }
+  }
+};
+
 // 创建用户回调
 const getCloseCallBack = () => {
-  // getData()
+  handleSearch();
 };
+onMounted(async () => {
+  await handleSearch();
+});
 </script>
 <style scoped lang="scss">
 .user-management {
@@ -124,6 +243,22 @@ const getCloseCallBack = () => {
   :deep(.el-pagination) {
     margin-top: 20px;
     justify-content: flex-end;
+  }
+}
+.but-operation {
+  padding: 5px;
+}
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &.status-enabled {
+    color: #03bf8a;
+  }
+
+  &.status-disabled {
+    color: #f5414f;
   }
 }
 </style>

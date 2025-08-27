@@ -1,36 +1,31 @@
 <template>
   <div>
-    <el-drawer v-model="drawer" :title="title + '用户'" size="900px" class="cloud-host-edit-drawer">
+    <el-drawer v-model="drawer" :title="title" size="900px" class="cloud-host-edit-drawer">
       <div class="form-warp">
         <span class="form-title">用户名</span>
         <el-form-item>
-          <el-input v-model="serverData.name" placeholder="请输入用户名" />
-        </el-form-item>
-      </div>
-      <div class="form-warp">
-        <span class="form-title">区域</span>
-        <el-form-item>
-          <el-input v-model="serverData.region" placeholder="请输入区域" />
-        </el-form-item>
-      </div>
-      <div class="form-warp">
-        <span class="form-title">access_key_id</span>
-        <el-form-item>
-          <el-input :disabled="isEdit" v-model="serverData.access_key_id" placeholder="请输入access_key_id" />
+          <el-input v-model="serverData.username" :disabled="isEdit" placeholder="请输入用户名" />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="!isEdit">
-        <span class="form-title">secret_access_key</span>
+        <span class="form-title">密码</span>
         <el-form-item>
-          <el-input :disabled="isEdit" v-model="serverData.secret_access_key" placeholder="请输入secret_access_key" />
+          <el-input v-model="serverData.password" placeholder="请输入密码" />
         </el-form-item>
       </div>
-      <div class="form-warp">
-        <span class="form-title">邮箱</span>
+      <div class="form-warp" v-if="isEdit">
+        <span class="form-title">新密码</span>
         <el-form-item>
-          <el-input v-model="serverData.email" placeholder="请输入邮箱" />
+          <el-input v-model="serverData.newPassword" placeholder="请输入新密码" />
         </el-form-item>
       </div>
+      <div class="form-warp" v-if="isEdit">
+        <span class="form-title">确认新密码</span>
+        <el-form-item>
+          <el-input v-model="serverData.newPasswordAgain" placeholder="请再次输入新密码" />
+        </el-form-item>
+      </div>
+
       <template #footer>
         <el-button @click="drawer = false">取消</el-button>
         <el-button type="primary" @click="handleConfirm">确定</el-button>
@@ -41,7 +36,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
-// import { createAwsAccount,  updateAwsAccount } from '@/api'
+import { userManage } from '@/api/internal';
 import { deepClone } from '@/utils';
 
 const drawer = ref(false);
@@ -49,12 +44,16 @@ const drawer = ref(false);
 const title = ref('修改');
 
 const isEdit = ref(false);
+// 修改密码
+// const newPassword = ref('');
+// const newPasswordAgain = ref('');
+
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : {};
+  serverData.value = row ? { ...deepClone(row) } : {};
   isEdit.value = row ? true : false;
-  title.value = row ? '修改' : '创建';
+  title.value = row ? '修改密码' : '新建用户';
 };
 const serverData = ref<any>();
 
@@ -63,21 +62,17 @@ const serverData = ref<any>();
  * @returns {boolean} 数据是否完整
  */
 const validateFormData = () => {
-  const requiredFields = [
-    { key: 'name', label: '名称' },
-    { key: 'region', label: '区域' },
-    // { key: 'access_key_id', label: 'access_key_id' },
-    // { key: 'secret_access_key', label: 'secret_access_key' },
-    // { key: 'tags', label: '标签' },
-    // { key: 'email', label: '邮箱' }
-  ];
+  const requiredFields = !isEdit.value
+    ? [
+        { key: 'username', label: '用户名' },
+        { key: 'password', label: '密码' },
+      ]
+    : [
+        { key: 'newPassword', label: '新密码' },
+        { key: 'newPasswordAgain', label: '二次确认新密码' },
+      ];
 
   for (const field of requiredFields) {
-    // 编辑模式下跳过access_key_id和secret_access_key的校验
-    if (isEdit.value && (field.key === 'access_key_id' || field.key === 'secret_access_key')) {
-      continue;
-    }
-
     const value = serverData.value[field.key];
     if (!value || (Array.isArray(value) && value.length === 0)) {
       ElMessage.warning(`请输入${field.label}`);
@@ -97,13 +92,21 @@ const handleConfirm = async () => {
 
     const data = {
       ...serverData.value,
-      min_count: serverData.value.max_count || 1,
     };
     if (serverData.value.id) {
       // await updateAwsAccount(data)
+      if (serverData.value.newPassword !== serverData.value.newPasswordAgain) {
+        ElMessage.warning('两次密码不一致');
+        return;
+      }
+      const params = {
+        id: serverData.value.id,
+        password: serverData.value.newPasswordAgain,
+      };
+      await userManage.updateUserInfo(params);
       ElMessage.success('修改成功');
     } else {
-      // await createAwsAccount(data)
+      await userManage.createUser(data);
       ElMessage.success('创建成功');
     }
     emit('close');
@@ -120,9 +123,9 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
-:deep(.el-drawer__body) {
-  // border-top: 1px solid #dedede;
-}
+// :deep(.el-drawer__body) {
+//   // border-top: 1px solid #dedede;
+// }
 
 .form-warp {
   margin-bottom: 40px;

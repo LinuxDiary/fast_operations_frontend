@@ -51,9 +51,7 @@
           <template #default="{ row }">
             <div class="project-operation-buttons">
               <el-button type="primary" plain size="small" @click="handleKey(row)">上传</el-button>
-              <el-button type="default" size="small" plain @click="handleExport(row)"
-                >导出</el-button
-              >
+              <el-button type="default" size="small" plain @click="handleExport(row)">导出</el-button>
             </div>
           </template>
         </el-table-column>
@@ -77,17 +75,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
-import { getkeyList, uploadSecretKeyManagement, downloadSecretKeyManagement } from "@/api";
-import { ElMessage } from "element-plus";
-import importCodeDialog from "@/components/importCodeDialog/index.vue";
-import { downloadBinaryFile } from "@/utils";
+import { ref, onMounted } from 'vue';
+import { getkeyList, uploadSecretKeyManagement, downloadSecretKeyManagement } from '@/api';
+import { ElMessage } from 'element-plus';
+import importCodeDialog from '@/components/importCodeDialog/index.vue';
+import { downloadBinaryFile } from '@/utils';
 const total = ref(0);
 const query = ref({
   page: 1,
   size: 10,
 });
-const aws_account_id = ref<number>(3);
+// const aws_account_id = ref<number>();
 const tableRef = ref();
 const tableLoading = ref(false);
 const listData = ref<any>([]);
@@ -98,13 +96,19 @@ const getData = () => {
 };
 const getList = async () => {
   tableLoading.value = true;
-  const params = {
-    aws_account_id: aws_account_id.value,
+  const params: any = {
+    // aws_account_id: aws_account_id.value,
     page: query.value.page,
     pageSize: query.value.size,
   };
-  await getkeyList(params).then((res) => {
+  Object.keys(params).forEach(key => {
+    if (params[key] === '' || params[key]?.length === 0) {
+      delete params[key];
+    }
+  });
+  await getkeyList(params).then(res => {
     listData.value = res.list;
+    total.value = res.total;
   });
   tableLoading.value = false;
 };
@@ -129,7 +133,7 @@ const getList = async () => {
 const selectedKey = ref<any[]>([]);
 const handleSelectionChange = (selection: any[]) => {
   selectedKey.value = selection;
-  console.log("选中的密钥", selectedKey.value);
+  console.log('选中的密钥', selectedKey.value);
 };
 /**
  * 复制实例ID到剪贴板
@@ -138,19 +142,19 @@ const handleSelectionChange = (selection: any[]) => {
 const handleCopyInstanceId = async (instanceId: string) => {
   try {
     await navigator.clipboard.writeText(instanceId);
-    ElMessage.success("实例ID已复制到剪贴板");
+    ElMessage.success('实例ID已复制到剪贴板');
   } catch {
     // 降级方案：使用传统的复制方法
-    const textArea = document.createElement("textarea");
+    const textArea = document.createElement('textarea');
     textArea.value = instanceId;
     document.body.appendChild(textArea);
     textArea.select();
     try {
-      document.execCommand("copy");
-      ElMessage.success("实例ID已复制到剪贴板");
+      document.execCommand('copy');
+      ElMessage.success('实例ID已复制到剪贴板');
     } catch (fallbackError) {
-      ElMessage.error("复制失败，请手动复制");
-      console.error("复制失败:", fallbackError);
+      ElMessage.error('复制失败，请手动复制');
+      console.error('复制失败:', fallbackError);
     } finally {
       document.body.removeChild(textArea);
     }
@@ -159,11 +163,11 @@ const handleCopyInstanceId = async (instanceId: string) => {
 // 上传密钥
 const importCodeDialogRef = ref();
 const importCodeSubmit = async (formData: FormData) => {
-  formData.append("aws_account_id", currentRow.value.aws_account_id);
-  formData.append("key_id", currentRow.value.key_id);
+  formData.append('aws_account_id', currentRow.value.account_id);
+  formData.append('key_id', currentRow.value.key_id);
 
   await uploadSecretKeyManagement(formData);
-  ElMessage.success("密钥上传成功");
+  ElMessage.success('密钥上传成功');
   importCodeDialogRef.value.close();
   getData();
 };
@@ -183,29 +187,26 @@ const handleExport = async (item: any) => {
 
     if (res) {
       // 使用模板名称作为文件名，如果没有则使用默认名称
-      const filename = item.name
-        ? `project_${item.name}_${item.key_id}.pem`
-        : `project_${item.key_id}.pem`;
+      const filename = item.name ? `project_${item.name}_${item.key_id}.pem` : `project_${item.key_id}.pem`;
 
       // 检查是否返回了有效的二进制数据
       if (res instanceof Blob || res instanceof ArrayBuffer) {
-        if(res.size>0){
-          await downloadBinaryFile(res, filename, "application/x-pem-file");
+        if (res.size > 0) {
+          await downloadBinaryFile(res, filename, 'application/x-pem-file');
           // 下载二进制文件
-          ElMessage.success("密钥导出成功");
-        }else{
-
-          ElMessage.error("密钥导出失败: 无效的文件数据");
+          ElMessage.success('密钥导出成功');
+        } else {
+          ElMessage.error('密钥导出失败: 无效的文件数据');
         }
       } else {
-        ElMessage.error("密钥导出失败: 无效的文件数据");
+        ElMessage.error('密钥导出失败: 无效的文件数据');
       }
     } else {
-      ElMessage.error("密钥导出失败: 未收到数据");
+      ElMessage.error('密钥导出失败: 未收到数据');
     }
   } catch (error) {
-    console.error("导出密钥失败:", error);
-    ElMessage.error("导出密钥失败");
+    console.error('导出密钥失败:', error);
+    ElMessage.error('导出密钥失败');
   }
 };
 onMounted(async () => {

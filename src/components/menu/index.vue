@@ -3,14 +3,27 @@
     <div class="logo">
       <img class="logo-img" src="@/assets/logo.png" alt="Logo" />
       <!-- <span>快速部署</span> -->
-      <img class="logo-text" src="@/assets/home/menu-text.png" alt="">
+      <img class="logo-text" src="@/assets/home/menu-text.png" alt="" />
     </div>
-    <el-menu ref="menuRef" :collapse-transition="false" :default-active="activeMenu" :default-openeds="defaultOpeneds"
-      class="el-menu-vertical" style="border-right: none" background-color="transparent" text-color="#BFCBD9"
-      active-text-color="#03BF8A" @mouseleave="handleMenuContainerLeave">
+    <el-menu
+      ref="menuRef"
+      :collapse-transition="false"
+      :default-active="activeMenu"
+      :default-openeds="defaultOpeneds"
+      class="el-menu-vertical"
+      style="border-right: none"
+      background-color="transparent"
+      text-color="#BFCBD9"
+      active-text-color="#03BF8A"
+      @mouseleave="handleMenuContainerLeave"
+    >
       <template v-for="menu in menus" :key="menu.path">
-        <sidebar-item :item="menu" :activeMenu="activeMenu" :hoveredMenuPath="hoveredMenuPath"
-          @menu-hover="handleMenuHover" />
+        <sidebar-item
+          :item="menu"
+          :activeMenu="activeMenu"
+          :hoveredMenuPath="hoveredMenuPath"
+          @menu-hover="handleMenuHover"
+        />
       </template>
     </el-menu>
 
@@ -20,54 +33,54 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, inject, watch, nextTick } from 'vue'
-import { useRoute } from 'vue-router'
-import { useMenuStore } from '@/stores/menu'
-import SidebarItem from '@/components/menu/SidebarItem.vue'
+import { ref, computed, inject, watch, nextTick } from 'vue';
+import { useRoute } from 'vue-router';
+import { useMenuStore } from '@/stores/menu';
+import SidebarItem from '@/components/menu/SidebarItem.vue';
 
-const route = useRoute()
-const menuStore = useMenuStore()
-const activeMenu = ref('')
-const menus = computed(() => menuStore.menus)
-const menuRef = ref<HTMLElement>()
-const indicatorRef = ref()
-const indicatorVisible = ref(false)
-const hoveredMenuPath = ref('')
+const route = useRoute();
+const menuStore = useMenuStore();
+const activeMenu = ref('');
+const menus = computed(() => menuStore.menus);
+const menuRef = ref<HTMLElement>();
+const indicatorRef = ref();
+const indicatorVisible = ref(false);
+const hoveredMenuPath = ref('');
 
 /**
  * 根据当前路由更新活跃菜单项
  */
 const updateActiveMenu = () => {
-  const currentPath = route.path
+  const currentPath = route.path;
   // 如果是 API 详情页面，设置为对应的菜单项
   if (currentPath.startsWith('/api/')) {
-    activeMenu.value = currentPath
+    activeMenu.value = currentPath;
   } else {
-    activeMenu.value = currentPath
+    activeMenu.value = currentPath;
   }
-}
+};
 
 // 监听路由变化
-watch(() => route.path, updateActiveMenu, { immediate: true })
+watch(() => route.path, updateActiveMenu, { immediate: true });
 
 /**
  * 获取所有有子菜单的路径，用于默认展开所有子菜单
  */
 const defaultOpeneds = computed(() => {
-  const openedPaths: string[] = []
+  const openedPaths: string[] = [];
 
   const collectOpenedPaths = (menuItems: any[]) => {
     menuItems.forEach(item => {
       if (item.children && item.children.length > 0) {
-        openedPaths.push(item.path)
-        collectOpenedPaths(item.children)
+        openedPaths.push(item.path);
+        collectOpenedPaths(item.children);
       }
-    })
-  }
+    });
+  };
 
-  collectOpenedPaths(menus.value)
-  return openedPaths
-})
+  collectOpenedPaths(menus.value);
+  return openedPaths;
+});
 
 /**
  * 处理菜单项悬浮事件
@@ -75,37 +88,37 @@ const defaultOpeneds = computed(() => {
  * @param menuPath 菜单项路径
  */
 const handleMenuHover = (element: HTMLElement, menuPath: string) => {
-  if (!indicatorRef.value || !menuRef.value) return
+  if (!indicatorRef.value || !menuRef.value) return;
 
   // 记录当前悬停的菜单项路径
-  hoveredMenuPath.value = menuPath
+  hoveredMenuPath.value = menuPath;
 
   nextTick(() => {
-    const menuContainer = indicatorRef.value?.parentElement
-    if (!menuContainer) return
+    const menuContainer = indicatorRef.value?.parentElement;
+    if (!menuContainer) return;
 
-    const containerRect = menuContainer.getBoundingClientRect()
-    const elementRect = element.getBoundingClientRect()
+    const containerRect = menuContainer.getBoundingClientRect();
+    const elementRect = element.getBoundingClientRect();
 
     // 计算指示器位置（相对于menu-container）
-    const top = elementRect.top - containerRect.top + 9
-    const left = 20
+    const top = elementRect.top - containerRect.top + 9;
+    const left = 20;
 
     // 设置指示器位置和显示
-    indicatorRef.value.style.top = `${top}px`
-    indicatorRef.value.style.left = `${left}px`
-    indicatorVisible.value = true
-  })
-}
+    indicatorRef.value.style.top = `${top}px`;
+    indicatorRef.value.style.left = `${left}px`;
+    indicatorVisible.value = true;
+  });
+};
 
 /**
  * 处理菜单容器离开事件
  */
 const handleMenuContainerLeave = () => {
   // 当鼠标完全离开菜单容器时隐藏指示器并清除悬停状态
-  indicatorVisible.value = false
-  hoveredMenuPath.value = ''
-}
+  indicatorVisible.value = false;
+  hoveredMenuPath.value = '';
+};
 </script>
 
 <style scoped lang="scss">
@@ -137,30 +150,35 @@ const handleMenuContainerLeave = () => {
     font-family: 光良酒-干杯体, 光良酒-干杯体;
     font-weight: 400;
     font-size: 18px;
-    color: #FFFFFF;
+    color: #ffffff;
   }
 }
 
-// .el-menu-vertical{
-
-//   .el-menu-item {
-//     background: #000!important;
-//       margin-left: 54px;}
-// }
+.el-menu-vertical {
+  :deep(.el-menu-item) {
+    // background: #000!important;
+    //   margin-left: 54px;
+    margin-top: 5px;
+    margin-bottom: 0px;
+  }
+}
 .el-menu {
   // margin-top: 38px;
   height: calc(100vh - 58px);
   overflow: auto;
 
   .el-menu-item {
-    &.is-active {}
+    &.is-active {
+    }
 
-    &:hover {}
+    &:hover {
+    }
   }
 
   .el-sub-menu {
     .el-sub-menu__title {
-      &:hover {}
+      &:hover {
+      }
     }
   }
 }
@@ -170,7 +188,7 @@ const handleMenuContainerLeave = () => {
   position: absolute;
   width: 3px;
   height: 26px;
-  background-color: #03BF8A;
+  background-color: #03bf8a;
   opacity: 0;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 1000;
