@@ -14,6 +14,13 @@
           <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" />
           </el-form-item>
+          <el-form-item label="状态">
+            <el-radio-group v-model="searchForm.active" @change="handleSearchClick">
+              <el-radio label="">全部</el-radio>
+              <el-radio :label="true">可用</el-radio>
+              <el-radio :label="false">不可用</el-radio>
+            </el-radio-group>
+          </el-form-item>
           <el-form-item>
             <el-button type="default" @click="handleResetClick">重置</el-button>
             <el-button type="primary" @click="handleSearchClick">搜索</el-button>
@@ -40,6 +47,11 @@
           <el-table-column prop="name" label="修改时间">
             <template #default="{ row }">
               <EasyTime :time="row.update_time" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="active" label="状态">
+            <template #default="{ row }">
+              <el-tag :type="row.active ? 'success' : 'danger'">{{ row.active ? '可用' : '不可用' }}</el-tag>
             </template>
           </el-table-column>
           <!-- <el-table-column prop="access_key_id" label="access_key_id"></el-table-column>-->
@@ -142,9 +154,14 @@ const handleDeleteClick = (row: any) => {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
-    await security.delete(row)
-    ElMessage.success('删除成功')
-    getData()
+    tableLoading.value = true;
+    try {
+      await security.delete(row)
+      ElMessage.success('删除成功')
+      getData()
+    } finally {
+      tableLoading.value = false
+    }
   }).catch(() => {
     // 取消删除
   });
@@ -217,7 +234,8 @@ const searchForm = reactive({
   key: '',
   tags: [],
   type: '',
-  aws_account_id:''
+  aws_account_id:'',
+  active:''
 })
 const handleSearchClick = () => {
   query.value.page = 1
@@ -231,6 +249,7 @@ const handleResetClick = () => {
   searchForm.tags = []
   searchForm.type = ''
   searchForm.aws_account_id = ''
+  searchForm.active = ''
   getData()
 }
 

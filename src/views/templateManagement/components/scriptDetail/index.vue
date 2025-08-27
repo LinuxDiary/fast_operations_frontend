@@ -21,6 +21,7 @@
                 <SelectScript style="width: 100%" v-model="script.script_id"
                   @change="(value) => handleScriptChange(index, value)" placeholder="选择脚本" />
               </el-form-item>
+              <hostCheckBox :hosts="hosts" :cloudHosts="cloudHosts" v-model:checkedHosts="script.hosts" v-model:checkedCloudHosts="script.cloudHosts"/>
               <el-form-item label="脚本类型" v-if="script.script_type">
                 {{ script.script_type }}
               </el-form-item>
@@ -47,9 +48,20 @@
 import { ref, nextTick } from 'vue'
 import TypeParser from '@/components/fast-form/utils/analysis'
 import SelectScript from '@/components/selectScript/index.vue'
+import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue'
+
 // import anylysisScript
 import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue'
-
+defineProps({
+  hosts: {
+    type: Array,
+    default: () => []
+  },
+  cloudHosts: {
+    type: Array,
+    default: () => []
+  }
+})
 const scriptList = defineModel<any>({
   default: () => []
 })

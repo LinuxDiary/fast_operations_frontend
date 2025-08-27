@@ -56,6 +56,23 @@
                 </el-input>
               </GlowBorder>
             </el-form-item>
+            <span class="login-form-title">
+              验证码
+            </span>
+            <el-form-item prop="code">
+              <GlowBorder :glow-color="'#00d4aa'" :glow-radius="120">
+                <el-input v-model="loginForm.code" placeholder="请输入验证码" size="large"
+                  clearable>
+                  <template #prefix>
+                    <div class="input-prefix">
+                      <el-icon size="20">
+                        <Iphone />
+                      </el-icon>
+                    </div>
+                  </template>
+                </el-input>
+              </GlowBorder>
+            </el-form-item>
 
             <el-form-item>
               <div class="login-options">
@@ -91,7 +108,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { Login } from '@/api'
@@ -108,6 +125,7 @@ const loading = ref(false)
 const loginForm = reactive({
   username: '',
   password: '',
+  code: '',
   rememberMe: false
 })
 
@@ -137,6 +155,9 @@ const handleLogin = async () => {
 
     userStore.setToken(res.token)
 
+    // 登录成功后处理记住密码
+    handleRememberPassword()
+
     // 登录成功后初始化Socket连接
     await socketInitializer.checkTokenAndInitialize()
 
@@ -153,34 +174,44 @@ const handleLogin = async () => {
 }
 
 /**
- * 模拟登录API调用
+ * 处理记住密码功能
  */
-const simulateLogin = (): Promise<void> => {
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      // 简单的用户名密码验证
-      if (loginForm.username === 'admin' && loginForm.password === '123456') {
-        // 如果选择记住密码，可以在这里保存到localStorage
-        if (loginForm.rememberMe) {
-          localStorage.setItem('rememberedUsername', loginForm.username)
-        }
-        resolve()
-      } else {
-        ElMessage.error('用户名或密码错误！')
-        reject(new Error('用户名或密码错误'))
-      }
-    }, 1500)
-  })
+const handleRememberPassword = () => {
+  if (loginForm.rememberMe) {
+    // 保存用户名和密码到localStorage
+    localStorage.setItem('rememberedUsername', loginForm.username)
+    localStorage.setItem('rememberedPassword', loginForm.password)
+    localStorage.setItem('rememberMe', 'true')
+  } else {
+    // 清除保存的用户名和密码
+    localStorage.removeItem('rememberedUsername')
+    localStorage.removeItem('rememberedPassword')
+    localStorage.removeItem('rememberMe')
+  }
 }
 
-// 页面加载时检查是否有记住的用户名
+// 页面加载时检查是否有记住的用户信息
 const checkRememberedUser = () => {
+  const rememberMe = localStorage.getItem('rememberMe')
   const rememberedUsername = localStorage.getItem('rememberedUsername')
-  if (rememberedUsername) {
+  const rememberedPassword = localStorage.getItem('rememberedPassword')
+  
+  if (rememberMe === 'true' && rememberedUsername && rememberedPassword) {
     loginForm.username = rememberedUsername
+    loginForm.password = rememberedPassword
     loginForm.rememberMe = true
   }
 }
+
+// 监听记住密码选项的变化
+watch(() => loginForm.rememberMe, (newValue) => {
+  if (!newValue) {
+    // 当用户取消勾选记住密码时，立即清除保存的信息
+    localStorage.removeItem('rememberedUsername')
+    localStorage.removeItem('rememberedPassword')
+    localStorage.removeItem('rememberMe')
+  }
+})
 
 // 初始化
 checkRememberedUser()
@@ -298,7 +329,7 @@ checkRememberedUser()
 
     :deep(.el-input__inner) {
       outline: none;
-      
+
       &:focus {
         outline: none;
       }

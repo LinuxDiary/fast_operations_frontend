@@ -21,6 +21,13 @@
             <el-input style="width: 200px" v-model="searchForm.ip" placeholder="请输入IP" clearable
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
+          <el-form-item label="状态">
+            <el-radio-group v-model="searchForm.is_deleted" @change="handleSearchClick">
+              <el-radio label="">全部</el-radio>
+              <el-radio :label="false">可用</el-radio>
+              <el-radio :label="true">不可用</el-radio>
+            </el-radio-group>
+          </el-form-item>
           <!-- <el-form-item label="备注">
             <el-input style="width: 200px" v-model="searchForm.mark" placeholder="请输入备注" clearable @keyup.enter="handleSearchClick"></el-input>
           </el-form-item> -->
@@ -66,7 +73,7 @@
         </el-button>
       </div>
       <div>
-        <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
+        <el-table height="calc(100vh - 380px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
           class="host-table" @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
           <el-table-column type="selection" width="55"></el-table-column>
           <el-table-column type="expand" width="120" label="终端">
@@ -110,6 +117,11 @@
           <el-table-column prop="instance.InstanceType" label="安全门" width="80">
             <template #default="{ row }">
               <el-switch v-model="row.has_22" @change="handleSecurityGroupsChange(row)" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="active" label="可用状态">
+            <template #default="{ row }">
+              <el-tag :type="!row.is_deleted ? 'success' : 'danger'">{{ !row.is_deleted ? '可用' : '不可用' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="instance.InstanceType" label="实例类型"></el-table-column>
@@ -156,39 +168,35 @@
                 <!-- <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button> -->
 
                 <!-- <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button> -->
-                <el-button type="success" plain size="small" v-if="row.instance.State.Code === 48"
-                  @click="handleStartClick(row)">启动</el-button>
-                <el-button type="danger" plain size="small" v-else @click="handleStopClick(row)">关闭</el-button>
-                <!-- <el-button type="default" plain size="small" @click="handleRestartClick(row)">重启</el-button> -->
-                <!-- <el-button type="default" plain size="small" @click="handleRefreshClick(row)">刷新</el-button> -->
-                <!-- <el-button type="default" plain size="small" @click="handleShell(row)">Shell</el-button> -->
-                <!-- <el-button type="default" plain size="small"
-                  v-if="row.instance.SecurityGroups && row.instance.SecurityGroups.length > 0"
-                  @click="handleUpdateSecurityGroup(row)">更新安全策略组</el-button> -->
-                <el-dropdown @click="updateClientConfigHandler(row)" split-button type="primary" size="small">
-                  配置
-                  <!-- <el-button type="primary" size="small" >更多操作</el-button> -->
-                  <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item @click="handleRestartClick(row)">重启</el-dropdown-item>
-                      <el-dropdown-item @click="handleRefreshClick(row)">刷新</el-dropdown-item>
-                      <el-dropdown-item @click="handleShell(row)">Shell</el-dropdown-item>
-                      <el-dropdown-item @click="handleDelete(row)">终止</el-dropdown-item>
-                      <el-dropdown-item @click="handleSaveTemplate(row)">保存为模板</el-dropdown-item>
-                      <el-dropdown-item @click="updateClientSSH(row)">修改ssh_user</el-dropdown-item>
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
+                <template v-if="!row.is_deleted">
+
+                  <el-button type="success" plain size="small" v-if="row.instance.State.Code === 48"
+                    @click="handleStartClick(row)">启动</el-button>
+                  <el-button type="danger" plain size="small" v-else @click="handleStopClick(row)">关闭</el-button>
+                  <el-dropdown @click="updateClientConfigHandler(row)" split-button type="primary" size="small">
+                    配置
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item @click="handleRestartClick(row)">重启</el-dropdown-item>
+                        <el-dropdown-item @click="handleRefreshClick(row)">刷新</el-dropdown-item>
+                        <el-dropdown-item @click="handleShell(row)">Shell</el-dropdown-item>
+                        <el-dropdown-item @click="handleDelete(row)">终止</el-dropdown-item>
+                        <el-dropdown-item @click="handleSaveTemplate(row)">保存为模板</el-dropdown-item>
+                        <el-dropdown-item @click="updateClientSSH(row)">修改ssh_user</el-dropdown-item>
+                      </el-dropdown-menu>
+                    </template>
+                  </el-dropdown>
+                </template>
               </div>
             </template>
           </el-table-column>
         </el-table>
       </div>
       <!-- 分页器 -->
-      <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="query.page"
-        v-model:page-size="query.size" :total="total" background layout="->,total, sizes, prev, pager, next, jumper"
-        :page-sizes="[10, 20, 30, 50]" @change="getData" />
     </div>
+    <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="query.page"
+      v-model:page-size="query.size" :total="total" background layout="->,total, sizes, prev, pager, next, jumper"
+      :page-sizes="[10, 20, 30, 50]" @change="getData" />
   </div>
   <editHost ref="editHostRef" @close="getCloseCallBack" />
   <Shell ref="shellRef" />
@@ -241,6 +249,7 @@ import tableShell from './components/tableShell.vue'
 import BatchCommandDialog from './components/BatchCommandDialog.vue'
 import { ElMessage, ElMessageBox } from 'element-plus';
 import selectTask from '@/components/selectTask/index.vue'
+import { searchParams } from '@/utils';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
@@ -263,7 +272,8 @@ const getData = () => {
 };
 const getList = async () => {
   tableLoading.value = true;
-  await ec2instance.getList({ ...query.value, ...searchForm }).then(res => {
+  const params = searchParams({ ...query.value, ...searchForm })
+  await ec2instance.getList(params).then(res => {
     listData.value = res.list;
     total.value = res.total
   })
@@ -558,7 +568,7 @@ const handleTaskSubmit = async () => {
     })
     ElMessage.success('任务执行成功')
     taskDialogVisible.value = false
-  } catch  {
+  } catch {
     // ElMessage.error('任务执行失败')
   }
 }
@@ -817,7 +827,8 @@ const searchForm = reactive({
   mark: '',
   key: '',
   tags: [],
-  ip: ''
+  ip: '',
+  is_deleted: ''
 })
 const handleSearchClick = () => {
   query.value.page = 1
@@ -831,6 +842,7 @@ const handleResetClick = () => {
   searchForm.key = ''
   searchForm.tags = []
   searchForm.ip = ''
+  searchForm.is_deleted = ''
   getData()
 }
 // 处理账号选择变化
@@ -936,7 +948,14 @@ const handleBatchSecurityGroupClose = async (row: any) => {
 
   }
 
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  height: 100%;
+
   .table_date {
+    flex: 1;
+
     .create_btn {
       // text-align: right;
       display: flex;

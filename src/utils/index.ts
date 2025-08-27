@@ -375,22 +375,22 @@ export function exportToJsonFile(data: any, filename: string = 'export'): void {
     try {
         // 将对象转换为JSON字符串
         const jsonString = JSON.stringify(data, null, 2);
-        
+
         // 创建Blob对象
         const blob = new Blob([jsonString], { type: 'application/json' });
-        
+
         // 创建下载链接
         const url = URL.createObjectURL(blob);
-        
+
         // 创建临时a标签进行下载
         const link = document.createElement('a');
         link.href = url;
         link.download = `${filename}.json`;
-        
+
         // 触发下载
         document.body.appendChild(link);
         link.click();
-        
+
         // 清理
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
@@ -438,13 +438,13 @@ export function removeIdFields(obj: any): any {
  * @returns {void}
  */
 export function downloadBinaryFile(
-    data: Blob | ArrayBuffer | Uint8Array, 
-    filename: string, 
+    data: Blob | ArrayBuffer | Uint8Array,
+    filename: string,
     mimeType: string = 'application/octet-stream'
 ): void {
     try {
         let blob: Blob;
-        
+
         // 如果数据已经是Blob，直接使用
         if (data instanceof Blob) {
             blob = data;
@@ -452,19 +452,19 @@ export function downloadBinaryFile(
             // 将ArrayBuffer或Uint8Array转换为Blob
             blob = new Blob([data], { type: mimeType });
         }
-        
+
         // 创建下载链接
         const url = URL.createObjectURL(blob);
-        
+
         // 创建临时a标签进行下载
         const link = document.createElement('a');
         link.href = url;
         link.download = filename;
-        
+
         // 触发下载
         document.body.appendChild(link);
         link.click();
-        
+
         // 清理
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
@@ -503,4 +503,13 @@ export function generateUUID() {
         }
         return (c === "x" ? random : (random & 0x3) | 0x8).toString(16);
     });
+}
+
+export function searchParams(params: any) {
+  Object.keys(params).forEach(key => {
+    if (params[key] === '' || params[key]?.length === 0) {
+      delete params[key]
+    }
+  })
+  return params
 }

@@ -14,7 +14,7 @@
     </template>
 
     <!-- 云主机选项 -->
-    <el-option v-for="item in cloudHostList" :key="item.instance_id" :label="item.name || item.instance_id" :value="item.instance_id"
+    <el-option v-for="item in cloudHostList" :key="item.id" :label="item.name || item.instance_id" :value="item.id"
       class="cloud-host-option">
       <div class="option-content">
         <div class="option-main">
@@ -36,17 +36,15 @@
               </el-tooltip>
             </div>
             <div class="host-info">
-              <el-tag 
-                v-if="item.status" 
-                size="small" 
+              <el-tag
+                v-if="item.status"
+                size="small"
                 :type="getStatusTagType(item.status)"
                 class="host-status"
               >
                 {{ getStatusText(item.status) }}
               </el-tag>
-              <span v-if="item.instance_type" class="host-desc">{{ item.instance_type }}</span>
-              <span v-if="item.public_ip" class="host-desc">{{ item.public_ip }}</span>
-              <span v-if="item.availability_zone" class="host-desc">{{ item.availability_zone }}</span>
+              <span  class="host-desc">{{ item.instance.PublicIpAddress || '-'}}</span>
             </div>
           </div>
         </div>
@@ -140,12 +138,13 @@ const getCloudHostList = async (reset = false) => {
 
     const params: any = {
       page: pagination.value.page,
-      size: pagination.value.size
+      size: pagination.value.size,
+      is_deleted: false
     }
 
     // 如果有搜索关键词，添加到请求参数中
     if (localSearchKeyword.value) {
-      params.keyword = localSearchKeyword.value
+      params.name = localSearchKeyword.value
     }
 
     const res = await ec2instance.getList(params)
@@ -197,7 +196,7 @@ const handleScroll = (e: Event) => {
 // 处理选择变化
 const emit = defineEmits(['change'])
 const handleChange = (val: string[]) => {
-  const selectedHosts = cloudHostList.value.filter(item => val.includes(item.instance_id))
+  const selectedHosts = cloudHostList.value.filter(item => val.includes(item.id))
   emit('change', selectedHosts)
 }
 
@@ -279,36 +278,36 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   margin-bottom: 4px;
-  
+
   .host-wrap {
     width: 100%;
     line-height: 14px;
-    
+
     .host-name {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-size: 16px;
-      
+
       .option-name {
         font-weight: 500;
         font-size: 16px;
         color: #303133;
       }
     }
-    
+
     .host-info {
       margin: 2px 0;
       display: flex;
       align-items: center;
       gap: 8px;
-      
+
       .host-status {
         font-size: 11px;
         padding: 2px 6px;
       }
-      
+
       .host-desc {
         font-size: 12px;
         color: #666;
