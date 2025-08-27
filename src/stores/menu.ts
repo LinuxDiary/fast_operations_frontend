@@ -184,6 +184,14 @@ export const useMenuStore = defineStore('menu', () => {
       },
     },
     {
+      path: '/adminManagement',
+      name: 'adminManagement',
+      meta: {
+        title: '管理员管理',
+        icon: 'user',
+      },
+    },
+    {
       path: '/resource',
       name: 'resource',
       meta: {
