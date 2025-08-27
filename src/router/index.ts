@@ -134,6 +134,15 @@ const router = createRouter({
             icon: 'el-icon-setting',
           },
         },
+        {
+          path: '/adminManagement',
+          name: 'adminManagement',
+          component: () => import('@/views/adminManagement/index.vue'),
+          meta: {
+            title: '管理员管理',
+            icon: 'el-icon-setting',
+          },
+        },
          {
           path: '/workOrder',
           name: 'workOrder',

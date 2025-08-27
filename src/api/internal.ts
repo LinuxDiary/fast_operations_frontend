@@ -148,6 +148,50 @@ export const userManage = {
   },
 };
 
+// 管理员模块
+// {
+//   "page": 1,
+//   "pageSize": 10,
+//   "username": "string",
+//   "status": 0,
+//   "is_super": true
+// }
+interface adminCreate extends userCreate {
+  is_super: boolean;
+}
+export const administrator = {
+  // 创建管理员
+  createAdmin: (data: adminCreate): Promise<any> => {
+    return request.post(`/create/admin`, data);
+  },
+  // 获取管理员列表
+  getAListOfAdmins: (data: any): Promise<any> => {
+    return request.post(`/admins/list`, data);
+  },
+  // 获取管理员详情
+  getAdministratorDetails: (data: any): Promise<any> => {
+    return request.post(`/admins/detail`, data);
+  },
+  //   {
+  //   "id": 0,
+  //   "username": "string",
+  //   "status": 0,
+  //   "is_super": true,
+  //   "fa2": true
+  // }
+  // 更新管理员信息
+  updateAdministrator: (data: any): Promise<any> => {
+    return request.post(`/admins/update`, data);
+  },
+  //   {
+  //   "id": 0
+  // }
+  // 删除管理员
+  deleteAdministrator: (data: any): Promise<any> => {
+    return request.post(`/admins/delete`, data);
+  },
+};
+
 // 工单模块
 // interface workOrderList {
 //   page: 1;
@@ -191,7 +235,6 @@ export const workOrder = {
   },
   //   {
   //   "assignee": 0,
-  //   "assignedBy": "string"
   // }
   // 指派工单负责人
   assignWorkOrderOwner: (id: string, data: any): Promise<any> => {
