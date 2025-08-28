@@ -260,7 +260,7 @@ const handleVerificationStatusChange = async (type: string, row: any) => {
     }
   }
 };
-// 启用禁用
+// 启用禁用账户
 const handleAdminChangeswitch = async (type: string, row: any) => {
   try {
     const isCancel = type === 'cancel';
