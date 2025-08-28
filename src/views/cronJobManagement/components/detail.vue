@@ -61,10 +61,8 @@
         <template #header>
           <span class="card-title">执行服务器</span>
         </template>
-        <div class="host-list" v-if="jobData.hosts?.length">
-          <el-tag v-for="host in jobData.hosts" :key="host.id" size="small" class="host-tag">
-            {{ host.name || host.hostname }}
-          </el-tag>
+        <div class="host-list" v-if="jobData.host_ids?.length">
+          <SelectHost v-model="jobData.host_ids" disabled/>
         </div>
         <span v-else class="text-muted">未配置执行服务器</span>
       </el-card>
@@ -187,6 +185,7 @@ import { ref, reactive } from 'vue'
 import tooltipEasyTime from '@/components/tooltipEasyTime/index.vue'
 import { cronJob } from '@/api'
 // import { cronJob } from '@/api' // 需要添加相应的API
+import SelectHost from '@/components/selectHost/index.vue'
 
 const drawer = ref(false)
 const historyLoading = ref(false)
@@ -364,7 +363,7 @@ defineExpose({
   }
 
   .scripts-list {
-    height: 400px;
+    max-height: 400px;
     overflow-y: auto;
     .script-item {
       margin-bottom: 24px;
