@@ -165,7 +165,7 @@ const handleUploadKeySuccess = (filename: string) => {
 
 <template>
   <div>
-    <el-drawer v-model="drawer" title="设置服务器" size="40%" class="server-edit-drawer">
+    <el-drawer v-model="drawer" title="设置服务器" size="900px" class="server-edit-drawer">
       <ElForm :model="serverData" label-width="100px" :rules="serveRules" ref="serverRef">
         <ElRow>
           <ElCol :span="12">

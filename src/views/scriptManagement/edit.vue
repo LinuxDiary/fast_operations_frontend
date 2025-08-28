@@ -141,8 +141,8 @@ const open = async (row?: Script) => {
       ...row
     }
     dialogVisble.value = true
-    // await nextTick()
-    // codeEditRef.value.setEditValue('')
+    await nextTick()
+    codeEditRef.value.setEditValue(row.cmd)
   } else {
     scriptForm.value = {
       script_type: 'shell',

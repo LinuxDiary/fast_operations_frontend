@@ -254,6 +254,7 @@ const handleAddActionConfirm = async () => {
     addActionDialogVisible.value = false
 
   }
+    addActionDialogVisible.value = false
 }
 const emit = defineEmits(['selectScript', 'handleScriptChange', 'editScript', 'removeScript'])
 const handleAddScriptChildren = () => {
