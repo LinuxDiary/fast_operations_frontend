@@ -2,21 +2,9 @@
   <div class="page_client_config">
 
     <div class="table_date">
-      <div style="display: flex;justify-content: space-between;">
-        <div class="create_btn server-actions">
-          <el-button id="create-server-btn" type="primary" @click="createClientHandler"
-            style="text-align: right;">创建服务器</el-button>
-          <div class="left_buttons server-batch-actions">
-            <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand"
-              :disabled="selectedServers.length === 0">批量发送命令</el-button>
-            <el-button id="batch-command-btn" type="default" plain @click="handleBatchTask"
-              :disabled="selectedServers.length === 0">批量执行任务</el-button>
-            <el-button id="batch-file-btn" type="default" plain @click="handleBatchFile"
-              :disabled="selectedServers.length === 0">批量发送文件</el-button>
-            <span v-if="selectedServers.length > 0" class="selected_count">已选择 {{ selectedServers.length }} 台服务器</span>
-          </div>
-        </div>
-        <div class="server-filters" style="display: flex;">
+      <!-- <div style="display: flex;justify-content: space-between;"> -->
+      <div class="host-search">
+        <el-form :inline="true" :model="query" class="demo-form-inline">
           <el-form-item label="" prop=" all" style="margin-right: 30px;">
             <el-checkbox v-model="query.all" @change="getData">全部匹配</el-checkbox>
           </el-form-item>
@@ -24,9 +12,34 @@
             <TagSelector width="200px" v-model="query.tags" placeholder="请选择或输入新标签" @change="handleTagChange"
               type="server" />
           </el-form-item>
+          <el-form-item label="名称">
+            <el-input style="width: 200px" v-model="query.name" placeholder="请输入名称" clearable
+              @keyup.enter="handleSearchClick"></el-input>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="default" @click="handleResetClick">重置</el-button>
+            <el-button type="primary" @click="handleSearchClick">搜索</el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+      <div class="create_btn server-actions">
+        <el-button id="create-server-btn" type="primary" @click="createClientHandler"
+          style="text-align: right;">创建服务器</el-button>
+        <div class="left_buttons server-batch-actions">
+          <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand"
+            :disabled="selectedServers.length === 0">批量发送命令</el-button>
+          <el-button id="batch-command-btn" type="default" plain @click="handleBatchTask"
+            :disabled="selectedServers.length === 0">批量执行任务</el-button>
+          <el-button id="batch-file-btn" type="default" plain @click="handleBatchFile"
+            :disabled="selectedServers.length === 0">批量发送文件</el-button>
+          <span v-if="selectedServers.length > 0" class="selected_count">已选择 {{ selectedServers.length }} 台服务器</span>
         </div>
+      </div>
+      <div class="server-filters" style="display: flex;">
 
       </div>
+
+      <!-- </div> -->
       <div style="height: calc(100vh - 250px);overflow: auto;">
 
 
@@ -66,7 +79,7 @@
               {{ row.type === 0 ? '主机' : '集群' }}
             </template>
           </el-table-column>
-          <el-table-column prop="remark" label="备注" align="center"></el-table-column>
+          <el-table-column prop="remark" label="描述" align="center"></el-table-column>
           <el-table-column label="操作" :width="440" fixed="right">
             <template #default="{ row }">
               <div class="server-operation-buttons">
@@ -196,6 +209,7 @@ const handleExpandChange = (row: any, expandedRows: any[]) => {
 
 const query = ref({
   tags: [],
+  name:'',
   all: false
 })
 const editClientConfigRef = ref();
@@ -282,8 +296,18 @@ const handleTagChange = (values: string[]) => {
   })
 
 }
+const handleSearchClick=()=>{
 
-
+  getData()
+}
+const handleResetClick=()=>{
+  query.value={
+    tags: [],
+    name:'',
+    all: false
+  }
+  getData()
+}
 /**
  * 保存标签
  */

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
-import { account, createCloudHost } from '@/api'
+import { account, createCloudHost, hostTemplate } from '@/api'
 import { deepClone } from '@/utils'
 import { useGuide } from '@/composables/useGuide'
 import { useGuideStore } from '@/stores/guide'
@@ -48,12 +48,11 @@ const selectedImageArchitecture = ref<string>('')
  */
 const validateFormData = () => {
   const requiredFields = [
-    { key: 'key_id', label: '密钥' },
+    { key: 'name', label: '名称' },
     { key: 'image_id', label: '系统' },
     { key: 'instance_type', label: '实例类型' },
-    { key: 'max_count', label: '创建数量' },
     // { key: 'security_group_ids', label: '策略安全组' },
-    { key: 'subnet_id', label: '子网' }
+    { key: 'ssd_size', label: '磁盘大小' }
   ];
 
   for (const field of requiredFields) {
@@ -99,10 +98,10 @@ const handleConfirm = async () => {
       min_count: serverData.value.max_count || 1,
     }
     if (serverData.value.id) {
-      // await createCloudHost(data)
+      await hostTemplate.update(data)
       ElMessage.success("修改成功");
     } else {
-      await createCloudHost(data)
+      await hostTemplate.create(data)
       ElMessage.success("创建成功");
     }
     emit('close')

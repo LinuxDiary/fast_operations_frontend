@@ -33,9 +33,11 @@
           class="host-table" @cell-dblclick="updateClientConfigHandler">
           <el-table-column prop="task_id" label="id">
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.task_id)" title="点击复制实例ID">
-                {{ row.task_id }}
-              </el-tag>
+              <el-tooltip :content="row.task_id">
+                <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.task_id)" title="点击复制实例ID">
+                  {{ row.task_id }}
+                </el-tag>
+              </el-tooltip>
             </template>
           </el-table-column>
           <el-table-column prop="task_name" label="名称"></el-table-column>

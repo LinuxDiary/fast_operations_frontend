@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
-import { account, createCloudHost, getAwsAccountList } from '@/api'
+import { account, createCloudHost, ec2instance } from '@/api'
 import { deepClone } from '@/utils'
-import { useGuide } from '@/composables/useGuide'
-import { useGuideStore } from '@/stores/guide'
 import KeyPairSelector from './components/KeyPairSelector.vue'
 import SystemSelector from './components/SystemSelector.vue'
 import InstanceTypeSelector from './components/InstanceTypeSelector.vue'
 import SecurityGroupSelector from './components/SecurityGroupSelector.vue'
 import SubnetSelector from './components/SubnetSelector.vue'
 import SelectStartupTask from '@/components/selectStartupTask/index.vue'
+import selectHostTemplate from '@/components/selectHostTemplate/index.vue'
 
-onMounted(()=>{
+onMounted(() => {
   getAwsAccountListDate()
 })
 
@@ -28,25 +27,24 @@ const open = async (row: any) => {
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
 
-  // 检查是否是第一次打开抽屉，如果是则启动指引
-  const guideKey = 'cloud_host_edit_drawer_guide_visited';
-  if (!localStorage.getItem(guideKey)) {
-    setTimeout(() => {
-      startCloudHostEditGuide();
-      localStorage.setItem(guideKey, 'true');
-    }, 300);
-  }
+  // // 检查是否是第一次打开抽屉，如果是则启动指引
+  // const guideKey = 'cloud_host_edit_drawer_guide_visited';
+  // if (!localStorage.getItem(guideKey)) {
+  //   setTimeout(() => {
+  //     startCloudHostEditGuide();
+  //     localStorage.setItem(guideKey, 'true');
+  //   }, 300);
+  // }
 };
-const accoundOpen=(row: any)=>{
-    drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ max_count:1 } } : { max_count: 1 };
-  isEdit.value =  false;
-  title.value =  '修改' ;
+const accoundOpen = (row: any) => {
+  drawer.value = true;
+  serverData.value = row ? { ...deepClone(row), ...{ max_count: 1 } } : { max_count: 1 };
+  isEdit.value = false;
+  title.value = '修改';
 }
 const serverData = ref<any>()
 const selectedImageArchitecture = ref<string>('')
 
-const serverRef = ref()
 /**
  * 检测数据完整性
  * @returns {boolean} 数据是否完整
@@ -85,13 +83,13 @@ const handleSystemChange = (imageInfo: any) => {
   }
 }
 
-const awsAccountList=ref<any[]>([])
+const awsAccountList = ref<any[]>([])
 const getAwsAccountListDate = async () => {
-  const res= await account.getList({page:1,size:999,type:'aws'})
+  const res = await account.getList({ page: 1, size: 999, type: 'aws' })
   awsAccountList.value = res.list
 }
 
-const createLoading=ref(false)
+const createLoading = ref(false)
 // 确认提交
 const handleConfirm = async () => {
   try {
@@ -99,17 +97,30 @@ const handleConfirm = async () => {
     if (!validateFormData()) {
       return;
     }
-    createLoading.value=true
+    createLoading.value = true
     const data = {
       ...serverData.value,
-      ssdOptions: [{size:serverData.value.size}],
+      ssdOptions: [{ size: serverData.value.size }],
       min_count: serverData.value.max_count || 1,
     }
     if (serverData.value.id) {
       // await createCloudHost(data)
       ElMessage.success("修改成功");
     } else {
-      await createCloudHost(data)
+      if (serverData.value.template_id) {
+        const params = {
+          "template_id": serverData.value.template_id,
+          "aws_account_id": serverData.value.account_id,
+          "count": serverData.value.max_count || 1,
+          "boot_task_id": serverData.value.boot_task_id,
+          "subnet_id": serverData.value.subnet_id,
+          "key_id": serverData.value.key_id,
+        }
+        await ec2instance.createByTemplate(params)
+      } else {
+
+        await ec2instance.create(data)
+      }
       ElMessage.success("创建成功");
     }
     emit('close')
@@ -117,98 +128,22 @@ const handleConfirm = async () => {
   } catch (error) {
     console.log(error);
   } finally {
-    createLoading.value=false
+    createLoading.value = false
   }
 };
 
-// 组件初始化时不需要额外的数据获取，各个组件会自行处理
-
-/**
- * 启动云主机编辑指引
- */
-const startCloudHostEditGuide = () => {
-  const { createDriver } = useGuide();
-  const guideStore = useGuideStore();
-
-  // 检查全局指引开关
-  if (!guideStore.getGuideEnabled()) {
-    return;
-  }
-
-  const driverObj = createDriver({
-    steps: [
-      {
-        element: '.cloud-host-edit-drawer',
-        popover: {
-          title: '欢迎使用云主机编辑',
-          description: '这里是云主机编辑界面，您可以配置云主机的各项参数，包括密钥、系统、实例类型等设置。'
-        }
-      },
-      {
-        element: '.cloud-host-edit-drawer .form-warp:nth-child(1)',
-        popover: {
-          title: '密钥配置',
-          description: '选择用于SSH连接的密钥对，这是访问云主机的重要凭证。'
-        }
-      },
-      {
-        element: '.cloud-host-edit-drawer .form-warp:nth-child(2)',
-        popover: {
-          title: '系统选择',
-          description: '选择云主机的操作系统镜像，支持多种Linux发行版和Windows系统。'
-        }
-      },
-      {
-        element: '.cloud-host-edit-drawer .form-warp:nth-child(3)',
-        popover: {
-          title: '实例类型',
-          description: '选择云主机的硬件配置，包括CPU、内存等规格，根据业务需求选择合适的实例类型。'
-        }
-      },
-      {
-        element: '.cloud-host-edit-drawer .form-warp:nth-child(4)',
-        popover: {
-          title: '创建数量',
-          description: '设置要创建的云主机实例数量，支持批量创建多个相同配置的实例。'
-        }
-      },
-      {
-        element: '.cloud-host-edit-drawer .form-warp:nth-child(5)',
-        popover: {
-          title: '安全组配置',
-          description: '配置网络安全策略，控制云主机的入站和出站流量规则。'
-        }
-      },
-      {
-        element: '.cloud-host-edit-drawer .form-warp:nth-child(6)',
-        popover: {
-          title: '子网选择',
-          description: '选择云主机所在的子网，决定了实例的网络位置和可访问性。'
-        }
-      },
-      {
-        element: '.cloud-host-edit-drawer .form-warp:nth-child(7)',
-        popover: {
-          title: '标签管理',
-          description: '为云主机添加标签，便于资源分类和管理，支持自定义键值对。'
-        }
-      },
-      {
-        element: '.cloud-host-edit-drawer .el-drawer__footer',
-        popover: {
-          title: '保存配置',
-          description: '确认所有配置无误后，点击确定按钮创建或更新云主机实例。'
-        }
-      }
-    ]
-  });
-
-  driverObj.drive();
-};
+const handleTemplateChange = (val: any) => {
+  console.log(val)
+  serverData.value.image_id = val.image_id
+  serverData.value.instance_type = val.instance_type
+  serverData.value.name = val.name
+  serverData.value.size = val.ssd_size
+  serverData.value.tags = val.tags
+}
 
 const emit = defineEmits(["close"]);
 defineExpose({
-  open,accoundOpen
+  open, accoundOpen
 });
 </script>
 
@@ -216,18 +151,24 @@ defineExpose({
   <div>
     <el-drawer v-model="drawer" :title="title + '云主机'" size="900px" class="cloud-host-edit-drawer">
 
+      <div class="form-warp" v-if="!isEdit">
+        <span class="form-title">开机模板</span>
+        <el-form-item label="模板：">
+          <selectHostTemplate v-model="serverData.template_id" placeholder="请选择模板" @change="handleTemplateChange" />
+        </el-form-item>
+      </div>
       <div class="form-warp">
         <span class="form-title">名称</span>
         <el-form-item label="名称：">
-          <el-input v-model="serverData.name" placeholder="请输入名称"/>
+          <el-input v-model="serverData.name" placeholder="请输入名称" />
         </el-form-item>
       </div>
       <div class="form-warp">
         <span class="form-title">用户</span>
         <el-form-item label="用户：">
-           <el-select v-model="serverData.account_id" placeholder="请选择用户">
-              <el-option v-for="item in awsAccountList" :label="item.name" :value="item.id" :key="item.id"></el-option>
-           </el-select>
+          <el-select v-model="serverData.account_id" placeholder="请选择用户">
+            <el-option v-for="item in awsAccountList" :label="item.name" :value="item.id" :key="item.id"></el-option>
+          </el-select>
         </el-form-item>
       </div>
       <div class="form-warp">
@@ -245,20 +186,22 @@ defineExpose({
       <div class="form-warp">
         <span class="form-title">选择系统</span>
         <el-form-item label="系统：">
-          <SystemSelector v-model="serverData.image_id" @system-change="handleSystemChange" />
+          <SystemSelector v-model="serverData.image_id" @system-change="handleSystemChange"
+            :disabled="serverData.template_id" />
         </el-form-item>
       </div>
       <div class="form-warp">
         <span class="form-title">实例</span>
         <el-form-item label="实例：">
-          <InstanceTypeSelector v-model="serverData.instance_type" :architecture-filter="selectedImageArchitecture" />
+          <InstanceTypeSelector v-model="serverData.instance_type" :architecture-filter="selectedImageArchitecture"
+            :disabled="serverData.template_id" />
         </el-form-item>
       </div>
-      <div class="form-warp" >
+      <div class="form-warp">
         <span class="form-title">硬盘配置</span>
         <el-form-item label="大小：">
-          <el-input v-model="serverData.size" style="width: 200px;" step="1" min="1"
-            max="100" >
+          <el-input v-model="serverData.size" style="width: 200px;" step="1" min="1" max="100"
+            :disabled="serverData.template_id">
             <template #append>
               <span>GB</span>
             </template>
@@ -335,5 +278,4 @@ defineExpose({
     left: -10px;
   }
 }
-
 </style>

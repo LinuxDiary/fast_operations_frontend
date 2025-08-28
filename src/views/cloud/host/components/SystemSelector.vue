@@ -3,7 +3,7 @@
     <div class="system-type-list">
 
       <div class="system-type" v-for="item in systemTypeList" :key="item.value"
-        :class="item.value === checkedType ? 'active' : ''" @click="checkedType = item.value">
+        :class="item.value === checkedType ? 'active' : ''" @click="!disabled && (checkedType = item.value)">
         <span>{{ item.name }}</span>
         <div class="icon-box">
           <component :is="item.icon" class="icon" />
@@ -13,6 +13,7 @@
     <el-select v-model="selectedValue" fit-input-width popper-class="system-image-option" filterable remote
       reserve-keyword placeholder="请选择或输入系统镜像" :remote-method="remoteMethod" v-loading="loading"
       loading-text="正在加载系统镜像..." no-data-text="暂无匹配的系统镜像" allow-create default-first-option
+      :disabled="disabled"
       @visible-change="handleDropdownVisibleChange">
       <!-- 正常选项 -->
       <el-option v-for="item in displayOptions" :key="item.ImageId" :label="item.Description" :value="item.ImageId"
@@ -108,6 +109,7 @@ const systemTypeList = [
 // 定义props和emits
 interface Props {
   modelValue?: any
+  disabled?: boolean
 }
 interface Emits {
   (e: 'update:modelValue', value: any): void
@@ -115,7 +117,8 @@ interface Emits {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  modelValue: null
+  modelValue: null,
+  disabled: false
 })
 
 const emit = defineEmits<Emits>()

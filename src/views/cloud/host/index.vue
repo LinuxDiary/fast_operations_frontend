@@ -22,7 +22,7 @@
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
           <el-form-item label="状态">
-            <el-radio-group v-model="searchForm.is_deleted" @change="handleSearchClick">
+            <el-radio-group v-model="searchForm.active" @change="handleSearchClick">
               <el-radio label="">全部</el-radio>
               <el-radio :label="false">可用</el-radio>
               <el-radio :label="true">不可用</el-radio>
@@ -114,17 +114,17 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.InstanceType" label="安全门" width="100" sortable="custom">
+          <el-table-column prop="instance.InstanceType" label="安全门" width="100">
             <template #default="{ row }">
               <el-switch v-model="row.has_22" @change="handleSecurityGroupsChange(row)" />
             </template>
           </el-table-column>
           <el-table-column prop="active" label="可用状态" sortable="custom" width="110">
             <template #default="{ row }">
-              <el-tag :type="!row.is_deleted ? 'success' : 'danger'">{{ !row.is_deleted ? '可用' : '不可用' }}</el-tag>
+              <el-tag :type="!row.active ? 'success' : 'danger'">{{ !row.active ? '可用' : '不可用' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column  label="标签" sortable="custom">
+          <el-table-column  label="标签">
             <template #default="{ row }">
               <div>
                 <el-tag v-for="tag in row.tags" :key="tag" >
@@ -168,7 +168,7 @@
           <el-table-column label="操作" :width="160" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons">
-                <template v-if="!row.is_deleted">
+                <template v-if="!row.active">
                   <el-button type="success" plain size="small" v-if="row.instance.State.Code === 48"
                     @click="handleStartClick(row)">启动</el-button>
                   <el-button type="danger" plain size="small" v-else @click="handleStopClick(row)">关闭</el-button>
@@ -245,7 +245,6 @@ import { ref, onMounted, nextTick, reactive } from 'vue';
 import selectSecurityGroup from '@/components/selectSecurityGroup/index.vue'
 import {
   ec2instance,
-  getCloudHost,
   mapToServer,
   restartServer,
   startServer,
@@ -269,7 +268,7 @@ const total = ref(0);
 const query = ref({
   page: 1,
   size: 10,
-  sort: []
+  sort: [] as any
 })
 const editHostRef = ref()
 const shellRef = ref<any>(null)
@@ -577,7 +576,7 @@ const handleTaskSubmit = async () => {
     return;
   }
   try {
-    const res = await ec2instance.runTask({
+     await ec2instance.runTask({
       instanceIds: selectedServers.value.map(item => item.id),
       taskId: taskData.value.task_id
     })
@@ -844,7 +843,7 @@ const searchForm = reactive({
   key: '',
   tags: [],
   ip: '',
-  is_deleted: ''
+  active: ''
 })
 const handleSearchClick = () => {
   query.value.page = 1
@@ -859,15 +858,15 @@ const handleResetClick = () => {
   searchForm.key = ''
   searchForm.tags = []
   searchForm.ip = ''
-  searchForm.is_deleted = ''
+  searchForm.active = ''
   getData()
 }
 
 // 处理排序变化
-const handleSortChange = ({ column, prop, order }: any) => {
+const handleSortChange = ({ prop, order }: any) => {
   if (order) {
     query.value.sort = [{
-      key: prop,
+      key: prop.replace('instance.', ''),
       sort: order === 'ascending' ? 'ASC' : 'DESC'
     }]
   } else {
