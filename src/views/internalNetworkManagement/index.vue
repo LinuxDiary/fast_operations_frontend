@@ -68,7 +68,18 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="subnet.CidrBlock" label="子网网段" />
+      <el-table-column prop="subnet.CidrBlock" label="子网网段" width="170">
+        <template #default="{ row }">
+          <el-tag
+            style="cursor: pointer"
+            size="small"
+            @click="handleCopyInstanceId(row.subnet.CidrBlock)"
+            title="点击复制实例ID"
+          >
+            {{ row.subnet.CidrBlock }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column prop="active" label="是否可用">
         <template #default="{ row }">
           <el-tag :type="row.active ? 'success' : 'danger'">
@@ -76,7 +87,7 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="tags" label="标签">
+      <el-table-column prop="tags" label="标签" width="200">
         <template #default="{ row }">
           <div style="display: flex; flex-wrap: wrap; gap: 5px">
             <el-tag v-for="item in row.tags" :key="item">
