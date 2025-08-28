@@ -14,7 +14,7 @@
             </el-radio-group>
           </el-form-item>
           <el-form-item label="标签" prop="tags">
-            <TagSelector v-model="scriptForm.tags" />
+            <TagSelector v-model="scriptForm.tags" type="task" />
           </el-form-item>
           <el-form-item label="描述" prop="description">
             <el-input v-model="scriptForm.description" placeholder="请输入描述" />

@@ -5,17 +5,17 @@
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
           <el-form-item label="账号">
-            <SelectAccount v-model="searchForm.name" @change="handleAccountChange" />
+            <SelectAccount v-model="searchForm.aws_name" @change="handleAccountChange" />
           </el-form-item>
-          <!-- <el-form-item label="账户key">
-            <el-input style="width: 200px" v-model="searchForm.key" placeholder="请输入账户key" clearable @keyup.enter="handleSearchClick"></el-input>
-          </el-form-item> -->
+          <el-form-item label="名称">
+            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable @keyup.enter="handleSearchClick"></el-input>
+          </el-form-item>
           <el-form-item label="邮箱">
             <el-input style="width: 200px" clearable v-model="searchForm.email" placeholder="请输入邮箱"
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
           <el-form-item label="标签">
-            <TagSelector style="width: 200px" v-model="searchForm.tags" />
+            <TagSelector style="width: 200px" v-model="searchForm.tags" type="cloud_host" />
           </el-form-item>
           <el-form-item label="IP">
             <el-input style="width: 200px" v-model="searchForm.ip" placeholder="请输入IP" clearable
@@ -74,7 +74,7 @@
       </div>
       <div>
         <el-table height="calc(100vh - 380px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
-          class="host-table" @selection-change="handleSelectionChange" @expand-change="handleExpandChange">
+          class="host-table" @selection-change="handleSelectionChange" @expand-change="handleExpandChange" @sort-change="handleSortChange">
           <el-table-column type="selection" width="55"></el-table-column>
           <el-table-column type="expand" width="120" label="终端">
             <template #default="{ row }">
@@ -83,7 +83,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="instance_id" label="ID" width="180">
+          <el-table-column prop="instance_id" label="ID" width="180" sortable="custom">
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance_id)"
                 title="点击复制实例ID">
@@ -91,8 +91,8 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="name" label="名称" />
-          <el-table-column prop="instance.State.Name" label="实例状态">
+          <el-table-column prop="name" label="名称" sortable="custom" />
+          <el-table-column prop="instance.State.Name" label="实例状态" sortable="custom">
             <template #default="{ row }">
               <el-tooltip :content="row.instance.State.Name">
                 <el-tag :type="getInstanceStatusType(row.instance.State.Name)" size="small">
@@ -101,8 +101,8 @@
               </el-tooltip>
             </template>
           </el-table-column>
-          <el-table-column prop="ssh_user" label="ssh_user"></el-table-column>
-          <el-table-column prop="account_name" label="账户名" width="120">
+          <el-table-column prop="ssh_user" label="ssh_user" sortable="custom"></el-table-column>
+          <el-table-column prop="account_name" label="账户名" width="120" sortable="custom">
             <template #default="{ row }">
               <div class="account-name">
                 <div>
@@ -124,34 +124,42 @@
               <el-tag :type="!row.is_deleted ? 'success' : 'danger'">{{ !row.is_deleted ? '可用' : '不可用' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.InstanceType" label="实例类型"></el-table-column>
-          <el-table-column prop="instance.PublicDnsName" label="公有IPv4 DNS" show-overflow-tooltip width="180">
+          <el-table-column  label="标签">
+            <template #default="{ row }">
+              <div>
+                <el-tag v-for="tag in row.tags" :key="tag" >
+                  {{ tag }}
+                </el-tag>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="instance.InstanceType" label="实例" sortable="custom"></el-table-column>
+          <el-table-column prop="instance.PublicDnsName" label="公有IPv4 DNS" show-overflow-tooltip width="180" sortable="custom">
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicDnsName)"
                 title="点击复制ID" type="primary">{{ row.instance.PublicDnsName || '-' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PublicIpAddress" label="公有IPv4 地址" width="140" show-overflow-tooltip>
+          <el-table-column prop="instance.PublicIpAddress" label="公有IPv4 地址" width="140" show-overflow-tooltip sortable="custom">
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
                 title="点击复制ID" type="primary">{{ row.instance.PublicIpAddress || '-' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PrivateDnsName" label="私有IPv4 DNS" width="180" show-overflow-tooltip>
+          <el-table-column prop="instance.PrivateDnsName" label="私有IPv4 DNS" width="180" show-overflow-tooltip sortable="custom">
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateDnsName)"
                 title="点击复制ID" type="primary">{{ row.instance.PrivateDnsName || '-' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PrivateIpAddress" label="私有IPv4 地址" width="140" show-overflow-tooltip>
+          <el-table-column prop="instance.PrivateIpAddress" label="私有IPv4 地址" width="140" show-overflow-tooltip sortable="custom">
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateIpAddress)"
-                title="点击复制ID" type="primary">{{
-                  row.instance.PrivateIpAddress || '-' }}</el-tag>
+                title="点击复制ID" type="primary">{{ row.instance.PrivateIpAddress || '-' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.KeyName" label="密钥名称"></el-table-column>
-          <el-table-column prop="instance.LaunchTime" label="启动时间">
+          <el-table-column prop="instance.KeyName" label="密钥名称" sortable="custom"></el-table-column>
+          <el-table-column prop="instance.LaunchTime" label="启动时间" sortable="custom">
             <template #default="{ row }">
               <!-- {{ row.instance.LaunchTime === '0' ? '' : formatTime(row.instance.LaunchTime,0,6,'-') }} -->
               <EasyTime :time="row.instance.LaunchTime" />
@@ -160,16 +168,7 @@
           <el-table-column label="操作" :width="160" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons">
-                <!-- <el-popconfirm title="你确定要终止吗?" @confirm="handleDelete(row)">
-                  <template #reference>
-                    <el-button type="primary" size="small">终止</el-button>
-                  </template>
-  </el-popconfirm> -->
-                <!-- <el-button type="primary" size="small" plain @click="handleCloneClick(row)">克隆</el-button> -->
-
-                <!-- <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button> -->
                 <template v-if="!row.is_deleted">
-
                   <el-button type="success" plain size="small" v-if="row.instance.State.Code === 48"
                     @click="handleStartClick(row)">启动</el-button>
                   <el-button type="danger" plain size="small" v-else @click="handleStopClick(row)">关闭</el-button>
@@ -183,6 +182,7 @@
                         <el-dropdown-item @click="handleDelete(row)">终止</el-dropdown-item>
                         <el-dropdown-item @click="handleSaveTemplate(row)">保存为模板</el-dropdown-item>
                         <el-dropdown-item @click="updateClientSSH(row)">修改ssh_user</el-dropdown-item>
+                        <el-dropdown-item @click="editSecurityGroups(row)">编辑安全组</el-dropdown-item>
                       </el-dropdown-menu>
                     </template>
                   </el-dropdown>
@@ -226,10 +226,23 @@
       <el-button type="primary" @click="handleTaskSubmit">确定</el-button>
     </template>
   </el-dialog>
+
+  <el-dialog v-model="securityVisible" title="编辑安全组">
+    <el-form>
+      <el-form-item label="安全组">
+        <selectSecurityGroup style="width: 100%;" v-model="securityData.security_groups" :account-id="securityData.account_id" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="taskDialogVisible = false">取消</el-button>
+      <el-button type="primary" @click="handleSecuritySubmit">确定</el-button>
+    </template>
+  </el-dialog>
 </template>
 <script setup lang="ts">
 import hostConfig from './config.vue'
 import { ref, onMounted, nextTick, reactive } from 'vue';
+import selectSecurityGroup from '@/components/selectSecurityGroup/index.vue'
 import {
   ec2instance,
   getCloudHost,
@@ -255,7 +268,8 @@ const tableLoading = ref(false);
 const total = ref(0);
 const query = ref({
   page: 1,
-  size: 10
+  size: 10,
+  sort: []
 })
 const editHostRef = ref()
 const shellRef = ref<any>(null)
@@ -293,6 +307,7 @@ const updateClientConfigHandler = (row: any) => {
 
 
 };
+
 const updateClientSSH = async (row: any) => {
   serverData.value = row
   editDialogVisible.value = true
@@ -573,7 +588,7 @@ const handleTaskSubmit = async () => {
   }
 }
 const handleAccountClick = (item: any) => {
-  searchForm.name = item.account_name
+  searchForm.aws_name = item.account_name
   handleSearchClick()
 }
 /**
@@ -822,6 +837,7 @@ const handleEditSubmit = async () => {
 
 }
 const searchForm = reactive({
+  aws_name: '',
   name: '',
   email: '',
   mark: '',
@@ -836,6 +852,7 @@ const handleSearchClick = () => {
 }
 const handleResetClick = () => {
   query.value.page = 1
+  searchForm.aws_name = ''
   searchForm.name = ''
   searchForm.email = ''
   searchForm.mark = ''
@@ -845,6 +862,21 @@ const handleResetClick = () => {
   searchForm.is_deleted = ''
   getData()
 }
+
+// 处理排序变化
+const handleSortChange = ({ column, prop, order }: any) => {
+  if (order) {
+    query.value.sort = [{
+      key: prop,
+      sort: order === 'ascending' ? 'ASC' : 'DESC'
+    }]
+  } else {
+    query.value.sort = []
+  }
+  query.value.page = 1
+  getData()
+}
+
 // 处理账号选择变化
 const handleAccountChange = (selectedAccount: any) => {
   if (selectedAccount) {
@@ -904,6 +936,27 @@ const handleBatchSecurityGroupClose = async (row: any) => {
 
   } finally {
     getData()
+  }
+}
+
+const securityVisible = ref(false)
+const securityData = ref<any>({})
+const editSecurityGroups = (row: any) => {
+  securityVisible.value = true
+  console.log(row)
+  securityData.value = row
+}
+
+const handleSecuritySubmit = async () => {
+  const params = {
+    instanceId: securityData.value.id,
+    securityGroupIds: securityData.value.security_groups
+  }
+  try {
+    await ec2instance.modifySecurityGroups(params)
+    ElMessage.success('修改成功')
+    securityVisible.value = false
+  } catch {
   }
 }
 </script>

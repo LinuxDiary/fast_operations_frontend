@@ -5,7 +5,7 @@
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
           <el-form-item label="标签">
-            <TagSelector style="width: 200px" v-model="searchForm.tags" />
+            <TagSelector style="width: 200px" v-model="searchForm.tags" type="cloud_host" />
           </el-form-item>
           <el-form-item label="描述">
             <el-input style="width: 200px" v-model="searchForm.mark" placeholder="请输入备注" clearable @keyup.enter="handleSearchClick"></el-input>

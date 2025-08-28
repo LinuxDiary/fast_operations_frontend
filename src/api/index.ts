@@ -655,6 +655,9 @@ export const ec2instance = {
   },
   toTemplate:(data:any):Promise<any>=>{
     return request.post(`/ec2instance/instance/to-template/${data.id}`)
+  },
+  modifySecurityGroups:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/instance/edit-security-group',data)
   }
 };
 export const hostTemplate = {

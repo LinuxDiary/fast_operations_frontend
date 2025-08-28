@@ -289,7 +289,7 @@ defineExpose({
       <div class="form-warp">
         <span class="form-title">标签</span>
         <el-form-item label="标签：">
-          <TagSelector v-model="serverData.tags" />
+          <TagSelector v-model="serverData.tags" type="cloud_host" />
         </el-form-item>
       </div>
       <template #footer>

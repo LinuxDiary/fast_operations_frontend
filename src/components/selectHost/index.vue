@@ -5,8 +5,13 @@
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">
-        <el-input v-model="localSearchKeyword" placeholder="搜索服务器名称或标签" clearable @input="handleSearchInput"
-          @keyup.enter="handleSearchClick" style="width: 200px;" />
+        <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange"
+          :disabled="hostList.length === 0" @click.stop>
+          全选
+        </el-checkbox>
+        <el-input v-model="localSearchKeyword" placeholder="搜索服务器" clearable @input="handleSearchInput"
+          @keyup.enter="handleSearchClick" style="width: 250px;" />
+        <TagSelector v-model="tags" type="host" style="width: 250px;" @click.stop/>
         <el-button type="primary" @click="handleSearchClick" class="search-btn">
           搜索
         </el-button>
@@ -81,7 +86,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, computed } from 'vue'
 import { Loading } from '@element-plus/icons-vue'
 import { host } from '@/api'
 import { ElMessage } from 'element-plus'
@@ -112,7 +117,7 @@ withDefaults(defineProps<Props>(), {
 const value = defineModel<string[]>({
   default: () => []
 })
-
+const tags = ref<string[]>([])
 const hostList = ref<HostItem[]>([])
 const loading = ref(false)
 const localSearchKeyword = ref('')
@@ -123,6 +128,36 @@ const pagination = ref({
   page: 1,
   size: 20
 })
+
+// 全选相关计算属性
+const isAllSelected = computed({
+  get: () => {
+    if (hostList.value.length === 0) return false
+    return hostList.value.every(host => value.value.includes(host.id))
+  },
+  set: (val: boolean) => {
+    if (val) {
+      // 全选：选中所有当前页的服务器
+      value.value = hostList.value.map(host => host.id)
+    } else {
+      // 取消全选：清空选中的服务器
+      value.value = []
+    }
+  }
+})
+
+// 半选状态
+const isIndeterminate = computed(() => {
+  const selectedCount = value.value.filter(id =>
+    hostList.value.some(host => host.id === id)
+  ).length
+  return selectedCount > 0 && selectedCount < hostList.value.length
+})
+
+// 处理全选checkbox变化
+const handleSelectAllChange = (val: boolean) => {
+  isAllSelected.value = val
+}
 
 // 获取服务器列表
 const getHostList = async (reset = false) => {
@@ -139,12 +174,12 @@ const getHostList = async (reset = false) => {
       page: pagination.value.page,
       size: pagination.value.size,
       all: false,
-      tags: []
+      tags: tags.value
     }
 
     // 如果有搜索关键词，添加到请求参数中
     if (localSearchKeyword.value) {
-      params.keyword = localSearchKeyword.value
+      params.name = localSearchKeyword.value
     }
 
     const res = await host.getList(params)
@@ -242,6 +277,7 @@ defineExpose({
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 500px;
 }
 
 .search-btn {

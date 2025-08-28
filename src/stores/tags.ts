@@ -13,97 +13,120 @@ export interface Tag {
  * 提供标签的增删改查和持久化功能
  */
 export const useTagsStore = defineStore('tags', () => {
-  // 标签列表
-  const tags = ref<string[]>([
-
-  ])
+  // 按类型分类的标签列表
+  const tagsByType = ref<Record<string, string[]>>({})
 
   /**
    * 添加新标签
    * @param label 标签显示名称
-   * @param value 标签值（可选，默认使用label）
+   * @param type 标签类型（如host、security等）
    * @returns 新创建的标签
    */
-  const addTag = (label: string): string => {
-    const tagValue = label.toLowerCase().replace(/\s+/g, '_')
+  const addTag = (label: string, type: string = 'default'): string => {
+    // 确保该类型的标签数组存在
+    if (!tagsByType.value[type]) {
+      tagsByType.value[type] = []
+    }
 
     // 检查是否已存在相同的标签
-    const existingTag = tags.value.find(tag => tag === tagValue || tag === label)
+    const existingTag = tagsByType.value[type].find(tag => tag === label)
     if (existingTag) {
       return existingTag
     }
 
     const newTag = label
-
-    tags.value.push(newTag)
+    tagsByType.value[type].push(newTag)
     return newTag
   }
 
   /**
    * 删除标签
    * @param tagId 标签ID
+   * @param type 标签类型
    */
-  const removeTag = (tagId: string) => {
-    const index = tags.value.findIndex(tag => tag === tagId)
+  const removeTag = (tagId: string, type: string = 'default') => {
+    if (!tagsByType.value[type]) return
+    
+    const index = tagsByType.value[type].findIndex(tag => tag === tagId)
     if (index > -1) {
-      tags.value.splice(index, 1)
+      tagsByType.value[type].splice(index, 1)
     }
   }
 
   /**
    * 根据值获取标签
    * @param value 标签值
+   * @param type 标签类型
    * @returns 标签对象或undefined
    */
-  const getTagByValue = (value: string): string | undefined => {
-    return tags.value.find(tag => tag === value)
+  const getTagByValue = (value: string, type: string = 'default'): string | undefined => {
+    if (!tagsByType.value[type]) return undefined
+    return tagsByType.value[type].find(tag => tag === value)
   }
 
   /**
    * 根据标签名搜索标签
    * @param query 搜索关键词
+   * @param type 标签类型
    * @returns 匹配的标签列表
    */
-  const searchTags = (query: string): string[] => {
-    if (!query.trim()) return tags.value
+  const searchTags = (query: string, type: string = 'default'): string[] => {
+    if (!tagsByType.value[type]) return []
+    if (!query.trim()) return tagsByType.value[type]
 
     const lowerQuery = query.toLowerCase()
-    return tags.value.filter(tag =>
-      tag.toLowerCase().includes(lowerQuery) ||
+    return tagsByType.value[type].filter(tag =>
       tag.toLowerCase().includes(lowerQuery)
     )
   }
 
   /**
-   * 清空所有标签
+   * 清空指定类型的标签
+   * @param type 标签类型，不传则清空所有
    */
-  const clearTags = () => {
-    tags.value = []
+  const clearTags = (type?: string) => {
+    if (type) {
+      if (tagsByType.value[type]) {
+        tagsByType.value[type] = []
+      }
+    } else {
+      tagsByType.value = {}
+    }
   }
 
   /**
-   * 获取最近使用的标签（按创建时间排序）
+   * 获取指定类型的最近使用标签
+   * @param type 标签类型
    * @param limit 返回数量限制
    * @returns 最近的标签列表
    */
-  const getRecentTags = (limit: number = 10): string[] => {
-    return [...tags.value]
+  const getRecentTags = (type: string = 'default', limit: number = 10): string[] => {
+    if (!tagsByType.value[type]) return []
+    return [...tagsByType.value[type]].slice(0, limit)
+  }
 
-      .slice(0, limit)
+  /**
+   * 获取指定类型的所有标签
+   * @param type 标签类型
+   * @returns 标签列表
+   */
+  const getTagsByType = (type: string): string[] => {
+    return tagsByType.value[type] || []
   }
 
   return {
-    tags,
+    tagsByType,
     addTag,
     removeTag,
     getTagByValue,
     searchTags,
     clearTags,
-    getRecentTags
+    getRecentTags,
+    getTagsByType
   }
 }, {
   persist: {
     storage: localStorage,
-    pick: ['tags']
+    pick: ['tagsByType']
   }
 })

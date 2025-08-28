@@ -1,15 +1,19 @@
 <template>
-  <el-select v-model="selectedTags" :placeholder="placeholder" multiple filterable allow-create default-first-option
-    collapse-tags collapse-tags-tooltip :max-collapse-tags="3" style="width: 300px;" :reserve-keyword="false"
-    :disabled="disabled" :size="size" clearable @change="handleTagChange">
-    <template #header>
-      <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange"
-        :disabled="availableTags.length === 0">
-        全选
-      </el-checkbox>
-    </template>
-    <el-option v-for="tag in availableTags" :key="tag" :label="tag" :value="tag" />
-  </el-select>
+  <div @click.stop @mousedown.stop @mouseup.stop>
+    <el-select v-model="selectedTags" :placeholder="placeholder" multiple filterable allow-create default-first-option
+      collapse-tags collapse-tags-tooltip :max-collapse-tags="3" style="width: 200px;" :reserve-keyword="false"
+      :disabled="disabled" :size="size" clearable @change="handleTagChange"
+      @click.stop @mousedown.stop @mouseup.stop>
+      <template #header>
+        <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange"
+          :disabled="availableTags.length === 0" @click.stop @mousedown.stop>
+          全选
+        </el-checkbox>
+      </template>
+      <el-option v-for="tag in availableTags" :key="tag" :label="tag" :value="tag"
+        @click.stop @mousedown.stop @mouseup.stop />
+    </el-select>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -27,6 +31,7 @@ interface Props {
   size?: 'large' | 'default' | 'small' // 尺寸
   maxTags?: number // 最大显示标签数量
   isShowHeader?: boolean // 是否显示header
+  type?: string // 标签类型标识
 }
 
 /**
@@ -37,7 +42,8 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
   size: 'default',
   maxTags: 20,
-  isShowHeader: false
+  isShowHeader: false,
+  type: 'default'
 })
 
 /**
@@ -86,19 +92,13 @@ const isIndeterminate = computed(() => {
 })
 
 /**
- * 计算属性：获取可用标签列表（合并API和store中的标签并去重）
+ * 计算属性：获取可用标签列表（根据类型获取对应的标签）
  */
 const availableTags = computed(() => {
-  // 获取store中的标签
-  const storeTags = tagsStore.getRecentTags(props.maxTags)
+  // 获取指定类型的标签
+  const storeTags = tagsStore.getRecentTags(props.type, props.maxTags)
 
-  // 将API获取的标签转换为Tag格式
-  // const apiTags: string[] = allTags.value
-
-  // 合并两个数组
-  // const combinedTags = [...storeTags, ...apiTags]
-
-  // 去重（基于value字段）
+  // 去重
   const uniqueTags = storeTags.reduce((acc: string[], current: string) => {
     const exists = acc.find(tag => tag === current)
     if (!exists) {
@@ -107,9 +107,8 @@ const availableTags = computed(() => {
     return acc
   }, [])
 
-  // 按创建时间排序并限制数量
-  return uniqueTags
-    .slice(0, props.maxTags)
+  // 限制数量
+  return uniqueTags.slice(0, props.maxTags)
 })
 
 /**
@@ -142,10 +141,10 @@ const handleTagChange = (values: string[]) => {
   values.forEach(value => {
     if (value) {
       // 检查是否是新创建的标签
-      const existingTag = tagsStore.getTagByValue(value)
+      const existingTag = tagsStore.getTagByValue(value, props.type)
       if (!existingTag) {
-        // 自动保存新创建的标签
-        tagsStore.addTag(value)
+        // 自动保存新创建的标签到指定类型
+        tagsStore.addTag(value, props.type)
       }
     }
   })
