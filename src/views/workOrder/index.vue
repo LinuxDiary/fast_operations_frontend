@@ -104,12 +104,18 @@
   <!-- 指派负责人 -->
   <el-dialog v-model="dialogVisible" title="指派负责人" width="500">
     <div>
-      <el-select placeholder="请选择负责人" clearable> </el-select>
+      <el-select v-model="currentAdmin" placeholder="请选择负责人" clearable style="min-height: 80px">
+        <el-option v-for="item in adminList" :key="item" :label="item.username" :value="item.id">
+          <div class="vpc-option">
+            <span>{{ item.username }}</span>
+          </div>
+        </el-option>
+      </el-select>
     </div>
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="dialogVisible = false">确认</el-button>
+        <el-button type="primary" @click="confirmeAdmin">确认</el-button>
       </div>
     </template>
   </el-dialog>
@@ -119,7 +125,7 @@ import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import comments from './comments.vue';
 import editAccount from './edit.vue';
-import { workOrder } from '@/api/internal';
+import { workOrder, administrator } from '@/api/internal';
 import { getStatusText, getOrderType, getOrderText } from './type';
 const editAccountRef = ref();
 const commentsRef = ref();
@@ -198,10 +204,39 @@ const handleDelete = async (row: any) => {
   }
 };
 const dialogVisible = ref(false);
+const currentAdmin = ref();
+const adminList = ref<any[]>([]);
+const currentRow = ref(); // 当前工单信息
 // 指派工单负责人
 const assignOwner = async (row: any) => {
+  currentRow.value = row;
+  currentAdmin.value = row.ao_assignee;
   dialogVisible.value = true;
   console.log(row.ao_id);
+  administrator.getAListOfAdmins({}).then(res => {
+    adminList.value = res.data;
+  });
+
+  // console.log(res, '555');
+};
+// 确认提交
+const confirmeAdmin = async () => {
+  // console.log(currentRow);
+
+  if (!currentAdmin.value) {
+    ElMessage.error('请选择负责人');
+    return;
+  }
+  try {
+    await workOrder.assignWorkOrderOwner(currentRow.value.ao_id, {
+      assignee: currentAdmin.value,
+    });
+    dialogVisible.value = false;
+    ElMessage.success('指派负责人成功');
+    handleSearch();
+  } catch (error) {
+    ElMessage.error('指派负责人失败');
+  }
 };
 // 工单评论
 const handleView = (row: any) => {
@@ -232,7 +267,7 @@ onMounted(async () => {
 </script>
 <style scoped lang="scss">
 .user-management {
-  padding: 20px;
+  // padding: 20px;
   .search-form {
     margin-bottom: 20px;
   }

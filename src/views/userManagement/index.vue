@@ -233,10 +233,10 @@ onMounted(async () => {
 </script>
 <style scoped lang="scss">
 .user-management {
-  padding: 20px;
-  .search-form {
-    margin-bottom: 20px;
-  }
+  // padding: 20px;
+  // .search-form {
+  //   margin-bottom: 20px;
+  // }
   .table-toolbar {
     margin-bottom: 20px;
   }

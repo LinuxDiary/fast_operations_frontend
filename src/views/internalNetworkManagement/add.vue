@@ -173,7 +173,7 @@ const handleConfirm = async () => {
     const data = {
       ...serverData.value,
     };
-    console.log(data, '555');
+
     await internalNetwork.createSubnet(currentAwsId.value, data);
     ElMessage.success('创建成功');
 

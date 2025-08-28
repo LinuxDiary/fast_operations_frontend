@@ -20,6 +20,13 @@
           </el-select> -->
           <TagSelector style="width: 100%" v-model="queryForm.tags" type="internalNetwork" />
         </el-form-item>
+        <el-form-item label="">
+          <el-radio-group v-model="queryForm.active">
+            <el-radio value="">全部</el-radio>
+            <el-radio :value="true">可用</el-radio>
+            <el-radio :value="false">不可用</el-radio>
+          </el-radio-group>
+        </el-form-item>
 
         <el-form-item>
           <el-button type="primary" @click="getSubnetList(true)">查询</el-button>
@@ -39,6 +46,13 @@
       <el-table-column prop="account_name" label="account_name" />
       <el-table-column prop="vpc_id" label="vpc_id" width="300" />
       <el-table-column prop="subnet.CidrBlock" label="子网网段" />
+      <el-table-column prop="active" label="是否可用">
+        <template #default="{ row }">
+          <el-tag :type="row.active ? 'success' : 'danger'">
+            {{ row.active ? '可用' : '不可用' }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column prop="tags" label="标签">
         <template #default="{ row }">
           <div style="display: flex; flex-wrap: wrap; gap: 5px">
@@ -93,6 +107,7 @@ const awsAccounts = ref<any[]>([]);
 const queryForm = reactive({
   name: '',
   tags: [],
+  active: '',
   page: 1,
   pageSize: 10,
 });
@@ -164,10 +179,16 @@ const getSubnetList = async (isResetting?: boolean | undefined) => {
   }
   try {
     loading.value = true;
-    const data = {
+    const data: any = {
       aws_account_id: selectedAccount.value,
       ...queryForm,
     };
+
+    Object.keys(data).forEach(key => {
+      if (data[key] === '' || data[key]?.length === 0) {
+        delete data[key];
+      }
+    });
     const res = await internalNetwork.getSubnetList(data);
     // tableData.value = res;
     tableData.value = res.list;
@@ -181,6 +202,7 @@ const getSubnetList = async (isResetting?: boolean | undefined) => {
 // 重置查询
 const handleReset = () => {
   queryForm.name = '';
+  queryForm.active = '';
   queryForm.tags = [];
   getSubnetList(true);
 };
