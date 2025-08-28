@@ -288,7 +288,7 @@ const handleTemplateChange = async (val: any) => {
           <div class="templat-left-bottom">
             <GroupList v-model:groupList="groupList" v-model:scriptList="scriptList" v-model:rightScript="rightScript"
               v-model:currentGroupIndex="currentGroupIndex" v-model:selectedIndex="selectedIndex"
-              :hosts="formData.hosts" :cloudHosts="formData.cloudHosts" @selectScript="selectScript"
+              :hosts="formData.hosts" :cloudHosts="formData.cloudHosts" @selectScript="selectScript" :isPorject="isPorject"
               @handleScriptChange="handleScriptChange" @editScript="editScript" @removeScript="removeScript" />
           </div>
         </el-col>
@@ -349,8 +349,6 @@ const handleTemplateChange = async (val: any) => {
 
   .fields-container {
     width: 100%;
-    height: 500px;
-    overflow: auto;
   }
 
   .templat-left-bottom {

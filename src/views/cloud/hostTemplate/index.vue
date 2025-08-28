@@ -11,10 +11,10 @@
           <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" type="cloudHost" />
           </el-form-item>
-          <el-form-item label="描述">
+          <!-- <el-form-item label="描述">
             <el-input style="width: 200px" v-model="searchForm.mark" placeholder="请输入备注" clearable
               @keyup.enter="handleSearchClick"></el-input>
-          </el-form-item>
+          </el-form-item> -->
           <el-form-item>
             <el-button type="default" @click="handleResetClick">重置</el-button>
             <el-button type="primary" @click="handleSearchClick">搜索</el-button>

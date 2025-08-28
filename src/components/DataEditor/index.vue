@@ -1,11 +1,6 @@
 <template>
   <div class="data-editor">
-    <div class="editor-header">
-      <el-button type="primary" @click="addField" size="small">
-        <el-icon><Plus /></el-icon>
-        添加字段
-      </el-button>
-    </div>
+
 
     <div class="fields-container">
       <div v-for="(field, index) in fields" :key="field.id" class="field-item">
@@ -130,7 +125,12 @@
         </div>
       </div>
     </div>
-
+  <div class="editor-header">
+      <el-button type="primary" @click="addField" size="small">
+        <el-icon><Plus /></el-icon>
+        添加字段
+      </el-button>
+    </div>
     <!-- 预览结果 -->
     <!-- <div class="preview-section">
       <el-divider>生成结果预览</el-divider>

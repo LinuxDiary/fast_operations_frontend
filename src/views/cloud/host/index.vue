@@ -24,8 +24,8 @@
           <el-form-item label="状态">
             <el-radio-group v-model="searchForm.active" @change="handleSearchClick">
               <el-radio label="">全部</el-radio>
-              <el-radio :label="false">可用</el-radio>
-              <el-radio :label="true">不可用</el-radio>
+              <el-radio :label="true">可用</el-radio>
+              <el-radio :label="false">不可用</el-radio>
             </el-radio-group>
           </el-form-item>
           <!-- <el-form-item label="备注">
@@ -121,7 +121,7 @@
           </el-table-column>
           <el-table-column prop="active" label="可用状态" sortable="custom" width="110">
             <template #default="{ row }">
-              <el-tag :type="!row.active ? 'success' : 'danger'">{{ !row.active ? '可用' : '不可用' }}</el-tag>
+              <el-tag :type="row.active ? 'success' : 'danger'">{{ row.active ? '可用' : '不可用' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column  label="标签">
@@ -168,7 +168,7 @@
           <el-table-column label="操作" :width="160" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons">
-                <template v-if="!row.active">
+                <template v-if="row.active">
                   <el-button type="success" plain size="small" v-if="row.instance.State.Code === 48"
                     @click="handleStartClick(row)">启动</el-button>
                   <el-button type="danger" plain size="small" v-else @click="handleStopClick(row)">关闭</el-button>

@@ -150,7 +150,6 @@ defineExpose({
 <template>
   <div>
     <el-drawer v-model="drawer" :title="title + '云主机'" size="900px" class="cloud-host-edit-drawer">
-
       <div class="form-warp" v-if="!isEdit">
         <span class="form-title">开机模板</span>
         <el-form-item label="模板：">

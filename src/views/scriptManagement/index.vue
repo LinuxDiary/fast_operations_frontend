@@ -8,10 +8,6 @@
             <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
-          <el-form-item label="备注">
-            <el-input style="width: 200px" v-model="searchForm.remark" placeholder="请输入备注" clearable
-              @keyup.enter="handleSearchClick"></el-input>
-          </el-form-item>
            <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" type="script" />
           </el-form-item>

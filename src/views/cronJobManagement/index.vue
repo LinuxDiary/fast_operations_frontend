@@ -63,24 +63,18 @@
               <el-tag size="small" type="info">{{ row.schedule_config }}</el-tag>
             </template>
           </el-table-column>
-
-          <el-table-column prop="type" label="任务类型" >
+          <el-table-column prop="type" label="任务类型">
+          </el-table-column>
+          <el-table-column prop="status" label="任务状态">
             <template #default="{ row }">
-              <el-tag size="small" :type="getTypeTagType(row.type)">
-                {{ getTypeLabel(row.type) }}
-              </el-tag>
+              <div class="status-item">
+                <span class="status-dot" :class="`status-${row.status}`"></span>
+                <span class="status-text">{{ getStatusLabel(row.status) }}</span>
+              </div>
             </template>
           </el-table-column>
 
-          <el-table-column prop="status" label="任务状态" >
-            <template #default="{ row }">
-              <el-tag size="small" :type="getStatusTagType(row.status)">
-                {{ getStatusLabel(row.status) }}
-              </el-tag>
-            </template>
-          </el-table-column>
-
-          <el-table-column prop="tags" label="标签" >
+          <el-table-column prop="tags" label="标签">
             <template #default="{ row }">
               <div class="tags-container">
                 <el-tag v-for="tag in row.tags?.slice(0, 2)" :key="tag" size="small" class="tag-item">
@@ -100,8 +94,7 @@
           <el-table-column prop="tags" label="状态">
 
             <template #default="{ row }">
-              <el-switch v-model="row.enabled"
-                @change="handleStatusChange(row)" />
+              <el-switch v-model="row.enabled" @change="handleStatusChange(row)" />
             </template>
           </el-table-column>
           <el-table-column prop="last_execution_time" label="上次执行时间">
@@ -111,7 +104,7 @@
             </template>
           </el-table-column>
 
-          <el-table-column prop="next_execution_time" label="下次执行时间" >
+          <el-table-column prop="next_execution_time" label="下次执行时间">
             <template #default="{ row }">
               <tooltipEasyTime v-if="row.nextExecuteAt" :time="row.nextExecuteAt" format="YYYY-MM-DD HH:mm:ss" />
               <span v-else class="text-muted">-</span>
@@ -413,5 +406,43 @@ onMounted(() => {
 :deep(.el-form--inline .el-form-item) {
   margin-right: 16px;
   margin-bottom: 16px;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.status-pending {
+  background-color: #909399;
+}
+
+.status-running {
+  background-color: #67c23a;
+}
+
+.status-success {
+  background-color: #67c23a;
+}
+
+.status-failed {
+  background-color: #f56c6c;
+}
+
+.status-disabled {
+  background-color: #c0c4cc;
+}
+
+.status-text {
+  color: #606266;
+  font-size: 14px;
 }
 </style>
