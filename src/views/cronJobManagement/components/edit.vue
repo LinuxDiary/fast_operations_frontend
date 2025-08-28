@@ -100,23 +100,10 @@
           <el-form-item label="脚本" prop="script_list">
             <div class="script-form ">
               <el-button type="primary" @click="addScript">添加脚本</el-button>
-              <VueDraggable v-model="scriptList" :animation="150" ghostClass="ghost" class="container">
-                <div class="script-item" v-for="(item, index) in scriptList" :key="item.index_id || index">
-                  <div class="script-item-content" :class="{ 'selected': selectedIndex === index }"
-                    @click="selectScript(index)">
-                    <el-icon class="move-icon">
-                      <DCaret />
-                    </el-icon>
-                    <span class="step-number">第{{ index + 1 }}步</span>
-                    <SelectScript class="script-select" v-model="item.script_id" style="width: 200px"
-                      @change="(value) => handleScriptChange(index, value)" placeholder="选择脚本" />
-                    <div class="action-buttons">
-                      <el-button type="primary" size="small" @click="editScript(index)" text>编辑</el-button>
-                      <el-button type="danger" size="small" @click="removeScript(index)" text>删除</el-button>
-                    </div>
-                  </div>
-                </div>
-              </VueDraggable>
+              <ScriptDraggable v-model:scriptList="scriptList" v-model:selectedIndex="selectedIndex"
+              @selectScript="(e) => selectScript(e)"
+              @handleScriptChange="(index, value) => handleScriptChange(index, value)"
+              @editScript="(e) => editScript( e)" @removeScript="(e) => removeScript( e)" />
             </div>
           </el-form-item>
         </el-form>
@@ -243,7 +230,7 @@ import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue'
 import selectHost from '@/components/selectHost/index.vue'
 import { cronJob } from '@/api'
 import TypeParser from '@/components/fast-form/utils/analysis'
-import { VueDraggable } from 'vue-draggable-plus';
+import ScriptDraggable from '@/components/scriptDraggable/index.vue'
 
 // import { cronJob } from '@/api' // 需要添加相应的API
 

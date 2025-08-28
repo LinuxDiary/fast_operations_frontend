@@ -1,7 +1,7 @@
 <template>
   <el-select v-model="value" placeholder="请选择服务器" :loading="loading" @visible-change="handleVisibleChange"
     @scroll="handleScroll" class="host-select" @change="handleChange" multiple collapse-tags collapse-tags-tooltip
-    :max-collapse-tags="3" style="width: 200px;">
+    :max-collapse-tags="3" style="width: 200px;" :disabled="disabled">
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">
@@ -36,9 +36,9 @@
               </el-tooltip>
             </div>
             <div class="host-info">
-              <el-tag 
-                v-if="item.status" 
-                size="small" 
+              <el-tag
+                v-if="item.status"
+                size="small"
                 :type="getStatusTagType(item.status)"
                 class="host-status"
               >
@@ -263,36 +263,36 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   margin-bottom: 4px;
-  
+
   .host-wrap {
     width: 100%;
     line-height: 14px;
-    
+
     .host-name {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-size: 16px;
-      
+
       .option-name {
         font-weight: 500;
         font-size: 16px;
         color: #303133;
       }
     }
-    
+
     .host-info {
       margin: 2px 0;
       display: flex;
       align-items: center;
       gap: 8px;
-      
+
       .host-status {
         font-size: 11px;
         padding: 2px 6px;
       }
-      
+
       .host-desc {
         font-size: 12px;
         color: #666;

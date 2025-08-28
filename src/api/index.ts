@@ -619,8 +619,11 @@ export const startUp = {
   },
 };
 export const ec2instance = {
-  enableSsh: (data: any): Promise<any> => {
-    return request.post('/ec2instance/instance/enable-ssh', data);
+  getList: (data: any): Promise<any> => {
+    return request.post('/ec2instance/list', data);
+  },
+  enableSsh:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/instance/enable-ssh',data)
   },
   disableSsh: (data: any): Promise<any> => {
     return request.post('/ec2instance/instance/disable-ssh', data);
@@ -665,7 +668,7 @@ export const hostTemplate = {
     return request.post('/cloud-template/update',data)
   },
   delete:(data:any):Promise<any>=>{
-    return request.post('/cloud-template/delete',data)
+    return request.post('/cloud-template/delete/' + data)
   },
   detail:(data:any):Promise<any>=>{
     return request.post(`/cloud-template/${data}`)

@@ -6,6 +6,7 @@ import ScriptDetail from "@/views/templateManagement/components/scriptDetail/ind
 import GroupList from "@/views/templateManagement/components/groupList/index.vue"
 import selectHost from "@/components/selectHost/index.vue"
 import selectTemplate from "@/components/selectTemplate/index.vue"
+import selectCloudHost from "@/components/selectCloudHost/index.vue"
 
 const props = defineProps({
   isPorject: {
@@ -41,6 +42,7 @@ const getTemplateDetail = async (id: number) => {
       config: res.config[0].params,
       description: res.description,
       tags: res.tags,
+      hosts: res.hosts,
     }
   }
   groupList.value = res.script_groups.map((item: any) => {
@@ -77,11 +79,14 @@ const getProjectDetail = async (id: number) => {
     description: res.description,
     tags: res.tags,
     template_id: res.template_id,
+    hosts: res.hosts,
+    cloudHosts: res.cloud_hosts,
   }
   groupList.value = res.script_groups.map((item: any) => {
     return {
       name: item.name,
       hosts: item.hosts,
+      cloudHosts: item.cloud_hosts,
       scripts: item.scripts.map((script: any) => {
         return {
           name: script.name,
@@ -91,6 +96,8 @@ const getProjectDetail = async (id: number) => {
           description: script.script_entity.description,
           tags: script.script_entity.tags,
           script_id: script.script_id,
+          hosts: script.hosts,
+          cloudHosts: script.cloud_hosts,
         }
       })
     }
@@ -136,17 +143,21 @@ const handleConfirm = async () => {
     return {
       ...item,
       index,
+      cloud_hosts: item.cloudHosts,
       scripts: item.scripts.map((script: any, scriptIndex: number) => {
         return {
-          params: script.parameters===""?{}:script.parameters,
+          params: script.parameters === "" ? {} : script.parameters,
           script_id: script.script_id,
           index: scriptIndex,
+          hosts: script.hosts,
+          cloud_hosts: script.cloudHosts,
         }
       })
     }
   })
   const params = {
     ...formData.value,
+    cloud_hosts: formData.value.cloudHosts,
     config: [{ params: formData.value.config }],
     script_groups
   }
@@ -259,6 +270,9 @@ const handleTemplateChange = async (val: any) => {
                 <el-form-item v-if="isPorject" label="请选择服务器" prop="hosts" class="template-name-field">
                   <selectHost v-model="formData.hosts" placeholder="请选择服务器" style="width: 20rem;" />
                 </el-form-item>
+                <el-form-item v-if="isPorject" label="请选择云主机" prop="hosts" class="template-name-field">
+                  <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 20rem;" />
+                </el-form-item>
                 <el-form-item label="自定义字段">
                   <div class="fields-container">
                     <DataEditor v-model="formData.config" />
@@ -270,14 +284,14 @@ const handleTemplateChange = async (val: any) => {
           <div class="templat-left-bottom">
             <GroupList v-model:groupList="groupList" v-model:scriptList="scriptList" v-model:rightScript="rightScript"
               v-model:currentGroupIndex="currentGroupIndex" v-model:selectedIndex="selectedIndex"
-              @selectScript="selectScript" @handleScriptChange="handleScriptChange" @editScript="editScript"
-              @removeScript="removeScript" />
+              :hosts="formData.hosts" :cloudHosts="formData.cloudHosts" @selectScript="selectScript"
+              @handleScriptChange="handleScriptChange" @editScript="editScript" @removeScript="removeScript" />
           </div>
         </el-col>
         <el-col :span="12" style="height: 100%;">
           <div class="templat-right">
             <div class="templat-right-bottom">
-              <ScriptDetail v-model="scriptList" v-model:selectedIndex="selectedIndex" ref="scriptDetailRef" />
+              <ScriptDetail v-model="scriptList" v-model:selectedIndex="selectedIndex" ref="scriptDetailRef" :hosts="formData.hosts" :cloudHosts="formData.cloudHosts" />
             </div>
           </div>
         </el-col>
@@ -331,7 +345,7 @@ const handleTemplateChange = async (val: any) => {
 
   .fields-container {
     width: 100%;
-    height: calc(100vh - 930px);
+    height: 500px;
     overflow: auto;
   }
 

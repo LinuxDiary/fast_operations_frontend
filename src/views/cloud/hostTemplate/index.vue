@@ -211,6 +211,7 @@ const updateClientConfigHandler = (row: any) => {
 const deleteClientConfigHandler = async (row: any) => {
   try {
     // await terminateServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id })
+    await hostTemplate.delete(row.id)
     ElMessage.success('删除成功')
     getData();
   } catch {
