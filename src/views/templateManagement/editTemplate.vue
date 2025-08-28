@@ -51,7 +51,7 @@ const getTemplateDetail = async (id: number) => {
       hosts: item.hosts,
       scripts: item.scripts.map((script: any) => {
         return {
-          name: script.script_entity.name,
+          script_name: script.script_entity.name,
           parameters: script.params,
           form_str: script.script_entity.form_str,
           script_type: script.script_entity.script_type,
@@ -87,11 +87,11 @@ const getProjectDetail = async (id: number) => {
       name: item.name,
       hosts: item.hosts,
       cloudHosts: item.cloud_hosts,
-      _uuid:item._uuid,
+      _uuid: item._uuid,
       scripts: item.scripts.map((script: any) => {
         return {
-          name: script.script_entity.name,
-          _uuid:script._uuid,
+          script_name: script.script_entity.name,
+          _uuid: script._uuid,
           parameters: script.params,
           form_str: script.script_entity.form_str,
           script_type: script.script_entity.script_type,
@@ -100,10 +100,12 @@ const getProjectDetail = async (id: number) => {
           script_id: script.script_id,
           hosts: script.hosts,
           cloudHosts: script.cloud_hosts,
+          run_env: (script.hosts.length === 0 && script.cloud_hosts.length === 0) ? 1 : 2
         }
       })
     }
   })
+  console.log(groupList.value)
   if (groupList.value.length > 0) {
     currentGroupIndex.value = 0
     rightScript.value = groupList.value[0]
@@ -145,16 +147,17 @@ const handleConfirm = async () => {
     return {
       ...item,
       index,
-      _uuid:item._uuid,
-      cloud_hosts: item.cloudHosts,
+      _uuid: item._uuid,
+      hosts:item.run_env===2?item.hosts:[],
+      cloud_hosts: item.run_env===2?item.cloudHosts:[],
       scripts: item.scripts.map((script: any, scriptIndex: number) => {
         return {
           params: script.parameters === "" ? {} : script.parameters,
           script_id: script.script_id,
           index: scriptIndex,
-          _uuid:script._uuid,
-          hosts: script.hosts,
-          cloud_hosts: script.cloudHosts,
+          _uuid: script._uuid,
+          hosts: script.run_env===2?script.hosts:[],
+          cloud_hosts: script.run_env===2?script.cloudHosts:[],
         }
       })
     }
@@ -265,7 +268,7 @@ const handleTemplateChange = async (val: any) => {
                       style="width: 20rem;" />
                   </el-form-item>
                 </template>
-                <el-form-item label="标签" >
+                <el-form-item label="标签">
                   <TagSelector v-model="formData.tags" style="width: 20rem;" type="template" />
                 </el-form-item>
                 <el-form-item label="描述" prop="description">
@@ -288,14 +291,16 @@ const handleTemplateChange = async (val: any) => {
           <div class="templat-left-bottom">
             <GroupList v-model:groupList="groupList" v-model:scriptList="scriptList" v-model:rightScript="rightScript"
               v-model:currentGroupIndex="currentGroupIndex" v-model:selectedIndex="selectedIndex"
-              :hosts="formData.hosts" :cloudHosts="formData.cloudHosts" @selectScript="selectScript" :isPorject="isPorject"
-              @handleScriptChange="handleScriptChange" @editScript="editScript" @removeScript="removeScript" />
+              :hosts="formData.hosts" :cloudHosts="formData.cloudHosts" @selectScript="selectScript"
+              :isPorject="isPorject" @handleScriptChange="handleScriptChange" @editScript="editScript"
+              @removeScript="removeScript" />
           </div>
         </el-col>
         <el-col :span="12" style="height: 100%;">
           <div class="templat-right">
             <div class="templat-right-bottom">
-              <ScriptDetail v-model="scriptList" v-model:selectedIndex="selectedIndex" ref="scriptDetailRef" :hosts="formData.hosts" :cloudHosts="formData.cloudHosts" />
+              <ScriptDetail v-model="scriptList" :isPorject="isPorject" v-model:selectedIndex="selectedIndex"
+                ref="scriptDetailRef" :hosts="formData.hosts" :cloudHosts="formData.cloudHosts" />
             </div>
           </div>
         </el-col>

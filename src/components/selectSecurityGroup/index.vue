@@ -95,6 +95,7 @@ interface Props {
   placeholder?: string
   disabled?: boolean
   accountId?: string
+  vpcId?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -115,11 +116,18 @@ const total = ref(0)
 
 const pagination = ref({
   page: 1,
-  size: 20
+  size: 999
 })
 
 // 监听accountId变化
 watch(() => props.accountId, () => {
+  if (props.accountId) {
+    getSecurityGroupList(true)
+  } else {
+    securityGroupList.value = []
+  }
+})
+watch(() => props.vpcId, () => {
   if (props.accountId) {
     getSecurityGroupList(true)
   } else {
@@ -140,8 +148,9 @@ const getSecurityGroupList = async (reset = false) => {
 
     const params: any = {
       page: pagination.value.page,
-      size: pagination.value.size,
+      pageSize: pagination.value.size,
       aws_account_id: props.accountId,
+      vpc_id: props.vpcId,
       active:true
     }
 
