@@ -2,7 +2,7 @@
   <!-- <div class="instance-type-selector"> -->
   <el-select v-model="selectedValue" fit-input-width popper-class="instance-type-option" filterable remote
     reserve-keyword placeholder="请选择或输入实例类型" :remote-method="remoteMethod" :loading="loading" loading-text="正在加载实例类型..."
-    no-data-text="暂无匹配的实例类型" allow-create default-first-option>
+    no-data-text="暂无匹配的实例类型" allow-create default-first-option :disabled="disabled">
     <el-option v-for="item in systemOption" :key="item.InstanceType" :value="item.InstanceType"
       :class="{ 'custom-instance-option': item.isCustom }">
       <template #default>
@@ -39,6 +39,7 @@ import { getInstanceType } from '@/api'
 // 定义props和emits
 interface Props {
   modelValue?: any
+  disabled?: boolean
   architectureFilter?: string
 }
 
@@ -48,6 +49,7 @@ interface Emits {
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: null,
+  disabled: false,
   architectureFilter: ''
 })
 

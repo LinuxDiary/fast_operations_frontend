@@ -619,6 +619,9 @@ export const startUp = {
   },
 };
 export const ec2instance = {
+  create: (data: any): Promise<any> => {
+    return request.post('/ec2instance', data);
+  },
   getList: (data: any): Promise<any> => {
     return request.post('/ec2instance/list', data);
   },
@@ -658,7 +661,10 @@ export const ec2instance = {
   },
   modifySecurityGroups:(data:any):Promise<any>=>{
     return request.post('/ec2instance/instance/edit-security-group',data)
-  }
+  },
+  createByTemplate:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/instance/create-by-template',data)
+  },
 };
 export const hostTemplate = {
   getList: (data: any): Promise<any> => {
@@ -668,7 +674,7 @@ export const hostTemplate = {
     return request.post('/cloud-template',data)
   },
   update:(data:any):Promise<any>=>{
-    return request.post('/cloud-template/update',data)
+    return request.post('/cloud-template/updata/' + data.id,data)
   },
   delete:(data:any):Promise<any>=>{
     return request.post('/cloud-template/delete/' + data)

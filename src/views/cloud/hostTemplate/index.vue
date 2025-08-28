@@ -4,11 +4,16 @@
     <div class="table_date host-list">
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
+          <el-form-item label="名称">
+            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable
+              @keyup.enter="handleSearchClick"></el-input>
+          </el-form-item>
           <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" type="cloudHost" />
           </el-form-item>
           <el-form-item label="描述">
-            <el-input style="width: 200px" v-model="searchForm.mark" placeholder="请输入备注" clearable @keyup.enter="handleSearchClick"></el-input>
+            <el-input style="width: 200px" v-model="searchForm.mark" placeholder="请输入备注" clearable
+              @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
           <el-form-item>
             <el-button type="default" @click="handleResetClick">重置</el-button>
@@ -25,8 +30,7 @@
           class="host-table">
           <el-table-column prop="id" label="ID" width="180">
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.id)"
-                title="点击复制实例ID">
+              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
                 {{ row.id }}
               </el-tag>
             </template>
@@ -122,9 +126,9 @@ const createClientHandler = () => {
 };
 //修改项目主机
 const updateClientConfigHandler = (row: any) => {
-  // editHostRef.value.open(row)
-  serverData.value = row
-  editDialogVisible.value = true
+  editHostRef.value.open(row)
+  // serverData.value = row
+  // editDialogVisible.value = true
 
 
 };
