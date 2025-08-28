@@ -11,11 +11,11 @@
         <div class="detail">
           <el-form-item class="half-width">
             <div>工单标题</div>
-            <el-input :disabled="!isEdit" v-model="serverData.ao_title" placeholder="工单标题" />
+            <el-input :disabled="!isEdit" v-model="serverData.ao_title" placeholder="工单标题" clearable />
           </el-form-item>
           <el-form-item class="half-width">
             <div>工单描述</div>
-            <el-input disabled="false" v-model="serverData.ao_description" placeholder="工单描述" />
+            <el-input disabled="false" v-model="serverData.ao_description" placeholder="工单描述" clearable />
           </el-form-item>
         </div>
         <div class="detail">
@@ -30,7 +30,7 @@
             </div>
             <div v-else style="width: 100%">
               <div>优先级</div>
-              <el-select v-model="serverData.ao_priority" placeholder="优先级" clearable>
+              <el-select v-model="serverData.ao_priority" placeholder="优先级">
                 <el-option label="低优先级" value="low" />
                 <el-option label="中优先级" value="medium" />
                 <el-option label="高优先级" value="high" />
@@ -40,7 +40,7 @@
           </el-form-item>
           <el-form-item class="half-width">
             <div>负责人</div>
-            <el-input disabled="false" v-model="serverData.ao_assignee_name" placeholder="负责人" />
+            <el-input disabled="false" v-model="serverData.ao_assignee_name" placeholder="负责人" clearable />
           </el-form-item>
         </div>
         <div class="detail">
@@ -50,7 +50,7 @@
           </el-form-item>
           <el-form-item class="half-width">
             <div>创建人</div>
-            <el-input disabled="false" v-model="serverData.ao_creator_name" placeholder="创建人" />
+            <el-input disabled="false" v-model="serverData.ao_creator_name" placeholder="创建人" clearable />
           </el-form-item>
         </div>
         <div class="detail">

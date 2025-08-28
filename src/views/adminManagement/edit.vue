@@ -4,25 +4,25 @@
       <div class="form-warp">
         <span class="form-title">管理员名称</span>
         <el-form-item>
-          <el-input v-model="serverData.username" :disabled="isEdit" placeholder="请输入用户名" />
+          <el-input v-model="serverData.username" :disabled="isEdit" placeholder="请输入用户名" clearable />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="!isEdit">
         <span class="form-title">密码</span>
         <el-form-item>
-          <el-input v-model="serverData.password" placeholder="请输入密码" />
+          <el-input v-model="serverData.password" placeholder="请输入密码" clearable />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="isEdit">
         <span class="form-title">新密码</span>
         <el-form-item>
-          <el-input v-model="serverData.newPassword" placeholder="请输入新密码" />
+          <el-input v-model="serverData.newPassword" placeholder="请输入新密码" clearable />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="isEdit">
         <span class="form-title">确认新密码</span>
         <el-form-item>
-          <el-input v-model="serverData.newPasswordAgain" placeholder="请再次输入新密码" />
+          <el-input v-model="serverData.newPasswordAgain" placeholder="请再次输入新密码" clearable />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="!isEdit">
