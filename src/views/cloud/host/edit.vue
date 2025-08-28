@@ -115,6 +115,8 @@ const handleConfirm = async () => {
           "boot_task_id": serverData.value.boot_task_id,
           "subnet_id": serverData.value.subnet_id,
           "key_id": serverData.value.key_id,
+          name: serverData.value.name,
+          tags: serverData.value.tags
         }
         await ec2instance.createByTemplate(params)
       } else {

@@ -159,7 +159,7 @@ const handleAddTaskConfirm = async () => {
         description: script.scriptEntity.description,
         tags: script.scriptEntity.tags,
         script_id: script.id,
-
+        task_id: taskForm.value.task_id
       }
     })
     groupList.value[currentGroupIndex.value].scripts = groupList.value[currentGroupIndex.value].scripts.concat(script)
