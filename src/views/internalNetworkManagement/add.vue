@@ -95,7 +95,7 @@
             </div>
             <el-button type="primary" plain @click="addTag">添加标签</el-button>
           </div> -->
-          <TagSelector style="width: 100%" v-model="serverData.tags" type="internal_network" />
+          <TagSelector style="width: 100%" v-model="serverData.tags" type="internalNetwork" />
         </el-form-item>
       </div>
       <template #footer>

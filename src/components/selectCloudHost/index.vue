@@ -11,7 +11,7 @@
         </el-checkbox>
         <el-input v-model="localSearchKeyword" placeholder="搜索云主机" clearable @input="handleSearchInput"
           @keyup.enter="handleSearchClick" style="width: 250px;" />
-        <TagSelector v-model="tags" type="cloudhost" style="width: 250px;" @click.stop/>
+        <TagSelector v-model="tags" type="cloudHost" style="width: 250px;" @click.stop/>
         <el-button type="primary" @click="handleSearchClick" class="search-btn">
           搜索
         </el-button>

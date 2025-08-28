@@ -10,7 +10,6 @@ import SystemSelector from './components/SystemSelector.vue'
 import InstanceTypeSelector from './components/InstanceTypeSelector.vue'
 import SecurityGroupSelector from './components/SecurityGroupSelector.vue'
 import SubnetSelector from './components/SubnetSelector.vue'
-import TagSelector from './components/TagSelector.vue'
 import SelectStartupTask from '@/components/selectStartupTask/index.vue'
 
 onMounted(()=>{
@@ -289,7 +288,7 @@ defineExpose({
       <div class="form-warp">
         <span class="form-title">标签</span>
         <el-form-item label="标签：">
-          <TagSelector v-model="serverData.tags" type="cloud_host" />
+          <TagSelector v-model="serverData.tags" type="cloudHost" />
         </el-form-item>
       </div>
       <template #footer>
