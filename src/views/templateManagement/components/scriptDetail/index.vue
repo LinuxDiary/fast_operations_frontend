@@ -16,12 +16,29 @@
               <el-tag v-if="script.script_name" type="success">{{ script.script_name }}</el-tag>
               <el-tag v-else type="info">未选择脚本</el-tag>
             </div>
-            <el-form :model="script" label-width="80px" class="script-form">
+            <el-form :model="script" label-width="90px" class="script-form">
               <el-form-item label="脚本名称">
                 <SelectScript style="width: 100%" v-model="script.script_id"
                   @change="(value) => handleScriptChange(index, value)" placeholder="选择脚本" />
               </el-form-item>
-              <hostCheckBox :hosts="hosts" :cloudHosts="cloudHosts" v-model:checkedHosts="script.hosts" v-model:checkedCloudHosts="script.cloudHosts"/>
+              <el-form-item label="运行环境" prop="run_env" v-if="isPorject">
+                <template #label>
+                  <div class="label-box">
+                    运行环境
+                    <el-tooltip content="如果选择本地执行，如果该分组选择了线上执行，则以分组的配置为准" placement="top">
+                      <el-icon>
+                        <Warning />
+                      </el-icon>
+                    </el-tooltip>
+                  </div>
+                </template>
+                <el-radio-group v-model="script.run_env">
+                  <el-radio :label="1">本地执行/继承分组配置</el-radio>
+                  <el-radio :label="2">线上执行</el-radio>
+                </el-radio-group>
+              </el-form-item>
+              <hostCheckBox :hosts="hosts" v-if="script.run_env === 2" :cloudHosts="cloudHosts"
+                v-model:checkedHosts="script.hosts" v-model:checkedCloudHosts="script.cloudHosts" />
               <el-form-item label="脚本类型" v-if="script.script_type">
                 {{ script.script_type }}
               </el-form-item>
@@ -31,7 +48,7 @@
               <el-form-item label="描述" v-if="script.description">
                 <div class="description-text">{{ script.description }}</div>
               </el-form-item>
-              <el-form-item label="参数" v-if="script.form_str&&script.form_str!=='{}'">
+              <el-form-item label="参数" v-if="script.form_str && script.form_str !== '{}'">
                 <anylysisScript :typeObj="TypeParser.parseType(script.form_str)" v-model="script.parameters" />
               </el-form-item>
             </el-form>
@@ -60,6 +77,10 @@ defineProps({
   cloudHosts: {
     type: Array,
     default: () => []
+  },
+  isPorject: {
+    type: Boolean,
+    default: false
   }
 })
 const scriptList = defineModel<any>({
@@ -156,6 +177,15 @@ defineExpose({
 })
 </script>
 <style scoped lang="scss">
+.label-box {
+  display: flex;
+  align-items: center;
+
+  .el-icon {
+    margin-left: 4px;
+  }
+}
+
 .action-header {
   padding-left: 20px;
   height: 60px;

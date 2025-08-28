@@ -230,11 +230,11 @@
   <el-dialog v-model="securityVisible" title="编辑安全组">
     <el-form>
       <el-form-item label="安全组">
-        <selectSecurityGroup style="width: 100%;" v-model="securityData.security_groups" :account-id="securityData.account_id" />
+        <selectSecurityGroup style="width: 100%;" v-model="securityData.security_groups" :account-id="securityData.account_id" :vpcId="securityData.instance.VpcId"/>
       </el-form-item>
     </el-form>
     <template #footer>
-      <el-button @click="taskDialogVisible = false">取消</el-button>
+      <el-button @click="securityVisible = false">取消</el-button>
       <el-button type="primary" @click="handleSecuritySubmit">确定</el-button>
     </template>
   </el-dialog>

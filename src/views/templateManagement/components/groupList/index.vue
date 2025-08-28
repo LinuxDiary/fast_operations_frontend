@@ -16,6 +16,8 @@
             <div class="menu-item">
               <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
               <div class="menu-item-tools">
+                <hostCheckBox v-if="isPorject" :hosts="hosts" displayMode :cloudHosts="cloudHosts" v-model:checkedHosts="item.hosts"
+                  v-model:checkedCloudHosts="item.cloudHosts" @modeClick="handleEditAction(item, index)" />
                 <el-icon class="menu-item-tools-delete" color="#ff0505" size="16"
                   @click="handleDeleteMenu(item, index)">
                   <Delete />
@@ -37,9 +39,9 @@
               class="template-add-script-btn">添加任务</el-button>
           </div>
           <div>
-            <hostCheckBox :hosts="hosts" :cloudHosts="cloudHosts"
+            <!-- <hostCheckBox :hosts="hosts" :cloudHosts="cloudHosts"
               v-model:checkedHosts="groupList[currentGroupIndex].hosts"
-              v-model:checkedCloudHosts="groupList[currentGroupIndex].cloudHosts" />
+              v-model:checkedCloudHosts="groupList[currentGroupIndex].cloudHosts" /> -->
           </div>
           <template v-if="scriptList.length">
             <ScriptDraggable v-model:scriptList="scriptList" v-model:selectedIndex="selectedIndex"
@@ -180,13 +182,14 @@ const actionRules = {
   name: [{ required: true, message: '请输入名称' }],
   script_type: [{ required: true, message: '请输入脚本类型' }],
   run_env: [{ required: true, message: '请选择运行环境' }],
-  hosts: [{ required: true, message: '请选择服务器' }],
-  cloudHosts: [{ required: true, message: '请选择云主机' }],
+  // hosts: [{ required: true, message: '请选择服务器' }],
+  // cloudHosts: [{ required: true, message: '请选择云主机' }],
 }
 const defaultActionRow = {
   name: '',
   hosts: [],
   cloudHosts: [],
+  run_env: 1,
 }
 const handleAddScript = () => {
   isEditAction.value = false
@@ -245,7 +248,7 @@ const handleDeleteMenu = (item: any, index: number) => {
 const currentActionRow = ref<any>()
 const currentEditIndex = ref(0)
 const handleEditAction = (row: any, index: number) => {
-  actionForm.value = { ...row }
+  actionForm.value = { ...row,run_env:(row.hosts.length==0&&row.cloudHosts.length===0)?1:2 }
   isEditAction.value = true
   currentActionRow.value = row
   currentEditIndex.value = index
@@ -256,6 +259,7 @@ const handleAddActionConfirm = async () => {
   if (!valid) {
     return
   }
+  console.log(actionForm.value)
   if (isEditAction.value) {
     groupList.value[currentEditIndex.value].name = actionForm.value.name
     groupList.value[currentEditIndex.value].hosts = actionForm.value.hosts
@@ -332,7 +336,8 @@ const handleAddScriptChildren = () => {
 
   .menu-item-tools {
     color: var(--el-color-primary);
-
+    display: flex;
+    align-items: center;
     &-delete {
       color: #FF4D4F;
     }
