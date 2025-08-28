@@ -1,7 +1,7 @@
 <template>
   <VueDraggable v-model="scriptList" :animation="150" ghostClass="ghost" class="container">
     <div class="script-item" v-for="(item, index) in scriptList" :key="item.index_id || index">
-      <div class="script-item-content" :class="{ 'selected': selectedIndex === index }"
+      <div class="script-item-content" :class="{ 'selected': selectedIndex === index ,'task':item.task_id}"
         @click="emit('selectScript', index)">
         <img :src="index === selectedIndex ? moveIconActive : moveIcon" class="move-icon" alt="">
         <span class="step-number">第{{ index + 1 }}步</span>
@@ -46,7 +46,11 @@ const selectedIndex =defineModel('selectedIndex',{
     border-radius: 8px;
     transition: all 0.2s ease;
     cursor: pointer;
-
+    &.task {
+      background: rgba(255, 193, 7, 0.1)!important;
+      // border-color: #ffc107;
+      // color:#ffc107;
+    }
     &:hover {
       background: #f1f3f4;
       border-color: #d0d7de;
