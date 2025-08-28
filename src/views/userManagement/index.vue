@@ -66,6 +66,15 @@
           <el-button
             link
             class="but-operation"
+            @click="handleAdminChangeswitch(row.status ? 'cancel' : 'open', row)"
+            :type="row.status ? 'danger' : 'primary'"
+            :style="{ 'border-color': row.status ? '#f5414f' : '#03bf8a' }"
+          >
+            {{ row.status ? '禁用账户' : '启用账户' }}
+          </el-button>
+          <el-button
+            link
+            class="but-operation"
             :disabled="row.fa2"
             @click="handleVerificationStatusChange('open', row)"
             style="border-color: #6a6a6a"
@@ -223,6 +232,30 @@ const handleVerificationStatusChange = async (type: string, row: any) => {
   }
 };
 
+// 启用禁用账户
+const handleAdminChangeswitch = async (type: string, row: any) => {
+  try {
+    const isCancel = type === 'cancel';
+    const confirmResult = await ElMessageBox.confirm(`确定要${isCancel ? '禁用' : '启用'}账户吗？`, '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+    if (!confirmResult) return;
+    const params = {
+      id: row.id,
+      status: isCancel ? 0 : 1,
+    };
+    await userManage.updateUserInfo(params);
+    ElMessage.success(`${isCancel ? '禁用' : '启用'}成功`);
+    handleSearch();
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('操作失败:', error);
+      ElMessage.error(`${type === 'cancel' ? '禁用' : '启用'}失败`);
+    }
+  }
+};
 // 创建用户回调
 const getCloseCallBack = () => {
   handleSearch();
