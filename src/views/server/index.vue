@@ -21,7 +21,8 @@
             <el-checkbox v-model="query.all" @change="getData">全部匹配</el-checkbox>
           </el-form-item>
           <el-form-item label="标签" prop="tag">
-            <TagSelector width="200px" v-model="query.tags" placeholder="请选择或输入新标签" @change="handleTagChange" type="server" />
+            <TagSelector width="200px" v-model="query.tags" placeholder="请选择或输入新标签" @change="handleTagChange"
+              type="server" />
           </el-form-item>
         </div>
 
@@ -69,11 +70,7 @@
           <el-table-column label="操作" :width="440" fixed="right">
             <template #default="{ row }">
               <div class="server-operation-buttons">
-                <el-popconfirm title="你确定要删除吗?" @confirm="handleDelete(row.id)">
-                  <template #reference>
-                    <el-button type="danger" plain size="small">删除</el-button>
-                  </template>
-                </el-popconfirm>
+                <el-button type="danger" plain size="small" @click="handleDelete(row.id)">删除</el-button>
                 <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
                 <el-button type="default" size="small" plain @click="handleCloneClick(row)">克隆</el-button>
 
@@ -236,8 +233,14 @@ const getCloseCallBack = () => {
   getData()
 };
 const handleDelete = async (key: string) => {
-  await host.delete(key)
-  getData();
+  ElMessageBox.confirm('确认删除该服务器吗？', '删除服务器', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  }).then(async () => {
+    await host.delete(key)
+    getData();
+  });
 };
 // 多选相关状态
 const selectedServers = ref<any[]>([])

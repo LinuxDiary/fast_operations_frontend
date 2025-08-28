@@ -92,7 +92,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="name" label="名称" sortable="custom" />
-          <el-table-column prop="instance.State.Name" label="实例状态" sortable="custom">
+          <el-table-column prop="instance.State.Name" label="实例状态" sortable="custom" width="110">
             <template #default="{ row }">
               <el-tooltip :content="row.instance.State.Name">
                 <el-tag :type="getInstanceStatusType(row.instance.State.Name)" size="small">
@@ -101,7 +101,7 @@
               </el-tooltip>
             </template>
           </el-table-column>
-          <el-table-column prop="ssh_user" label="ssh_user" sortable="custom"></el-table-column>
+          <el-table-column prop="ssh_user" label="ssh_user" sortable="custom" width="120"></el-table-column>
           <el-table-column prop="account_name" label="账户名" width="120" sortable="custom">
             <template #default="{ row }">
               <div class="account-name">
@@ -114,17 +114,17 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.InstanceType" label="安全门" width="80">
+          <el-table-column prop="instance.InstanceType" label="安全门" width="100" sortable="custom">
             <template #default="{ row }">
               <el-switch v-model="row.has_22" @change="handleSecurityGroupsChange(row)" />
             </template>
           </el-table-column>
-          <el-table-column prop="active" label="可用状态">
+          <el-table-column prop="active" label="可用状态" sortable="custom" width="110">
             <template #default="{ row }">
               <el-tag :type="!row.is_deleted ? 'success' : 'danger'">{{ !row.is_deleted ? '可用' : '不可用' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column  label="标签">
+          <el-table-column  label="标签" sortable="custom">
             <template #default="{ row }">
               <div>
                 <el-tag v-for="tag in row.tags" :key="tag" >
@@ -158,8 +158,8 @@
                 title="点击复制ID" type="primary">{{ row.instance.PrivateIpAddress || '-' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.KeyName" label="密钥名称" sortable="custom"></el-table-column>
-          <el-table-column prop="instance.LaunchTime" label="启动时间" sortable="custom">
+          <el-table-column prop="instance.KeyName" label="密钥名称" sortable="custom" width="110"></el-table-column>
+          <el-table-column prop="instance.LaunchTime" label="启动时间" sortable="custom" width="110">
             <template #default="{ row }">
               <!-- {{ row.instance.LaunchTime === '0' ? '' : formatTime(row.instance.LaunchTime,0,6,'-') }} -->
               <EasyTime :time="row.instance.LaunchTime" />
