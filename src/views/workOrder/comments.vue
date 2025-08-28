@@ -1,6 +1,6 @@
 <template>
   <div>
-    <el-drawer v-model="drawer" :title="title" size="900px" class="cloud-host-edit-drawer">
+    <el-drawer v-model="drawer" :title="title" size="900px" class="cloud-host-edit-drawer" @close="cancelReplyBox">
       <div class="comments-container">
         <!-- 评论列表 -->
         <div class="comments-list" v-if="comments.length > 0">
@@ -171,7 +171,10 @@ const open = async (row: any) => {
   currentWorkOrder.value = row.ao_id;
   await getComments(row.ao_id);
 };
-
+const cancelReplyBox = () => {
+  commentContent.value = '';
+  replyContent.value = '';
+};
 // 获取评论列表
 const getComments = async (workOrderId: string) => {
   try {
@@ -181,7 +184,7 @@ const getComments = async (workOrderId: string) => {
     res.data.forEach((comment: any) => {
       const mappedComment = {
         id: comment.aoc_id,
-        username: comment.user_name || 'Unknown User',
+        username: comment.aoc_commenter_name || 'Unknown User',
         avatar: comment.user_avatar || '',
         content: comment.aoc_content,
         create_time: comment.create_time,
@@ -225,7 +228,7 @@ const submitComment = async () => {
     // TODO: 调用提交评论API
     const data: any = {
       aoc_content: commentContent.value,
-      aoc_attachments: [''],
+      aoc_attachments: [],
     };
     await workOrder.commentOrReply(currentWorkOrder.value, data);
 
@@ -261,7 +264,7 @@ const submitReply = async (commentId: string) => {
     const data: any = {
       aoc_content: replyContent.value,
       aoc_reply_to: commentId,
-      aoc_attachments: [''],
+      aoc_attachments: [],
     };
     await workOrder.commentOrReply(currentWorkOrder.value, data);
     // await createReply({

@@ -4,7 +4,7 @@
       <div class="form-warp">
         <span class="form-title">名称</span>
         <el-form-item>
-          <el-input v-model="serverData.rs_name" placeholder="请输入文件名" />
+          <el-input v-model="serverData.rs_name" placeholder="请输入文件名" clearable />
         </el-form-item>
       </div>
       <!-- <div class="form-warp">
@@ -16,7 +16,7 @@
       <div class="form-warp">
         <span class="form-title">描述</span>
         <el-form-item>
-          <el-input type="textarea" :rows="5" v-model="serverData.rs_description" placeholder="请输入描述" />
+          <el-input type="textarea" :rows="5" v-model="serverData.rs_description" placeholder="请输入描述" clearable />
         </el-form-item>
       </div>
       <template #footer>
