@@ -45,7 +45,18 @@
         </el-table-column>
         <el-table-column prop="name" label="Name"> </el-table-column>
 
-        <el-table-column prop="key_pair_info.KeyPairId" label="key_pair_id"></el-table-column>
+        <el-table-column prop="key_pair_info.KeyPairId" label="key_pair_id">
+          <template #default="{ row }">
+            <el-tag
+              style="cursor: pointer"
+              size="small"
+              @click="handleCopyInstanceId(row.key_pair_info.KeyPairId)"
+              title="点击复制实例ID"
+            >
+              {{ row.key_pair_info.KeyPairId }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="aws_account_name" label="备注"></el-table-column>
         <el-table-column label="操作" :width="220" fixed="right">
           <template #default="{ row }">

@@ -24,7 +24,7 @@
           <div class="search-box">
             <div class="search-box-title">文件名称</div>
             <div class="search-box-inp" style="flex: 1">
-              <el-input v-model="query.rs_name" placeholder="请输入文件名称"> </el-input>
+              <el-input v-model="query.rs_name" placeholder="请输入文件名称" clearable> </el-input>
             </div>
             <div><el-button type="primary" @click="getMaterialList(true)" icon="Search">搜索</el-button></div>
           </div>
