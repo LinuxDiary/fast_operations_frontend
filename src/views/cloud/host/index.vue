@@ -15,7 +15,7 @@
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
           <el-form-item label="标签">
-            <TagSelector style="width: 200px" v-model="searchForm.tags" type="cloud_host" />
+            <TagSelector style="width: 200px" v-model="searchForm.tags" type="cloudHost" />
           </el-form-item>
           <el-form-item label="IP">
             <el-input style="width: 200px" v-model="searchForm.ip" placeholder="请输入IP" clearable

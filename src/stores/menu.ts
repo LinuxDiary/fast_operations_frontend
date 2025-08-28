@@ -131,7 +131,7 @@ export const useMenuStore = defineStore('menu', () => {
       path: '/account',
       name: 'account',
       meta: {
-        title: '账号管理',
+        title: '云平台账号管理',
         icon: 'account',
       },
     },

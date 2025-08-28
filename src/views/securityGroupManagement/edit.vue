@@ -314,7 +314,7 @@ defineExpose({
         <div class="form-warp">
           <span class="form-title">标签</span>
           <el-form-item>
-            <TagSelector v-model="serverData.tags" style="width: 100%;" type="security_group" />
+            <TagSelector v-model="serverData.tags" style="width: 100%;" type="securityGroup" />
           </el-form-item>
         </div>
       </div>

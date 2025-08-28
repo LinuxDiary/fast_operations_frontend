@@ -26,7 +26,7 @@
 
           </el-form-item>
           <el-form-item label="标签">
-            <TagSelector style="width: 200px" v-model="searchForm.tags" type="cron_job" />
+            <TagSelector style="width: 200px" v-model="searchForm.tags" type="cronJob" />
           </el-form-item>
           <el-form-item>
             <el-button type="default" @click="handleResetClick">重置</el-button>

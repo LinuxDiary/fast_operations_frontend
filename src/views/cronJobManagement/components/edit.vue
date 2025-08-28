@@ -55,7 +55,7 @@
           <el-row :gutter="20">
             <el-col :span="24">
               <el-form-item label="标签">
-                <TagSelector v-model="formData.tags" type="cron_job" />
+                <TagSelector v-model="formData.tags" type="cronJob" />
               </el-form-item>
             </el-col>
           </el-row>

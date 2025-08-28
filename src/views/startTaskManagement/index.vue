@@ -13,7 +13,7 @@
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
            <el-form-item label="标签">
-            <TagSelector style="width: 200px" v-model="searchForm.tags" type="start_task" />
+            <TagSelector style="width: 200px" v-model="searchForm.tags" type="startTask" />
           </el-form-item>
            <el-form-item label="脚本">
             <SelectScript style="width: 200px" v-model="searchForm.script_id" />

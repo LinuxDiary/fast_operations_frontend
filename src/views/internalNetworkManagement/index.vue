@@ -18,7 +18,7 @@
             <el-option label="启用" value="1" />
             <el-option label="禁用" value="0" />
           </el-select> -->
-          <TagSelector style="width: 100%" v-model="queryForm.tags" type="internal_network" />
+          <TagSelector style="width: 100%" v-model="queryForm.tags" type="internalNetwork" />
         </el-form-item>
 
         <el-form-item>
