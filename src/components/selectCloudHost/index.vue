@@ -5,8 +5,13 @@
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">
-        <el-input v-model="localSearchKeyword" placeholder="搜索云主机名称或实例ID" clearable @input="handleSearchInput"
-          @keyup.enter="handleSearchClick" style="width: 200px;" />
+        <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange"
+          :disabled="cloudHostList.length === 0" @click.stop>
+          全选
+        </el-checkbox>
+        <el-input v-model="localSearchKeyword" placeholder="搜索云主机" clearable @input="handleSearchInput"
+          @keyup.enter="handleSearchClick" style="width: 250px;" />
+        <TagSelector v-model="tags" type="cloudhost" style="width: 250px;" @click.stop/>
         <el-button type="primary" @click="handleSearchClick" class="search-btn">
           搜索
         </el-button>
@@ -80,11 +85,12 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, computed } from 'vue'
 import { Loading } from '@element-plus/icons-vue'
 import { ec2instance } from '@/api'
 import { ElMessage } from 'element-plus'
 import { debounce } from 'lodash-es'
+import TagSelector from '@/components/TagSelector/index.vue'
 
 interface CloudHostItem {
   instance_id: string
@@ -114,6 +120,7 @@ const value = defineModel<string[]>({
   default: () => []
 })
 
+const tags = ref<string[]>([])
 const cloudHostList = ref<CloudHostItem[]>([])
 const loading = ref(false)
 const localSearchKeyword = ref('')
@@ -124,6 +131,36 @@ const pagination = ref({
   page: 1,
   size: 20
 })
+
+// 全选相关计算属性
+const isAllSelected = computed({
+  get: () => {
+    if (cloudHostList.value.length === 0) return false
+    return cloudHostList.value.every(host => value.value.includes(host.id))
+  },
+  set: (val: boolean) => {
+    if (val) {
+      // 全选：选中所有当前页的云主机
+      value.value = cloudHostList.value.map(host => host.id)
+    } else {
+      // 取消全选：清空选中的云主机
+      value.value = []
+    }
+  }
+})
+
+// 半选状态
+const isIndeterminate = computed(() => {
+  const selectedCount = value.value.filter(id =>
+    cloudHostList.value.some(host => host.id === id)
+  ).length
+  return selectedCount > 0 && selectedCount < cloudHostList.value.length
+})
+
+// 处理全选checkbox变化
+const handleSelectAllChange = (val: boolean) => {
+  isAllSelected.value = val
+}
 
 // 获取云主机列表
 const getCloudHostList = async (reset = false) => {
@@ -139,7 +176,8 @@ const getCloudHostList = async (reset = false) => {
     const params: any = {
       page: pagination.value.page,
       size: pagination.value.size,
-      is_deleted: false
+      is_deleted: false,
+      tags: tags.value
     }
 
     // 如果有搜索关键词，添加到请求参数中
@@ -257,6 +295,7 @@ defineExpose({
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 500px;
 }
 
 .search-btn {

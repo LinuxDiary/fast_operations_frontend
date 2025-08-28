@@ -12,7 +12,7 @@
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
           <el-form-item label="标签">
-            <TagSelector style="width: 200px" v-model="searchForm.tags" />
+            <TagSelector style="width: 200px" v-model="searchForm.tags" type="security_group" />
           </el-form-item>
           <el-form-item label="状态">
             <el-radio-group v-model="searchForm.active" @change="handleSearchClick">

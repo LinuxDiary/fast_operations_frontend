@@ -34,7 +34,7 @@
             <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 300px;" />
           </el-form-item>
           <el-form-item label="标签">
-            <TagSelector v-model="scriptForm.tags" />
+            <TagSelector v-model="scriptForm.tags" type="script" />
           </el-form-item>
           <!-- <el-form-item label="环境" prop="env">
             <el-input v-model="scriptForm.env" placeholder="请输入环境" clearable style="width: 300px;" />

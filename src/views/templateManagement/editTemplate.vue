@@ -87,9 +87,11 @@ const getProjectDetail = async (id: number) => {
       name: item.name,
       hosts: item.hosts,
       cloudHosts: item.cloud_hosts,
+      _uuid:item._uuid,
       scripts: item.scripts.map((script: any) => {
         return {
-          name: script.name,
+          name: script.script_entity.name,
+          _uuid:script._uuid,
           parameters: script.params,
           form_str: script.script_entity.form_str,
           script_type: script.script_entity.script_type,
@@ -116,7 +118,7 @@ const open = async (row: any) => {
   isEdit.value = !!row
   formData.value = {}
   groupList.value = []
-
+  scriptList.value = []
 
   if (row) {
     loading.value = true
@@ -143,12 +145,14 @@ const handleConfirm = async () => {
     return {
       ...item,
       index,
+      _uuid:item._uuid,
       cloud_hosts: item.cloudHosts,
       scripts: item.scripts.map((script: any, scriptIndex: number) => {
         return {
           params: script.parameters === "" ? {} : script.parameters,
           script_id: script.script_id,
           index: scriptIndex,
+          _uuid:script._uuid,
           hosts: script.hosts,
           cloud_hosts: script.cloudHosts,
         }
@@ -261,8 +265,8 @@ const handleTemplateChange = async (val: any) => {
                       style="width: 20rem;" />
                   </el-form-item>
                 </template>
-                <el-form-item label="标签" prop="task_name">
-                  <TagSelector v-model="formData.tags" style="width: 20rem;" />
+                <el-form-item label="标签" >
+                  <TagSelector v-model="formData.tags" style="width: 20rem;" type="template" />
                 </el-form-item>
                 <el-form-item label="描述" prop="description">
                   <el-input v-model="formData.description" placeholder="请输入描述" />

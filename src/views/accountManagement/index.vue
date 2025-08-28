@@ -13,7 +13,7 @@
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
           <el-form-item label="标签">
-            <TagSelector style="width: 200px" v-model="searchForm.tags" />
+            <TagSelector style="width: 200px" v-model="searchForm.tags" type="account" />
           </el-form-item>
           <el-form-item>
             <el-button type="default" @click="handleResetClick">重置</el-button>

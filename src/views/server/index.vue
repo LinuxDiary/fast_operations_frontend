@@ -21,7 +21,7 @@
             <el-checkbox v-model="query.all" @change="getData">全部匹配</el-checkbox>
           </el-form-item>
           <el-form-item label="标签" prop="tag">
-            <TagSelector width="200px" v-model="query.tags" placeholder="请选择或输入新标签" @change="handleTagChange" />
+            <TagSelector width="200px" v-model="query.tags" placeholder="请选择或输入新标签" @change="handleTagChange" type="server" />
           </el-form-item>
         </div>
 
@@ -94,7 +94,7 @@
   <el-dialog v-model="tabDilogVisible" title="打标签" width="500px">
     <el-form ref="tagFormRef" label-width="100px">
       <el-form-item label="标签" prop="tag">
-        <TagSelector v-model="tags" placeholder="请选择或输入新标签" />
+        <TagSelector v-model="tags" placeholder="请选择或输入新标签" type="server" />
       </el-form-item>
     </el-form>
     <template #footer>
