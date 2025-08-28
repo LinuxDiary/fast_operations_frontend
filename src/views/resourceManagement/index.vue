@@ -12,7 +12,7 @@
               <el-breadcrumb-item
                 v-for="(path, index) in currentPath"
                 :key="index"
-                style="font-size: 16px; line-height: 18px"
+                style="font-size: 16px; line-height: 20px"
               >
                 <span @click="handlePathClick(index)">{{ path }}</span>
               </el-breadcrumb-item>
@@ -140,8 +140,26 @@
                 </div>
               </div>
 
-              <div v-else @dblclick="slsectfile(item)">
+              <div v-else-if="item.rs_type == 'directory'" @dblclick="slsectfile(item)">
                 <!-- :src="item.rs_type == 'directory' ? fileImg_1 : fileImg_2" -->
+
+                <el-image
+                  :key="item.rs_id"
+                  :preview-src-list="[item.src]"
+                  :src="getFileTypeIcon(item.rs_type)"
+                  class="image"
+                  @error="imgload"
+                  @load="imgload"
+                  style="width: 220px; height: 220px; pointer-events: none; user-select: none"
+                />
+
+                <el-tooltip placement="top" effect="light" :content="item.rs_description">
+                  <div style="padding: 14px; text-align: center; cursor: pointer">
+                    <span>{{ item.name }}</span>
+                  </div>
+                </el-tooltip>
+              </div>
+              <div v-else>
                 <el-image
                   :key="item.rs_id"
                   :preview-src-list="[item.src]"
@@ -341,7 +359,8 @@ const getMaterialList = async (isResetting?: boolean | undefined) => {
     // const name_list = item.key.split('/');
     return {
       ...item,
-      src: `${baseUrl.value + '/api/resource/'}${item.rs_id}`,
+      // src: `${baseUrl.value + '/api/resource/'}${item.rs_id}`,
+      src: `/api/resource/${item.rs_id}`,
       name: item.rs_name,
       isSelect: false,
       // uuid: uuidv4(),
