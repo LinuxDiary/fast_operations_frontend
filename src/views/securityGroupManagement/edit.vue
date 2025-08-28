@@ -13,6 +13,14 @@ const isEdit = ref(false);
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
+  serverData.value = {
+  aws_account_id: '',
+  vpc_id: '',
+  name: '',
+  description: '',
+  rules: [],
+  type: '1'
+}
   if (row) {
     loading.value = true
     try {
@@ -60,8 +68,7 @@ const serverData = ref<any>({
   description: '',
   rules: [],
   type: '1'
-}
-)
+})
 
 
 const projectList = ref<any>([])
@@ -77,9 +84,11 @@ getProjectList()
 const validateFormData = () => {
   // 通用必填字段
   const commonFields = [
-    { key: 'name', label: '名称' },
-    { key: 'aws_account_id', label: '用户' },
-    { key: 'type', label: '类型' },
+    { key: 'name', label: '输入名称' },
+    { key: 'type', label: '选择类型' },
+    { key: 'aws_account_id', label: '选择用户' },
+    { key: 'rules', label: '输入规则' },
+    { key: 'description', label: '输入描述' },
   ];
 
   const typeSpecificFields = [
@@ -90,7 +99,7 @@ const validateFormData = () => {
   for (const field of commonFields) {
     const value = serverData.value[field.key];
     if (!value || (Array.isArray(value) && value.length === 0)) {
-      ElMessage.warning(`请输入${field.label}`);
+      ElMessage.warning(`请${field.label}`);
       return false;
     }
   }
@@ -179,9 +188,9 @@ defineExpose({
 </script>
 
 <template>
-  <div >
-    <el-drawer v-model="drawer" :title="title + '安全组'" size="900px" class="cloud-host-edit-drawer" >
-      <div  v-loading="loading">
+  <div>
+    <el-drawer v-model="drawer" :title="title + '安全组'" size="900px" class="cloud-host-edit-drawer">
+      <div v-loading="loading">
 
         <div class="form-warp">
           <span class="form-title">名称</span>
@@ -224,8 +233,9 @@ defineExpose({
           </el-form-item>
         </div>
         <div class="form-warp">
-          <span class="form-title">描述</span>
-          <el-button style="margin-left: 10px;" type="primary" icon="Plus" @click="addSecurityGroupRule">新增规则</el-button>
+          <span class="form-title">规则</span>
+          <el-button style="margin-left: 10px;" type="primary" icon="Plus"
+            @click="addSecurityGroupRule">新增规则</el-button>
           <el-form-item>
             <div class="security-group-content">
               <template v-for="(item, index) in serverData.rules" :key="index">

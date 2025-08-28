@@ -63,13 +63,9 @@
 
           <el-table-column label="操作" :width="280" fixed="right">
             <template #default="{ row }">
-              <div class="host-operation-buttons">
+              <div class="host-operation-buttons" v-if="row.active">
                 <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
                 <el-button type="danger" plain size="small" @click="handleDeleteClick(row)">删除</el-button>
-                <el-button type="default" plain size="small" v-if="row.type === 'aws'"
-                  @click="handleSyncClick(row)">同步</el-button>
-                <el-button type="default" plain size="small" v-if="row.type === 'aws'"
-                  @click="handleCreateHostClick(row)">创建云主机</el-button>
               </div>
             </template>
           </el-table-column>
