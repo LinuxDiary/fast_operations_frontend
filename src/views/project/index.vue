@@ -108,6 +108,7 @@ const getList = async () => {
   tableLoading.value = true;
   await getProjectList({ ...query.value,...searchForm }).then(res => {
     clientConfigDate.value = res.data;
+    total.value = res.total
   })
   tableLoading.value = false;
 }

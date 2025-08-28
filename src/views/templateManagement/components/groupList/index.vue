@@ -37,7 +37,9 @@
               class="template-add-script-btn">添加任务</el-button>
           </div>
           <div>
-            <hostCheckBox :hosts="hosts" :cloudHosts="cloudHosts" v-model:checkedHosts="groupList[currentGroupIndex].hosts" v-model:checkedCloudHosts="groupList[currentGroupIndex].cloudHosts"/>
+            <hostCheckBox :hosts="hosts" :cloudHosts="cloudHosts"
+              v-model:checkedHosts="groupList[currentGroupIndex].hosts"
+              v-model:checkedCloudHosts="groupList[currentGroupIndex].cloudHosts" />
           </div>
           <template v-if="scriptList.length">
             <ScriptDraggable v-model:scriptList="scriptList" v-model:selectedIndex="selectedIndex"
@@ -61,6 +63,14 @@
       <el-form-item label="名称" prop="name">
         <el-input v-model="actionForm.name" placeholder="请输入" clearable style="width: 20rem;" />
       </el-form-item>
+      <el-form-item label="运行环境" prop="run_env" v-if="isPorject">
+        <el-radio-group v-model="actionForm.run_env">
+          <el-radio :label="1">本地执行</el-radio>
+          <el-radio :label="2">线上执行</el-radio>
+        </el-radio-group>
+      </el-form-item>
+      <hostCheckBox v-if="actionForm.run_env == 2" :hosts="hosts" :cloudHosts="cloudHosts"
+        v-model:checkedHosts="actionForm.hosts" v-model:checkedCloudHosts="actionForm.cloudHosts" />
       <!-- <el-form-item label="服务器" prop="hosts">
         <selectHost v-model="actionForm.hosts" placeholder="请选择服务器" style="width: 20rem;" />
       </el-form-item> -->
@@ -93,6 +103,7 @@ import selectHost from '@/components/selectHost/index.vue'
 import { task } from '@/api';
 import ScriptDraggable from '@/components/scriptDraggable/index.vue'
 import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue'
+import { deepClone } from '@/utils';
 const currentGroupIndex = defineModel('currentGroupIndex', {
   default: -1
 })
@@ -104,6 +115,10 @@ defineProps({
   cloudHosts: {
     type: Array,
     default: () => []
+  },
+  isPorject: {
+    type: Boolean,
+    default: false
   }
 })
 const actionForm = ref<any>()
@@ -148,7 +163,7 @@ const handleAddTaskConfirm = async () => {
     groupList.value[currentGroupIndex.value].scripts = groupList.value[currentGroupIndex.value].scripts.concat(script)
     scriptList.value = groupList.value[currentGroupIndex.value].scripts
     selectTaskDialogVisible.value = false
-  } catch  {
+  } catch {
 
   } finally {
     addTaskLoading.value = false
@@ -163,30 +178,38 @@ const actionFormRef = ref()
 
 const actionRules = {
   name: [{ required: true, message: '请输入名称' }],
-  script_type: [{ required: true, message: '请输入脚本类型' }]
+  script_type: [{ required: true, message: '请输入脚本类型' }],
+  run_env: [{ required: true, message: '请选择运行环境' }],
+  hosts: [{ required: true, message: '请选择服务器' }],
+  cloudHosts: [{ required: true, message: '请选择云主机' }],
+}
+const defaultActionRow = {
+  name: '',
+  hosts: [],
+  cloudHosts: [],
 }
 const handleAddScript = () => {
   isEditAction.value = false
-  // addActionDialogVisible.value = true
-  // actionForm.value = deepClone(defaultActionRow)
-  groupList.value.push({
-    name: `分组${groupList.value.length + 1}`,
-    // description: actionForm.value.description,
-    hosts: [],
-    cloudHosts: [],
-    scripts: [{
-      script_id: '',
-      form_str: '',
-      index_id: Math.random().toString(36).slice(2, 11),
-      hosts: [],
-      cloudHosts: []
-    }]
-  })
-  const index = groupList.value.length - 1
-  currentGroupIndex.value = index
-  scriptList.value = groupList.value[index].scripts
-  rightScript.value = groupList.value[index]
-  addActionDialogVisible.value = false
+  addActionDialogVisible.value = true
+  actionForm.value = deepClone(defaultActionRow)
+  // groupList.value.push({
+  //   name: `分组${groupList.value.length + 1}`,
+  //   // description: actionForm.value.description,
+  //   hosts: [],
+  //   cloudHosts: [],
+  //   scripts: [{
+  //     script_id: '',
+  //     form_str: '',
+  //     index_id: Math.random().toString(36).slice(2, 11),
+  //     hosts: [],
+  //     cloudHosts: []
+  //   }]
+  // })
+  // const index = groupList.value.length - 1
+  // currentGroupIndex.value = index
+  // scriptList.value = groupList.value[index].scripts
+  // rightScript.value = groupList.value[index]
+  // addActionDialogVisible.value = false
 }
 const handleMenuSelect = (row: any, index: number) => {
   if (row) {
@@ -236,15 +259,17 @@ const handleAddActionConfirm = async () => {
   if (isEditAction.value) {
     groupList.value[currentEditIndex.value].name = actionForm.value.name
     groupList.value[currentEditIndex.value].hosts = actionForm.value.hosts
+    groupList.value[currentEditIndex.value].cloudHosts = actionForm.value.cloudHosts
   } else {
     groupList.value.push({
       name: actionForm.value.name,
       // description: actionForm.value.description,
       hosts: actionForm.value.hosts,
+      cloudHosts: actionForm.value.cloudHosts,
       scripts: [{
         script_id: '',
         form_str: '',
-        index_id: Math.random().toString(36).slice(2, 11)
+        index_id: Math.random().toString(36).slice(2, 11),
       }]
     })
     const index = groupList.value.length - 1
@@ -254,7 +279,7 @@ const handleAddActionConfirm = async () => {
     addActionDialogVisible.value = false
 
   }
-    addActionDialogVisible.value = false
+  addActionDialogVisible.value = false
 }
 const emit = defineEmits(['selectScript', 'handleScriptChange', 'editScript', 'removeScript'])
 const handleAddScriptChildren = () => {

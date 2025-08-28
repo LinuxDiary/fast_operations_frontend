@@ -95,7 +95,7 @@ const getAccountList = async () => {
     filteredAccountList.value = res.list || []
   } catch (error) {
     console.error('获取账号列表失败:', error)
-    ElMessage.error('获取账号列表失败')
+    // ElMessage.error('获取账号列表失败')
   } finally {
     loading.value = false
   }
