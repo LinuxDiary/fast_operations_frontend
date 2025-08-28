@@ -513,7 +513,7 @@ export const host = {
     return request.post('/host/update/' + data.id, data);
   },
   delete: (data: any): Promise<any> => {
-    return request.post('/host/delete/' + data.id);
+    return request.post('/host/delete/' + data);
   },
   runTask: (data: any): Promise<any> => {
     return request.post('/host/run-task', data);

@@ -5,12 +5,8 @@ import { account, createCloudHost } from '@/api'
 import { deepClone } from '@/utils'
 import { useGuide } from '@/composables/useGuide'
 import { useGuideStore } from '@/stores/guide'
-import KeyPairSelector from '@/views/cloud/host/components/KeyPairSelector.vue'
 import SystemSelector from '@/views/cloud/host/components/SystemSelector.vue'
 import InstanceTypeSelector from '@/views/cloud/host/components/InstanceTypeSelector.vue'
-import SecurityGroupSelector from '@/views/cloud/host/components/SecurityGroupSelector.vue'
-import SubnetSelector from '@/views/cloud/host/components/SubnetSelector.vue'
-import SelectStartupTask from '@/components/selectStartupTask/index.vue'
 
 onMounted(() => {
   getAwsAccountListDate()
@@ -46,7 +42,6 @@ const accoundOpen = (row: any) => {
 const serverData = ref<any>()
 const selectedImageArchitecture = ref<string>('')
 
-const serverRef = ref()
 /**
  * 检测数据完整性
  * @returns {boolean} 数据是否完整
