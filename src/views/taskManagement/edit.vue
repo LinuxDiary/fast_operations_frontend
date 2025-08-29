@@ -55,7 +55,7 @@
                 <div class="description-text">{{ script.description }}</div>
               </el-form-item>
               <el-form-item label="参数" v-if="script.form_str">
-                <anylysisScript :typeObj="TypeParser.parseType(script.form_str)" v-model="script.parameters" />
+                <anylysisScript :typeObj="TypeParser.parseType(script.form_str)" v-model="script.parameters"  style="width: 100%;"/>
               </el-form-item>
             </el-form>
             <template v-if="!script.script_id">

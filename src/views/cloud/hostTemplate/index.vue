@@ -27,7 +27,7 @@
       </div>
       <div>
         <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
-          class="host-table">
+          class="host-table" @cell-dblclick="updateClientConfigHandler">
           <el-table-column prop="id" label="ID" width="180">
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">

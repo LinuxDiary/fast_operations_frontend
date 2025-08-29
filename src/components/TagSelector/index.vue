@@ -1,7 +1,7 @@
 <template>
-  <div @click.stop @mousedown.stop @mouseup.stop>
+  <div @click.stop @mousedown.stop @mouseup.stop style="width: 200px;">
     <el-select v-model="selectedTags" :placeholder="placeholder" multiple filterable allow-create default-first-option
-      collapse-tags collapse-tags-tooltip :max-collapse-tags="3" style="width: 200px;" :reserve-keyword="false"
+      collapse-tags collapse-tags-tooltip :max-collapse-tags="3" style="width: 100%;" :reserve-keyword="false"
       :disabled="disabled" :size="size" clearable @change="handleTagChange"
       @click.stop @mousedown.stop @mouseup.stop>
       <template #header>
@@ -11,7 +11,14 @@
         </el-checkbox>
       </template>
       <el-option v-for="tag in availableTags" :key="tag" :label="tag" :value="tag"
-        @click.stop @mousedown.stop @mouseup.stop />
+        @click.stop @mousedown.stop @mouseup.stop>
+        <div class="tag-option-content">
+          <span class="tag-label">{{ tag }}</span>
+          <el-icon class="tag-delete-icon" @click.stop="handleDeleteTag(tag)">
+            <Close />
+          </el-icon>
+        </div>
+      </el-option>
     </el-select>
   </div>
 </template>
@@ -19,6 +26,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
 import { useTagsStore } from '@/stores/tags'
+import { Close } from '@element-plus/icons-vue'
 // import { getAllTags } from '@/api'
 
 /**
@@ -160,6 +168,20 @@ const handleSelectAllChange = (value: boolean) => {
   isAllSelected.value = value
 }
 
+/**
+ * 处理删除标签
+ * @param tag 要删除的标签
+ */
+const handleDeleteTag = (tag: string) => {
+  // 从tags store中删除标签
+  tagsStore.removeTag(tag, props.type)
+
+  // 如果当前选中的标签中包含被删除的标签，也要从选中列表中移除
+  if (selectedTags.value.includes(tag)) {
+    selectedTags.value = selectedTags.value.filter(t => t !== tag)
+  }
+}
+
 // const allTags = ref<any>([])
 // const getTags = async () => {
 //   const res = await getAllTags()
@@ -173,5 +195,31 @@ onMounted(async () => {
 <style scoped>
 .el-select {
   width: 100%;
+}
+
+.tag-option-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.tag-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-delete-icon {
+  margin-left: 8px;
+  color: #c0c4cc;
+  cursor: pointer;
+  transition: color 0.3s;
+  flex-shrink: 0;
+}
+
+.tag-delete-icon:hover {
+  color: #f56c6c;
 }
 </style>

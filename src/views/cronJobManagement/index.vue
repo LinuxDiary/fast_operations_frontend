@@ -45,7 +45,7 @@
       <!-- 任务列表 -->
       <div>
         <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
-          class="cron-job-table">
+          class="cron-job-table"  @cell-dblclick="viewCronJobHandler">
           <el-table-column prop="task_name" label="任务名称" width="200" show-overflow-tooltip>
             <template #default="{ row }">
               <span class="job-name">{{ row.task_name }}</span>

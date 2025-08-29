@@ -44,7 +44,7 @@
                 <el-radio value="constant">常量</el-radio>
                 <el-radio value="variable">变量</el-radio>
                 <el-radio value="function">函数</el-radio>
-                <el-radio value="resource">资源</el-radio>
+                <!-- <el-radio value="resource">资源</el-radio> -->
               </el-radio-group>
             </el-form-item>
 
@@ -428,7 +428,7 @@ defineExpose({
 <style scoped lang="scss">
 .data-editor {
   width: 100%;
-  padding-right: 20px;
+  //padding-right: 20px;
   .editor-header {
     margin-bottom: 16px;
     display: flex;

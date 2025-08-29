@@ -65,14 +65,14 @@
 
           <el-form-item label="云函数变量" prop="cloud_params" v-if="scriptForm.script_type === 'cloud_func'">
             <anylysisScript v-if="scriptForm.form_str && scriptForm.cloud_params"
-              :typeObj="TypeParser.parseType(scriptForm.form_str)" v-model="scriptForm.cloud_params" />
+              :typeObj="TypeParser.parseType(scriptForm.form_str)" v-model="scriptForm.cloud_params" style="width: 100%;" />
           </el-form-item>
 
           <el-form-item label="自定义字段" prop="env" v-else>
             <!-- <ObjectInput :model-value="scriptForm.parameters" @update:modelValue="(val: any) => {
               scriptForm.parameters = val
             }" /> -->
-            <customFieldBuilder v-model="scriptForm.form_str" />
+            <customFieldBuilder v-model="scriptForm.form_str" style="width: 100%;"/>
           </el-form-item>
         </el-col>
         <el-col :span="16">

@@ -142,7 +142,9 @@ const createClientHandler = () => {
 };
 //修改项目主机
 const updateClientConfigHandler = (row: any) => {
-  editAccountRef.value.open(row)
+  if(row.active){
+    editAccountRef.value.open(row)
+  }
 };
 const handleDeleteClick = (row: any) => {
   ElMessageBox.confirm('确定删除吗？', '提示', {

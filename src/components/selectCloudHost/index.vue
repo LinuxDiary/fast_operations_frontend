@@ -176,8 +176,8 @@ const getCloudHostList = async (reset = false) => {
     const params: any = {
       page: pagination.value.page,
       size: pagination.value.size,
-      is_deleted: false,
-      tags: tags.value
+      active: true,
+      tags: tags.value?.length > 0 ? tags.value : undefined
     }
 
     // 如果有搜索关键词，添加到请求参数中
