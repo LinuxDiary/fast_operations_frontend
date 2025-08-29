@@ -28,7 +28,7 @@
       <el-button type="primary" @click="handleAdd">新建管理员</el-button>
     </div>
     <!-- 用户表格 -->
-    <el-table :data="tableData" v-loading="loading" border>
+    <el-table style="height: calc(100vh - 300px); overflow: auto" :data="tableData" v-loading="loading" border>
       <!-- <el-table-column type="index" label="序号" width="60" /> -->
       <el-table-column prop="username" label="用户名称" />
 
@@ -260,7 +260,7 @@ const handleVerificationStatusChange = async (type: string, row: any) => {
     }
   }
 };
-// 启用禁用
+// 启用禁用账户
 const handleAdminChangeswitch = async (type: string, row: any) => {
   try {
     const isCancel = type === 'cancel';
