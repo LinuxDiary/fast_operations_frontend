@@ -22,7 +22,7 @@
 
     <div>
       <el-table
-        height="calc(100vh - 300px)"
+        style="height: calc(100vh - 200px); overflow: auto"
         :data="listData"
         ref="tableRef"
         row-key="id"
