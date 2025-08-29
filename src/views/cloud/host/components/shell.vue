@@ -86,6 +86,7 @@ defineExpose({ open })
 
 :deep(.xterm-screen) {
     background-color: #1e1e1e !important;
+    width: 100%!important;
 }
 
 /* 滚动条样式 */
