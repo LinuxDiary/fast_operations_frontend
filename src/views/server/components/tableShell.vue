@@ -439,16 +439,16 @@ const sendCommand = (command: string) => {
     try {
         // 在终端显示命令
         terminal.writeln(`\x1b[36m> ${command}\x1b[0m`)
-        
+
         // 发送命令到SSH
         socket.emit('ssh_input', command + '\r')
-        
+
         // 添加到命令历史
         if (command.trim() && !commandHistory.includes(command.trim())) {
             commandHistory.push(command.trim())
             historyIndex = commandHistory.length
         }
-        
+
         return true
     } catch (error) {
         console.error('发送命令失败:', error)
@@ -492,6 +492,7 @@ defineExpose({ open, close: handleClose, sendCommand, isSSHConnected, getSocket,
 
 :deep(.xterm-screen) {
     background-color: #1e1e1e !important;
+    width: 100%!important;
 }
 
 /* 滚动条样式 */
