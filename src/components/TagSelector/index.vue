@@ -175,7 +175,7 @@ const handleSelectAllChange = (value: boolean) => {
 const handleDeleteTag = (tag: string) => {
   // 从tags store中删除标签
   tagsStore.removeTag(tag, props.type)
-  
+
   // 如果当前选中的标签中包含被删除的标签，也要从选中列表中移除
   if (selectedTags.value.includes(tag)) {
     selectedTags.value = selectedTags.value.filter(t => t !== tag)
