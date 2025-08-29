@@ -35,8 +35,8 @@
           <div style="text-align: left">
             <el-button type="primary" @click="createDir">新建文件夹</el-button>
             <el-button type="primary" v-if="!isSelect" @click="isSelect = true">批量处理</el-button>
-            <el-button type="primary" v-else @click="isSelect = false">取消</el-button>
-            <el-button type="primary" v-if="isSelect" @click="delobj">删除</el-button>
+            <el-button type="warning" v-else @click="isSelect = false">取消</el-button>
+            <el-button type="danger" v-if="isSelect" @click="delobj">删除</el-button>
             <el-button type="primary" v-if="!isSelect" @click="handleKey">上传文件</el-button>
           </div>
         </el-col>
@@ -269,7 +269,7 @@ const imgList: ImgList = reactive({
   imgloadlist: [],
 });
 
-const baseUrl = ref(import.meta.env.VITE_API_BASE_URL);
+// const baseUrl = ref(import.meta.env.VITE_API_BASE_URL);
 // const upfiles = ref<any>([]);
 // const fileType = ref([]);
 
@@ -592,7 +592,8 @@ watch(
   }
 
   .select_box_select {
-    border: 3px solid #03bf8a;
+    // border: 3px solid #03bf8a;
+    border: 3px solid red;
     border-radius: 4px;
   }
 
