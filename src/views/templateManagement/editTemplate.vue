@@ -82,6 +82,23 @@ const getProjectDetail = async (id: number) => {
     hosts: res.hosts,
     cloudHosts: res.cloud_hosts,
   }
+
+  // 回显资源文件
+  if (res.files && res.files.length > 0) {
+    selectedResourceId.value = res.files.map((file: { id: any; }) => file.id)
+    selectedResources.value = res.files.map((file: { id: any; path: any; remote_path: any; }) => ({
+      id: file.id,
+      label: file.path,
+      inputValue: file.remote_path || file.path
+    }))
+    
+    // 预加载目录结构以确保正确回显
+    const filePaths = res.files.map((file: { path: any; }) => file.path)
+    if (selectResourceRef.value) {
+      await selectResourceRef.value.preloadPathStructure(filePaths)
+    }
+  }
+
   groupList.value = res.script_groups.map((item: any) => {
     return {
       name: item.name,
@@ -100,11 +117,13 @@ const getProjectDetail = async (id: number) => {
           script_id: script.script_id,
           hosts: script.hosts,
           cloudHosts: script.cloud_hosts,
-          run_env: (script.hosts.length === 0 && script.cloud_hosts.length === 0) ? 1 : 2
+          run_env: (script.hosts?.length === 0 && script.cloud_hosts?.length === 0) ? 1 : 2
         }
       })
     }
   })
+  //这里返回的res.files有id,path,remote_path三个字段，
+
   console.log(groupList.value)
   if (groupList.value.length > 0) {
     currentGroupIndex.value = 0
@@ -144,20 +163,24 @@ const open = async (row: any) => {
 // 确定设置模板
 const handleConfirm = async () => {
   const script_groups = groupList.value.map((item: any, index: number) => {
+    item.hosts = item.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? []
+    item.cloudHosts = item.cloudHosts?.filter((host: any) => formData.value.cloudHosts.findIndex((i: any) => i === host) > -1) ?? []
     return {
       ...item,
       index,
       _uuid: item._uuid,
-      hosts:item.run_env===2?item.hosts:[],
-      cloud_hosts: item.run_env===2?item.cloudHosts:[],
+      hosts: item.run_env === 2 ? item.hosts : [],
+      cloud_hosts: item.run_env === 2 ? item.cloudHosts : [],
       scripts: item.scripts.map((script: any, scriptIndex: number) => {
+        script.hosts = script.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? []
+        script.cloudHosts = script.cloudHosts?.filter((host: any) => formData.value.cloudHosts.findIndex((i: any) => i === host) > -1) ?? []
         return {
           params: script.parameters === "" ? {} : script.parameters,
           script_id: script.script_id,
           index: scriptIndex,
           _uuid: script._uuid,
-          hosts: script.run_env===2?script.hosts:[],
-          cloud_hosts: script.run_env===2?script.cloudHosts:[],
+          hosts: script.run_env === 2 ? script.hosts : [],
+          cloud_hosts: script.run_env === 2 ? script.cloudHosts : [],
         }
       })
     }
@@ -174,6 +197,18 @@ const handleConfirm = async () => {
     await formRef.value.validate();
     if (props.isPorject) {
       // params.config = [{ params: params.config }]
+      const files = selectedResources.value.map((item: {
+        inputValue: any; id: any; path: any;
+      }) => {
+        return {
+          id: item.id,
+          path: item.path,
+          remote_path: item.inputValue,
+        }
+      })
+      Object.assign(params, {
+        files: files
+      })
       if (isEdit.value) {
         await project.update(params);
       } else {
@@ -246,6 +281,26 @@ const drawerTitle = computed(() => {
 const handleTemplateChange = async (val: any) => {
   await getTemplateDetail(val.id)
 }
+
+
+import selectResource from '@/components/selectResource/index.vue'
+import FileNameDisplay from '@/components/FileNameDisplay/index.vue'
+const selectedResourceId = ref<any>([])
+const selectedResources = ref<any>([])
+const selectResourceRef = ref()
+const handleResourceChange = (val: any) => {
+  selectedResourceId.value = val.map((item: { value: any; }) => item.value)
+
+  // 保留已存在资源的inputValue，只为新增资源设置空值
+  const existingResources = new Map(selectedResources.value.map((res: { id: any; inputValue: any; }) => [res.id, res.inputValue]))
+
+  selectedResources.value = val.map((item: { value: unknown; label: any; path: any; }) => ({
+    id: item.value,
+    label: item.path,
+    inputValue: existingResources.get(item.value) || item.label,
+    path: item.path
+  }))
+}
 </script>
 <template>
   <div>
@@ -256,35 +311,74 @@ const handleTemplateChange = async (val: any) => {
             <el-form :model="formData" ref="formRef" label-width="auto" require-asterisk-position="right"
               :rules="rulesDataRules">
               <div style="margin-bottom: 20px;">
-                <el-form-item v-if="!isPorject" label="模板名称" prop="name" class="template-name-field">
-                  <el-input v-model="formData.name" placeholder="请输入模板名称" style="width: 20rem;" clearable />
-                </el-form-item>
-                <template v-else>
-                  <el-form-item label="项目名称" prop="name" class="template-name-field">
-                    <el-input v-model="formData.name" placeholder="请输入项目名称" style="width: 20rem;" clearable />
-                  </el-form-item>
-                  <el-form-item label="选择模板" prop="template" class="template-name-field">
-                    <selectTemplate v-model="formData.template_id" @change="handleTemplateChange" placeholder="请选择模板"
-                      style="width: 20rem;" />
-                  </el-form-item>
-                </template>
-                <el-form-item label="标签">
-                  <TagSelector v-model="formData.tags" style="width: 20rem;" type="template" />
-                </el-form-item>
-                <el-form-item label="描述" prop="description">
-                  <el-input v-model="formData.description" placeholder="请输入描述" />
-                </el-form-item>
-                <el-form-item v-if="isPorject" label="请选择服务器" prop="hosts" class="template-name-field">
-                  <selectHost v-model="formData.hosts" placeholder="请选择服务器" style="width: 20rem;" />
-                </el-form-item>
-                <el-form-item v-if="isPorject" label="请选择云主机" prop="hosts" class="template-name-field">
-                  <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 20rem;" />
-                </el-form-item>
-                <el-form-item label="自定义字段">
-                  <div class="fields-container">
-                    <DataEditor v-model="formData.config" />
-                  </div>
-                </el-form-item>
+                <el-row :gutter="20">
+                  <el-col :span="12" v-if="!isPorject">
+                    <el-form-item label="模板名称" prop="name" class="template-name-field">
+                      <el-input v-model="formData.name" placeholder="请输入模板名称" style="width: 100%;" clearable />
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="12" v-if="isPorject">
+                    <el-form-item label="项目名称" prop="name" class="template-name-field">
+                      <el-input v-model="formData.name" placeholder="请输入项目名称" style="width: 100%;" clearable />
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="12" v-if="isPorject">
+                    <el-form-item label="选择模板" prop="template" class="template-name-field">
+                      <selectTemplate v-model="formData.template_id" @change="handleTemplateChange" placeholder="请选择模板"
+                        style="width: 100%;" />
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="12">
+                    <el-form-item label="标签">
+                      <TagSelector v-model="formData.tags" style="width: 100%;" type="template" />
+                    </el-form-item>
+
+                  </el-col>
+                  <el-col :span="12">
+                    <el-form-item label="描述" prop="description">
+                      <el-input v-model="formData.description" placeholder="请输入描述" />
+                    </el-form-item>
+
+                  </el-col>
+                  <el-col :span="12">
+
+                    <el-form-item v-if="isPorject" label="请选择服务器" prop="hosts" class="template-name-field">
+                      <selectHost v-model="formData.hosts" placeholder="请选择服务器" style="width: 100%;" />
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="12">
+                    <el-form-item v-if="isPorject" label="请选择云主机" prop="hosts" class="template-name-field">
+                      <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%;" />
+                    </el-form-item>
+
+                  </el-col>
+                  <el-col :span="24">
+                    <el-form-item label="选择资源">
+                      <selectResource ref="selectResourceRef" style="width: 100%;" multiple v-model="selectedResourceId" placeholder="请选择资源文件"
+                        :onlyDirectory="false" rootPath="/" @change="handleResourceChange" />
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="24" v-if="selectedResources.length > 0">
+                    <el-form-item label="资源配置">
+                      <div class="resource-config-container">
+                        <div v-for="resource in selectedResources" :key="resource.id" class="resource-config-item">
+                          <div class="resource-label">
+                            <FileNameDisplay :path="resource.label" :maxWidth="'120px'" />
+                          </div>
+                          <el-input v-model="resource.inputValue" placeholder="请输入远程路径" class="resource-input" />
+                        </div>
+                      </div>
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="24">
+                    <el-form-item label="自定义字段">
+                      <div class="fields-container">
+                        <DataEditor v-model="formData.config" />
+                      </div>
+                    </el-form-item>
+
+                  </el-col>
+                </el-row>
               </div>
             </el-form>
           </div>
@@ -449,6 +543,35 @@ const handleTemplateChange = async (val: any) => {
     }
   }
 
+}
+
+.resource-config-container {
+  max-height: 200px;
+  overflow: auto;
+  padding-right: 10px;
+  width: 100%;
+
+  .resource-config-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 12px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    .resource-label {
+      min-width: 120px;
+      font-weight: 500;
+      color: #606266;
+      flex-shrink: 0;
+    }
+
+    .resource-input {
+      flex: 1;
+    }
+  }
 }
 
 .script-right-title {

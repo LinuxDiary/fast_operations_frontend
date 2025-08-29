@@ -1,7 +1,7 @@
 <template>
-  <div @click.stop @mousedown.stop @mouseup.stop>
+  <div @click.stop @mousedown.stop @mouseup.stop style="width: 200px;">
     <el-select v-model="selectedTags" :placeholder="placeholder" multiple filterable allow-create default-first-option
-      collapse-tags collapse-tags-tooltip :max-collapse-tags="3" style="width: 200px;" :reserve-keyword="false"
+      collapse-tags collapse-tags-tooltip :max-collapse-tags="3" style="width: 100%;" :reserve-keyword="false"
       :disabled="disabled" :size="size" clearable @change="handleTagChange"
       @click.stop @mousedown.stop @mouseup.stop>
       <template #header>
