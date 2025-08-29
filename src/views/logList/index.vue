@@ -1,6 +1,6 @@
 <template>
-  <iframe 
-    class="iframe-box" 
+  <iframe
+    class="iframe-box"
     :src="url"
     allow="camera; microphone; geolocation; storage-access; clipboard-read; clipboard-write; fullscreen; payment; usb; midi; encrypted-media; autoplay; picture-in-picture; display-capture; web-share; accelerometer; gyroscope; magnetometer; ambient-light-sensor; battery; bluetooth; nfc; speaker-selection; sync-xhr; xr-spatial-tracking"
     sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals allow-orientation-lock allow-pointer-lock allow-presentation allow-storage-access-by-user-activation allow-top-navigation allow-top-navigation-by-user-activation"
@@ -70,11 +70,9 @@
       </el-descriptions-item>
     </el-descriptions>
   </el-dialog> -->
-
-
 </template>
 <script setup lang="ts">
-const url = import.meta.env.VITE_LOG_URL
+const url = import.meta.env.VITE_API_BASE_URL + import.meta.env.VITE_LOG_URL;
 // import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
 // import {
 //   deleteProject,
@@ -132,7 +130,6 @@ const url = import.meta.env.VITE_LOG_URL
 //   getData()
 // };
 
-
 // const handleDelete = async (key: string) => {
 //   await deleteProject(key);
 //   ElMessage.success("删除成功");
@@ -165,14 +162,15 @@ const url = import.meta.env.VITE_LOG_URL
 // });
 </script>
 <style lang="scss" scoped>
-.iframe-box{
-  width: 100%;height: calc(100vh - 150px);
+.iframe-box {
+  width: 100%;
+  height: calc(100vh - 150px);
   border: 0;
 }
-.stdout-pre{
-    white-space: pre-wrap;
-    height: 200px;
-    overflow: auto;
+.stdout-pre {
+  white-space: pre-wrap;
+  height: 200px;
+  overflow: auto;
 }
 .page_client_config {
   .page_search {
@@ -184,7 +182,7 @@ const url = import.meta.env.VITE_LOG_URL
       margin-right: 20px;
       white-space: nowrap;
 
-      >span {
+      > span {
         line-height: 32px;
         margin-right: 5px;
         font-size: 14px;
@@ -198,9 +196,7 @@ const url = import.meta.env.VITE_LOG_URL
       .el-input {
         width: 200px;
       }
-
     }
-
   }
 
   .table_date {

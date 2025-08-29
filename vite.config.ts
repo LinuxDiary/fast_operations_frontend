@@ -1,29 +1,26 @@
-import { fileURLToPath, URL } from 'node:url'
+import { fileURLToPath, URL } from 'node:url';
 
-import { defineConfig, loadEnv } from 'vite'
-import vue from '@vitejs/plugin-vue'
-import vueJsx from '@vitejs/plugin-vue-jsx'
+import { defineConfig, loadEnv } from 'vite';
+import vue from '@vitejs/plugin-vue';
+import vueJsx from '@vitejs/plugin-vue-jsx';
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '')
+  const env = loadEnv(mode, process.cwd(), '');
 
   return {
-    plugins: [
-      vue(),
-      vueJsx(),
-    ],
+    plugins: [vue(), vueJsx()],
     resolve: {
       alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url))
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
     css: {
       preprocessorOptions: {
         scss: {
           // 定义全局的scss变量
-          additionalData: `@use "@/style/base.scss" as *;`
-        }
+          additionalData: `@use "@/style/base.scss" as *;`,
+        },
       },
     },
     server: {
@@ -34,10 +31,9 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: env.VITE_API_BASE_URL,
           changeOrigin: true,
-        }
-
-      }
-    }
+        },
+      },
+    },
     // css预处理器
-  }
-})
+  };
+});

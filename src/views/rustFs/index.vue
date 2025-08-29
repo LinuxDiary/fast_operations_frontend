@@ -11,7 +11,7 @@
   </div>
 </template>
 <script setup lang="ts">
-const url = import.meta.env.VITE_RUSTFS_URL;
+const url = import.meta.env.VITE_API_BASE_URL + import.meta.env.VITE_RUSTFS_URL;
 </script>
 <style lang="scss" scoped>
 .rust-box {
