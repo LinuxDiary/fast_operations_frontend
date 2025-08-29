@@ -92,7 +92,7 @@ export const useMenuStore = defineStore('menu', () => {
       name: 'cloudeHostTemplate',
       meta: {
         title: '开机模板',
-        icon: 'cloud-serve',
+        icon: 'host-template',
       },
     },
     {
