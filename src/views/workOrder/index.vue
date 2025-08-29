@@ -26,7 +26,13 @@
       <el-button type="primary" @click="handleAdd">创建工单</el-button>
     </div> -->
     <!-- 用户表格 -->
-    <el-table :data="tableData" v-loading="loading" border @row-click="handleView">
+    <el-table
+      style="height: calc(100vh - 270px); overflow: auto"
+      :data="tableData"
+      v-loading="loading"
+      border
+      @row-click="handleView"
+    >
       <!-- <el-table-column type="index" label="序号" width="60" /> -->
       <el-table-column prop="ao_title" label="工单标题" />
 
