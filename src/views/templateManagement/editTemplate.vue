@@ -91,7 +91,7 @@ const getProjectDetail = async (id: number) => {
       label: file.path,
       inputValue: file.remote_path || file.path
     }))
-    
+
     // 预加载目录结构以确保正确回显
     const filePaths = res.files.map((file: { path: any; }) => file.path)
     if (selectResourceRef.value) {
@@ -363,7 +363,7 @@ const handleResourceChange = (val: any) => {
                       <div class="resource-config-container">
                         <div v-for="resource in selectedResources" :key="resource.id" class="resource-config-item">
                           <div class="resource-label">
-                            <FileNameDisplay :path="resource.label" :maxWidth="'120px'" />
+                            <FileNameDisplay :path="resource.label" :maxWidth="'300px'" />
                           </div>
                           <el-input v-model="resource.inputValue" placeholder="请输入远程路径" class="resource-input" />
                         </div>

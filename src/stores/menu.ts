@@ -67,7 +67,7 @@ export const useMenuStore = defineStore('menu', () => {
       path: '/task',
       name: 'task',
       meta: {
-        title: '任务管理',
+        title: '脚本任务管理',
         icon: 'task',
       },
     },
@@ -75,7 +75,7 @@ export const useMenuStore = defineStore('menu', () => {
       path: '/cloudHost',
       name: 'cloudHost',
       meta: {
-        title: '云主机',
+        title: '云主机管理',
         icon: 'cloud-serve',
       },
     },
@@ -92,7 +92,7 @@ export const useMenuStore = defineStore('menu', () => {
       name: 'cloudeHostTemplate',
       meta: {
         title: '开机模板',
-        icon: 'cloud-serve',
+        icon: 'host-template',
       },
     },
     {
