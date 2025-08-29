@@ -89,6 +89,7 @@ const getProjectDetail = async (id: number) => {
     selectedResources.value = res.files.map((file: { id: any; path: any; remote_path: any; }) => ({
       id: file.id,
       label: file.path,
+      path: file.path,
       inputValue: file.remote_path || file.path
     }))
 
@@ -352,7 +353,7 @@ const handleResourceChange = (val: any) => {
                     </el-form-item>
 
                   </el-col>
-                  <el-col :span="24">
+                  <el-col :span="24" v-if="isPorject">
                     <el-form-item label="选择资源">
                       <selectResource ref="selectResourceRef" style="width: 100%;" multiple v-model="selectedResourceId" placeholder="请选择资源文件"
                         :onlyDirectory="false" rootPath="/" @change="handleResourceChange" />
