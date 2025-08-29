@@ -248,7 +248,7 @@ const handleDeleteMenu = (item: any, index: number) => {
 const currentActionRow = ref<any>()
 const currentEditIndex = ref(0)
 const handleEditAction = (row: any, index: number) => {
-  actionForm.value = { ...row,run_env:(row.hosts.length==0&&row.cloudHosts.length===0)?1:2 }
+  actionForm.value = { ...row,run_env:(row.hosts?.length==0&&row.cloudHosts?.length===0)?1:2 }
   isEditAction.value = true
   currentActionRow.value = row
   currentEditIndex.value = index
