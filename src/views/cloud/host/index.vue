@@ -8,7 +8,8 @@
             <SelectAccount v-model="searchForm.aws_name" @change="handleAccountChange" />
           </el-form-item>
           <el-form-item label="名称">
-            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable @keyup.enter="handleSearchClick"></el-input>
+            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable
+              @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
           <el-form-item label="邮箱">
             <el-input style="width: 200px" clearable v-model="searchForm.email" placeholder="请输入邮箱"
@@ -74,7 +75,8 @@
       </div>
       <div>
         <el-table height="calc(100vh - 380px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
-          class="host-table" @selection-change="handleSelectionChange" @expand-change="handleExpandChange" @sort-change="handleSortChange">
+          class="host-table" @selection-change="handleSelectionChange" @expand-change="handleExpandChange"
+          @sort-change="handleSortChange">
           <el-table-column type="selection" width="55"></el-table-column>
           <el-table-column type="expand" width="120" label="终端">
             <template #default="{ row }">
@@ -124,35 +126,39 @@
               <el-tag :type="row.active ? 'success' : 'danger'">{{ row.active ? '可用' : '不可用' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column  label="标签">
+          <el-table-column label="标签">
             <template #default="{ row }">
               <div>
-                <el-tag v-for="tag in row.tags" :key="tag" >
+                <el-tag v-for="tag in row.tags" :key="tag">
                   {{ tag }}
                 </el-tag>
               </div>
             </template>
           </el-table-column>
           <el-table-column prop="instance.InstanceType" label="实例" sortable="custom"></el-table-column>
-          <el-table-column prop="instance.PublicDnsName" label="公有IPv4 DNS" show-overflow-tooltip width="180" sortable="custom">
+          <el-table-column prop="instance.PublicDnsName" label="公有IPv4 DNS" show-overflow-tooltip width="180"
+            sortable="custom">
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicDnsName)"
                 title="点击复制ID" type="primary">{{ row.instance.PublicDnsName || '-' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PublicIpAddress" label="公有IPv4 地址" width="140" show-overflow-tooltip sortable="custom">
+          <el-table-column prop="instance.PublicIpAddress" label="公有IPv4 地址" width="140" show-overflow-tooltip
+            sortable="custom">
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
                 title="点击复制ID" type="primary">{{ row.instance.PublicIpAddress || '-' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PrivateDnsName" label="私有IPv4 DNS" width="180" show-overflow-tooltip sortable="custom">
+          <el-table-column prop="instance.PrivateDnsName" label="私有IPv4 DNS" width="180" show-overflow-tooltip
+            sortable="custom">
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateDnsName)"
                 title="点击复制ID" type="primary">{{ row.instance.PrivateDnsName || '-' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PrivateIpAddress" label="私有IPv4 地址" width="140" show-overflow-tooltip sortable="custom">
+          <el-table-column prop="instance.PrivateIpAddress" label="私有IPv4 地址" width="140" show-overflow-tooltip
+            sortable="custom">
             <template #default="{ row }">
               <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateIpAddress)"
                 title="点击复制ID" type="primary">{{ row.instance.PrivateIpAddress || '-' }}</el-tag>
@@ -168,10 +174,12 @@
           <el-table-column label="操作" :width="160" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons">
-                <template v-if="row.active">
-                  <el-button type="success" plain size="small" v-if="row.instance.State.Code === 48"
+                <template v-if="row.instance.State.Code !== 48">
+                  <el-button type="success" plain size="small"
+                    v-if="row.instance.State.Code === 80"
                     @click="handleStartClick(row)">启动</el-button>
-                  <el-button type="danger" plain size="small" v-else @click="handleStopClick(row)">关闭</el-button>
+                  <el-button type="danger" plain size="small" v-else-if="row.instance.State.Code === 16"
+                    @click="handleStopClick(row)">关闭</el-button>
                   <el-dropdown @click="updateClientConfigHandler(row)" split-button type="primary" size="small">
                     配置
                     <template #dropdown>
@@ -230,7 +238,8 @@
   <el-dialog v-model="securityVisible" title="编辑安全组">
     <el-form>
       <el-form-item label="安全组">
-        <selectSecurityGroup style="width: 100%;" v-model="securityData.security_groups" :account-id="securityData.account_id" :vpcId="securityData.instance.VpcId"/>
+        <selectSecurityGroup style="width: 100%;" v-model="securityData.security_groups"
+          :account-id="securityData.account_id" :vpcId="securityData.instance.VpcId" />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -576,7 +585,7 @@ const handleTaskSubmit = async () => {
     return;
   }
   try {
-     await ec2instance.runTask({
+    await ec2instance.runTask({
       instanceIds: selectedServers.value.map(item => item.id),
       taskId: taskData.value.task_id
     })

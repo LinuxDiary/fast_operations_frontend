@@ -67,10 +67,7 @@
           </el-table-column>
           <el-table-column prop="status" label="任务状态">
             <template #default="{ row }">
-              <div class="status-item">
-                <span class="status-dot" :class="`status-${row.status}`"></span>
-                <span class="status-text">{{ getStatusLabel(row.status) }}</span>
-              </div>
+              <StatusIndicator :status="row.status" />
             </template>
           </el-table-column>
 
@@ -114,14 +111,14 @@
           <el-table-column label="操作" width="240" fixed="right">
             <template #default="{ row }">
               <div class="action-buttons">
-                <el-button type="primary" plain size="small" @click="viewCronJobHandler(row)">
-                  详情
-                </el-button>
-                <el-button type="warning" plain size="small" @click="updateCronJobHandler(row)">
-                  编辑
-                </el-button>
                 <el-button type="danger" plain size="small" @click="deleteCronJobHandler(row)">
                   删除
+                </el-button>
+                <el-button type="primary" plain size="small" @click="updateCronJobHandler(row)">
+                  修改
+                </el-button>
+                <el-button plain size="small" @click="viewCronJobHandler(row)">
+                  详情
                 </el-button>
               </div>
             </template>
@@ -148,6 +145,7 @@ import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import TagSelector from '@/components/TagSelector/index.vue'
 import tooltipEasyTime from '@/components/tooltipEasyTime/index.vue'
+import StatusIndicator from '@/components/StatusIndicator/index.vue'
 import CronJobEdit from './components/edit.vue'
 import CronJobDetail from './components/detail.vue'
 import { cronJob } from '@/api'
@@ -319,18 +317,6 @@ const getStatusTagType = (status: string) => {
   return statusMap[status] || 'info'
 }
 
-// 获取状态标签文本
-const getStatusLabel = (status: string) => {
-  const labelMap: Record<string, string> = {
-    pending: '等待中',
-    running: '运行中',
-    success: '成功',
-    failed: '失败',
-    disabled: '禁用'
-  }
-  return labelMap[status] || status
-}
-
 // 组件挂载时获取数据
 onMounted(() => {
   getCronJobList()
@@ -382,9 +368,6 @@ onMounted(() => {
     }
 
     .action-buttons {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
     }
   }
 
@@ -408,41 +391,5 @@ onMounted(() => {
   margin-bottom: 16px;
 }
 
-.status-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.status-pending {
-  background-color: #909399;
-}
-
-.status-running {
-  background-color: #67c23a;
-}
-
-.status-success {
-  background-color: #67c23a;
-}
-
-.status-failed {
-  background-color: #f56c6c;
-}
-
-.status-disabled {
-  background-color: #c0c4cc;
-}
-
-.status-text {
-  color: #606266;
-  font-size: 14px;
-}
 </style>
