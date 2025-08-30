@@ -166,12 +166,13 @@ const handleConfirm = async () => {
   const script_groups = groupList.value.map((item: any, index: number) => {
     item.hosts = item.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? []
     item.cloudHosts = item.cloudHosts?.filter((host: any) => formData.value.cloudHosts.findIndex((i: any) => i === host) > -1) ?? []
+    console.log('111',item)
     return {
       ...item,
       index,
       _uuid: item._uuid,
-      hosts: item.run_env === 2 ? item.hosts : [],
-      cloud_hosts: item.run_env === 2 ? item.cloudHosts : [],
+      hosts: item.hosts || [],
+      cloud_hosts:  item.cloudHosts || [],
       scripts: item.scripts.map((script: any, scriptIndex: number) => {
         script.hosts = script.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? []
         script.cloudHosts = script.cloudHosts?.filter((host: any) => formData.value.cloudHosts.findIndex((i: any) => i === host) > -1) ?? []
