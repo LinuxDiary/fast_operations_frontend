@@ -215,14 +215,14 @@ export const useMenuStore = defineStore('menu', () => {
         icon: 'log',
       },
     },
-    {
-      path: '/rustFs',
-      name: 'rustFs',
-      meta: {
-        title: 'rustFs管理',
-        icon: 'log',
-      },
-    },
+    // {
+    //   path: '/rustFs',
+    //   name: 'rustFs',
+    //   meta: {
+    //     title: 'rustFs管理',
+    //     icon: 'log',
+    //   },
+    // },
     {
       path: '/manual',
       name: 'manual',

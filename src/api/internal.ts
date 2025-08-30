@@ -1,5 +1,6 @@
 import request from './request';
 export type * from './type';
+import { useUserStore } from '@/stores/user';
 // 内网管理
 export const internalNetwork = {
   // 获取vpc列表
@@ -71,18 +72,44 @@ export const resourceSpace = {
     return request.get(`/resource/${id}`);
   },
   // 文件上传
-  // fileUpload: (file: any, path?: any): Promise<any> => {
-  //   const formData = new FormData();
-  //   formData.append('file', file);
-  //   formData.append('path', path);
-  //   return request.post(`/resource-spaces/upload`, formData, {
-  //     headers: {
-  //       'Content-Type': 'multipart/form-data',
-  //     },
-  //   });
-  // },
-  fileUpload: (formData: any): Promise<any> => {
-    return request.post(`/resource-spaces/upload`, formData);
+  // 支持两种方式：FormData对象或直接传递文件流
+  fileUpload: (data: any, headers?: any, abortController?: AbortController): Promise<any> => {
+    const config: any = {};
+    if (headers) {
+      config.headers = headers;
+    }
+    if (abortController) {
+      config.signal = abortController.signal;
+    }
+    
+    return request.post(`/resource-spaces/upload`, data, config);
+  },
+  // 流式文件上传（使用fetch）
+  fileStreamUpload: async (file: File, path: string, abortController?: AbortController): Promise<any> => {
+    const store = useUserStore();
+
+    // 将文件转换为ArrayBuffer以避免duplex相关问题
+    const arrayBuffer = await file.arrayBuffer();
+
+    const res = await fetch(`/api/resource-spaces/upload`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-Filename': encodeURIComponent(file.name),
+        'X-Filesize': String(file.size),
+        'X-Filepath': encodeURIComponent(path),
+        Authorization: store.token,
+      },
+      body: arrayBuffer,
+      signal: abortController?.signal,
+    });
+
+    if (res.ok) {
+      const result = await res.json();
+      return result;
+    } else {
+      throw new Error(`上传失败: ${res.status} ${res.statusText}`);
+    }
   },
   // 文件下载
   fileDownload: (id: any): Promise<any> => {
