@@ -210,11 +210,19 @@ const handleButtonClick = async (type: string, item?: any) => {
       type: 'warning'
     }).then(async () => {
       loadingButtion.value = true
+
       const params = {
         id: formData.value.id,
         group_uuid: rightGroup.value._uuid,
       }
       currentButton.value = item
+      if (!rightGroup.value._uuid) {
+        await ElMessageBox.confirm('分组的uuid为空，继续执行会执行项目所有任务，是否继续', '提示', {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning'
+        })
+      }
       runProjectLog(params, rightGroup.value.name)
     }
     )
@@ -228,6 +236,20 @@ const handleButtonClick = async (type: string, item?: any) => {
       // host_id: hostId.value[0],
     }
     currentButton.value = item
+    if (!rightGroup.value._uuid) {
+      await ElMessageBox.confirm('分组的uuid为空，继续执行会默认执行项目所有任务，是否继续', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      })
+    }
+    if (!item._uuid) {
+      await ElMessageBox.confirm('脚本的uuid为空，继续执行会默认执行分组所有任务，是否继续', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      })
+    }
     runProjectLog(params, item.script_entity.name)
   }
 }
