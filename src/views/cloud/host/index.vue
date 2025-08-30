@@ -97,8 +97,11 @@
           <el-table-column prop="instance.State.Name" label="实例状态" sortable="custom" width="110">
             <template #default="{ row }">
               <el-tooltip :content="row.instance.State.Name">
-                <el-tag :type="getInstanceStatusType(row.instance.State.Name)" size="small">
+                <el-tag :type="getInstanceStatusType(row.instance.State.Name)" size="small" v-if="row.active">
                   {{ getInstanceStatusText(row.instance.State.Name) }}
+                </el-tag>
+                <el-tag type="danger" size="small" v-else>
+                  已终止
                 </el-tag>
               </el-tooltip>
             </template>
