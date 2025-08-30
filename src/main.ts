@@ -59,6 +59,16 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 app.use(pinia)
 app.use(router).use(ElementPlus).use(createTerminal())
 
+// 添加全局快捷键监听
+document.addEventListener('keydown', (event) => {
+  // Ctrl+Q 快捷键
+  if (event.ctrlKey && event.key === 'q') {
+    event.preventDefault()
+    console.log(`%c🚀 前端构建时间: ${__BUILD_TIME__}`, 'color: #409eff; font-size: 14px; font-weight: bold;')
+    console.log(`%c📦 当前版本已更新`, 'color: #67c23a; font-size: 12px;')
+  }
+})
+
 // 在应用挂载后初始化Socket连接
 app.mount('#app')
 

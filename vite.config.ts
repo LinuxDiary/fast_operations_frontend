@@ -8,9 +8,21 @@ import vueJsx from '@vitejs/plugin-vue-jsx';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const isProduction = mode === 'production';
+  const buildTime = new Date().toLocaleString('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
 
   return {
     plugins: [vue(), vueJsx()],
+    define: {
+      __BUILD_TIME__: JSON.stringify(buildTime),
+    },
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -46,7 +58,7 @@ export default defineConfig(({ mode }) => {
       minify: 'terser',
       terserOptions: {
         compress: {
-          drop_console: isProduction,
+          drop_console: false, // 保留console.log以便快捷键功能正常工作
           drop_debugger: isProduction,
         },
       },
