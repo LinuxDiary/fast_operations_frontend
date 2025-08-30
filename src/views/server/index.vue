@@ -64,14 +64,11 @@
           <el-table-column prop="name" label="名称" align="center"></el-table-column>
           <el-table-column prop="ip" label="IP" align="center"></el-table-column>
           <el-table-column prop="sshport" label="端口" align="center"></el-table-column>
-          <el-table-column prop="tags" label="标签" align="center">
+          <el-table-column prop="tags" label="标签" align="left">
             <template #default="{ row }">
-              <div class="tags-container">
-                <el-tag v-for="(tag, index) in row.tags" effect="light" :key="tag" type="primary" size="small"
-                  :style="{ marginRight: index < row.tags.length - 1 ? '6px' : '0', marginBottom: '4px' }">
-                  {{ tag }}
-                </el-tag>
-              </div>
+              <el-tag v-for="(tag, index) in row.tags" effect="light" :key="tag" type="primary" size="small">
+                {{ tag }}
+              </el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="type" label="类型" align="center">
@@ -209,7 +206,7 @@ const handleExpandChange = (row: any, expandedRows: any[]) => {
 
 const query = ref({
   tags: [],
-  name:'',
+  name: '',
   all: false
 })
 const editClientConfigRef = ref();
@@ -296,14 +293,14 @@ const handleTagChange = (values: string[]) => {
   })
 
 }
-const handleSearchClick=()=>{
+const handleSearchClick = () => {
 
   getData()
 }
-const handleResetClick=()=>{
-  query.value={
+const handleResetClick = () => {
+  query.value = {
     tags: [],
-    name:'',
+    name: '',
     all: false
   }
   getData()
@@ -640,11 +637,11 @@ const handleBatchFile = async () => {
 }
 
 .tags-container {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 6px;
-  max-width: 200px;
-  line-height: 1.2;
+  // display: flex;
+  // flex-wrap: wrap;
+  // align-items: center;
+  // gap: 6px 6px;
+  // max-width: 200px;
+  // line-height: 1.2;
 }
 </style>
