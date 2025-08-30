@@ -72,7 +72,7 @@
             <!-- <ObjectInput :model-value="scriptForm.parameters" @update:modelValue="(val: any) => {
               scriptForm.parameters = val
             }" /> -->
-            <customFieldBuilder v-model="scriptForm.form_str" style="width: 100%;"/>
+            <customFieldBuilder v-model="scriptForm.form_str" style="width: 100%;max-height: calc(100vh - 380px);"/>
           </el-form-item>
         </el-col>
         <el-col :span="16">
