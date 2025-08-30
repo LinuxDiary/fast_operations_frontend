@@ -181,7 +181,9 @@
   </div>
 
   <!-- 上传文件 -->
-  <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
+  <!-- <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" /> -->
+  <!-- 流式上传文件 -->
+  <streamUploadDialog ref="streamUploadDialogRef" @submit="importCodeSubmit" @cancel="handleUploadCancel" />
 
   <AddResource ref="editAccountRef" @close="getCloseCallBack"></AddResource>
 </template>
@@ -196,7 +198,8 @@ import resource_home from '@/assets/img/resource_home.png';
 import resource_drop from '@/assets/img/resource_drop.png';
 import { resourceSpace } from '@/api/internal';
 import AddResource from './addResource.vue';
-import importCodeDialog from '@/components/importCodeDialog/index.vue';
+// import importCodeDialog from '@/components/importCodeDialog/index.vue';
+import streamUploadDialog from '@/components/streamUploadDialog/index.vue';
 import img_ini from '@/assets/img/resource/ini.svg';
 import img_sh from '@/assets/img/resource/sh.svg';
 import img_shell from '@/assets/img/resource/shell.svg';
@@ -474,6 +477,7 @@ const delobj = async () => {
   try {
     await resourceSpace.deleteResourceSpace({ ids: selectList.map(item => item.rs_id) });
     ElMessage.success('删除成功');
+    isSelect.value = false;
     getMaterialList();
   } catch (error) {
     console.error('请求失败:', error);
@@ -524,26 +528,124 @@ const imgload = async () => {
 };
 
 // 文件上传
-const importCodeDialogRef = ref();
+// const importCodeDialogRef = ref();
+const streamUploadDialogRef = ref();
 const handleKey = () => {
   // currentRow.value = row;
-  importCodeDialogRef.value.open();
+  // 使用流式上传对话框
+  streamUploadDialogRef.value.open();
 };
-const importCodeSubmit = async (formData: FormData) => {
-  // await uploadSecretKeyManagement(formData);
-  formData.append('path', query.rs_path);
+const importCodeSubmit = async (fileData: {
+  stream: ReadableStream;
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+  abortController?: AbortController;
+}) => {
   try {
-    await resourceSpace.fileUpload(formData);
-    ElMessage.success('文件上传成功');
-    importCodeDialogRef.value.close();
+    // 判断文件大小，大于50M使用文件流，否则使用FormData
+    const fileSizeLimit = 50 * 1024 * 1024; // 50MB
+
+    if (fileData.fileSize > fileSizeLimit) {
+      // // 大文件使用文件流上传
+      // console.log('使用文件流上传大文件');
+
+      // const headers = {
+      //   // 'Content-Type': 'application/octet-stream',
+      //   'Content-Type': fileData.fileType,
+      //   'Content-Disposition': `attachment; filename="${encodeURIComponent(fileData.fileName)}"`,
+      //   'X-Filepath': encodeURIComponent(query.rs_path),
+      //   'X-Filename': encodeURIComponent(fileData.fileName),
+      //   'X-Filesize': fileData.fileSize.toString(),
+      //   'X-Mimetype': fileData.fileType,
+      // };
+
+      // await resourceSpace.fileUpload(fileData.stream, headers);
+      // ElMessage.success('文件上传成功');
+      // streamUploadDialogRef.value.close();
+
+      // 将ReadableStream转换为File对象
+      const reader = fileData.stream.getReader();
+      const chunks = [];
+      let done = false;
+
+      while (!done) {
+        const { value, done: readerDone } = await reader.read();
+        done = readerDone;
+        if (value) {
+          chunks.push(value);
+        }
+      }
+
+      const blob = new Blob(chunks, { type: fileData.fileType });
+      const file = new File([blob], fileData.fileName, { type: fileData.fileType });
+
+      // 使用新的流式上传API
+      try {
+        const result = await resourceSpace.fileStreamUpload(file, query.rs_path, fileData.abortController);
+        console.log(`上传成功：${JSON.stringify(result, null, 2)}`);
+      } catch (err) {
+        console.error('上传失败:', err);
+        throw err;
+      }
+      ElMessage.success('文件上传成功');
+      streamUploadDialogRef.value.close();
+    } else {
+      // 小文件使用FormData上传
+      console.log('使用FormData上传小文件');
+
+      // 将ReadableStream转换为File对象
+      const reader = fileData.stream.getReader();
+      const chunks = [];
+      let done = false;
+
+      while (!done) {
+        const { value, done: readerDone } = await reader.read();
+        done = readerDone;
+        if (value) {
+          chunks.push(value);
+        }
+      }
+
+      const blob = new Blob(chunks, { type: fileData.fileType });
+      const file = new File([blob], fileData.fileName, { type: fileData.fileType });
+
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('path', query.rs_path);
+
+      await resourceSpace.fileUpload(formData, undefined, fileData.abortController);
+      ElMessage.success('文件上传成功');
+      streamUploadDialogRef.value.close();
+    }
+
     getMaterialList();
   } catch (error: any) {
+    // 如果是用户取消的请求，不显示错误消息
+    if (error.name === 'AbortError') {
+      return;
+    }
+    
     if (error.code === 400 && error.message === 'Invalid file path') {
       ElMessage.error('文件路径格式无效，请确保路径格式正确');
     } else {
       ElMessage.error('文件上传失败');
     }
   }
+};
+
+// 处理上传错误
+const handleUploadError = (error: any) => {
+  if (error.code === 400 && error.message === 'Invalid file path') {
+    ElMessage.error('文件路径格式无效，请确保路径格式正确');
+  } else {
+    ElMessage.error('文件上传失败');
+  }
+};
+
+// 处理上传取消
+const handleUploadCancel = () => {
+  ElMessage.info('文件上传已取消');
 };
 
 onMounted(async () => {
