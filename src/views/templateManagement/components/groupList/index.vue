@@ -262,14 +262,14 @@ const handleAddActionConfirm = async () => {
   console.log(actionForm.value)
   if (isEditAction.value) {
     groupList.value[currentEditIndex.value].name = actionForm.value.name
-    groupList.value[currentEditIndex.value].hosts = actionForm.value.hosts
-    groupList.value[currentEditIndex.value].cloudHosts = actionForm.value.cloudHosts
+    groupList.value[currentEditIndex.value].hosts = actionForm.value.run_env === 2 ? actionForm.value.hosts : []
+    groupList.value[currentEditIndex.value].cloudHosts = actionForm.value.run_env === 2 ? actionForm.value.cloudHosts : []
   } else {
     groupList.value.push({
       name: actionForm.value.name,
       // description: actionForm.value.description,
-      hosts: actionForm.value.hosts,
-      cloudHosts: actionForm.value.cloudHosts,
+      hosts: actionForm.value.run_env === 2 ? actionForm.value.hosts : [],
+      cloudHosts: actionForm.value.run_env === 2 ? actionForm.value.cloudHosts : [],
       scripts: [{
         script_id: '',
         form_str: '',
