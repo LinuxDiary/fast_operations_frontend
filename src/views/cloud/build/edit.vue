@@ -7,7 +7,7 @@ import ObjectInput from "@/views/templateManagement/components/ObjectInput.vue";
 import {  execTask, getTaskFile, getTaskInfo } from "@/api";
 import { useTaskLogStore } from "@/stores/tasklog";
 import { SourceType, useDownloadStore } from '@/stores/download'
-
+import selectField from '@/views/cloud/build/components/selectField.vue'
 
 const drawer = ref(false);
 const isEdit = ref(false);
@@ -115,7 +115,6 @@ watch(
     }
   }
 )
-
 onMounted(() => {
   // 初始化时加载本地存储的任务日志
   taskLogStore.loadFromLocalStorage()
@@ -205,6 +204,9 @@ const handleGetFile = async () => {
     downloadLoading.value = false
   }
 }
+const handleFieldConfirm = (data: any) => {
+  serverData.value.env = data
+}
 </script>
 
 <template>
@@ -257,10 +259,18 @@ const handleGetFile = async () => {
           <el-input v-model="serverData.targetFullPath" placeholder="请输入打包存放路径" resize="none" class="script-textarea" />
         </div>
       </div>
+      <!-- <div class="detil-warp">
+        <span class="detil-title">
+          选择参数模板
+        </span>
+        <div class="detil-box">
+        </div>
+      </div> -->
       <div class="detil-warp">
         <span class="detil-title">
           参数
         </span>
+        <selectField  ref="selectFieldRef" @confirm="handleFieldConfirm" />
         <div class="detil-box">
           <ObjectInput :model-value="serverData.env" @update:modelValue="(val: object) => {
             serverData.env = val

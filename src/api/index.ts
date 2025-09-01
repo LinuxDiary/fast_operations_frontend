@@ -683,3 +683,8 @@ export const hostTemplate = {
     return request.post(`/cloud-template/${data}`)
   }
 }
+export const thirdData = {
+  getList: (): Promise<any> => {
+    return request.post('/third-data/list', {});
+  },
+}
