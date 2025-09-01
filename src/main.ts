@@ -5,6 +5,7 @@ import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
 import 'animate.css'
 import './style/index.scss'
+import './style/hotReload.scss'
 import App from './App.vue'
 import "md-editor-v3/lib/style.css";
 import router from './router'
