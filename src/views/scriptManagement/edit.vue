@@ -12,7 +12,7 @@
           <el-form-item label="类型" prop="script_type">
             <el-radio-group :disabled="isEdit" v-model="scriptForm.script_type" @change="handleScriptTypeChange">
               <el-radio v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
-              }}</el-radio>
+                }}</el-radio>
             </el-radio-group>
             <!-- <el-select v-model="scriptForm.script_type" placeholder="请选择类型" clearable style="width: 300px;"
               @change="handleScriptTypeChange">
@@ -64,15 +64,16 @@
 </el-form-item> -->
 
           <el-form-item label="云函数变量" prop="cloud_params" v-if="scriptForm.script_type === 'cloud_func'">
-            <anylysisScript v-if="scriptForm.form_str && scriptForm.cloud_params"
-              :typeObj="TypeParser.parseType(scriptForm.form_str)" v-model="scriptForm.cloud_params" style="width: 100%;" />
+            <anylysisScript v-if="scriptForm.form_str && scriptForm.cloud_params" :key="cloudParamsKeys"
+              :typeObj="TypeParser.parseType(scriptForm.form_str)" v-model="scriptForm.cloud_params"
+              style="width: 100%;" />
           </el-form-item>
 
           <el-form-item label="自定义字段" prop="env" v-else>
             <!-- <ObjectInput :model-value="scriptForm.parameters" @update:modelValue="(val: any) => {
               scriptForm.parameters = val
             }" /> -->
-            <customFieldBuilder v-model="scriptForm.form_str" style="width: 100%;max-height: calc(100vh - 380px);"/>
+            <customFieldBuilder v-model="scriptForm.form_str" style="width: 100%;max-height: calc(100vh - 380px);" />
           </el-form-item>
         </el-col>
         <el-col :span="16">
@@ -136,9 +137,19 @@ interface Script {
 const codeEditRef = ref()
 const emit = defineEmits(['close'])
 const open = async (row?: Script) => {
+  // console.log(row)
+  scriptForm.value = {
+    form_str: ''
+  }
+  cloudParamsKeys.value++
+
   if (row) {
     scriptForm.value = {
       ...row
+    }
+    if (row.script_type === 'cloud_func') {
+      currentCloudParam.value.cloud_params = row.cloud_params
+      formatData(currentCloudParam.value)
     }
     dialogVisble.value = true
     await nextTick()
@@ -171,14 +182,21 @@ const scriptFormRef = ref()
  * 确认添加/编辑脚本
  */
 const handleAddScriptConfirm = async () => {
-  console.log(scriptForm.value.form_str)
   const valid = await scriptFormRef.value.validate((valid: any) => valid)
   if (!valid) { return }
+  const params = {
+    ...scriptForm.value,
+  }
+  if (scriptForm.value.script_type === 'cloud_func') {
+    currentCloudParam.value.cloud_params.forEach((item: { key: string | number; }, index: string | number) => {
+      if (params.cloud_params.hasOwnProperty(item.key)) {
+        currentCloudParam.value.cloud_params[index].default = params.cloud_params[item.key]
+      }
+    })
+    params.cloud_params = currentCloudParam.value.cloud_params
+  }
   if (isEdit.value) {
     try {
-      const params = {
-        ...scriptForm.value,
-      }
       if (params.cloud_params === '') {
         params.cloud_params = []
       }
@@ -193,9 +211,9 @@ const handleAddScriptConfirm = async () => {
     }
     return
   }
-  const params = {
-    ...scriptForm.value,
-  }
+  // const params = {
+  //   ...scriptForm.value,
+  // }
   if (params.cloud_params === '') {
     params.cloud_params = []
   }
@@ -215,14 +233,11 @@ const getCloudeFuncs = async () => {
   const res = await getCloudFuncs()
   cloudFuncsList.value = res
 }
-/**
- * 处理云函数选择变化
- * @param value 选择的云函数值
- */
-const handleCloudeFuncsChange = (value: string) => {
-  const find = cloudFuncsList.value.find((find: any) => find.key === value)
-  scriptForm.value.cloud_params = {}
-  scriptForm.value.form_str=''
+const cloudParamsKeys = ref<any>(0)
+const currentCloudParam = ref<any>({
+
+})
+const formatData = (find: any) => {
   if (find) {
     if (!scriptForm.value.parameters) {
       scriptForm.value.parameters = {}
@@ -251,6 +266,20 @@ const handleCloudeFuncsChange = (value: string) => {
     } else {
       // cloudFuncParams.value = []
     }
+  }
+}
+/**
+ * 处理云函数选择变化
+ * @param value 选择的云函数值
+ */
+const handleCloudeFuncsChange = (value: string) => {
+  const find = cloudFuncsList.value.find((find: any) => find.key === value)
+  currentCloudParam.value = find ?? {}
+  scriptForm.value.cloud_params = {}
+  scriptForm.value.form_str = ''
+  cloudParamsKeys.value++
+  if (find) {
+    formatData(find)
   } else {
     // 如果没有选择云函数，清空相关数据
     // cloudFuncParams.value = []
