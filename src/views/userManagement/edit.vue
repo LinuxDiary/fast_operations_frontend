@@ -103,7 +103,8 @@ const handleConfirm = async () => {
         id: serverData.value.id,
         password: serverData.value.newPasswordAgain,
       };
-      await userManage.updateUserInfo(params);
+      // await userManage.updateUserInfo(params);
+      await userManage.changeUserPassword(params);
       ElMessage.success('修改成功');
     } else {
       await userManage.createUser(data);

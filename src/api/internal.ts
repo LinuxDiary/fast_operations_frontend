@@ -81,7 +81,7 @@ export const resourceSpace = {
     if (abortController) {
       config.signal = abortController.signal;
     }
-    
+
     return request.post(`/resource-spaces/upload`, data, config);
   },
   // 流式文件上传（使用fetch）
@@ -169,6 +169,10 @@ export const userManage = {
   updateUserInfo: (data: any): Promise<any> => {
     return request.post(`/users/update`, data);
   },
+  // 更改用户密码
+  changeUserPassword: (data: any): Promise<any> => {
+    return request.post(`/changeUserPassword`, data);
+  },
   // 删除用户
   deleteUser: (data: any): Promise<any> => {
     return request.post(`/users/delete`, data);
@@ -209,6 +213,10 @@ export const administrator = {
   // 更新管理员信息
   updateAdministrator: (data: any): Promise<any> => {
     return request.post(`/admins/update`, data);
+  },
+  // 更改 管理员密码
+  changeAdminPassword: (data: any): Promise<any> => {
+    return request.post(`/changeAdminPassword`, data);
   },
   //   {
   //   "id": 0
