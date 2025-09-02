@@ -193,7 +193,9 @@ const handleAddScriptConfirm = async () => {
         // 安全处理包含特殊字符的值
         let value = params.cloud_params[item.key]
         if (typeof value === 'string') {
-          // 确保字符串值被正确处理，避免JSON解析错误
+          // 先还原可能已经转义的字符，避免重复转义
+          value = value.replace(/\\\\/g, '\\').replace(/\\"/g, '"')
+          // 然后进行正确的转义
           value = value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
         }
         currentCloudParam.value.cloud_params[index].default = value
