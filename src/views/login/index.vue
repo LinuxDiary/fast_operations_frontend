@@ -2,6 +2,7 @@
   <div class="login-container">
     <div class="login-home-header">
       <img src="@/assets/login/login-logo.png" alt="">
+      <WindowControls />
     </div>
     <div class="login-body">
       <div class="login-lottie">
@@ -117,6 +118,7 @@ import { socketInitializer } from '@/utils/socketInit'
 import loginLottie from '@/assets/login/login-animate.json'
 import LottieWeb from '@/components/LottieWeb/index.vue'
 import GlowBorder from '@/components/GlowBorder/index.vue'
+import WindowControls from '@/components/WindowControls/index.vue'
 const router = useRouter()
 const loginFormRef = ref<FormInstance>()
 const loading = ref(false)
@@ -195,7 +197,7 @@ const checkRememberedUser = () => {
   const rememberMe = localStorage.getItem('rememberMe')
   const rememberedUsername = localStorage.getItem('rememberedUsername')
   const rememberedPassword = localStorage.getItem('rememberedPassword')
-  
+
   if (rememberMe === 'true' && rememberedUsername && rememberedPassword) {
     loginForm.username = rememberedUsername
     loginForm.password = rememberedPassword
@@ -227,11 +229,15 @@ checkRememberedUser()
   flex-direction: column;
   // align-items: center;
   // justify-content: center;
-  // overflow: hidden;
+  overflow: hidden;
 
   .login-home-header {
     height: 58px;
     background: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    -webkit-app-region: drag;
 
     img {
       height: 58px;
@@ -245,21 +251,31 @@ checkRememberedUser()
     background-position: center;
     display: flex;
     justify-content: center;
-    // align-items: center;
-    padding-top: 17.5vh;
+    align-items: center;
+    padding-top: 5vh;
+    min-height: calc(100vh - 58px);
+    overflow: hidden;
   }
+}
+
+.login-lottie {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .login-wrapper {
   position: relative;
   z-index: 10;
+  flex-shrink: 0;
 }
 
 .login-card {
   width: 448px;
-  padding: 40px;
-  margin-top: 8vh;
-  margin-right: 160px;
+  padding: 30px;
+  margin-top: 2vh;
+  margin-right: 80px;
   background: rgba(255, 255, 255, 0.95);
   border-radius: 16px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
@@ -402,11 +418,82 @@ checkRememberedUser()
 // 背景装饰
 
 // 响应式设计
+// Electron桌面端适配
+@media (min-width: 1400px) and (min-height: 900px) {
+  .login-body {
+    padding-top: 3vh;
+  }
+
+  .login-card {
+    margin-right: 120px;
+    padding: 35px;
+  }
+
+  .login-lottie {
+    :deep(.lottie-container) {
+      transform: scale(0.9);
+    }
+  }
+}
+
+// 中等桌面端适配
+@media (min-width: 1200px) and (max-width: 1399px) {
+  .login-body {
+    padding-top: 2vh;
+  }
+
+  .login-card {
+    margin-right: 60px;
+    padding: 25px;
+    width: 400px;
+  }
+
+  .login-lottie {
+    :deep(.lottie-container) {
+      transform: scale(0.8);
+    }
+  }
+}
+
+// 小桌面端适配
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .login-body {
+    padding-top: 1vh;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .login-lottie {
+    margin-bottom: 20px;
+    :deep(.lottie-container) {
+      transform: scale(0.6);
+    }
+  }
+
+  .login-card {
+    margin-right: 0;
+    margin-top: 0;
+    width: 380px;
+    padding: 25px;
+  }
+}
+
+// 移动端适配
 @media (max-width: 768px) {
+  .login-body {
+    flex-direction: column;
+    padding-top: 2vh;
+    align-items: center;
+  }
+
+  .login-lottie {
+    display: none; // 移动端隐藏动画
+  }
+
   .login-card {
     width: 90vw;
     padding: 30px 20px;
-    margin: 20px;
+    margin: 20px 0;
   }
 
   .login-header {
@@ -414,22 +501,25 @@ checkRememberedUser()
       font-size: 24px;
     }
   }
+}
 
-  .decoration-circle {
-    &.circle-1 {
-      width: 120px;
-      height: 120px;
-    }
+// 超小屏幕适配
+@media (max-height: 700px) {
+  .login-body {
+    padding-top: 1vh;
+  }
 
-    &.circle-2 {
-      width: 100px;
-      height: 100px;
-    }
+  .login-card {
+    margin-top: 1vh;
+    padding: 20px;
+  }
 
-    &.circle-3 {
-      width: 80px;
-      height: 80px;
-    }
+  .login-header {
+    margin-top: 20px;
+  }
+
+  .login-form {
+    margin-top: 20px;
   }
 }
 </style>

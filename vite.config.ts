@@ -19,9 +19,11 @@ export default defineConfig(({ mode }) => {
   });
 
   return {
+    base: process.env.IS_ELECTRON ? './' : '/',
     plugins: [vue(), vueJsx()],
     define: {
       __BUILD_TIME__: JSON.stringify(buildTime),
+      __IS_ELECTRON__: JSON.stringify(!!process.env.IS_ELECTRON),
     },
     resolve: {
       alias: {
@@ -38,8 +40,8 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: '0.0.0.0', // 允许通过 IP 地址访问
-      port: 8089,
-      open: true,
+      port: 8089, // Web端口
+      open: !process.env.IS_ELECTRON, // 在Electron环境下不自动打开浏览器
       proxy: {
         '/api': {
           target: env.VITE_API_BASE_URL,

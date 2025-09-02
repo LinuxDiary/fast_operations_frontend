@@ -542,9 +542,111 @@ onMounted(async () => {
 
 
 const shellRef = ref<any>(null)
-const handleShell = (row: any) => {
+// 用于存储已打开的shell窗口（仅在web环境下使用）
+const openedShellWindows = ref<Map<string, Window>>(new Map())
+// 用于管理多个shell tab的状态
+const shellTabs = ref<Array<{id: string, name: string, host: string, port: string, active: boolean}>>([])
+const activeShellTab = ref<string>('')
 
-  shellRef.value?.open(row)
+const handleShell = (row: any) => {
+  // 检测是否在Electron环境
+  const isElectron = !!(window as any).electronAPI
+
+  if (isElectron) {
+    // Electron环境：使用Electron API创建新窗口
+    openShellInElectronWindow(row)
+  } else {
+    // Web环境：使用新窗口和窗口间通信
+    openShellInBrowserWindow(row)
+  }
+}
+
+/**
+ * 在Electron新窗口中打开Shell
+ */
+const openShellInElectronWindow = (row: any) => {
+  console.log('openShellInElectronWindow', row)
+
+  if ((window as any).electronAPI && (window as any).electronAPI.openShellWindow) {
+    // 监听窗口聚焦事件
+    const handleWindowFocused = (data: {serverId: string, serverName: string}) => {
+      if (data.serverId === row.id) {
+        // ElMessage.success(`已聚焦到现有的SSH终端: ${data.serverName}`)
+        // 移除监听器
+        if ((window as any).electronAPI.removeShellWindowFocusedListener) {
+          (window as any).electronAPI.removeShellWindowFocusedListener()
+        }
+      }
+    }
+
+    // 添加监听器
+    if ((window as any).electronAPI.onShellWindowFocused) {
+      (window as any).electronAPI.onShellWindowFocused(handleWindowFocused)
+    }
+
+    // 使用Electron API创建新窗口或聚焦现有窗口
+    (window as any).electronAPI.openShellWindow({
+      serverId: row.id,
+      serverName: row.name,
+      host: row.ip,
+      port: row.sshport,
+      url: `#/shell?serverId=${row.id}&serverName=${encodeURIComponent(row.name)}&host=${row.ip}&port=${row.sshport}`
+    })
+  } else {
+    ElMessage.error('Electron API不可用，请更新应用版本')
+  }
+}
+
+/**
+ * 在浏览器新窗口中打开Shell（支持多tab）
+ */
+const openShellInBrowserWindow = (row: any) => {
+  const shellWindowKey = 'shell_main_window'
+  let shellWindow = openedShellWindows.value.get(shellWindowKey) as any
+
+  // 检查窗口是否还存在
+  if (shellWindow && shellWindow.closed) {
+    openedShellWindows.value.delete(shellWindowKey)
+    shellWindow = null
+  }
+
+  if (!shellWindow) {
+    // 创建新的shell窗口
+    const shellUrl = `#/shell?mode=multi&serverId=${row.id}&serverName=${encodeURIComponent(row.name)}&host=${row.ip}&port=${row.sshport}`
+    shellWindow = window.open(
+      shellUrl,
+      shellWindowKey,
+      'width=1200,height=800,resizable=yes,scrollbars=yes'
+    )
+
+    if (shellWindow) {
+      openedShellWindows.value.set(shellWindowKey, shellWindow)
+      shellWindow.focus()
+
+      // 监听窗口关闭事件
+      const checkClosed = setInterval(() => {
+        if (shellWindow!.closed) {
+          openedShellWindows.value.delete(shellWindowKey)
+          clearInterval(checkClosed)
+        }
+      }, 1000)
+    } else {
+      ElMessage.error('无法打开新窗口，请检查浏览器弹窗设置')
+      return
+    }
+  } else {
+    // 窗口已存在，通过postMessage发送新tab信息
+    shellWindow.postMessage({
+      type: 'ADD_SHELL_TAB',
+      data: {
+        id: row.id,
+        name: row.name,
+        host: row.host,
+        port: row.port
+      }
+    }, '*')
+    shellWindow.focus()
+  }
 }
 const currentServer = ref<any>('')
 const handleTag = (row: any) => {

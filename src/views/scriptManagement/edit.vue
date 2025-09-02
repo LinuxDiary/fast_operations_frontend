@@ -260,10 +260,10 @@ const formatData = (find: any) => {
           if (value === null || value === undefined) return ''
           return JSON.stringify(String(value)).slice(1, -1) // 移除JSON.stringify添加的外层引号
         }
-        
+
         const escapedDesc = escapeJsonValue(param.desc)
         const escapedDefault = param.default ? escapeJsonValue(param.default) : ''
-        
+
         if (param.type === 'cloud_build_machine') {
           return `${param.key}:<{"type":"select","placeholder":"${escapedDesc}","required":"${param.required}","options":${JSON.stringify(cloudBuildMachine.value)}${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`
         }

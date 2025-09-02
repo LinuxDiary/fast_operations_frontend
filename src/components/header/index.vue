@@ -1,33 +1,36 @@
 <template>
-  <div class="header-left">
-    <div class="logo">
+  <div class="header-container">
+    <div class="header-left">
+      <div class="logo">
+      </div>
     </div>
-  </div>
-  <div class="header-right">
-    <el-icon size="24" color="#8890A1" title="日志" style="margin-right: 24px; cursor: pointer"
-      @click="handleDocumentClick">
-      <img style="width: 24px;" src="@/assets/home/log.png" alt="">
-    </el-icon>
-    <el-icon size="24" color="#67c23a" title="下载" style="margin-right: 12px; cursor: pointer"
-      @click="handleDownloadClick">
-      <img style="width: 24px;" src="@/assets/menu/download.png" alt="">
-    </el-icon>
-    <el-divider direction="vertical" />
-    <el-dropdown>
-    <span class="user-info">
-      <el-avatar :size="36" :src="userAvatar" />
-      <span class="user-name">{{ userName }}</span>
-    </span>
-    <template #dropdown>
-      <el-dropdown-menu>
-        <el-dropdown-item @click="resetGuides" v-if="isDev">
-          <el-icon><Refresh /></el-icon>
-          重置指引
-        </el-dropdown-item>
-        <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
-      </el-dropdown-menu>
-    </template>
-  </el-dropdown>
+    <div class="header-right">
+      <el-icon size="24" color="#8890A1" title="日志" style="margin-right: 24px; cursor: pointer"
+        @click="handleDocumentClick">
+        <img style="width: 24px;" src="@/assets/home/log.png" alt="">
+      </el-icon>
+      <el-icon size="24" color="#67c23a" title="下载" style="margin-right: 12px; cursor: pointer"
+        @click="handleDownloadClick">
+        <img style="width: 24px;" src="@/assets/menu/download.png" alt="">
+      </el-icon>
+      <el-divider direction="vertical" />
+      <el-dropdown>
+      <span class="user-info">
+        <el-avatar :size="36" :src="userAvatar" />
+        <span class="user-name">{{ userName }}</span>
+      </span>
+      <template #dropdown>
+        <el-dropdown-menu>
+          <el-dropdown-item @click="resetGuides" v-if="isDev">
+            <el-icon><Refresh /></el-icon>
+            重置指引
+          </el-dropdown-item>
+          <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
+        </el-dropdown-menu>
+      </template>
+    </el-dropdown>
+    </div>
+    <WindowControls />
   </div>
   <LogDrawer />
   <!-- </el-header> -->
@@ -37,6 +40,7 @@
 import router from '@/router'
 import { useUserStore } from '@/stores/user'
 import LogDrawer from '../logDrawer/index.vue'
+import WindowControls from '../WindowControls/index.vue'
 import {useLogStore} from '@/stores/log'
 import { useDownloadStore } from '@/stores/download'
 import { storeToRefs } from 'pinia'
@@ -81,9 +85,19 @@ const resetGuides = () => {
 </script>
 
 <style scoped lang="scss">
+.header-container {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  width: 100%;
+  height: 100%;
+  -webkit-app-region: drag;
+}
+
 .header-left {
   display: flex;
   align-items: center;
+  -webkit-app-region: no-drag;
 
   .logo {
     height: 50px;
@@ -100,6 +114,7 @@ const resetGuides = () => {
 .header-right {
   display: flex;
   align-items: center;
+  -webkit-app-region: no-drag;
 
   .user-language {
     margin-right: 40px;

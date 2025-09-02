@@ -81,7 +81,7 @@
           <el-table-column type="expand" width="120" label="终端">
             <template #default="{ row }">
               <div style="height: 300px;">
-                <tableShell :ref="(el: any) => setTableShellRef(el, row.id)"></tableShell>
+                <TerminalShell :ref="(el: any) => setTableShellRef(el, row.id)"></TerminalShell>
               </div>
             </template>
           </el-table-column>
@@ -269,7 +269,7 @@ import EasyTime from '@/components/tooltipEasyTime/index.vue'
 import SelectAccount from '@/components/selectAccount/index.vue'
 import editHost from './edit.vue'
 import Shell from './components/shell.vue'
-import tableShell from './components/tableShell.vue'
+import TerminalShell from '@/components/TerminalShell/index.vue'
 import BatchCommandDialog from './components/BatchCommandDialog.vue'
 import { ElMessage, ElMessageBox } from 'element-plus';
 import selectTask from '@/components/selectTask/index.vue'
