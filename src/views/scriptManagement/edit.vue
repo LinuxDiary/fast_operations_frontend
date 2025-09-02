@@ -435,7 +435,7 @@ const getCloudBuildMachine = async () => {
 }
 const cloudScriptMachine = ref<any>([])
 const getCloudScriptMachine = async () => {
-  script.getList({page:1,size:999}).then(res => {
+  script.getList({page:1,size:999,script_type:'shell'}).then(res => {
     cloudScriptMachine.value = res.list.map((item: any) => {
       return {
         label: item.name,
