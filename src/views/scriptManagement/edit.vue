@@ -428,7 +428,7 @@ const getCloudBuildMachine = async () => {
     cloudBuildMachine.value = res.map((item: any) => {
       return {
         label: item.hostname,
-        value: item.clientId
+        value: item.clientId.toString()
       }
     })
   })
@@ -439,7 +439,7 @@ const getCloudScriptMachine = async () => {
     cloudScriptMachine.value = res.list.map((item: any) => {
       return {
         label: item.name,
-        value: item.id
+        value: item.id.toString()
       }
     })
   })
