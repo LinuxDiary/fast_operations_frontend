@@ -29,7 +29,7 @@ class SocketManager {
      */
     getSocket(namespace: string, options?: any): Socket {
         const socketKey = namespace
-        
+
         // 如果连接已存在且正常，直接返回
         if (this.sockets.has(socketKey)) {
             const existingSocket = this.sockets.get(socketKey)!
@@ -102,26 +102,26 @@ class SocketManager {
      */
     on(namespace: string, event: string, handler: (data: any) => void, handlerId: string) {
         const socketKey = namespace
-        
+
         // 检查是否已经注册过相同的事件监听器
         if (!this.eventHandlers.has(socketKey)) {
             this.eventHandlers.set(socketKey, new Map())
         }
-        
+
         const handlers = this.eventHandlers.get(socketKey)!
         const eventKey = `${event}_${handlerId}`
-        
+
         // 如果已经注册过，先移除旧的监听器
         if (handlers.has(eventKey)) {
             this.off(namespace, event, handlerId)
         }
-        
+
         // 获取socket（不会重复创建）
         const socket = this.getSocket(namespace)
-        
+
         handlers.set(eventKey, [handler])
         socket.on(event, handler)
-        
+
     }
 
     /**
@@ -133,13 +133,13 @@ class SocketManager {
     off(namespace: string, event: string, handlerId: string) {
         const socket = this.sockets.get(namespace)
         if (!socket) return
-        
+
         const handlers = this.eventHandlers.get(namespace)
         if (!handlers) return
-        
+
         const eventKey = `${event}_${handlerId}`
         const eventHandlers = handlers.get(eventKey)
-        
+
         if (eventHandlers) {
             eventHandlers.forEach(handler => {
                 socket.off(event, handler)
@@ -218,7 +218,7 @@ class SocketManager {
                 resolve(false)
                 return
             }
-            
+
             if (socket.connected) {
                 resolve(true)
                 return

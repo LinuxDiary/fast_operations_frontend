@@ -47,10 +47,9 @@ let hasReceivedOutput = false // SSH输出状态标记
  */
 const open = async (serverInfo: ServerInfo) => {
   currentServer = serverInfo
-
   await nextTick()
   initTerminal()
-  await initSocket()
+  initSocket()
 }
 
 /**
@@ -108,32 +107,33 @@ const initSocket = async () => {
     terminal.writeln('\x1b[31m✗ 未找到认证token\x1b[0m')
     return
   }
-
+  // console.log(currentServer)
   try {
-    console.log(currentServer)
     // 创建独立的socket连接
     socket = io(`${import.meta.env.VITE_API_BASE_URL}/host`, {
       query: {
-        host: currentServer.id,
+        host: currentServer.id.toString(),
         token: userStore.token.replace('Bearer ', '')
       },
-      autoConnect: false,
+      autoConnect: true,
       reconnection: true,
       reconnectionAttempts: 3,
-      reconnectionDelay: 2000,
+      reconnectionDelay: 5000,
       reconnectionDelayMax: 5000,
-      timeout: 10000,
+      timeout: 5000,
       transports: ['websocket']
     })
 
     // 手动连接
-    socket.connect()
+    setTimeout(() => {
+      socket.connect()
+    }, 1000)
     console.log(socket)
 
     // 注册事件监听器
     registerSocketEvents()
 
-    terminal.writeln('\x1b[32m正在连接SSH服务器...\x1b[0m')
+    // terminal.writeln('\x1b[32m正在连接SSH服务器...\x1b[0m')
 
   } catch (error) {
     console.error('Socket连接失败:', error)

@@ -63,9 +63,6 @@
     </div>
   </div>
   <editHost ref="editHostRef" @close="getCloseCallBack" />
-  <Shell ref="shellRef" />
-  <BatchCommandDialog v-model="commandDialogVisible" :selected-servers="selectedServers"
-    @send-command="handleSendCommand" />
   <el-dialog v-model="editDialogVisible" title="修改ssh_user" width="500px">
     <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
       <el-form-item label="ssh_user" prop="ssh_user">
@@ -86,7 +83,6 @@ import {
   account,
   hostTemplate,
   updateCloudHost,
-  updateSecurityGroup,
 } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue'
 import EasyTime from '@/components/tooltipEasyTime/index.vue'
@@ -100,13 +96,8 @@ const query = ref({
   size: 10
 })
 const editHostRef = ref()
-const shellRef = ref<any>(null)
 const listData = ref<any>([]);
 
-// 管理tableShell组件的动态ref
-const tableShellRefs = ref<Record<string, any>>({});
-const selectedServers = ref<any[]>([]);
-const commandDialogVisible = ref(false);
 
 //默认查询
 const getData = () => {
@@ -156,175 +147,9 @@ onMounted(async () => {
 
 
 
-/**
- * 获取指定服务器的tableShell组件实例
- * @param serverId 服务器ID
- * @returns tableShell组件实例
- */
-const getTableShellRef = (serverId: string) => {
-  return tableShellRefs.value[serverId];
-};
 
 
 
-/**
- * 批量发送命令到选中的云主机（并行处理）
- * @param data 包含服务器列表和命令内容的对象
- */
-const handleSendCommand = async (data: { servers: any[], command: string }) => {
-  console.log('批量发送命令:', data);
-
-  if (!data.servers || data.servers.length === 0) {
-    ElMessage.warning('请先选择要发送命令的云主机');
-    return;
-  }
-
-  if (!data.command || !data.command.trim()) {
-    ElMessage.warning('请输入要发送的命令');
-    return;
-  }
-
-  try {
-    console.log('开始独立处理每台服务器...');
-
-    // 每个服务器独立完成整个流程：展开终端 -> 等待连接 -> 等待输出 -> 发送命令
-    const serverPromises = data.servers.map(async (server) => {
-      try {
-        console.log(`开始处理服务器 ${server.name || server.instance_id}`);
-
-        // 1. 检查并展开终端
-        let shellRef = getTableShellRef(server.id);
-        console.log(`服务器 ${server.name || server.instance_id} 当前shellRef状态:`, !!shellRef);
-
-        if (!shellRef && tableRef.value) {
-          console.log(`展开服务器 ${server.name || server.instance_id} 的终端`);
-          tableRef.value.toggleRowExpansion(server, true);
-          await nextTick();
-          await new Promise(resolve => setTimeout(resolve, 500));
-        } else if (shellRef) {
-          console.log(`服务器 ${server.name || server.instance_id} 终端已展开，直接使用现有引用`);
-        }
-
-        // 2. 等待获取shell组件引用
-        let retryCount = 0;
-        const maxRetries = 60; // 30秒
-
-        while (retryCount < maxRetries && !shellRef) {
-          shellRef = getTableShellRef(server.id);
-          if (!shellRef) {
-            await new Promise(resolve => setTimeout(resolve, 500));
-            retryCount++;
-          }
-        }
-
-        if (!shellRef) {
-          throw new Error('终端组件未找到');
-        }
-
-        // 3. 等待SSH连接建立
-        retryCount = 0;
-        while (retryCount < maxRetries) {
-          if (shellRef.isSSHConnected && shellRef.isSSHConnected()) {
-            break;
-          }
-          await new Promise(resolve => setTimeout(resolve, 500));
-          retryCount++;
-        }
-
-        if (!shellRef.isSSHConnected()) {
-          throw new Error('SSH连接失败，无法建立连接');
-        }
-
-        console.log(`服务器 ${server.name || server.instance_id} SSH连接验证成功`);
-
-        // 4. 检查是否可以直接发送命令或需要等待SSH输出
-        console.log(`服务器 ${server.name || server.instance_id} SSH连接已建立，检查是否可以直接发送命令...`);
-        const command = data.command; // 保存命令到局部变量
-
-        // 检查终端是否已经有输出历史或者可以直接发送命令
-        if (shellRef.hasOutput && shellRef.hasOutput()) {
-          console.log(`服务器 ${server.name || server.instance_id} 终端已有输出历史，直接发送命令`);
-          const success = shellRef.sendCommand(command);
-          if (success) {
-            console.log(`✓ 命令已发送到云主机 ${server.name || server.instance_id} (${server.private_ip || server.ip}): ${command}`);
-            return { server, success: true };
-          } else {
-            console.error(`服务器 ${server.name || server.instance_id} 命令发送失败`);
-            return { server, success: false, error: '命令发送失败' };
-          }
-        }
-
-        // 如果没有输出历史，则监听SSH输出消息
-        console.log(`服务器 ${server.name || server.instance_id} 监听SSH输出消息...`);
-        return new Promise((resolve) => {
-          const socket = shellRef.getSocket();
-          if (!socket) {
-            console.error(`服务器 ${server.name || server.instance_id} 无法获取Socket实例`);
-            resolve({ server, success: false, error: '无法获取Socket实例' });
-            return;
-          }
-
-          let hasReceived = false;
-          const timeout = setTimeout(() => {
-            if (!hasReceived) {
-              console.warn(`服务器 ${server.name || server.instance_id} 等待SSH输出超时，SSH连接可能异常`);
-              socket.off('ssh_output', onSSHOutput);
-
-              // 超时后不发送命令，直接返回失败
-              resolve({ server, success: false, error: '等待SSH输出超时，连接可能异常' });
-            }
-          }, 5000); // 增加超时时间到5秒，给SSH连接更多时间
-
-          const onSSHOutput = () => {
-            if (!hasReceived) {
-              hasReceived = true;
-              clearTimeout(timeout);
-              socket.off('ssh_output', onSSHOutput);
-
-              console.log(`服务器 ${server.name || server.instance_id} 收到SSH输出，立即发送命令`);
-
-              // 立即发送命令
-              const success = shellRef.sendCommand(command);
-              if (!success) {
-                console.error(`服务器 ${server.name || server.instance_id} 命令发送失败`);
-                resolve({ server, success: false, error: '命令发送失败' });
-              } else {
-                console.log(`✓ 命令已发送到云主机 ${server.name || server.instance_id} (${server.private_ip || server.ip}): ${command}`);
-                resolve({ server, success: true });
-              }
-            }
-          };
-
-          socket.on('ssh_output', onSSHOutput);
-        });
-
-      } catch (error: any) {
-        console.error(`服务器 ${server.name || server.instance_id} 处理失败:`, error.message);
-        return { server, success: false, error: error.message };
-      }
-    });
-
-    // 等待所有服务器处理完成
-    const results = await Promise.all(serverPromises);
-
-    // 统计结果
-    const successCount = results.filter((result: any) => result.success).length;
-    const failCount = data.servers.length - successCount;
-
-    // 显示结果消息
-    if (successCount > 0 && failCount === 0) {
-      ElMessage.success(`命令已成功发送到 ${successCount} 台云主机`);
-    } else if (successCount > 0 && failCount > 0) {
-      ElMessage.warning(`命令发送完成：成功 ${successCount} 台，失败 ${failCount} 台`);
-    } else {
-      ElMessage.error(`命令发送失败，请检查云主机连接状态`);
-    }
-
-  } catch (error) {
-    console.error('批量发送命令时出错:', error);
-    ElMessage.error('批量发送命令失败，请重试');
-  }
-};
 
 /**
  * 复制实例ID到剪贴板

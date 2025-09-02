@@ -3,34 +3,54 @@
     <!-- 多tab模式的tab栏 -->
     <div v-if="isMultiMode" class="shell-tabs">
       <div class="tabs-container">
-        <div
-          v-for="tab in shellTabs"
-          :key="tab.id"
-          :class="['tab-item', { active: activeTabId === tab.id }]"
-          @click="switchTab(tab.id)"
-        >
-          <el-icon><Monitor /></el-icon>
+        <div v-for="tab in shellTabs" :key="tab.id" :class="['tab-item', { active: activeTabId === tab.id }]"
+          @click="switchTab(tab.id)">
+          <el-icon>
+            <Monitor />
+          </el-icon>
           <span class="tab-name">{{ tab.name }}</span>
-          <el-icon class="close-icon" @click.stop="closeTab(tab.id)"><Close /></el-icon>
+          <el-icon class="close-icon" @click.stop="closeTab(tab.id)">
+            <Close />
+          </el-icon>
         </div>
       </div>
-      <WindowControls />
+      <div class="shell-actions">
+        <el-button size="small" @click="reconnect" :loading="connecting">
+          <el-icon>
+            <Refresh />
+          </el-icon>
+          重连
+        </el-button>
+        <el-button size="small" @click="clearTerminal">
+          <el-icon>
+            <Delete />
+          </el-icon>
+          清屏
+        </el-button>
+        <WindowControls />
+      </div>
     </div>
 
     <!-- 单tab模式的header -->
     <div v-else class="shell-header">
       <div class="server-info">
-        <el-icon><Monitor /></el-icon>
+        <el-icon>
+          <Monitor />
+        </el-icon>
         <span class="server-name">{{ currentServer.name }}</span>
         <span class="server-host">{{ currentServer.host }}:{{ currentServer.port }}</span>
       </div>
       <div class="shell-actions">
         <el-button size="small" @click="reconnect" :loading="connecting">
-          <el-icon><Refresh /></el-icon>
+          <el-icon>
+            <Refresh />
+          </el-icon>
           重连
         </el-button>
         <el-button size="small" @click="clearTerminal">
-          <el-icon><Delete /></el-icon>
+          <el-icon>
+            <Delete />
+          </el-icon>
           清屏
         </el-button>
         <WindowControls />
@@ -40,20 +60,15 @@
     <div class="shell-content">
       <!-- 多tab模式：显示多个terminal -->
       <div v-if="isMultiMode" class="multi-shell-container">
-        <div
-          v-for="tab in shellTabs"
-          :key="tab.id"
-          v-show="activeTabId === tab.id"
-          class="shell-tab-content"
-        >
+        <div v-for="tab in shellTabs" :key="tab.id" v-show="activeTabId === tab.id" class="shell-tab-content">
           <TerminalShell :ref="(el) => setShellRef(el, tab.id)" :standalone="true" />
         </div>
       </div>
 
       <!-- 单tab模式：显示单个terminal -->
-       <div v-else class="single-shell-container">
-         <TerminalShell ref="tableShellRef" :standalone="true" />
-       </div>
+      <div v-else class="single-shell-container">
+        <TerminalShell ref="tableShellRef" :standalone="true" />
+      </div>
     </div>
   </div>
 </template>
@@ -74,20 +89,20 @@ const connecting = ref(false)
 const isMultiMode = ref(route.query.mode === 'multi')
 
 // 多tab模式的状态管理
-const shellTabs = ref<Array<{id: string, name: string, host: string, port: string}>>([])
-const activeTabId = ref<string>('')
+const shellTabs = ref<Array<{ id: number, name: string, host: string, port: string }>>([])
+const activeTabId = ref<number>(-1)
 const shellRefs = ref<Record<string, any>>({})
 
 // 当前服务器信息（单tab模式）
 const currentServer = ref({
-  id: route.query.serverId as string,
+  id: Number(route.query.serverId),
   name: decodeURIComponent(route.query.serverName as string || ''),
   host: route.query.host as string,
   port: route.query.port as string
 })
 
 // 设置shell组件的ref
-const setShellRef = (el: any, tabId: string) => {
+const setShellRef = (el: any, tabId: number) => {
   if (el) {
     shellRefs.value[tabId] = el
   } else {
@@ -114,7 +129,7 @@ if (isMultiMode.value) {
 /**
  * 切换tab
  */
-const switchTab = (tabId: string) => {
+const switchTab = (tabId: number) => {
   activeTabId.value = tabId
   const tab = shellTabs.value.find(t => t.id === tabId)
   if (tab) {
@@ -125,7 +140,7 @@ const switchTab = (tabId: string) => {
 /**
  * 关闭tab
  */
-const closeTab = (tabId: string) => {
+const closeTab = (tabId: number) => {
   const tabIndex = shellTabs.value.findIndex(t => t.id === tabId)
   if (tabIndex === -1) return
 
@@ -154,9 +169,9 @@ const closeTab = (tabId: string) => {
 /**
  * 添加新tab
  */
-const addTab = (serverInfo: {id: string, name: string, host: string, port: string}) => {
+const addTab = (serverInfo: { id: number, name: string, host: string, port: string }, command?: string) => {
   // 检查是否已存在相同的tab
-  const existingTab = shellTabs.value.find(t => t.id === serverInfo.id)
+  const existingTab = shellTabs.value.find(t => t.id == serverInfo.id)
   if (existingTab) {
     switchTab(existingTab.id)
     return
@@ -166,11 +181,20 @@ const addTab = (serverInfo: {id: string, name: string, host: string, port: strin
   shellTabs.value.push(serverInfo)
   switchTab(serverInfo.id)
 
+  // 如果有命令，保存到待发送列表
+  if (command) {
+    pendingCommands.value[serverInfo.id] = command
+  }
+
   // 等待DOM更新后初始化shell连接
   nextTick(() => {
     const shellRef = shellRefs.value[serverInfo.id]
     if (shellRef) {
       shellRef.open(serverInfo)
+      // 开始检查连接状态
+      setTimeout(() => {
+        checkConnectionAndSendCommand(serverInfo.id)
+      }, 2000) // 延迟2秒开始检查
     }
   })
 }
@@ -187,14 +211,30 @@ const initShell = async () => {
         const shellRef = shellRefs.value[firstTab.id]
         if (shellRef) {
           shellRef.open(firstTab)
+          setTimeout(() => {
+            reconnect()
+          }, 0);
+          // 开始检查连接状态
+          setTimeout(() => {
+            checkConnectionAndSendCommand(firstTab.id)
+          }, 2000) // 延迟2秒开始检查
         }
       })
     }
   } else {
     // 单tab模式
     if (tableShellRef.value && currentServer.value.id) {
-      // await nextTick()
+      await nextTick()
       tableShellRef.value.open(currentServer.value)
+       tableShellRef.value.close()
+      //   setTimeout(() => {
+          tableShellRef.value.open(currentServer.value)
+      //     // connecting.value = false
+      //   }, 1000)
+      // 开始检查连接状态
+      setTimeout(() => {
+        checkConnectionAndSendCommand(currentServer.value.id)
+      }, 2000) // 延迟2秒开始检查
     }
   }
 }
@@ -215,7 +255,7 @@ const reconnect = async () => {
             shellRef.open(activeTab)
           }
           connecting.value = false
-        }, 1000)
+        }, 0)
       }
     } else {
       if (tableShellRef.value) {
@@ -249,17 +289,165 @@ const clearTerminal = () => {
   }
 }
 
-/**
- * 处理窗口间通信
- */
+// 窗口通信处理
 const handleMessage = (event: MessageEvent) => {
-  if (event.data.type === 'ADD_SHELL_TAB') {
-    addTab(event.data.data)
+  console.log('收到窗口消息:', event.data)
+
+  switch (event.data.type) {
+    case 'ADD_SHELL_TAB':
+      // 添加新的shell tab
+      const { id, name, host, port, command } = event.data.data
+      addTab({ id, name, host, port }, command)
+      break
+
+    case 'SET_INITIAL_COMMAND':
+      // 设置初始命令（用于第一个tab）
+      pendingCommand.value = event.data.data.command
+      break
+
+    case 'SEND_COMMAND_TO_TAB':
+      // 向指定tab发送命令
+      const { serverId, command: cmd } = event.data.data
+      sendCommandToTab(serverId, cmd)
+      break
   }
 }
 
-// 监听窗口间通信
+// 监听窗口消息
 window.addEventListener('message', handleMessage)
+
+// 发送窗口准备完成消息
+const notifyWindowReady = () => {
+  if (window.opener) {
+    window.opener.postMessage({
+      type: 'SHELL_WINDOW_READY'
+    }, '*')
+  }
+}
+
+// 通知tab连接已建立
+const notifyTabConnectionReady = (serverId: number) => {
+  if (window.opener) {
+    window.opener.postMessage({
+      type: 'TAB_CONNECTION_READY',
+      serverId
+    }, '*')
+  }
+}
+
+// 通知命令执行结果
+const notifyCommandResult = (serverId: number, success: boolean, error?: string) => {
+  if (window.opener) {
+    window.opener.postMessage({
+      type: 'COMMAND_EXECUTION_RESULT',
+      serverId,
+      success,
+      error
+    }, '*')
+  }
+}
+
+// 向指定tab发送命令
+const sendCommandToTab = (serverId: number, command: string) => {
+  const shellRef = isMultiMode.value ? shellRefs.value[serverId] : tableShellRef.value
+
+  if (shellRef && shellRef.isSSHConnected && shellRef.isSSHConnected()) {
+    const success = shellRef.sendCommand(command)
+    notifyCommandResult(serverId, success, success ? undefined : '命令发送失败')
+  } else {
+    // 连接未建立，等待连接后再发送
+    console.log(`服务器 ${serverId} 连接未建立，等待连接后发送命令`)
+    pendingCommands.value[serverId] = command
+  }
+}
+
+// 待发送的命令
+const pendingCommand = ref('')
+const pendingCommands = ref<Record<string, string>>({})
+
+// 监听SSH连接状态变化
+const checkConnectionAndSendCommand = (serverId: number) => {
+  const shellRef = isMultiMode.value ? shellRefs.value[serverId] : tableShellRef.value
+
+  if (shellRef && shellRef.isSSHConnected && shellRef.isSSHConnected()) {
+    // 通知连接已建立
+    notifyTabConnectionReady(serverId)
+
+    // 发送待发送的命令
+    const command = pendingCommands.value[serverId] || pendingCommand.value
+    if (command) {
+      // 等待收到第一条SSH输出消息后再发送命令
+      waitForFirstOutputAndSendCommand(shellRef, serverId, command)
+    }
+  } else {
+    // 继续检查连接状态
+    setTimeout(() => checkConnectionAndSendCommand(serverId), 1000)
+  }
+}
+
+// 等待收到第一条输出消息后发送命令
+ const waitForFirstOutputAndSendCommand = (shellRef: any, serverId: number, command: string) => {
+   const socket = shellRef.getSocket()
+   if (!socket) {
+     console.error(`服务器 ${serverId} 无法获取Socket实例`)
+     notifyCommandResult(serverId, false, '无法获取Socket实例')
+     return
+   }
+
+   let hasReceivedFirstOutput = false
+   let lastOutputTime = 0
+   let delayTimer: NodeJS.Timeout | null = null
+
+   // 总超时时间30秒
+   const totalTimeout = setTimeout(() => {
+     console.warn(`服务器 ${serverId} 总等待时间超时，强制发送命令`)
+     socket.off('ssh_output', onOutput)
+     if (delayTimer) {
+       clearTimeout(delayTimer)
+     }
+     sendCommandAfterDelay(shellRef, serverId, command)
+   }, 30000)
+
+   const onOutput = () => {
+     const currentTime = Date.now()
+     lastOutputTime = currentTime
+
+     if (!hasReceivedFirstOutput) {
+       hasReceivedFirstOutput = true
+       console.log(`服务器 ${serverId} 收到首次输出，开始动态延迟发送`)
+     }
+
+     // 清除之前的延迟定时器
+     if (delayTimer) {
+       clearTimeout(delayTimer)
+     }
+
+     // 设置新的延迟定时器
+     delayTimer = setTimeout(() => {
+       // 检查是否在500ms内还有新的输出
+       if (Date.now() - lastOutputTime >= 500) {
+         console.log(`服务器 ${serverId} 输出已稳定500ms，发送命令`)
+         clearTimeout(totalTimeout)
+         socket.off('ssh_output', onOutput)
+         sendCommandAfterDelay(shellRef, serverId, command)
+       }
+     }, 500)
+   }
+
+   socket.on('ssh_output', onOutput)
+ }
+
+// 发送命令并处理结果
+const sendCommandAfterDelay = (shellRef: any, serverId: number, command: string) => {
+  const success = shellRef.sendCommand(command)
+  notifyCommandResult(serverId, success, success ? undefined : '命令发送失败')
+
+  // 清除待发送命令
+  delete pendingCommands.value[serverId]
+  if (!isMultiMode.value) {
+    pendingCommand.value = ''
+  }
+}
 
 // 组件挂载后初始化
 onMounted(() => {
@@ -267,6 +455,13 @@ onMounted(() => {
   setTimeout(() => {
     initShell()
   }, 500)
+
+  // 页面加载完成后通知父窗口
+  nextTick(() => {
+    setTimeout(() => {
+      notifyWindowReady()
+    }, 1000) // 延迟1秒确保页面完全加载
+  })
 })
 
 // 组件卸载时清理

@@ -16,7 +16,7 @@ const showLoginTimeoutMessage = (error: any) => {
   if (!loginTimeoutMessageShown) {
     loginTimeoutMessageShown = true
     const msg =
-      error.response.data.message === 'Invalid user token' ||
+      error.response.data.message === 'Invalid admin token' ||
         error.response.data.message === 'User token expired'
         ? '登录超时，请重新登录！'
         : error.response.data.message
@@ -77,13 +77,14 @@ service.interceptors.response.use(
     const { data } = response
     // if (config.responseType == 'blob') return Promise.resolve(data);
     if (loading) loading.close()
-    // if (data.statusCode == 401) {
-    // 	ElMessage.warning("登录超时，请重新登录！");
-    // 	router.push({
-    // 		path: "/login",
-    // 	});
-    // 	return Promise.reject(data);
-    // }
+      console.log(response)
+    if (data.code == 401) {
+    	ElMessage.warning("登录超时，请重新登录！");
+    	router.push({
+    		path: "/login",
+    	});
+    	return Promise.reject(data);
+    }
     // if(response)
     if (response.headers['content-type'] === 'application/zip'||response.headers['content-type'] === 'application/x-pem-file') {
       console.error(data)
