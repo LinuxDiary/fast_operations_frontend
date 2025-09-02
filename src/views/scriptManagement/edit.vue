@@ -190,7 +190,13 @@ const handleAddScriptConfirm = async () => {
   if (scriptForm.value.script_type === 'cloud_func') {
     currentCloudParam.value.cloud_params.forEach((item: { key: string | number; }, index: string | number) => {
       if (params.cloud_params.hasOwnProperty(item.key)) {
-        currentCloudParam.value.cloud_params[index].default = params.cloud_params[item.key]
+        // 安全处理包含特殊字符的值
+        let value = params.cloud_params[item.key]
+        if (typeof value === 'string') {
+          // 确保字符串值被正确处理，避免JSON解析错误
+          value = value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+        }
+        currentCloudParam.value.cloud_params[index].default = value
       }
     })
     params.cloud_params = currentCloudParam.value.cloud_params
@@ -247,17 +253,25 @@ const formatData = (find: any) => {
       // 设置云函数参数列表
 
       const cloudParams = find.cloud_params.map((param: any) => {
+        // 安全转义函数，处理特殊字符
+        const escapeJsonValue = (value: any) => {
+          if (value === null || value === undefined) return ''
+          return JSON.stringify(String(value)).slice(1, -1) // 移除JSON.stringify添加的外层引号
+        }
+        
+        const escapedDesc = escapeJsonValue(param.desc)
+        const escapedDefault = param.default ? escapeJsonValue(param.default) : ''
+        
         if (param.type === 'cloud_build_machine') {
-          return `${param.key}:<{"type":"select","placeholder":"${param.desc}","required":"${param.required}","options":${JSON.stringify(cloudBuildMachine.value)}${param.default ? ',"default":"' + param.default + '"' : ''}}>`
+          return `${param.key}:<{"type":"select","placeholder":"${escapedDesc}","required":"${param.required}","options":${JSON.stringify(cloudBuildMachine.value)}${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`
         }
         if (param.type === 'input') {
-          // console.log(`${param.key}:<{"type":"string","placeholder":"${param.desc}","required":"${param.required}"${param.default ? ',"default":"' + param.default + '"' : ',"default":""'}}>`)
-          return `${param.key}:<{"type":"string","placeholder":"${param.desc}","required":"${param.required}"${param.default ? ',"default":"' + param.default + '"' : ',"default":""'}}>`
+          return `${param.key}:<{"type":"string","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ',"default":""'}}>`
         }
         if (param.type === 'boolean') {
-          return `${param.key}:<{"type":"switch","placeholder":"${param.desc}","required":"${param.required}"${param.default ? ',"default":"' + param.default + '"' : ''}}>`
+          return `${param.key}:<{"type":"switch","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`
         }
-        return `${param.key}:<{"type":"${param.type}","placeholder":"${param.desc}","required":"${param.required}"${param.default ? ',"default":"' + param.default + '"' : ''}}>`
+        return `${param.key}:<{"type":"${param.type}","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`
 
       })
       scriptForm.value.form_str = `{${cloudParams.toString()}}`
