@@ -51,12 +51,12 @@ const getTemplateDetail = async (id: number) => {
       hosts: item.hosts,
       scripts: item.scripts.map((script: any) => {
         return {
-          script_name: script.script_entity.name,
+          script_name: script.script_entity?.name,
           parameters: script.params,
-          form_str: script.script_entity.form_str,
-          script_type: script.script_entity.script_type,
-          description: script.script_entity.description,
-          tags: script.script_entity.tags,
+          form_str: script.script_entity?.form_str,
+          script_type: script.script_entity?.script_type,
+          description: script.script_entity?.description,
+          tags: script.script_entity?.tags,
           script_id: script.script_id,
         }
       })
@@ -108,13 +108,13 @@ const getProjectDetail = async (id: number) => {
       _uuid: item._uuid,
       scripts: item.scripts.map((script: any) => {
         return {
-          script_name: script.script_entity.name,
+          script_name: script.script_entity?.name,
           _uuid: script._uuid,
           parameters: script.params,
-          form_str: script.script_entity.form_str,
-          script_type: script.script_entity.script_type,
-          description: script.script_entity.description,
-          tags: script.script_entity.tags,
+          form_str: script.script_entity?.form_str,
+          script_type: script.script_entity?.script_type,
+          description: script.script_entity?.description,
+          tags: script.script_entity?.tags,
           script_id: script.script_id,
           hosts: script.hosts,
           cloudHosts: script.cloud_hosts,

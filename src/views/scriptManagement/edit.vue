@@ -428,18 +428,18 @@ const getCloudBuildMachine = async () => {
     cloudBuildMachine.value = res.map((item: any) => {
       return {
         label: item.hostname,
-        value: item.clientId
+        value: item.clientId.toString()
       }
     })
   })
 }
 const cloudScriptMachine = ref<any>([])
 const getCloudScriptMachine = async () => {
-  script.getList({page:1,size:999}).then(res => {
+  script.getList({page:1,size:999,script_type:'shell'}).then(res => {
     cloudScriptMachine.value = res.list.map((item: any) => {
       return {
         label: item.name,
-        value: item.id
+        value: item.id.toString()
       }
     })
   })
