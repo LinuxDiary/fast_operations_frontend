@@ -111,7 +111,8 @@ const handleConfirm = async () => {
         id: serverData.value.id,
         password: serverData.value.newPasswordAgain,
       };
-      await administrator.updateAdministrator(params);
+      // await administrator.updateAdministrator(params);
+      await administrator.changeAdminPassword(params);
       ElMessage.success('修改成功');
     } else {
       await administrator.createAdmin(data);
