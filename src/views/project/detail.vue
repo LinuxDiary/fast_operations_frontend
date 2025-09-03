@@ -73,7 +73,8 @@
                 <el-tag type="primary">{{ row.id }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="cmd" label="cmd" show-overflow-tooltip></el-table-column>
+            <el-table-column prop="script_name" label="脚本名称" show-overflow-tooltip></el-table-column>
+            <!-- <el-table-column prop="cmd" label="cmd" show-overflow-tooltip></el-table-column> -->
             <el-table-column prop="start_time" label="开始时间">
               <template #default="{ row }">
                 {{ formatTime(row.start_time) }}

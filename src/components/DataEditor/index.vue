@@ -10,6 +10,11 @@
             <span class="field-key">{{ field.key || '未命名字段' }}</span>
             <el-tag size="small" :type="getTypeTagType(field.type)">{{ getTypeLabel(field.type) }}</el-tag>
             <span class="field-key">{{ field.content || '未命名值' }}</span>
+            <el-tooltip v-if="field.description" :content="field.description" placement="top">
+            <span class="field-desc">
+                描述：{{ field.description || '' }}
+              </span>
+            </el-tooltip>
           </div>
           <div class="field-actions" @click.stop>
             <el-button type="primary" size="small" text @click="toggleEdit(index)">
@@ -27,6 +32,10 @@
             <!-- 字段名 -->
             <el-form-item label="字段名" required>
               <el-input v-model="field.key" placeholder="请输入字段名" clearable @input="syncToParent" />
+            </el-form-item>
+            <!-- 字段名 -->
+            <el-form-item label="描述" >
+              <el-input v-model="field.description" placeholder="请输入描述" clearable @input="syncToParent" />
             </el-form-item>
 
             <!-- 类型选择 -->
@@ -136,7 +145,7 @@ const handleFieldConfirm = (field: any) => {
           content: field[key],
           params: [],
           body: '',
-          isEditing: true
+          isEditing: false
         }
         fields.value.push(newField)
       }
@@ -155,6 +164,7 @@ interface FieldItem {
   body?: string
   jsonError?: string
   isEditing?: boolean
+  description?: string
 }
 
 interface Props {
@@ -287,7 +297,8 @@ const generateData = () => {
     if (!field.key.trim()) return
 
     const fieldData: any = {
-      type: field.type
+      type: field.type,
+      description: field.description
     }
 
     switch (field.type) {
@@ -342,7 +353,8 @@ const initFromData = (data: Record<string, any>) => {
       type: value.type || 'constant',
       content: '',
       params: [],
-      body: ''
+      body: '',
+      description: value.description
     }
 
     switch (value.type) {
@@ -462,6 +474,14 @@ defineExpose({
             color: #303133;
             font-size: 14px;
             min-width: 100px;
+          }
+          .field-desc{
+            font-size: 12px;
+            color: #909399;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
           }
         }
 
