@@ -292,4 +292,8 @@ export const workOrder = {
   getCommentList: (orderId: string): Promise<any> => {
     return request.post(`/assist-order/${orderId}/comments/list`);
   },
+  // 工单上传附件
+  uploadWorkOrderAttachment: (data: any): Promise<any> => {
+    return request.post(`/assist-order/upload`, data);
+  },
 };
