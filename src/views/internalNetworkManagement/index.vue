@@ -1,12 +1,22 @@
 <template>
   <div class="aws-account-box">
     <div class="aws-account-selector">
-      <span class="selector-label">AWS 账号：</span>
+      <el-form :inline="true">
+        <el-form-item label="AWS 账号">
+          <el-select v-model="selectedAccount" placeholder="请选择AWS账号" clearable @change="handleAccountChange">
+            <el-option v-for="item in awsAccounts" :label="item.name" :value="item.id" :key="item.id"> </el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="">
+          <el-button type="primary" @click="handleCreateSubnet" :disabled="!selectedAccount">新建子网</el-button>
+        </el-form-item>
+      </el-form>
+      <!-- <span class="selector-label">AWS 账号：</span>
       <el-select v-model="selectedAccount" placeholder="请选择AWS账号" clearable @change="handleAccountChange">
         <el-option v-for="item in awsAccounts" :label="item.name" :value="item.id" :key="item.id"> </el-option>
       </el-select>
 
-      <el-button type="primary" @click="handleCreateSubnet" :disabled="!selectedAccount">新建子网</el-button>
+      <el-button type="primary" @click="handleCreateSubnet" :disabled="!selectedAccount">新建子网</el-button> -->
     </div>
     <div>
       <el-form :inline="true" :model="queryForm">
@@ -297,7 +307,7 @@ onMounted(() => {
 .aws-account-selector {
   display: flex;
   align-items: center;
-  gap: 10px;
+  // gap: 10px;
   margin-bottom: 20px;
   .selector-label {
     white-space: nowrap;
@@ -305,7 +315,7 @@ onMounted(() => {
     color: #606266;
   }
   .el-select {
-    width: 240px;
+    width: 200px;
   }
   .el-button {
     margin-left: 10px;
