@@ -103,13 +103,13 @@ defineExpose({
     <el-drawer v-model="drawer" :title="title + '账号'" size="900px" class="cloud-host-edit-drawer">
 
       <div class="form-warp">
-        <span class="form-title">名称</span>
+        <span class="form-title required">名称</span>
         <el-form-item>
           <el-input v-model="serverData.isc_name" placeholder="请输入名称" :disabled="isEdit" />
         </el-form-item>
       </div>
       <div class="form-warp">
-        <span class="form-title">集成服务类型</span>
+        <span class="form-title required">集成服务类型</span>
         <el-form-item>
           <el-radio-group v-model="serverData.isc_type" :disabled="isEdit">
             <el-radio label="email" disabled>email</el-radio>
@@ -120,7 +120,7 @@ defineExpose({
         </el-form-item>
       </div>
       <div class="form-warp">
-        <span class="form-title">配置表单</span>
+        <span class="form-title required">配置表单</span>
         <el-form-item>
           <customFieldBuilder v-model="serverData.isc_config_form" :disabled="isEdit" />
         </el-form-item>
@@ -182,7 +182,12 @@ defineExpose({
   margin-left: 10px;
   position: relative;
 
-  &::before {
+  &.required::before {
+    content: ' * ';
+    color: var(--el-color-danger);
+  }
+
+  &::after {
     content: ' ';
     height: 16px;
     width: 3px;

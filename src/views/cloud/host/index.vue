@@ -192,7 +192,7 @@
                         <el-dropdown-item @click="handleShell(row)">Shell</el-dropdown-item>
                         <el-dropdown-item @click="handleDelete(row)">终止</el-dropdown-item>
                         <el-dropdown-item @click="handleSaveTemplate(row)">保存为模板</el-dropdown-item>
-                        <el-dropdown-item @click="updateClientSSH(row)">修改ssh_user</el-dropdown-item>
+                        <el-dropdown-item @click="updateClientSSH(row)">修改</el-dropdown-item>
                         <el-dropdown-item @click="editSecurityGroups(row)">编辑安全组</el-dropdown-item>
                       </el-dropdown-menu>
                     </template>
@@ -213,10 +213,20 @@
   <Shell ref="shellRef" />
   <BatchCommandDialog v-model="commandDialogVisible" :selected-servers="selectedServers"
     @send-command="handleSendCommand" />
-  <el-dialog v-model="editDialogVisible" title="修改ssh_user" width="500px">
+  <el-dialog v-model="editDialogVisible" title="修改主机信息" width="500px">
+    <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
+      <el-form-item label="名称" prop="name">
+        <el-input v-model="serverData.name" clearable />
+      </el-form-item>
+    </el-form>
     <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
       <el-form-item label="ssh_user" prop="ssh_user">
         <el-input v-model="serverData.ssh_user" clearable />
+      </el-form-item>
+    </el-form>
+    <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
+      <el-form-item label="标签" prop="tags">
+        <TagSelector style="width: 200px" v-model="serverData.tags" type="cloudHost" />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -836,7 +846,9 @@ const editDialogVisible = ref(false)
 const handleEditSubmit = async () => {
   const params = {
     ssh_user: serverData.value.ssh_user,
-    id: serverData.value.id
+    id: serverData.value.id,
+    name: serverData.value.name,
+    tags: serverData.value.tags,
   }
   try {
     await updateCloudHost(params)

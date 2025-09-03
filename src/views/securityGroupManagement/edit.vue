@@ -193,13 +193,13 @@ defineExpose({
       <div v-loading="loading">
 
         <div class="form-warp">
-          <span class="form-title">名称</span>
+          <span class="form-title required">名称</span>
           <el-form-item>
             <el-input v-model="serverData.name" placeholder="请输入名称" />
           </el-form-item>
         </div>
         <div class="form-warp">
-          <span class="form-title">类型</span>
+          <span class="form-title required">类型</span>
           <el-form-item>
             <el-radio-group v-model="serverData.type" style="margin-left: 10px;">
               <el-radio label="1">公有</el-radio>
@@ -209,7 +209,7 @@ defineExpose({
           </el-form-item>
         </div>
         <div class="form-warp">
-          <span class="form-title">用户</span>
+          <span class="form-title required">用户</span>
           <el-form-item>
             <el-select v-model="serverData.aws_account_id" placeholder="请选择用户">
               <el-option v-for="item in awsAccountList" :label="item.name" :value="item.id" :key="item.id"></el-option>
@@ -233,7 +233,7 @@ defineExpose({
           </el-form-item>
         </div>
         <div class="form-warp">
-          <span class="form-title">规则</span>
+          <span class="form-title required">规则</span>
           <el-button style="margin-left: 10px;" type="primary" icon="Plus"
             @click="addSecurityGroupRule">新增规则</el-button>
           <el-form-item>
@@ -306,7 +306,7 @@ defineExpose({
           </el-form-item>
         </div>
         <div class="form-warp">
-          <span class="form-title">描述</span>
+          <span class="form-title required">描述</span>
           <el-form-item>
             <el-input v-model="serverData.description" placeholder="请输入描述" />
           </el-form-item>
@@ -353,7 +353,12 @@ defineExpose({
   margin-left: 10px;
   position: relative;
 
-  &::before {
+  &.required::before {
+    content: ' * ';
+    color: var(--el-color-danger);
+  }
+
+  &::after {
     content: ' ';
     height: 16px;
     width: 3px;

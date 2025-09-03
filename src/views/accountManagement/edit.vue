@@ -122,26 +122,26 @@ defineExpose({
         </el-form-item>
       </div>
       <div class="form-warp">
-        <span class="form-title">名称</span>
+        <span class="form-title required">名称</span>
         <el-form-item>
           <el-input v-model="serverData.name" placeholder="请输入名称" />
         </el-form-item>
       </div>
       <template v-if="serverData.type === 'aws'">
         <div class="form-warp">
-          <span class="form-title">区域</span>
+          <span class="form-title required">区域</span>
           <el-form-item>
             <el-input v-model="serverData.extra_info.region" placeholder="请输入区域" />
           </el-form-item>
         </div>
         <div class="form-warp">
-          <span class="form-title">access_key_id</span>
+          <span class="form-title required">access_key_id</span>
           <el-form-item>
             <el-input :disabled="isEdit" v-model="serverData.extra_info.access_key_id" placeholder="请输入access_key_id" />
           </el-form-item>
         </div>
         <div class="form-warp" v-if="!isEdit">
-          <span class="form-title">secret_access_key</span>
+          <span class="form-title required">secret_access_key</span>
           <el-form-item>
             <el-input :disabled="isEdit" v-model="serverData.extra_info.secret_access_key" placeholder="请输入secret_access_key" />
           </el-form-item>
@@ -149,13 +149,13 @@ defineExpose({
       </template>
       <template v-else-if="serverData.type === 'cloudflare'">
         <div class="form-warp">
-          <span class="form-title">token</span>
+          <span class="form-title required">token</span>
           <el-form-item>
             <el-input v-model="serverData.extra_info.token" placeholder="请输入token" />
           </el-form-item>
         </div>
         <div class="form-warp">
-          <span class="form-title">cloudflareID</span>
+          <span class="form-title required">cloudflareID</span>
           <el-form-item>
             <el-input :disabled="isEdit" v-model="serverData.extra_info.cfid" placeholder="请输入cloudflareID" />
           </el-form-item>
@@ -207,7 +207,12 @@ defineExpose({
   margin-left: 10px;
   position: relative;
 
-  &::before {
+  &.required::before {
+    content: ' * ';
+    color: var(--el-color-danger);
+  }
+
+  &::after {
     content: ' ';
     height: 16px;
     width: 3px;

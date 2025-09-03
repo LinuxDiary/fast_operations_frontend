@@ -8,13 +8,13 @@
       class="cloud-host-edit-drawer"
     >
       <div class="form-warp">
-        <span class="form-title">名称</span>
+        <span class="form-title required">名称</span>
         <el-form-item>
           <el-input v-model="serverData.name" placeholder="请输入名称" clearable></el-input>
         </el-form-item>
       </div>
       <div class="form-warp">
-        <span class="form-title">vpc</span>
+        <span class="form-title required">vpc</span>
         <el-form-item>
           <el-select v-model="serverData.vpcid" placeholder="请选择vpc" filterable clearable>
             <template #header>
@@ -57,7 +57,7 @@
         </el-form-item>
       </div>
       <div class="form-warp">
-        <span class="form-title">子网网段</span>
+        <span class="form-title required">子网网段</span>
         <el-form-item>
           <!-- <el-input v-model="serverData.cidr_block" placeholder="例:example: 10.0.0.0/24" /> -->
           <el-select v-model="serverData.cidr_block" placeholder="请选择子网网段" filterable clearable>
@@ -314,7 +314,12 @@ watch(
   margin-left: 10px;
   position: relative;
 
-  &::before {
+  &.required::before {
+    content: ' * ';
+    color: var(--el-color-danger);
+  }
+
+  &::after {
     content: ' ';
     height: 16px;
     width: 3px;
