@@ -152,11 +152,11 @@ const formData = ref<any>({})
 const drawer = ref(false)
 const open = async (row: any) => {
   rightGroup.value = undefined
-  drawer.value = true
   hostId.value = []
   logList.value = []
   fileList.value = []
   currentButton.value = {}
+  drawer.value = true
 
   // 初始化Socket连接
   logStore.initSocket()

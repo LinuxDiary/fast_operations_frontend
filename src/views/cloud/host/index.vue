@@ -23,11 +23,28 @@
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
           <el-form-item label="状态">
-            <el-radio-group v-model="searchForm.active" @change="handleSearchClick">
+            <el-select style="width: 200px" v-model="searchForm.state" placeholder="请选择状态" @change="handleSearchClick">
+              <el-option label="全部" value="" />
+              <el-option label="运行中" value="running" />
+              <el-option label="已停止" value="stopped" />
+              <el-option label="停止中" value="stopping" />
+              <el-option label="启动中" value="pending" />
+              <el-option label="关闭中" value="shutting-down" />
+              <el-option label="已终止" value="terminated" />
+              <el-option label="终止中" value="terminating" />
+              <el-option label="重启中" value="rebooting" />
+            </el-select>
+            <!-- <el-radio-group v-model="searchForm.state" @change="handleSearchClick">
               <el-radio label="">全部</el-radio>
-              <el-radio :label="true">可用</el-radio>
-              <el-radio :label="false">不可用</el-radio>
-            </el-radio-group>
+              <el-radio label="running">运行中</el-radio>
+              <el-radio label="stopped">已停止</el-radio>
+              <el-radio label="stopping">停止中</el-radio>
+              <el-radio label="pending">启动中</el-radio>
+              <el-radio label="shutting-down">关闭中</el-radio>
+              <el-radio label="terminated">已终止</el-radio>
+              <el-radio label="terminating">终止中</el-radio>
+              <el-radio label="rebooting">重启中</el-radio>
+            </el-radio-group> -->
           </el-form-item>
           <!-- <el-form-item label="备注">
             <el-input style="width: 200px" v-model="searchForm.mark" placeholder="请输入备注" clearable @keyup.enter="handleSearchClick"></el-input>
@@ -125,11 +142,11 @@
               <el-switch v-model="row.has_22" @change="handleSecurityGroupsChange(row)" />
             </template>
           </el-table-column>
-          <el-table-column prop="active" label="可用状态" sortable="custom" width="110">
+          <!-- <el-table-column prop="active" label="可用状态" sortable="custom" width="110">
             <template #default="{ row }">
               <el-tag :type="row.active ? 'success' : 'danger'">{{ row.active ? '可用' : '不可用' }}</el-tag>
             </template>
-          </el-table-column>
+          </el-table-column> -->
           <el-table-column label="标签">
             <template #default="{ row }">
               <div>
@@ -872,7 +889,7 @@ const searchForm = reactive({
   key: '',
   tags: [],
   ip: '',
-  active: ''
+  state: ''
 })
 const handleSearchClick = () => {
   query.value.page = 1
@@ -887,7 +904,7 @@ const handleResetClick = () => {
   searchForm.key = ''
   searchForm.tags = []
   searchForm.ip = ''
-  searchForm.active = ''
+  searchForm.state = ''
   getData()
 }
 
