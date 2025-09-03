@@ -159,7 +159,7 @@ defineExpose({
         </el-form-item>
       </div>
       <div class="form-warp">
-        <span class="form-title">名称</span>
+        <span class="form-title required">名称</span>
         <el-form-item label="名称：">
           <el-input v-model="serverData.name" placeholder="请输入名称" />
         </el-form-item>
@@ -179,20 +179,20 @@ defineExpose({
         </el-form-item>
       </div>
       <div class="form-warp" v-if="serverData.account_id">
-        <span class="form-title">密钥</span>
+        <span class="form-title required">密钥</span>
         <el-form-item label="密钥：">
           <KeyPairSelector v-model="serverData.key_id" :aws_account_id="serverData.account_id" />
         </el-form-item>
       </div>
       <div class="form-warp">
-        <span class="form-title">选择系统</span>
+        <span class="form-title required">选择系统</span>
         <el-form-item label="系统：">
           <SystemSelector v-model="serverData.image_id" @system-change="handleSystemChange"
             :disabled="serverData.template_id" />
         </el-form-item>
       </div>
       <div class="form-warp">
-        <span class="form-title">实例</span>
+        <span class="form-title required">实例</span>
         <el-form-item label="实例：">
           <InstanceTypeSelector v-model="serverData.instance_type" :architecture-filter="selectedImageArchitecture"
             :disabled="serverData.template_id" />
@@ -210,7 +210,7 @@ defineExpose({
         </el-form-item>
       </div>
       <div class="form-warp" v-if="!isEdit">
-        <span class="form-title">创建数量</span>
+        <span class="form-title required">创建数量</span>
         <el-form-item label="创建数量：">
           <el-input-number v-model="serverData.max_count" style="width: 200px;" step="1" min="1"
             max="100"></el-input-number>
@@ -224,7 +224,7 @@ defineExpose({
       </div>
 
       <div class="form-warp" v-if="serverData.account_id">
-        <span class="form-title">子网</span>
+        <span class="form-title required">子网</span>
         <el-form-item label="子网：">
           <SubnetSelector v-model="serverData.subnet_id" :aws_account_id="serverData.account_id" />
         </el-form-item>
@@ -269,7 +269,12 @@ defineExpose({
   margin-left: 10px;
   position: relative;
 
-  &::before {
+  &.required::before {
+    content: ' * ';
+    color: var(--el-color-danger);
+  }
+
+  &::after {
     content: ' ';
     height: 16px;
     width: 3px;

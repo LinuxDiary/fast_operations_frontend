@@ -1,5 +1,5 @@
 <template>
-  <el-button style="margin-left: 10px;" type="primary" @click="open">选择参数模板</el-button>
+  <el-button style="margin-left: 10px;" type="warning" @click="open" size="small">选择参数模板</el-button>
   <el-dialog title="选择参数模板" v-model="visible" width="70%" :close-on-click-modal="false">
     <!-- 参数模板选择 -->
     <el-form>
@@ -658,13 +658,14 @@ defineExpose({
 })
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .dialog-footer {
   margin-top: 20px;
   text-align: right;
 }
 
 .selection-container {
+  text-align: left;
   max-height: 60vh;
   overflow-y: auto;
 }

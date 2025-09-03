@@ -2,7 +2,7 @@
   <div>
     <el-drawer v-model="drawer" :title="title + '文件夹'" size="900px" class="cloud-host-edit-drawer">
       <div class="form-warp">
-        <span class="form-title">名称</span>
+        <span class="form-title required">名称</span>
         <el-form-item>
           <el-input v-model="serverData.rs_name" placeholder="请输入文件名" clearable />
         </el-form-item>
@@ -14,7 +14,7 @@
         </el-form-item>
       </div> -->
       <div class="form-warp">
-        <span class="form-title">描述</span>
+        <span class="form-title required">描述</span>
         <el-form-item>
           <el-input type="textarea" :rows="5" v-model="serverData.rs_description" placeholder="请输入描述" clearable />
         </el-form-item>
@@ -149,7 +149,12 @@ defineExpose({
   margin-left: 10px;
   position: relative;
 
-  &::before {
+  &.required::before {
+    content: ' * ';
+    color: var(--el-color-danger);
+  }
+
+  &::after {
     content: ' ';
     height: 16px;
     width: 3px;
