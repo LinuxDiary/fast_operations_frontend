@@ -8,7 +8,7 @@ type ScrollCallback = (logId: string) => void
 // 滚动事件管理器
 class ScrollEventManager {
     private callbacks: ScrollCallback[] = []
-    
+
     /**
      * 注册滚动回调
      * @param callback 回调函数
@@ -22,7 +22,7 @@ class ScrollEventManager {
             }
         }
     }
-    
+
     /**
      * 触发滚动事件
      * @param logId 日志ID
@@ -64,7 +64,7 @@ export const useLogStore = defineStore('log', () => {
     const currentLogId = ref<string>('')
     const logs = reactive<Map<string, LogData>>(new Map())
     const logIds = ref<string[]>([])
-    
+
     const NAMESPACE = '/command'
     const HANDLER_ID = 'log'
 
@@ -72,7 +72,7 @@ export const useLogStore = defineStore('log', () => {
      * 初始化Socket连接
      */
     const initSocket = () => {
-        
+
         // 注册日志数据监听器
         socketManager.on(NAMESPACE, 'logs', (data: LogData) => {
             updateLog(data)
@@ -82,7 +82,7 @@ export const useLogStore = defineStore('log', () => {
         socketManager.on(NAMESPACE, 'complete', (data: { log_id: string, time: string }) => {
             completeLog(data.log_id, data.time)
         }, `${HANDLER_ID}_complete`)
-        
+
     }
 
     /**
@@ -99,7 +99,7 @@ export const useLogStore = defineStore('log', () => {
         try {
             socketManager.emit(NAMESPACE, 'add-log', { log_id: logId })
             console.log(`发送add_log请求: ${logId}`)
-            
+
             // 如果提供了按钮信息，先创建一个基础日志记录
             if (buttonInfo) {
                 const baseLog: LogData = {
@@ -114,15 +114,15 @@ export const useLogStore = defineStore('log', () => {
                 }
                 logs.set(logId, baseLog)
             }
-            
+
             // 添加到日志ID列表
             if (!logIds.value.includes(logId)) {
-                logIds.value.push(logId)
+                logIds.value.unshift(logId)
             }
-            
+
             // 设置为当前查看的日志（新添加的日志总是成为活跃标签）
             currentLogId.value = logId
-            
+
             return true
         } catch (error) {
             console.error('发送add_log失败:', error)
@@ -225,7 +225,7 @@ export const useLogStore = defineStore('log', () => {
         if (index > -1) {
             logIds.value.splice(index, 1)
         }
-        
+
         // 如果删除的是当前查看的日志，切换到第一个可用日志
         if (currentLogId.value === logId) {
             currentLogId.value = logIds.value.length > 0 ? logIds.value[0] : ''
@@ -278,7 +278,7 @@ export const useLogStore = defineStore('log', () => {
         currentLogId,
         logs,
         logIds,
-        
+
         // 方法
         initSocket,
         addLog,
@@ -288,7 +288,7 @@ export const useLogStore = defineStore('log', () => {
         getLogById,
         switchToLog,
         removeLog,
-        
+
         // 滚动事件管理器
         scrollEventManager,
         clearAllLogs,

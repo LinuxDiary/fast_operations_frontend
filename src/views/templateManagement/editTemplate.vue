@@ -17,6 +17,7 @@ const props = defineProps({
 const rulesDataRules = {
   name: { required: true, message: `请输入${props.isPorject ? '项目' : '模板'}名称` },
 }
+
 const drawer = ref(false)
 // 项目模板的值
 const formData = ref<any>({
@@ -340,7 +341,6 @@ const handleResourceChange = (val: any) => {
                     <el-form-item label="描述" prop="description">
                       <el-input v-model="formData.description" placeholder="请输入描述" />
                     </el-form-item>
-
                   </el-col>
                   <el-col :span="12">
 
@@ -432,6 +432,11 @@ const handleResourceChange = (val: any) => {
 }
 </style>
 <style lang="scss" scoped>
+.custom-field-label{
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
 .el-form-item .el-form-item {
   margin-bottom: 18px;
 }

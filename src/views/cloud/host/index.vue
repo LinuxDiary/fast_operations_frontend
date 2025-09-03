@@ -94,7 +94,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="name" label="名称" sortable="custom" />
-          <el-table-column prop="instance.State.Name" label="实例状态" sortable="custom" width="110">
+          <el-table-column prop="instance.State.Name" label="实例状态" sortable="custom" width="120">
             <template #default="{ row }">
               <el-tooltip :content="row.instance.State.Name">
                 <el-tag :type="getInstanceStatusType(row.instance.State.Name)" size="small" v-if="row.active">
@@ -104,6 +104,7 @@
                   已终止
                 </el-tag>
               </el-tooltip>
+              <el-button @click="handleRefreshClick(row)" icon="refresh" circle size="small" :loading="row.loading"></el-button>
             </template>
           </el-table-column>
           <el-table-column prop="ssh_user" label="ssh_user" sortable="custom" width="120"></el-table-column>
@@ -490,11 +491,15 @@ const handleRestartClick = async (row: any) => {
 
 const handleRefreshClick = async (row: any) => {
   try {
+    row.loading = true
     const res = await ec2instance.instanceDetail({ instanceId: row.instance_id });
     ElMessage.success('刷新成功');
     row.instance = res
     // getData();
   } catch {
+
+  } finally {
+    row.loading = false
   }
 }
 const handleSaveTemplate = async (row: any) => {

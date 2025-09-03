@@ -79,7 +79,7 @@ export const useDownloadStore = defineStore('download', () => {
             }
             downloads.set(downloadId, download)
             if (!downloadIds.value.includes(downloadId)) {
-                downloadIds.value.push(downloadId)
+                downloadIds.value.unshift(downloadId)
             }
         }
         return download
