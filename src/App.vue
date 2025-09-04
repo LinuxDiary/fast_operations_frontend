@@ -7,7 +7,7 @@ import hotReloadDetector from '@/utils/hotReload'
 
 // 初始化热更新检测
 onMounted(() => {
-  hotReloadDetector.init(20000) // 每20秒检查一次
+  // hotReloadDetector.init(20000) // 每20秒检查一次
 })
 </script>
 

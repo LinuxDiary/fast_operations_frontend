@@ -6,6 +6,7 @@ import 'element-plus/dist/index.css'
 import 'animate.css'
 import './style/index.scss'
 import './style/hotReload.scss'
+import './style/electron.scss'
 import App from './App.vue'
 import "md-editor-v3/lib/style.css";
 import router from './router'
@@ -70,8 +71,27 @@ document.addEventListener('keydown', (event) => {
   }
 })
 
-// 在应用挂载后初始化Socket连接
 app.mount('#app')
+
+// 检测运行环境
+if (typeof window !== 'undefined') {
+  // 添加全局环境标识
+  console.log('__IS_ELECTRON__', window.__IS_ELECTRON__)
+  window.__IS_ELECTRON__ = !!(window as any).electronAPI
+  console.log('__IS_ELECTRON__', window.__IS_ELECTRON__)
+  // 在Electron环境中添加特殊处理
+  if (window.__IS_ELECTRON__) {
+    console.log('🖥️ 运行在Electron桌面环境')
+
+    // 禁用右键菜单（可选）
+    // document.addEventListener('contextmenu', (e) => e.preventDefault())
+
+    // 添加Electron特有的样式类
+    document.body.classList.add('electron-app')
+  } else {
+    console.log('🌐 运行在Web浏览器环境')
+  }
+}
 
 // 延迟初始化Socket，确保应用完全启动
 setTimeout(() => {

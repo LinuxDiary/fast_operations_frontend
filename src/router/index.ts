@@ -14,6 +14,16 @@ const router = createRouter({
       },
     },
     {
+      path: '/shell',
+      name: 'shell',
+      component: () => import('@/views/shell/index.vue'),
+      meta: {
+        title: 'SSH终端',
+        hideInMenu: true,
+        requiresAuth: false, // 独立窗口不需要认证检查
+      },
+    },
+    {
       path: '/',
       component: Layout,
       redirect: '/serverManage',
@@ -245,8 +255,8 @@ router.beforeEach((to, from, next) => {
   const userStore = useUserStore();
   const token = userStore.getToken();
 
-  // 如果访问登录页，直接放行
-  if (to.path === '/login') {
+  // 如果访问登录页或shell页面，直接放行
+  if (to.path === '/login' || to.path === '/shell' || to.meta?.requiresAuth === false) {
     next();
     return;
   }

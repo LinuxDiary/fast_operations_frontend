@@ -267,13 +267,13 @@ const navigateHistory = (direction: number) => {
     const newIndex = historyIndex + direction
     if (newIndex >= 0 && newIndex <= commandHistory.length) {
         historyIndex = newIndex
-        
+
         if (historyIndex === commandHistory.length) {
             currentLine = ''
         } else {
             currentLine = commandHistory[historyIndex]
         }
-        
+
         cursorPosition = currentLine.length
         redrawCurrentLine()
     }
@@ -287,10 +287,10 @@ const redrawCurrentLine = () => {
 
     // 清除当前行
     terminal.write('\x1b[2K\r')
-    
+
     // 写入提示符和当前行内容
     terminal.write(prompt + currentLine)
-    
+
     // 设置光标位置
     const targetPosition = prompt.length + cursorPosition
     terminal.write(`\x1b[${targetPosition + 1}G`)
@@ -437,7 +437,7 @@ const sendCommand = (command: string): boolean => {
     try {
         // 在终端显示命令
         terminal.writeln(`\x1b[36m> ${command}\x1b[0m`)
-        
+
         // 发送命令到SSH
         socket.emit('ssh_input', command + '\r')
         return true

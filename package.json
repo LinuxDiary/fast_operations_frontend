@@ -1,6 +1,9 @@
 {
-  "name": "cloud_custom_form",
-  "version": "0.0.0",
+  "name": "fast-operations-frontend",
+  "version": "1.0.0",
+  "description": "快速运维桌面应用",
+  "main": "electron/main.cjs",
+  "homepage": "./",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +13,13 @@
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
     "lint": "eslint . --fix",
-    "format": "prettier --write src/"
+    "format": "prettier --write src/",
+    "electron": "electron .",
+    "electron:dev": "node scripts/dev.cjs",
+    "electron:build": "yarn build && electron-builder",
+    "electron:build:win": "yarn build && electron-builder --win",
+    "electron:build:mac": "yarn build && electron-builder --mac",
+    "electron:build:linux": "yarn build && electron-builder --linux"
   },
   "overrides": {
     "vite": {
@@ -51,6 +60,9 @@
     "@vue/eslint-config-prettier": "^10.2.0",
     "@vue/eslint-config-typescript": "^14.5.0",
     "@vue/tsconfig": "^0.7.0",
+    "concurrently": "^8.2.2",
+    "electron": "^37.4.0",
+    "electron-builder": "26.0.12",
     "eslint": "^9.22.0",
     "eslint-plugin-vue": "~10.0.0",
     "jiti": "^2.4.2",
@@ -61,11 +73,79 @@
     "vite": "^6.2.4",
     "vite-plugin-pwa": "^1.0.1",
     "vite-plugin-vue-devtools": "^7.7.2",
-    "vue-tsc": "^2.2.8"
+    "vue-tsc": "^2.2.8",
+    "wait-on": "^8.0.4"
   },
   "packageManager": "yarn@4.9.2+sha512.1fc009bc09d13cfd0e19efa44cbfc2b9cf6ca61482725eb35bbc5e257e093ebf4130db6dfe15d604ff4b79efd8e1e8e99b25fa7d0a6197c9f9826358d4d65c3c",
   "optionalDependencies": {
     "@rollup/rollup-linux-x64-gnu": "^4.46.2",
     "sass-embedded-linux-x64": "^1.19.0"
+  },
+  "build": {
+    "appId": "com.fastops.desktop",
+    "productName": "快速运维",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*.cjs",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "public/logo.jpg",
+        "to": "logo.jpg"
+      }
+    ],
+    "win": {
+      "icon": "public/logo.jpg",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "mac": {
+      "icon": "public/logo.jpg",
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "icon": "public/logo.jpg",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "快速运维"
+    }
   }
 }

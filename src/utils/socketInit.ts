@@ -32,7 +32,7 @@ class SocketInitializer {
 
         try {
             const userStore = useUserStore()
-            
+
             // 检查用户是否已登录
             if (!userStore.token) {
                 console.warn('用户未登录，跳过Socket初始化')
@@ -45,11 +45,11 @@ class SocketInitializer {
             const downloadStore = useDownloadStore()
             const logStore = useLogStore()
             const taskLogStore = useTaskLogStore()
-            
+
             downloadStore.initSocket()
             logStore.initSocket()
             taskLogStore.initSocket()
-            
+
 
             await this.waitForConnections(['/command', '/download'])
 
@@ -66,14 +66,14 @@ class SocketInitializer {
      * @param timeout 超时时间（毫秒）
      */
     private async waitForConnections(namespaces: string[], timeout = 10000): Promise<void> {
-        const promises = namespaces.map(namespace => 
+        const promises = namespaces.map(namespace =>
             socketManager.ensureConnection(namespace)
         )
 
         try {
             await Promise.race([
                 Promise.all(promises),
-                new Promise((_, reject) => 
+                new Promise((_, reject) =>
                     setTimeout(() => reject(new Error('Socket连接超时')), timeout)
                 )
             ])
@@ -87,13 +87,13 @@ class SocketInitializer {
      */
     async reinitialize() {
         console.info('重新初始化Socket连接...')
-        
+
         // 断开所有现有连接
         socketManager.disconnectAll()
-        
+
         // 重置初始化状态
         this.initialized = false
-        
+
         // 重新初始化
         await this.initializeAll()
     }
@@ -126,6 +126,14 @@ class SocketInitializer {
             command: socketManager.isConnected('/command'),
             download: socketManager.isConnected('/download')
         }
+    }
+
+    /**
+     * 检查特定host的连接状态
+     * @param hostId 主机ID
+     */
+    checkHostConnection(hostId: string): boolean {
+        return socketManager.isConnected(`/host_${hostId}`)
     }
 }
 
