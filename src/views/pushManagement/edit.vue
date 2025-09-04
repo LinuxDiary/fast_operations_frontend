@@ -145,7 +145,12 @@ defineExpose({
   margin-left: 10px;
   position: relative;
 
-  &::before {
+  &.required::before {
+    content: ' * ';
+    color: var(--el-color-danger);
+  }
+
+  &::after {
     content: ' ';
     height: 16px;
     width: 3px;

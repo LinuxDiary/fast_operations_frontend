@@ -5,30 +5,26 @@
     <div class="fields-container">
       <div v-for="(field, index) in fields" :key="field.id" class="field-item">
         <!-- 字段行 -->
-         <div class="field-row" @click="toggleEdit(index)">
-           <div class="field-info">
-             <span class="field-key">{{ field.key || '未命名字段' }}</span>
-             <el-tag size="small" :type="getTypeTagType(field.type)">{{ getTypeLabel(field.type) }}</el-tag>
-           </div>
-           <div class="field-actions" @click.stop>
-             <el-button
-               type="primary"
-               size="small"
-               text
-               @click="toggleEdit(index)"
-             >
-               {{ field.isEditing ? '收起' : '编辑' }}
-             </el-button>
-             <el-button
-               type="danger"
-               size="small"
-               text
-               @click="removeField(index)"
-             >
-               删除
-             </el-button>
-           </div>
-         </div>
+        <div class="field-row" @click="toggleEdit(index)">
+          <div class="field-info">
+            <span class="field-key">{{ field.key || '未命名字段' }}</span>
+            <el-tag size="small" :type="getTypeTagType(field.type)">{{ getTypeLabel(field.type) }}</el-tag>
+            <span class="field-key">{{ field.content || '未命名值' }}</span>
+            <el-tooltip v-if="field.description" :content="field.description" placement="top">
+            <span class="field-desc">
+                描述：{{ field.description || '' }}
+              </span>
+            </el-tooltip>
+          </div>
+          <div class="field-actions" @click.stop>
+            <el-button type="primary" size="small" text @click="toggleEdit(index)">
+              {{ field.isEditing ? '收起' : '编辑' }}
+            </el-button>
+            <el-button type="danger" size="small" text @click="removeField(index)">
+              删除
+            </el-button>
+          </div>
+        </div>
 
         <!-- 编辑区域 -->
         <div v-if="field.isEditing" class="field-edit-area">
@@ -36,6 +32,10 @@
             <!-- 字段名 -->
             <el-form-item label="字段名" required>
               <el-input v-model="field.key" placeholder="请输入字段名" clearable @input="syncToParent" />
+            </el-form-item>
+            <!-- 字段名 -->
+            <el-form-item label="描述" >
+              <el-input v-model="field.description" placeholder="请输入描述" clearable @input="syncToParent" />
             </el-form-item>
 
             <!-- 类型选择 -->
@@ -51,14 +51,8 @@
             <!-- 常量类型内容 -->
             <template v-if="field.type === 'constant'">
               <el-form-item label="常量值">
-                <el-input
-                  v-model="field.content"
-                  type="textarea"
-                  :rows="3"
-                  placeholder="请输入常量值（支持JSON格式）"
-                  @blur="validateJSON(field)"
-                  @input="syncToParent"
-                />
+                <el-input v-model="field.content" type="textarea" :rows="3" placeholder="请输入常量值（支持JSON格式）"
+                  @blur="validateJSON(field)" @input="syncToParent" />
                 <div v-if="field.jsonError" class="error-text">{{ field.jsonError }}</div>
               </el-form-item>
             </template>
@@ -75,36 +69,25 @@
               <el-form-item label="函数参数">
                 <div class="params-container">
                   <div v-for="(param, paramIndex) in field.params" :key="paramIndex" class="param-item">
-                    <el-input
-                      v-model="field.params[paramIndex]"
-                      placeholder="参数名"
-                      size="small"
-                      @input="syncToParent"
-                    />
-                    <el-button
-                      type="danger"
-                      size="small"
-                      text
-                      @click="removeParam(field, paramIndex)"
-                    >
-                      <el-icon><Close /></el-icon>
+                    <el-input v-model="field.params[paramIndex]" placeholder="参数名" size="small" @input="syncToParent" />
+                    <el-button type="danger" size="small" text @click="removeParam(field, paramIndex)">
+                      <el-icon>
+                        <Close />
+                      </el-icon>
                     </el-button>
                   </div>
                   <el-button type="primary" size="small" text @click="addParam(field)">
-                    <el-icon><Plus /></el-icon>
+                    <el-icon>
+                      <Plus />
+                    </el-icon>
                     添加参数
                   </el-button>
                 </div>
               </el-form-item>
 
               <el-form-item label="函数体">
-                <el-input
-                  v-model="field.body"
-                  type="textarea"
-                  :rows="3"
-                  placeholder="请输入函数体，例如: return x + y"
-                  @input="syncToParent"
-                />
+                <el-input v-model="field.body" type="textarea" :rows="3" placeholder="请输入函数体，例如: return x + y"
+                  @input="syncToParent" />
               </el-form-item>
             </template>
 
@@ -112,12 +95,8 @@
             <template v-if="field.type === 'resource'">
               <el-form-item label="选择资源">
                 <el-select v-model="field.content" placeholder="请选择资源" filterable @change="syncToParent">
-                  <el-option
-                    v-for="resource in resourceOptions"
-                    :key="resource.value"
-                    :label="resource.label"
-                    :value="resource.value"
-                  />
+                  <el-option v-for="resource in resourceOptions" :key="resource.value" :label="resource.label"
+                    :value="resource.value" />
                 </el-select>
               </el-form-item>
             </template>
@@ -125,11 +104,14 @@
         </div>
       </div>
     </div>
-  <div class="editor-header">
+    <div class="editor-header">
       <el-button type="primary" @click="addField" size="small">
-        <el-icon><Plus /></el-icon>
+        <el-icon>
+          <Plus />
+        </el-icon>
         添加字段
       </el-button>
+      <selectField ref="selectFieldRef" @confirm="handleFieldConfirm" />
     </div>
     <!-- 预览结果 -->
     <!-- <div class="preview-section">
@@ -147,8 +129,32 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
-import { Plus,  Close } from '@element-plus/icons-vue'
-
+import { Plus, Close } from '@element-plus/icons-vue'
+import selectField from '@/views/cloud/build/components/selectField.vue'
+const handleFieldConfirm = (field: any) => {
+  if (field) {
+    Object.keys(field).forEach(key => {
+      const _index = fields.value.findIndex((item) => item.key === key)
+      if (_index !== -1) {
+        fields.value[_index].content = field[key]
+      } else {
+        const newField: FieldItem = {
+          id: generateId(),
+          key: key,
+          type: 'constant',
+          content: field[key],
+          params: [],
+          body: '',
+          isEditing: false
+        }
+        fields.value.push(newField)
+      }
+    })
+  }
+  const data = generateData()
+  console.log(data)
+  // syncToParent()
+}
 interface FieldItem {
   id: string
   key: string
@@ -158,6 +164,7 @@ interface FieldItem {
   body?: string
   jsonError?: string
   isEditing?: boolean
+  description?: string
 }
 
 interface Props {
@@ -290,7 +297,8 @@ const generateData = () => {
     if (!field.key.trim()) return
 
     const fieldData: any = {
-      type: field.type
+      type: field.type,
+      description: field.description
     }
 
     switch (field.type) {
@@ -345,7 +353,8 @@ const initFromData = (data: Record<string, any>) => {
       type: value.type || 'constant',
       content: '',
       params: [],
-      body: ''
+      body: '',
+      description: value.description
     }
 
     switch (value.type) {
@@ -428,6 +437,7 @@ defineExpose({
 <style scoped lang="scss">
 .data-editor {
   width: 100%;
+
   //padding-right: 20px;
   .editor-header {
     margin-bottom: 16px;
@@ -464,6 +474,14 @@ defineExpose({
             color: #303133;
             font-size: 14px;
             min-width: 100px;
+          }
+          .field-desc{
+            font-size: 12px;
+            color: #909399;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
           }
         }
 

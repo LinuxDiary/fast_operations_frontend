@@ -23,11 +23,28 @@
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
           <el-form-item label="状态">
-            <el-radio-group v-model="searchForm.active" @change="handleSearchClick">
+            <el-select style="width: 200px" v-model="searchForm.state" placeholder="请选择状态" @change="handleSearchClick">
+              <el-option label="全部" value="" />
+              <el-option label="运行中" value="running" />
+              <el-option label="已停止" value="stopped" />
+              <el-option label="停止中" value="stopping" />
+              <el-option label="启动中" value="pending" />
+              <el-option label="关闭中" value="shutting-down" />
+              <el-option label="已终止" value="terminated" />
+              <el-option label="终止中" value="terminating" />
+              <el-option label="重启中" value="rebooting" />
+            </el-select>
+            <!-- <el-radio-group v-model="searchForm.state" @change="handleSearchClick">
               <el-radio label="">全部</el-radio>
-              <el-radio :label="true">可用</el-radio>
-              <el-radio :label="false">不可用</el-radio>
-            </el-radio-group>
+              <el-radio label="running">运行中</el-radio>
+              <el-radio label="stopped">已停止</el-radio>
+              <el-radio label="stopping">停止中</el-radio>
+              <el-radio label="pending">启动中</el-radio>
+              <el-radio label="shutting-down">关闭中</el-radio>
+              <el-radio label="terminated">已终止</el-radio>
+              <el-radio label="terminating">终止中</el-radio>
+              <el-radio label="rebooting">重启中</el-radio>
+            </el-radio-group> -->
           </el-form-item>
           <!-- <el-form-item label="备注">
             <el-input style="width: 200px" v-model="searchForm.mark" placeholder="请输入备注" clearable @keyup.enter="handleSearchClick"></el-input>
@@ -94,7 +111,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="name" label="名称" sortable="custom" />
-          <el-table-column prop="instance.State.Name" label="实例状态" sortable="custom" width="110">
+          <el-table-column prop="instance.State.Name" label="实例状态" sortable="custom" width="120">
             <template #default="{ row }">
               <el-tooltip :content="row.instance.State.Name">
                 <el-tag :type="getInstanceStatusType(row.instance.State.Name)" size="small" v-if="row.active">
@@ -104,6 +121,7 @@
                   已终止
                 </el-tag>
               </el-tooltip>
+              <el-button @click="handleRefreshClick(row)" icon="refresh" circle size="small" :loading="row.loading"></el-button>
             </template>
           </el-table-column>
           <el-table-column prop="ssh_user" label="ssh_user" sortable="custom" width="120"></el-table-column>
@@ -124,11 +142,11 @@
               <el-switch v-model="row.has_22" @change="handleSecurityGroupsChange(row)" />
             </template>
           </el-table-column>
-          <el-table-column prop="active" label="可用状态" sortable="custom" width="110">
+          <!-- <el-table-column prop="active" label="可用状态" sortable="custom" width="110">
             <template #default="{ row }">
               <el-tag :type="row.active ? 'success' : 'danger'">{{ row.active ? '可用' : '不可用' }}</el-tag>
             </template>
-          </el-table-column>
+          </el-table-column> -->
           <el-table-column label="标签">
             <template #default="{ row }">
               <div>
@@ -192,7 +210,7 @@
                         <el-dropdown-item @click="handleShell(row)">Shell</el-dropdown-item>
                         <el-dropdown-item @click="handleDelete(row)">终止</el-dropdown-item>
                         <el-dropdown-item @click="handleSaveTemplate(row)">保存为模板</el-dropdown-item>
-                        <el-dropdown-item @click="updateClientSSH(row)">修改ssh_user</el-dropdown-item>
+                        <el-dropdown-item @click="updateClientSSH(row)">修改</el-dropdown-item>
                         <el-dropdown-item @click="editSecurityGroups(row)">编辑安全组</el-dropdown-item>
                       </el-dropdown-menu>
                     </template>
@@ -213,10 +231,20 @@
   <Shell ref="shellRef" />
   <BatchCommandDialog v-model="commandDialogVisible" :selected-servers="selectedServers"
     @send-command="handleSendCommand" />
-  <el-dialog v-model="editDialogVisible" title="修改ssh_user" width="500px">
+  <el-dialog v-model="editDialogVisible" title="修改主机信息" width="500px">
+    <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
+      <el-form-item label="名称" prop="name">
+        <el-input v-model="serverData.name" clearable />
+      </el-form-item>
+    </el-form>
     <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
       <el-form-item label="ssh_user" prop="ssh_user">
         <el-input v-model="serverData.ssh_user" clearable />
+      </el-form-item>
+    </el-form>
+    <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
+      <el-form-item label="标签" prop="tags">
+        <TagSelector style="width: 200px" v-model="serverData.tags" type="cloudHost" />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -479,11 +507,15 @@ const handleRestartClick = async (row: any) => {
 
 const handleRefreshClick = async (row: any) => {
   try {
+    row.loading = true
     const res = await ec2instance.instanceDetail({ instanceId: row.instance_id });
     ElMessage.success('刷新成功');
     row.instance = res
     // getData();
   } catch {
+
+  } finally {
+    row.loading = false
   }
 }
 const handleSaveTemplate = async (row: any) => {
@@ -1042,7 +1074,9 @@ const editDialogVisible = ref(false)
 const handleEditSubmit = async () => {
   const params = {
     ssh_user: serverData.value.ssh_user,
-    id: serverData.value.id
+    id: serverData.value.id,
+    name: serverData.value.name,
+    tags: serverData.value.tags,
   }
   try {
     await updateCloudHost(params)
@@ -1061,7 +1095,7 @@ const searchForm = reactive({
   key: '',
   tags: [],
   ip: '',
-  active: ''
+  state: ''
 })
 const handleSearchClick = () => {
   query.value.page = 1
@@ -1076,7 +1110,7 @@ const handleResetClick = () => {
   searchForm.key = ''
   searchForm.tags = []
   searchForm.ip = ''
-  searchForm.active = ''
+  searchForm.state = ''
   getData()
 }
 

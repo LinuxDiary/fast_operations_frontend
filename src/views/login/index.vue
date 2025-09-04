@@ -21,14 +21,23 @@
           </div>
 
           <!-- 登录表单 -->
-          <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" class="login-form"
-            @keyup.enter="handleLogin">
-            <span class="login-form-title">
-              账号
-            </span>
+          <el-form
+            ref="loginFormRef"
+            :model="loginForm"
+            :rules="loginRules"
+            class="login-form"
+            @keyup.enter="handleLogin"
+          >
+            <span class="login-form-title"> 账号 </span>
             <el-form-item prop="username">
               <GlowBorder :glow-color="'#00d4aa'" :glow-radius="120">
-                <el-input v-model="loginForm.username" placeholder="请输入账号" size="large" clearable style="width:100%">
+                <el-input
+                  v-model="loginForm.username"
+                  placeholder="请输入账号"
+                  size="large"
+                  clearable
+                  style="width: 100%"
+                >
                   <template #prefix>
                     <div class="input-prefix">
                       <el-icon size="20">
@@ -40,13 +49,17 @@
                 <!-- <input type="text" v-model="loginForm.username" placeholder="请输入账号" size="large" prefix-icon="User" clearable /> -->
               </GlowBorder>
             </el-form-item>
-            <span class="login-form-title">
-              密码
-            </span>
+            <span class="login-form-title"> 密码 </span>
             <el-form-item prop="password">
               <GlowBorder :glow-color="'#00d4aa'" :glow-radius="120">
-                <el-input v-model="loginForm.password" type="password" placeholder="请输入密码" size="large" show-password
-                  clearable>
+                <el-input
+                  v-model="loginForm.password"
+                  type="password"
+                  placeholder="请输入密码"
+                  size="large"
+                  show-password
+                  clearable
+                >
                   <template #prefix>
                     <div class="input-prefix">
                       <el-icon size="20">
@@ -57,13 +70,10 @@
                 </el-input>
               </GlowBorder>
             </el-form-item>
-            <span class="login-form-title">
-              验证码
-            </span>
+            <span class="login-form-title"> 验证码 </span>
             <el-form-item prop="code">
               <GlowBorder :glow-color="'#00d4aa'" :glow-radius="120">
-                <el-input v-model="loginForm.code" placeholder="请输入验证码" size="large"
-                  clearable>
+                <el-input v-model="loginForm.code" placeholder="请输入验证码" size="large" clearable>
                   <template #prefix>
                     <div class="input-prefix">
                       <el-icon size="20">
@@ -77,9 +87,7 @@
 
             <el-form-item>
               <div class="login-options">
-                <el-checkbox v-model="loginForm.rememberMe">
-                  记住密码
-                </el-checkbox>
+                <el-checkbox v-model="loginForm.rememberMe"> 记住密码 </el-checkbox>
                 <!-- <el-link type="primary" :underline="false">
                   忘记密码？
                 </el-link> -->
@@ -128,52 +136,48 @@ const loginForm = reactive({
   username: '',
   password: '',
   code: '',
-  rememberMe: false
-})
+  rememberMe: false,
+});
 
 // 表单验证规则
 const loginRules: FormRules = {
-  username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' },
-  ],
-  password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-  ]
-}
-const userStore = useUserStore()
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+};
+const userStore = useUserStore();
 /**
  * 处理登录逻辑
  */
 const handleLogin = async () => {
-  if (!loginFormRef.value) return
+  if (!loginFormRef.value) return;
 
   try {
     // 表单验证
-    await loginFormRef.value.validate()
+    await loginFormRef.value.validate();
 
-    loading.value = true
+    loading.value = true;
     // 模拟登录API调用
-    const res = await Login(loginForm)
+    const res = await Login(loginForm);
 
-    userStore.setToken(res.token)
+    userStore.setToken(res.token);
+    userStore.setUsername(res.username);
 
     // 登录成功后处理记住密码
-    handleRememberPassword()
+    handleRememberPassword();
 
     // 登录成功后初始化Socket连接
-    await socketInitializer.checkTokenAndInitialize()
+    await socketInitializer.checkTokenAndInitialize();
 
-    ElMessage.success('登录成功！')
+    ElMessage.success('登录成功！');
 
     // 跳转到主页面
-    router.push('/')
-
+    router.push('/');
   } catch (error) {
-    console.error('登录失败:', error)
+    console.error('登录失败:', error);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 /**
  * 处理记住密码功能
@@ -181,16 +185,16 @@ const handleLogin = async () => {
 const handleRememberPassword = () => {
   if (loginForm.rememberMe) {
     // 保存用户名和密码到localStorage
-    localStorage.setItem('rememberedUsername', loginForm.username)
-    localStorage.setItem('rememberedPassword', loginForm.password)
-    localStorage.setItem('rememberMe', 'true')
+    localStorage.setItem('rememberedUsername', loginForm.username);
+    localStorage.setItem('rememberedPassword', loginForm.password);
+    localStorage.setItem('rememberMe', 'true');
   } else {
     // 清除保存的用户名和密码
-    localStorage.removeItem('rememberedUsername')
-    localStorage.removeItem('rememberedPassword')
-    localStorage.removeItem('rememberMe')
+    localStorage.removeItem('rememberedUsername');
+    localStorage.removeItem('rememberedPassword');
+    localStorage.removeItem('rememberMe');
   }
-}
+};
 
 // 页面加载时检查是否有记住的用户信息
 const checkRememberedUser = () => {
@@ -199,24 +203,27 @@ const checkRememberedUser = () => {
   const rememberedPassword = localStorage.getItem('rememberedPassword')
 
   if (rememberMe === 'true' && rememberedUsername && rememberedPassword) {
-    loginForm.username = rememberedUsername
-    loginForm.password = rememberedPassword
-    loginForm.rememberMe = true
+    loginForm.username = rememberedUsername;
+    loginForm.password = rememberedPassword;
+    loginForm.rememberMe = true;
   }
-}
+};
 
 // 监听记住密码选项的变化
-watch(() => loginForm.rememberMe, (newValue) => {
-  if (!newValue) {
-    // 当用户取消勾选记住密码时，立即清除保存的信息
-    localStorage.removeItem('rememberedUsername')
-    localStorage.removeItem('rememberedPassword')
-    localStorage.removeItem('rememberMe')
+watch(
+  () => loginForm.rememberMe,
+  newValue => {
+    if (!newValue) {
+      // 当用户取消勾选记住密码时，立即清除保存的信息
+      localStorage.removeItem('rememberedUsername');
+      localStorage.removeItem('rememberedPassword');
+      localStorage.removeItem('rememberMe');
+    }
   }
-})
+);
 
 // 初始化
-checkRememberedUser()
+checkRememberedUser();
 </script>
 
 <style scoped lang="scss">
@@ -299,9 +306,8 @@ checkRememberedUser()
   .login-title {
     display: flex;
     margin-top: 14px;
-    img{
+    img {
       width: 80px;
-
     }
   }
 
@@ -314,13 +320,15 @@ checkRememberedUser()
 
 .login-form {
   margin-top: 40px;
-  .login-form-title{
-    font-family: PingFang SC, PingFang SC;
-      font-weight: 500;
-      font-size: 16px;
-      color: #000000;
-      display: inline-block;
-      margin-bottom: 8px;
+  .login-form-title {
+    font-family:
+      PingFang SC,
+      PingFang SC;
+    font-weight: 500;
+    font-size: 16px;
+    color: #000000;
+    display: inline-block;
+    margin-bottom: 8px;
   }
   .el-form-item {
     margin-bottom: 20px;
@@ -408,7 +416,7 @@ checkRememberedUser()
   }
 }
 
-.input-prefix{
+.input-prefix {
   display: flex;
   align-items: center;
   border-right: 1px solid #e1e8ed;

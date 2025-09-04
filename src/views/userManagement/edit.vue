@@ -2,25 +2,25 @@
   <div>
     <el-drawer v-model="drawer" :title="title" size="900px" class="cloud-host-edit-drawer">
       <div class="form-warp">
-        <span class="form-title">用户名</span>
+        <span class="form-title required">用户名</span>
         <el-form-item>
           <el-input v-model="serverData.username" :disabled="isEdit" placeholder="请输入用户名" clearable />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="!isEdit">
-        <span class="form-title">密码</span>
+        <span class="form-title required">密码</span>
         <el-form-item>
           <el-input v-model="serverData.password" placeholder="请输入密码" clearable />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="isEdit">
-        <span class="form-title">新密码</span>
+        <span class="form-title required">新密码</span>
         <el-form-item>
           <el-input v-model="serverData.newPassword" placeholder="请输入新密码" clearable />
         </el-form-item>
       </div>
       <div class="form-warp" v-if="isEdit">
-        <span class="form-title">确认新密码</span>
+        <span class="form-title required">确认新密码</span>
         <el-form-item>
           <el-input v-model="serverData.newPasswordAgain" placeholder="请再次输入新密码" clearable />
         </el-form-item>
@@ -103,7 +103,8 @@ const handleConfirm = async () => {
         id: serverData.value.id,
         password: serverData.value.newPasswordAgain,
       };
-      await userManage.updateUserInfo(params);
+      // await userManage.updateUserInfo(params);
+      await userManage.changeUserPassword(params);
       ElMessage.success('修改成功');
     } else {
       await userManage.createUser(data);
@@ -142,7 +143,12 @@ defineExpose({
   margin-left: 10px;
   position: relative;
 
-  &::before {
+  &.required::before {
+    content: ' * ';
+    color: var(--el-color-danger);
+  }
+
+  &::after {
     content: ' ';
     height: 16px;
     width: 3px;

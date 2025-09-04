@@ -51,37 +51,36 @@ const logStore = useLogStore()
 const downloadStore = useDownloadStore()
 const {logDrawerVisibel} = storeToRefs(logStore)
 const { resetAllGuides } = useGuide()
-const userName = 'admin'
+const userStore = useUserStore();
+const userName = userStore.getUsername();
 const isDev = import.meta.env.DEV
 
 const handleDocumentClick = () => {
-  logDrawerVisibel.value=true
-}
+  logDrawerVisibel.value = true;
+};
 
 const handleDownloadClick = () => {
-  downloadStore.openDownloadDrawer()
-}
+  downloadStore.openDownloadDrawer();
+};
 
-import userAvatar from '@/assets/home/default-avatar.png'
+import userAvatar from '@/assets/home/default-avatar.png';
 // const userAvatar = 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'
 const handleProfile = () => {
-  window.location.href = '/profile'
-}
+  window.location.href = '/profile';
+};
 
-const userStore = useUserStore()
 const handleLogout = async () => {
-  userStore.logout()
-  router.push('/login')
-}
+  userStore.logout();
+  router.push('/login');
+};
 
 /**
  * 重置所有指引状态
  */
 const resetGuides = () => {
-  resetAllGuides()
-  ElMessage.success('指引状态已重置')
-}
-
+  resetAllGuides();
+  ElMessage.success('指引状态已重置');
+};
 </script>
 
 <style scoped lang="scss">

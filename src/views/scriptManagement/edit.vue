@@ -193,6 +193,114 @@ const handleAddScriptConfirm = async () => {
         // 安全处理包含特殊字符的值
         let value = params.cloud_params[item.key]
         if (typeof value === 'string') {
+          // #!/bin/bash
+          // #=============================================
+          // # Flutter 多环境打包脚本 (macOS 兼容)
+          // # 用法: PROJECT_NAME=superbullb ./build.sh
+          // #=============================================
+
+          // set -euo pipefail
+
+          // # ==============================================
+          // # 1. 环境变量参数处理（使用默认值）
+          // # ==============================================
+          // echo "🔧 1. 环境变量参数处理"
+
+          // PROJECT_NAME="${PROJECT_NAME:-superbullb}"
+          // APP_DIR="${APP_DIR:-/Users/caiweiyan/Documents/project/appchat}"
+          // APP_DISPLAY_NAME="${APP_DISPLAY_NAME:-超牛的}"
+          // PACKAGE_ID="${PACKAGE_ID:-com.ht.imapp}"
+          // ICON_PATH="${ICON_PATH:-assets/logo/launcher.png}"
+          // BASE_URL="${BASE_URL:-im.superbullb.com}"
+          // THEME="${THEME:-defaultTheme}"
+          // JPUSH_KEY="${JPUSH_KEY:-bb570f67ff883a3b26472729}"
+          // MAIN_VERSION="${MAIN_VERSION:-1.3.3}"
+          // TEAM_ID="${TEAM_ID:-3R6SZD5M6A}"
+
+          // # 校验必填参数
+          // if [ -z "$PROJECT_NAME" ]; then
+          //   echo "❌ 错误：请通过环境变量 PROJECT_NAME 指定项目名"
+          //   exit 1
+          // fi
+
+          // echo "✅ 当前项目名: $PROJECT_NAME"
+          // echo "✅ 应用目录: $APP_DIR"
+
+          // # ==============================================
+          // # 2. 进入 app 目录
+          // # ==============================================
+          // echo "📁 2. 进入 app 目录并检查"
+
+          // if [ ! -d "$APP_DIR" ]; then
+          //   echo "❌ 错误：目录 $APP_DIR 不存在"
+          //   exit 1
+          // fi
+
+          // cd "$APP_DIR" || {
+          //   echo "❌ 无法进入目录 $APP_DIR"
+          //   exit 1
+          // }
+
+          // echo "✅ 已进入目录: $(pwd)"
+
+          // # ==============================================
+          // # 3. 修改 pubspec.yaml
+          // # ==============================================
+          // echo "📝 3. 修改 pubspec.yaml 配置"
+
+          // PUBSPEC_FILE="pubspec.yaml"
+          // if [ ! -f "$PUBSPEC_FILE" ]; then
+          //   echo "❌ 错误：$PUBSPEC_FILE 文件不存在"
+          //   exit 1
+          // fi
+
+          // # 3.1 备份原文件
+          // BACKUP_FILE="${PUBSPEC_FILE}.backup.$(date +%Y%m%d_%H%M%S)"
+          // cp "$PUBSPEC_FILE" "$BACKUP_FILE"
+          // echo "✅ 已备份原文件: $BACKUP_FILE"
+
+          // # 3.2 更新版本号（macOS sed 语法）
+          // sed -i '' "s/version: .*/version: $MAIN_VERSION/" "$PUBSPEC_FILE"
+          // echo "✅ 版本号已更新为: $MAIN_VERSION"
+
+          // # 3.3 生成新的 flavors 配置（临时文件）
+          // TEMP_FLAVORS=$(mktemp)
+          // cat > "$TEMP_FLAVORS" << EOF
+          //     $PROJECT_NAME:
+          //       app:
+          //         name: "$APP_DISPLAY_NAME"
+          //         bundleId: "$PACKAGE_ID"
+          //       android:
+          //         applicationId: "$PACKAGE_ID"
+          //         icon: "$ICON_PATH"
+          //       ios:
+          //         bundleId: "$PACKAGE_ID"
+          //         icon: "$ICON_PATH"
+          //         infoPlist:
+
+          // EOF
+
+          // # 3.4 使用 awk 替换 flavors 区域
+          // awk -v project="$PROJECT_NAME" \
+          //     -v content_file="$TEMP_FLAVORS" \
+          //     '
+          // BEGIN { in_flavors = 0; flavors_found = 0 }
+
+          // # 匹配 flavors: 行
+          // /^[[:space:]]*flavors:[[:space:]]*$/ {
+          //     print $0
+          //     while ((getline line < content_file) > 0) {
+          //         print line
+          //     }
+          //     close(content_file)
+          //     in_flavors = 1
+          //     flavors_found = 1
+          //     if (match($0, /^[[:space:]]*/)) {
+          //         indent = RLENGTH
+          //     } else {
+          //         indent = 0
+          //     }
+          //     next
           // 先还原可能已经转义的字符，避免重复转义
           value = value.replace(/\\\\/g, '\\').replace(/\\"/g, '"')
           // 然后进行正确的转义
@@ -267,6 +375,9 @@ const formatData = (find: any) => {
         if (param.type === 'cloud_build_machine') {
           return `${param.key}:<{"type":"select","placeholder":"${escapedDesc}","required":"${param.required}","options":${JSON.stringify(cloudBuildMachine.value)}${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`
         }
+        if (param.type === 'script') {
+          return `${param.key}:<{"type":"select","placeholder":"${escapedDesc}","required":"${param.required}","options":${JSON.stringify(cloudScriptMachine.value)}${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`
+        }
         if (param.type === 'input') {
           return `${param.key}:<{"type":"string","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ',"default":""'}}>`
         }
@@ -317,12 +428,24 @@ const getCloudBuildMachine = async () => {
     cloudBuildMachine.value = res.map((item: any) => {
       return {
         label: item.hostname,
-        value: item.clientId
+        value: item.clientId.toString()
+      }
+    })
+  })
+}
+const cloudScriptMachine = ref<any>([])
+const getCloudScriptMachine = async () => {
+  script.getList({page:1,size:999,script_type:'shell'}).then(res => {
+    cloudScriptMachine.value = res.list.map((item: any) => {
+      return {
+        label: item.name,
+        value: item.id.toString()
       }
     })
   })
 }
 getCloudBuildMachine()
+getCloudScriptMachine()
 const handleScriptTypeChange = (value: string) => {
   if (value !== 'cloud_func') {
     scriptForm.value.cloud_name = ''
