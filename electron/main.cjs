@@ -1,10 +1,10 @@
-const { app, BrowserWindow, Menu, ipcMain } = require('electron')
-const path = require('path')
-const isDev = process.env.NODE_ENV === 'development'
-
+const { app, BrowserWindow, Menu, ipcMain } = require('electron');
+const path = require('path');
+const isDev = process.env.NODE_ENV === 'development';
+console.log('=== main.cjs start ===');
 // 保持对窗口对象的全局引用，如果不这么做的话，当JavaScript对象被
 // 垃圾回收的时候，窗口会被自动地关闭
-let mainWindow
+let mainWindow;
 
 // 管理所有打开的窗口
 const windowManager = {
@@ -13,38 +13,38 @@ const windowManager = {
 
   // 添加shell窗口
   addShellWindow(serverId, window) {
-    this.shellWindows.set(serverId, window)
+    this.shellWindows.set(serverId, window);
   },
 
   // 移除shell窗口
   removeShellWindow(serverId) {
-    this.shellWindows.delete(serverId)
+    this.shellWindows.delete(serverId);
   },
 
   // 获取shell窗口
   getShellWindow(serverId) {
-    return this.shellWindows.get(serverId)
+    return this.shellWindows.get(serverId);
   },
 
   // 检查shell窗口是否存在
   hasShellWindow(serverId) {
-    const window = this.shellWindows.get(serverId)
-    return window && !window.isDestroyed()
+    const window = this.shellWindows.get(serverId);
+    return window && !window.isDestroyed();
   },
 
   // 聚焦到shell窗口
   focusShellWindow(serverId) {
-    const window = this.shellWindows.get(serverId)
+    const window = this.shellWindows.get(serverId);
     if (window && !window.isDestroyed()) {
       if (window.isMinimized()) {
-        window.restore()
+        window.restore();
       }
-      window.focus()
-      return true
+      window.focus();
+      return true;
     }
-    return false
-  }
-}
+    return false;
+  },
+};
 
 function createWindow() {
   // 创建浏览器窗口
@@ -60,67 +60,67 @@ function createWindow() {
       contextIsolation: true,
       enableRemoteModule: false,
       webSecurity: true,
-      preload: path.join(__dirname, 'preload.cjs')
+      preload: path.join(__dirname, 'preload.cjs'),
     },
     show: false, // 先不显示窗口，等页面加载完成后再显示
-    titleBarStyle: 'hidden'
-  })
+    titleBarStyle: 'hidden',
+  });
 
   // 设置应用标题
-  mainWindow.setTitle('快速运维')
+  mainWindow.setTitle('快速运维');
 
   // 加载应用
   if (isDev) {
     // 开发环境加载本地服务器
-    mainWindow.loadURL('http://localhost:8089')
+    mainWindow.loadURL('http://localhost:8089');
     // 打开开发者工具
     // mainWindow.webContents.openDevTools()
   } else {
     // 生产环境加载打包后的文件
-    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'))
+    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
   }
 
   // 当页面加载完成后显示窗口
   mainWindow.once('ready-to-show', () => {
-    mainWindow.show()
+    mainWindow.show();
 
     // 如果是开发环境，聚焦到窗口
     if (isDev) {
-      mainWindow.focus()
+      mainWindow.focus();
     }
-  })
+  });
 
   // 添加主窗口标识
-  mainWindow.windowType = 'main'
+  mainWindow.windowType = 'main';
 
   // 将主窗口添加到管理器
-  windowManager.mainWindow = mainWindow
+  windowManager.mainWindow = mainWindow;
 
   // 当窗口被关闭时，取消引用 window 对象
   mainWindow.on('closed', () => {
-    windowManager.mainWindow = null
-    mainWindow = null
-  })
+    windowManager.mainWindow = null;
+    mainWindow = null;
+  });
 
   // 处理外部链接
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    require('electron').shell.openExternal(url)
-    return { action: 'deny' }
-  })
+    require('electron').shell.openExternal(url);
+    return { action: 'deny' };
+  });
 }
 
 // Electron 会在初始化后并准备创建浏览器窗口时，调用这个函数
 app.whenReady().then(() => {
-  createWindow()
+  createWindow();
 
   // 在 macOS 上，当点击 dock 图标并且没有其他窗口打开的时候，
   // 通常在应用程序中重新创建一个窗口
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow()
+      createWindow();
     }
-  })
-})
+  });
+});
 
 // 当全部窗口关闭时退出应用
 app.on('window-all-closed', () => {
@@ -129,11 +129,11 @@ app.on('window-all-closed', () => {
     // 在 macOS 上，除非用户用 Cmd + Q 确定地退出，
     // 否则绝大部分应用及其菜单栏会保持激活
     if (process.platform !== 'darwin') {
-      app.quit()
+      app.quit();
     }
   }
   // 如果主窗口还存在，不退出应用（可能只是关闭了shell窗口）
-})
+});
 
 // 设置应用菜单
 app.whenReady().then(() => {
@@ -146,10 +146,10 @@ app.whenReady().then(() => {
           label: '退出',
           accelerator: process.platform === 'darwin' ? 'Cmd+Q' : 'Ctrl+Q',
           click: () => {
-            app.quit()
-          }
-        }
-      ]
+            app.quit();
+          },
+        },
+      ],
     },
     {
       label: '编辑',
@@ -159,8 +159,8 @@ app.whenReady().then(() => {
         { type: 'separator' },
         { label: '剪切', accelerator: 'CmdOrCtrl+X', role: 'cut' },
         { label: '复制', accelerator: 'CmdOrCtrl+C', role: 'copy' },
-        { label: '粘贴', accelerator: 'CmdOrCtrl+V', role: 'paste' }
-      ]
+        { label: '粘贴', accelerator: 'CmdOrCtrl+V', role: 'paste' },
+      ],
     },
     {
       label: '视图',
@@ -173,17 +173,17 @@ app.whenReady().then(() => {
         { label: '放大', accelerator: 'CmdOrCtrl+Plus', role: 'zoomIn' },
         { label: '缩小', accelerator: 'CmdOrCtrl+-', role: 'zoomOut' },
         { type: 'separator' },
-        { label: '切换全屏', accelerator: 'F11', role: 'togglefullscreen' }
-      ]
+        { label: '切换全屏', accelerator: 'F11', role: 'togglefullscreen' },
+      ],
     },
     {
       label: '窗口',
       submenu: [
         { label: '最小化', accelerator: 'CmdOrCtrl+M', role: 'minimize' },
-        { label: '关闭', accelerator: 'CmdOrCtrl+W', role: 'close' }
-      ]
-    }
-  ]
+        { label: '关闭', accelerator: 'CmdOrCtrl+W', role: 'close' },
+      ],
+    },
+  ];
 
   // 在 macOS 上，应用菜单的第一个项目通常是应用名称
   if (process.platform === 'darwin') {
@@ -198,103 +198,165 @@ app.whenReady().then(() => {
         { label: '隐藏其他', accelerator: 'Command+Shift+H', role: 'hideothers' },
         { label: '显示全部', role: 'unhide' },
         { type: 'separator' },
-        { label: '退出', accelerator: 'Command+Q', click: () => app.quit() }
-      ]
-    })
+        { label: '退出', accelerator: 'Command+Q', click: () => app.quit() },
+      ],
+    });
   }
 
-  const menu = Menu.buildFromTemplate(template)
-  Menu.setApplicationMenu(menu)
-})
+  const menu = Menu.buildFromTemplate(template);
+  Menu.setApplicationMenu(menu);
+});
 
 // 防止应用被多次启动
-const gotTheLock = app.requestSingleInstanceLock()
+const gotTheLock = app.requestSingleInstanceLock();
 
 if (!gotTheLock) {
-  app.quit()
+  app.quit();
 } else {
   app.on('second-instance', () => {
     // 当运行第二个实例时，将会聚焦到 mainWindow 这个窗口
     if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore()
-      mainWindow.focus()
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
     }
-  })
+  });
 }
 
 // 设置应用名称
-app.setName('快速运维')
+app.setName('快速运维');
 
 // IPC事件监听器 - 窗口控制
-ipcMain.on('window-minimize', () => {
-  if (mainWindow) {
-    mainWindow.minimize()
+ipcMain.on('window-minimize', event => {
+  const webContents = event.sender;
+  const window = BrowserWindow.fromWebContents(webContents);
+  if (window) {
+    window.minimize();
   }
-})
+});
 
-ipcMain.on('window-maximize', () => {
-  if (mainWindow) {
-    if (mainWindow.isMaximized()) {
-      mainWindow.unmaximize()
+ipcMain.on('window-maximize', event => {
+  const webContents = event.sender;
+  const window = BrowserWindow.fromWebContents(webContents);
+  if (window) {
+    if (window.isMaximized()) {
+      window.unmaximize();
     } else {
-      mainWindow.maximize()
+      window.maximize();
     }
   }
-})
+});
 
-ipcMain.on('window-close', () => {
-  if (mainWindow) {
-    mainWindow.close()
+ipcMain.on('window-close', event => {
+  const webContents = event.sender;
+  const window = BrowserWindow.fromWebContents(webContents);
+  if (window) {
+    window.close();
   }
-})
+});
 
 // 关闭当前窗口
-ipcMain.on('close-current-window', (event) => {
-  const webContents = event.sender
-  const window = BrowserWindow.fromWebContents(webContents)
+ipcMain.on('close-current-window', event => {
+  const webContents = event.sender;
+  const window = BrowserWindow.fromWebContents(webContents);
 
   if (window) {
     // 检查窗口类型，确保不会误关主窗口
     if (window.windowType === 'shell') {
       // 这是shell窗口，可以安全关闭
-      window.close()
+      window.close();
     } else if (window === windowManager.mainWindow) {
       // 这是主窗口，也可以关闭
-      window.close()
+      window.close();
     } else {
       // 未知窗口类型，为安全起见也关闭
-      window.close()
+      window.close();
     }
   }
-})
+});
+
+// 窗口管理器增加命令队列
+if (!windowManager.pendingCommands) {
+  windowManager.pendingCommands = new Map(); // serverId -> command
+}
+if (!windowManager.readyWindows) {
+  windowManager.readyWindows = new Set(); // 已准备好的窗口serverId集合
+}
 
 // 打开Shell窗口
 ipcMain.on('open-shell-window', (event, options) => {
-  const serverId = options.serverId
-
+  const { serverId, serverName, host, port, url, command } = options;
+  if (command) {
+    windowManager.pendingCommands.set(serverId, command);
+  }
   // 检查是否已经存在相同的shell窗口
   if (windowManager.hasShellWindow(serverId)) {
     // 如果存在，聚焦到该窗口
-    const focused = windowManager.focusShellWindow(serverId)
+    const focused = windowManager.focusShellWindow(serverId);
     if (focused) {
+      const existingWindow = windowManager.getShellWindow(serverId);
+
+      // 如果窗口已准备好且有命令，直接发送命令
+      if (windowManager.readyWindows.has(serverId) && command) {
+        existingWindow.webContents.send('execute-command', {
+          serverId,
+          command,
+        });
+        windowManager.pendingCommands.delete(serverId);
+      }
+
       // 通知渲染进程窗口已存在并已聚焦
-      event.reply('shell-window-focused', { serverId, serverName: options.serverName })
-      return
+      event.reply('shell-window-focused', { serverId, serverName: options.serverName });
+      return;
     } else {
       // 窗口已销毁但未从管理器中移除，清理后继续创建新窗口
-      windowManager.removeShellWindow(serverId)
+      windowManager.removeShellWindow(serverId);
     }
   }
 
   // 创建新的shell窗口
-  createShellWindow(options)
-})
+  createShellWindow(options);
+});
+
+// Shell窗口准备完毕
+ipcMain.on('shell-window-ready', (event, serverId) => {
+  windowManager.readyWindows.add(serverId);
+
+  // 检查是否有待发送的命令
+  const pendingCommand = windowManager.pendingCommands.get(serverId);
+  console.log(`pendingCommand: ${pendingCommand}`);
+  if (pendingCommand) {
+    const shellWindow = windowManager.getShellWindow(serverId);
+    if (shellWindow && !shellWindow.isDestroyed()) {
+      console.log(`发送命令到Shell窗口 ${serverId}: ${pendingCommand}`);
+      shellWindow.webContents.send('execute-command', {
+        serverId,
+        command: pendingCommand,
+      });
+      windowManager.pendingCommands.delete(serverId);
+    }
+  }
+});
+
+// 命令执行结果
+ipcMain.on('command-execution-result', (event, data) => {
+  const { serverId, success, error } = data;
+  console.log(`服务器 ${serverId} 命令执行结果: ${success ? '成功' : '失败'}`, error || '');
+
+  // 通知主窗口命令执行结果
+  if (windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()) {
+    windowManager.mainWindow.webContents.executeJavaScript(`
+      window.dispatchEvent(new CustomEvent('command-execution-result', {
+        detail: ${JSON.stringify(data)}
+      }))
+    `);
+  }
+});
 
 /**
  * 创建Shell窗口
  */
 function createShellWindow(options) {
-  const serverId = options.serverId
+  const serverId = options.serverId;
 
   const shellWindow = new BrowserWindow({
     width: 1200,
@@ -308,48 +370,50 @@ function createShellWindow(options) {
       contextIsolation: true,
       enableRemoteModule: false,
       webSecurity: true,
-      preload: path.join(__dirname, 'preload.cjs')
+      preload: path.join(__dirname, 'preload.cjs'),
     },
     show: false,
     titleBarStyle: 'hidden',
     // 添加窗口标识，防止误关主窗口
     parent: null, // 不设置父窗口，避免关闭时影响主窗口
-    modal: false
-  })
+    modal: false,
+  });
 
   // 设置窗口标题
-  shellWindow.setTitle(`SSH终端 - ${options.serverName}`)
+  shellWindow.setTitle(`SSH终端 - ${options.serverName}`);
 
   // 添加窗口标识
-  shellWindow.shellServerId = serverId
-  shellWindow.windowType = 'shell'
+  shellWindow.shellServerId = serverId;
+  shellWindow.windowType = 'shell';
 
   // 加载Shell页面
   if (isDev) {
-    shellWindow.loadURL(`http://localhost:8089${options.url}`)
+    shellWindow.loadURL(`http://localhost:8089${options.url}`);
     // shellWindow.webContents.openDevTools()
   } else {
     shellWindow.loadFile(path.join(__dirname, '../dist/index.html'), {
-      hash: options.url.substring(1) // 移除开头的#
-    })
+      hash: options.url.substring(1), // 移除开头的#
+    });
   }
 
   // 窗口准备好后显示
   shellWindow.once('ready-to-show', () => {
-    shellWindow.show()
-    shellWindow.focus()
-  })
+    shellWindow.show();
+    shellWindow.focus();
+  });
 
   // 处理窗口关闭
   shellWindow.on('closed', () => {
     // 从窗口管理器中移除
-    windowManager.removeShellWindow(serverId)
-  })
+    windowManager.removeShellWindow(serverId);
+    windowManager.pendingCommands.delete(serverId);
+    windowManager.readyWindows.delete(serverId);
+  });
 
   // 添加到窗口管理器
-  windowManager.addShellWindow(serverId, shellWindow)
+  windowManager.addShellWindow(serverId, shellWindow);
 
-  return shellWindow
+  return shellWindow;
 }
 
 // 应用退出前清理所有窗口
@@ -357,19 +421,19 @@ app.on('before-quit', () => {
   // 关闭所有shell窗口
   windowManager.shellWindows.forEach((window, serverId) => {
     if (window && !window.isDestroyed()) {
-      window.destroy()
+      window.destroy();
     }
-  })
-  windowManager.shellWindows.clear()
+  });
+  windowManager.shellWindows.clear();
 
   // 清理主窗口引用
   if (windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()) {
-    windowManager.mainWindow = null
+    windowManager.mainWindow = null;
   }
-})
+});
 
 // 在开发环境中，忽略证书错误
 if (isDev) {
-  app.commandLine.appendSwitch('--ignore-certificate-errors')
-  app.commandLine.appendSwitch('--ignore-ssl-errors')
+  app.commandLine.appendSwitch('--ignore-certificate-errors');
+  app.commandLine.appendSwitch('--ignore-ssl-errors');
 }

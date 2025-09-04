@@ -390,7 +390,7 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
   }
 
   try {
-    const isElectron = !!(window as any).electronAPI
+    const isElectron = window.__IS_ELECTRON__
 
     if (isElectron) {
       // Electron环境：为每个服务器打开独立窗口
@@ -412,6 +412,14 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
 const handleElectronBatchCommand = async (data: { servers: any[], command: string }) => {
   console.log('Electron环境：批量打开新窗口')
 
+  // 命令执行结果统计
+  const commandResults = ref({
+    total: data.servers.length,
+    completed: 0,
+    success: 0,
+    failed: 0
+  })
+
   // 监听窗口聚焦事件
   const handleWindowFocused = (focusData: {serverId: string, serverName: string}) => {
     const server = data.servers.find(s => s.id === focusData.serverId)
@@ -420,23 +428,59 @@ const handleElectronBatchCommand = async (data: { servers: any[], command: strin
     }
   }
 
+  // 监听命令执行结果
+  const handleCommandResult = (resultData: {serverId: string, success: boolean, error?: string}) => {
+    const server = data.servers.find(s => s.id === resultData.serverId)
+    commandResults.value.completed++
+
+    if (resultData.success) {
+      commandResults.value.success++
+      console.log(`✓ 命令已成功发送到服务器 ${server?.name || resultData.serverId}`)
+    } else {
+      commandResults.value.failed++
+      console.error(`✗ 服务器 ${server?.name || resultData.serverId} 命令执行失败:`, resultData.error)
+    }
+
+    // 检查是否所有命令都已完成
+    if (commandResults.value.completed === commandResults.value.total) {
+      const { success, failed } = commandResults.value
+      if (success > 0 && failed === 0) {
+        ElMessage.success(`命令已成功发送到 ${success} 台服务器`)
+      } else if (success > 0 && failed > 0) {
+        ElMessage.warning(`命令发送完成：成功 ${success} 台，失败 ${failed} 台`)
+      } else {
+        ElMessage.error(`命令发送失败，请检查服务器连接状态`)
+      }
+    }
+  }
+
   if ((window as any).electronAPI.onShellWindowFocused) {
     (window as any).electronAPI.onShellWindowFocused(handleWindowFocused)
   }
 
+  // 监听命令执行结果（需要先移除之前的监听器）
+  if ((window as any).electronAPI.removeCommandListener) {
+    (window as any).electronAPI.removeCommandListener()
+  }
+
+  // 添加新的监听器
+  window.addEventListener('command-execution-result', (event: any) => {
+    handleCommandResult(event.detail)
+  })
+
   // 为每个服务器打开独立的Electron窗口
   data.servers.forEach(server => {
     (window as any).electronAPI.openShellWindow({
-      serverId: server.id,
+      serverId: "server_" + server.id,
       serverName: server.name,
-      host: server.host,
-      port: server.port,
+      host: server.ip,
+      port: server.sshport,
       command: data.command, // 传递要执行的命令
-      url: `#/shell?serverId=${server.id}&serverName=${encodeURIComponent(server.name)}&host=${server.ip}&port=${server.sshport}&command=${encodeURIComponent(data.command)}`
+      url: `#/shell?serverId=server_${server.id}&serverName=${encodeURIComponent(server.name)}&host=${server.ip}&port=${server.sshport}`
     })
   })
 
-  ElMessage.success(`已为 ${data.servers.length} 台服务器打开独立窗口`)
+  ElMessage.success(`已为 ${data.servers.length} 台服务器打开独立窗口并发送命令`)
 }
 
 /**
@@ -457,7 +501,7 @@ const handleElectronBatchCommand = async (data: { servers: any[], command: strin
    if (!shellWindow) {
      // 创建新的shell窗口
      const firstServer = data.servers[0]
-     const shellUrl = `#/shell?mode=multi&serverId=${firstServer.id}&serverName=${encodeURIComponent(firstServer.name)}&host=${firstServer.ip}&port=${firstServer.sshport}`
+     const shellUrl = `#/shell?mode=multi&serverId=server_${firstServer.id}&serverName=${encodeURIComponent(firstServer.name)}&host=${firstServer.ip}&port=${firstServer.sshport}`
 
      shellWindow = window.open(
        shellUrl,
@@ -529,7 +573,7 @@ const handleElectronBatchCommand = async (data: { servers: any[], command: strin
            shellWindow.postMessage({
              type: 'ADD_SHELL_TAB',
              data: {
-               id: server.id,
+               id: 'server_'+server.id,
                name: server.name,
                host: server.ip,
                port: server.sshport
@@ -591,7 +635,7 @@ const handleElectronBatchCommand = async (data: { servers: any[], command: strin
          shellWindow.postMessage({
            type: 'ADD_SHELL_TAB',
            data: {
-             id: server.id,
+             id: 'server_'+server.id,
              name: server.name,
              host: server.ip,
              port: server.sshport,
@@ -635,12 +679,10 @@ const handleShell = (row: any) => {
  * 在Electron新窗口中打开Shell
  */
 const openShellInElectronWindow = (row: any) => {
-  console.log('openShellInElectronWindow', row)
-
   if ((window as any).electronAPI && (window as any).electronAPI.openShellWindow) {
     // 监听窗口聚焦事件
     const handleWindowFocused = (data: {serverId: string, serverName: string}) => {
-      if (data.serverId === row.id) {
+      if (data.serverId === ("server_" + row.id)) {
         // ElMessage.success(`已聚焦到现有的SSH终端: ${data.serverName}`)
         // 移除监听器
         if ((window as any).electronAPI.removeShellWindowFocusedListener) {
@@ -656,11 +698,11 @@ const openShellInElectronWindow = (row: any) => {
 
     // 使用Electron API创建新窗口或聚焦现有窗口
     (window as any).electronAPI.openShellWindow({
-      serverId: row.id,
+      serverId: "server_" + row.id,
       serverName: row.name,
       host: row.ip,
       port: row.sshport,
-      url: `#/shell?serverId=${row.id}&serverName=${encodeURIComponent(row.name)}&host=${row.ip}&port=${row.sshport}`
+      url: `#/shell?serverId=server_${row.id}&serverName=${encodeURIComponent(row.name)}&host=${row.ip}&port=${row.sshport}`
     })
   } else {
     ElMessage.error('Electron API不可用，请更新应用版本')
@@ -681,7 +723,7 @@ const openShellInBrowserWindow = (row: any) => {
 
   if (!shellWindow) {
     // 创建新的shell窗口
-    const shellUrl = `#/shell?mode=multi&serverId=${row.id}&serverName=${encodeURIComponent(row.name)}&host=${row.ip}&port=${row.sshport}`
+    const shellUrl = `#/shell?mode=multi&serverId=server_${row.id}&serverName=${encodeURIComponent(row.name)}&host=${row.ip}&port=${row.sshport}`
     shellWindow = window.open(
       shellUrl,
       shellWindowKey,
@@ -709,7 +751,7 @@ const openShellInBrowserWindow = (row: any) => {
     shellWindow.postMessage({
       type: 'ADD_SHELL_TAB',
       data: {
-        id: row.id,
+        id: "server_" + row.id,
         name: row.name,
         host: row.host,
         port: row.port

@@ -71,14 +71,14 @@ document.addEventListener('keydown', (event) => {
   }
 })
 
-// 在应用挂载后初始化Socket连接
 app.mount('#app')
 
 // 检测运行环境
 if (typeof window !== 'undefined') {
   // 添加全局环境标识
+  console.log('__IS_ELECTRON__', window.__IS_ELECTRON__)
   window.__IS_ELECTRON__ = !!(window as any).electronAPI
-
+  console.log('__IS_ELECTRON__', window.__IS_ELECTRON__)
   // 在Electron环境中添加特殊处理
   if (window.__IS_ELECTRON__) {
     console.log('🖥️ 运行在Electron桌面环境')

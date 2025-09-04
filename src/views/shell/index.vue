@@ -95,11 +95,15 @@ const shellRefs = ref<Record<string, any>>({})
 
 // 当前服务器信息（单tab模式）
 const currentServer = ref({
-  id: Number(route.query.serverId),
+  id: route.query.serverId as string,
   name: decodeURIComponent(route.query.serverName as string || ''),
   host: route.query.host as string,
   port: route.query.port as string
 })
+
+// 待发送的命令
+const pendingCommand = ref('')
+const pendingCommands = ref<Record<string, string>>({})
 
 // 设置shell组件的ref
 const setShellRef = (el: any, tabId: number) => {
@@ -126,10 +130,63 @@ if (isMultiMode.value) {
   document.title = `SSH终端 - ${currentServer.value.name}`
 }
 
+// Electron环境下的主进程通信
+const isElectron = !!(window as any).electronAPI
+if (isElectron) {
+  // 监听来自主进程的命令
+  ; (window as any).electronAPI.onReceiveCommand((data: { serverId: string, command: string }) => {
+    console.log('收到主进程命令:', data)
+    const { serverId, command } = data
+
+    if (isMultiMode.value) {
+      // 多tab模式，为指定服务器发送命令
+      const shellRef = shellRefs.value[serverId]
+      if (shellRef && shellRef.isSSHConnected && shellRef.isSSHConnected()) {
+        console.log(`多tab模式：向服务器 ${serverId} 发送命令: ${command}`)
+        const success = shellRef.sendCommand(command)
+          // 通知主进程命令执行结果
+          ; (window as any).electronAPI.notifyCommandResult({
+            serverId,
+            success,
+            error: success ? undefined : '命令发送失败'
+          })
+      } else {
+        console.warn(`服务器 ${serverId} 的shell未连接，无法发送命令`)
+          ; (window as any).electronAPI.notifyCommandResult({
+            serverId,
+            success: false,
+            error: 'Shell未连接'
+          })
+      }
+    } else {
+      // 单tab模式
+      if (currentServer.value.id.toString() === serverId) {
+        if (tableShellRef.value && tableShellRef.value.isSSHConnected && tableShellRef.value.isSSHConnected()) {
+          console.log(`单tab模式：向服务器 ${serverId} 发送命令: ${command}`)
+          const success = tableShellRef.value.sendCommand(command)
+            // 通知主进程命令执行结果
+            ; (window as any).electronAPI.notifyCommandResult({
+              serverId,
+              success,
+              error: success ? undefined : '命令发送失败'
+            })
+        } else {
+          console.warn(`服务器 ${serverId} 的shell未连接，无法发送命令`)
+            ; (window as any).electronAPI.notifyCommandResult({
+              serverId,
+              success: false,
+              error: 'Shell未连接'
+            })
+        }
+      }
+    }
+  })
+}
+
 /**
  * 切换tab
  */
-const switchTab = (tabId: number) => {
+const switchTab = (tabId: string) => {
   activeTabId.value = tabId
   const tab = shellTabs.value.find(t => t.id === tabId)
   if (tab) {
@@ -169,11 +226,16 @@ const closeTab = (tabId: number) => {
 /**
  * 添加新tab
  */
-const addTab = (serverInfo: { id: number, name: string, host: string, port: string }, command?: string) => {
+const addTab = (serverInfo: { id: string, name: string, host: string, port: string }, command?: string) => {
+  console.log('添加新tab:', serverInfo,shellTabs.value,command)
   // 检查是否已存在相同的tab
   const existingTab = shellTabs.value.find(t => t.id == serverInfo.id)
   if (existingTab) {
     switchTab(existingTab.id)
+      // 如果有命令，直接发送到现有tab
+    if (command) {
+      sendCommandToTab(serverInfo.id,command)
+    }
     return
   }
 
@@ -181,8 +243,11 @@ const addTab = (serverInfo: { id: number, name: string, host: string, port: stri
   shellTabs.value.push(serverInfo)
   switchTab(serverInfo.id)
 
-  // 如果有命令，保存到待发送列表
+  // 如果有命令，保存到sessionStorage和pendingCommands
   if (command) {
+    // 保存到sessionStorage供TerminalShell组件使用
+    sessionStorage.setItem(`pending_command_${serverInfo.id}`, command)
+    // 同时保存到pendingCommands作为备用
     pendingCommands.value[serverInfo.id] = command
   }
 
@@ -194,7 +259,7 @@ const addTab = (serverInfo: { id: number, name: string, host: string, port: stri
       // 开始检查连接状态
       setTimeout(() => {
         checkConnectionAndSendCommand(serverInfo.id)
-      }, 2000) // 延迟2秒开始检查
+      }, 500)
     }
   })
 }
@@ -214,10 +279,10 @@ const initShell = async () => {
           setTimeout(() => {
             reconnect()
           }, 0);
-          // 开始检查连接状态
           setTimeout(() => {
+            // 开始检查连接状态
             checkConnectionAndSendCommand(firstTab.id)
-          }, 2000) // 延迟2秒开始检查
+          }, 100)
         }
       })
     }
@@ -226,15 +291,14 @@ const initShell = async () => {
     if (tableShellRef.value && currentServer.value.id) {
       await nextTick()
       tableShellRef.value.open(currentServer.value)
-       tableShellRef.value.close()
-      //   setTimeout(() => {
-          tableShellRef.value.open(currentServer.value)
-      //     // connecting.value = false
-      //   }, 1000)
-      // 开始检查连接状态
+      tableShellRef.value.close()
+      tableShellRef.value.open(currentServer.value)
+
       setTimeout(() => {
+        // 开始检查连接状态
         checkConnectionAndSendCommand(currentServer.value.id)
-      }, 2000) // 延迟2秒开始检查
+      }, 100)
+
     }
   }
 }
@@ -310,6 +374,24 @@ const handleMessage = (event: MessageEvent) => {
       const { serverId, command: cmd } = event.data.data
       sendCommandToTab(serverId, cmd)
       break
+
+    case 'TAB_CONNECTION_READY':
+      // tab连接已建立，检查是否有待发送的命令
+      const { serverId: readyServerId } = event.data
+      console.log(`收到tab连接就绪通知: ${readyServerId}`)
+
+      // 检查是否有待发送的命令
+      const pendingCmd = pendingCommands.value[readyServerId]
+      if (pendingCmd) {
+        console.log(`发送待发送命令到 ${readyServerId}: ${pendingCmd}`)
+        sendCommandToTab(readyServerId, pendingCmd)
+        // 发送后清除待发送命令
+        delete pendingCommands.value[readyServerId]
+      }
+
+      // 通知父窗口tab连接已建立
+      notifyTabConnectionReady(readyServerId)
+      break
   }
 }
 
@@ -326,7 +408,7 @@ const notifyWindowReady = () => {
 }
 
 // 通知tab连接已建立
-const notifyTabConnectionReady = (serverId: number) => {
+const notifyTabConnectionReady = (serverId: string) => {
   if (window.opener) {
     window.opener.postMessage({
       type: 'TAB_CONNECTION_READY',
@@ -336,7 +418,7 @@ const notifyTabConnectionReady = (serverId: number) => {
 }
 
 // 通知命令执行结果
-const notifyCommandResult = (serverId: number, success: boolean, error?: string) => {
+const notifyCommandResult = (serverId: string, success: boolean, error?: string) => {
   if (window.opener) {
     window.opener.postMessage({
       type: 'COMMAND_EXECUTION_RESULT',
@@ -348,99 +430,120 @@ const notifyCommandResult = (serverId: number, success: boolean, error?: string)
 }
 
 // 向指定tab发送命令
-const sendCommandToTab = (serverId: number, command: string) => {
+const sendCommandToTab = (serverId: string, command: string) => {
   const shellRef = isMultiMode.value ? shellRefs.value[serverId] : tableShellRef.value
 
   if (shellRef && shellRef.isSSHConnected && shellRef.isSSHConnected()) {
     const success = shellRef.sendCommand(command)
     notifyCommandResult(serverId, success, success ? undefined : '命令发送失败')
+
+    // 命令发送后清除待发送状态
+    if (success) {
+      delete pendingCommands.value[serverId]
+      sessionStorage.removeItem(`pending_command_${serverId}`)
+    }
   } else {
     // 连接未建立，等待连接后再发送
     console.log(`服务器 ${serverId} 连接未建立，等待连接后发送命令`)
     pendingCommands.value[serverId] = command
+    sessionStorage.setItem(`pending_command_${serverId}`, command)
   }
 }
 
-// 待发送的命令
-const pendingCommand = ref('')
-const pendingCommands = ref<Record<string, string>>({})
-
 // 监听SSH连接状态变化
-const checkConnectionAndSendCommand = (serverId: number) => {
+const checkConnectionAndSendCommand = (serverId: string) => {
   const shellRef = isMultiMode.value ? shellRefs.value[serverId] : tableShellRef.value
 
   if (shellRef && shellRef.isSSHConnected && shellRef.isSSHConnected()) {
-    // 通知连接已建立
-    notifyTabConnectionReady(serverId)
-
-    // 发送待发送的命令
-    const command = pendingCommands.value[serverId] || pendingCommand.value
-    if (command) {
-      // 等待收到第一条SSH输出消息后再发送命令
-      waitForFirstOutputAndSendCommand(shellRef, serverId, command)
-    }
+    // SSH连接已建立，TerminalShell组件会自动监听输出稳定性并通知准备状态
+    console.log(`服务器 ${serverId} SSH连接已建立，等待终端准备完毕`)
   } else {
     // 继续检查连接状态
-    setTimeout(() => checkConnectionAndSendCommand(serverId), 1000)
+    setTimeout(() => checkConnectionAndSendCommand(serverId), 500)
   }
 }
 
+
+
+
+
 // 等待收到第一条输出消息后发送命令
- const waitForFirstOutputAndSendCommand = (shellRef: any, serverId: number, command: string) => {
-   const socket = shellRef.getSocket()
-   if (!socket) {
-     console.error(`服务器 ${serverId} 无法获取Socket实例`)
-     notifyCommandResult(serverId, false, '无法获取Socket实例')
-     return
-   }
+const waitForFirstOutputAndSendCommand = (shellRef: any, serverId: string, command: string) => {
+  const socket = shellRef.getSocket()
+  if (!socket) {
+    console.error(`服务器 ${serverId} 无法获取Socket实例`)
+    notifyCommandResult(serverId, false, '无法获取Socket实例')
+    return
+  }
 
-   let hasReceivedFirstOutput = false
-   let lastOutputTime = 0
-   let delayTimer: NodeJS.Timeout | null = null
+  let hasReceivedFirstOutput = false
+  let lastOutputTime = 0
+  let delayTimer: number | null = null
 
-   // 总超时时间30秒
-   const totalTimeout = setTimeout(() => {
-     console.warn(`服务器 ${serverId} 总等待时间超时，强制发送命令`)
-     socket.off('ssh_output', onOutput)
-     if (delayTimer) {
-       clearTimeout(delayTimer)
-     }
-     sendCommandAfterDelay(shellRef, serverId, command)
-   }, 30000)
+  // 总超时时间30秒
+  const totalTimeout = setTimeout(() => {
+    console.warn(`服务器 ${serverId} 总等待时间超时，强制发送命令`)
+    socket.off('ssh_output', onOutput)
+    if (delayTimer) {
+      clearTimeout(delayTimer)
+    }
+    sendCommandAfterDelay(shellRef, serverId, command)
+  }, 30000)
 
-   const onOutput = () => {
-     const currentTime = Date.now()
-     lastOutputTime = currentTime
+  const onOutput = () => {
+    const currentTime = Date.now()
+    lastOutputTime = currentTime
 
-     if (!hasReceivedFirstOutput) {
-       hasReceivedFirstOutput = true
-       console.log(`服务器 ${serverId} 收到首次输出，开始动态延迟发送`)
-     }
+    if (!hasReceivedFirstOutput) {
+      hasReceivedFirstOutput = true
+      console.log(`服务器 ${serverId} 收到首次输出，开始动态延迟发送`)
+    }
 
-     // 清除之前的延迟定时器
-     if (delayTimer) {
-       clearTimeout(delayTimer)
-     }
+    // 清除之前的延迟定时器
+    if (delayTimer) {
+      clearTimeout(delayTimer)
+    }
 
-     // 设置新的延迟定时器
-     delayTimer = setTimeout(() => {
-       // 检查是否在500ms内还有新的输出
-       if (Date.now() - lastOutputTime >= 500) {
-         console.log(`服务器 ${serverId} 输出已稳定500ms，发送命令`)
-         clearTimeout(totalTimeout)
-         socket.off('ssh_output', onOutput)
-         sendCommandAfterDelay(shellRef, serverId, command)
-       }
-     }, 500)
-   }
+    // 设置新的延迟定时器
+    delayTimer = setTimeout(() => {
+      // 500ms后检查是否还有新的输出
+      const timeSinceLastOutput = Date.now() - lastOutputTime
+      if (timeSinceLastOutput >= 500) {
+        console.log(`服务器 ${serverId} 输出已稳定500ms，发送命令`)
+        clearTimeout(totalTimeout)
+        socket.off('ssh_output', onOutput)
+        sendCommandAfterDelay(shellRef, serverId, command)
+      } else {
+        // 如果在这500ms内又有新输出，重新设置定时器
+        console.log(`服务器 ${serverId} 在延迟期间收到新输出，重新延迟`)
+        delayTimer = setTimeout(() => {
+          console.log(`服务器 ${serverId} 输出已稳定500ms，发送命令`)
+          clearTimeout(totalTimeout)
+          socket.off('ssh_output', onOutput)
+          sendCommandAfterDelay(shellRef, serverId, command)
+        }, 500 - timeSinceLastOutput)
+      }
+    }, 500)
+  }
 
-   socket.on('ssh_output', onOutput)
- }
+  socket.on('ssh_output', onOutput)
+}
 
 // 发送命令并处理结果
-const sendCommandAfterDelay = (shellRef: any, serverId: number, command: string) => {
+const sendCommandAfterDelay = (shellRef: any, serverId: string, command: string) => {
   const success = shellRef.sendCommand(command)
-  notifyCommandResult(serverId, success, success ? undefined : '命令发送失败')
+
+  if (isElectron) {
+    // Electron环境：通知主进程命令执行结果
+    ; (window as any).electronAPI.notifyCommandResult({
+      serverId: serverId.toString(),
+      success,
+      error: success ? undefined : '命令发送失败'
+    })
+  } else {
+    // Web环境：通知父窗口
+    notifyCommandResult(serverId, success, success ? undefined : '命令发送失败')
+  }
 
   // 清除待发送命令
   delete pendingCommands.value[serverId]
@@ -451,15 +554,21 @@ const sendCommandAfterDelay = (shellRef: any, serverId: number, command: string)
 
 // 组件挂载后初始化
 onMounted(() => {
-  // 延迟初始化，确保组件完全加载
   setTimeout(() => {
     initShell()
   }, 500)
 
-  // 页面加载完成后通知父窗口
+  // 页面加载完成后的处理
   nextTick(() => {
     setTimeout(() => {
-      notifyWindowReady()
+      if (isElectron) {
+        // Electron环境：等待终端准备完毕后再通知主进程
+        console.log('Electron环境：开始等待终端准备完毕')
+        // 不在这里立即通知，而是等待终端稳定后通知
+      } else {
+        // Web环境：通知父窗口
+        notifyWindowReady()
+      }
     }, 1000) // 延迟1秒确保页面完全加载
   })
 })

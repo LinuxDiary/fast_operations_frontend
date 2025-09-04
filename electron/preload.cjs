@@ -1,7 +1,9 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
 // 暴露受保护的方法给渲染进程
-contextBridge.exposeInMainWorld('electronAPI', {
+console.log('Attempting to expose electronAPI...')
+try {
+  contextBridge.exposeInMainWorld('electronAPI', {
   // 获取平台信息
   platform: process.platform,
 
@@ -34,15 +36,45 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.removeAllListeners('shell-window-focused')
   },
 
+  // Shell窗口准备完毕通知主进程
+  notifyShellReady: (serverId) => {
+    ipcRenderer.send('shell-window-ready', serverId)
+  },
+
+  // 监听来自主进程的命令
+  onReceiveCommand: (callback) => {
+    ipcRenderer.on('execute-command', (event, data) => callback(data))
+  },
+
+  // 移除命令监听
+  removeCommandListener: () => {
+    ipcRenderer.removeAllListeners('execute-command')
+  },
+
+  // 通知主进程命令执行结果
+  notifyCommandResult: (data) => {
+    ipcRenderer.send('command-execution-result', data)
+  },
+
   // 获取应用路径
   getAppPath: () => ipcRenderer.invoke('get-app-path'),
 
   // 打开外部链接
   openExternal: (url) => ipcRenderer.invoke('open-external', url)
-})
+  })
+  console.log('electronAPI exposed successfully')
+} catch (error) {
+  console.error('Failed to expose electronAPI:', error)
+}
 
 // 监听主进程消息
 window.addEventListener('DOMContentLoaded', () => {
   // 可以在这里添加一些DOM加载完成后的逻辑
   console.log('Electron preload script loaded')
+  console.log('electronAPI exposed:', !!window.electronAPI)
+  if (window.electronAPI) {
+    console.log('electronAPI methods:', Object.keys(window.electronAPI))
+  } else {
+    console.error('electronAPI not found on window object')
+  }
 })

@@ -64,6 +64,8 @@ onMounted(() => {
   height: 100%;
   background: transparent;
   -webkit-app-region: no-drag;
+  // z-index: 1000;
+  // min-width: 138px; /* 确保有足够的宽度显示三个按钮 */
 
   .control-btn {
     width: 46px;

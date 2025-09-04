@@ -40,6 +40,10 @@ let historyIndex = -1 // 历史记录索引
 let isSocketConnected = false // Socket连接状态
 let isSSHReady = false // SSH连接就绪状态
 let hasReceivedOutput = false // SSH输出状态标记
+let lastOutputTime = 0 // 最后输出时间
+let stabilityTimer: NodeJS.Timeout | null = null // 稳定性定时器
+let isTerminalReady = false // 终端准备状态
+let isElectron = false // Electron环境标识
 
 /**
  * 打开SSH终端
@@ -47,6 +51,8 @@ let hasReceivedOutput = false // SSH输出状态标记
  */
 const open = async (serverInfo: ServerInfo) => {
   currentServer = serverInfo
+  // 检测Electron环境
+  isElectron = !!(window as any).electronAPI
   await nextTick()
   initTerminal()
   initSocket()
@@ -109,12 +115,18 @@ const initSocket = async () => {
   }
   // console.log(currentServer)
   try {
+    const query = {
+      token: userStore.token.replace('Bearer ', '')
+    }
+    if (currentServer.id.includes('server_')) {
+      query.host = currentServer.id.replace('server_', '')
+    }
+    if (currentServer.id.includes('host_')) {
+      query.ec2 = currentServer.id.replace('host_', '')
+    }
     // 创建独立的socket连接
     socket = io(`${import.meta.env.VITE_API_BASE_URL}/host`, {
-      query: {
-        host: currentServer.id.toString(),
-        token: userStore.token.replace('Bearer ', '')
-      },
+      query: query as any,
       autoConnect: true,
       reconnection: true,
       reconnectionAttempts: 3,
@@ -132,9 +144,6 @@ const initSocket = async () => {
 
     // 注册事件监听器
     registerSocketEvents()
-
-    // terminal.writeln('\x1b[32m正在连接SSH服务器...\x1b[0m')
-
   } catch (error) {
     console.error('Socket连接失败:', error)
     terminal.writeln('\x1b[31m✗ Socket连接失败\x1b[0m')
@@ -176,6 +185,8 @@ const registerSocketEvents = () => {
       if (!hasReceivedOutput) {
         hasReceivedOutput = true
         isSSHReady = true
+        // 开始监听输出稳定性
+        startStabilityMonitoring()
       }
     }
   })
@@ -481,6 +492,112 @@ const clearTerminal = () => {
     terminal.clear()
   }
 }
+
+/**
+ * 开始监听输出稳定性
+ */
+const startStabilityMonitoring = () => {
+  if (!socket || !currentServer) return
+
+  console.log(`服务器 ${currentServer.id} 开始监听输出稳定性`)
+
+  // 总超时时间30秒
+  const totalTimeout = setTimeout(() => {
+    console.warn(`服务器 ${currentServer!.id} 等待终端准备超时，强制标记为准备状态`)
+    socket!.off('ssh_output', onStabilityOutput)
+    if (stabilityTimer) {
+      clearTimeout(stabilityTimer)
+    }
+    markTerminalReady()
+  }, 30000)
+
+  const onStabilityOutput = () => {
+    const currentTime = Date.now()
+    lastOutputTime = currentTime
+
+    // 清除之前的稳定性定时器
+    if (stabilityTimer) {
+      clearTimeout(stabilityTimer)
+    }
+
+    // 设置新的稳定性定时器
+    stabilityTimer = setTimeout(() => {
+      // 500ms内没有新输出，认为终端已稳定
+      const timeSinceLastOutput = Date.now() - lastOutputTime
+      if (timeSinceLastOutput >= 500 && !isTerminalReady) {
+        console.log(`服务器 ${currentServer!.id} 终端输出已稳定，标记为准备状态`)
+        isTerminalReady = true
+        clearTimeout(totalTimeout)
+        socket!.off('ssh_output', onStabilityOutput)
+        markTerminalReady()
+      }
+    }, 500)
+  }
+
+  socket.on('ssh_output', onStabilityOutput)
+}
+
+/**
+ * 标记终端为准备状态并通知
+ */
+const markTerminalReady = () => {
+  if (!currentServer) return
+
+  if (isElectron) {
+    // Electron环境：通知主进程终端已准备完毕
+    const serverId = currentServer.id
+    ;(window as any).electronAPI.notifyShellReady(serverId)
+    console.log(`已通知主进程：服务器 ${serverId} 终端准备完毕`)
+  } else {
+    // Web环境：通知父窗口终端准备完毕
+    console.log(`Web环境：服务器 ${currentServer.id} 终端准备完毕`)
+
+    // 通过窗口通信通知父窗口
+    if (window.opener) {
+      window.opener.postMessage({
+        type: 'TAB_CONNECTION_READY',
+        serverId: currentServer.id
+      }, '*')
+    }
+
+    // 检查是否有待发送的命令并执行
+    checkAndExecutePendingCommand()
+  }
+}
+
+/**
+ * 检查并执行待发送的命令（Web环境）
+ */
+const checkAndExecutePendingCommand = () => {
+  if (!currentServer) return
+
+  // 从sessionStorage获取待发送的命令
+  const pendingCommandKey = `pending_command_${currentServer.id}`
+  const pendingCommand = sessionStorage.getItem(pendingCommandKey)
+
+  if (pendingCommand) {
+    console.log(`发现待发送命令: ${pendingCommand}`)
+
+    // 延迟500ms后发送命令，确保终端完全稳定
+    setTimeout(() => {
+      const success = sendCommand(pendingCommand)
+
+      // 通知父窗口命令执行结果
+      if (window.opener) {
+        window.opener.postMessage({
+          type: 'COMMAND_EXECUTION_RESULT',
+          serverId: currentServer!.id,
+          success,
+          error: success ? undefined : '命令发送失败'
+        }, '*')
+      }
+
+      // 清除已发送的命令
+      sessionStorage.removeItem(pendingCommandKey)
+    }, 500)
+  }
+}
+
 
 // 组件卸载时清理资源
 onUnmounted(() => {
