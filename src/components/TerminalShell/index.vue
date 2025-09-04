@@ -560,8 +560,9 @@ const markTerminalReady = () => {
       }, '*')
     }
 
-    // 检查是否有待发送的命令并执行
-    checkAndExecutePendingCommand()
+    //这里会重复发送，和前面通过窗口通信的发送重复了，所以先注释掉
+    // // 检查是否有待发送的命令并执行
+    // checkAndExecutePendingCommand()
   }
 }
 

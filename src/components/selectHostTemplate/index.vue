@@ -1,6 +1,6 @@
 <template>
   <el-select v-model="value" placeholder="请选择模板" :loading="loading" @visible-change="handleVisibleChange"
-    @scroll="handleScroll" class="template-select" @change="handleChange" style="width: 200px;" :disabled="disabled">
+    @scroll="handleScroll" class="template-select" @change="handleChange" style="width: 200px;" :disabled="disabled" clearable>
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">
@@ -198,8 +198,12 @@ const handleScroll = (e: Event) => {
 // 处理选择变化
 const emit = defineEmits(['change'])
 const handleChange = (val: string) => {
-  const selectedTemplate = templateList.value.find(item => item.id === val)
-  emit('change', selectedTemplate)
+  if(val){
+    const selectedTemplate = templateList.value.find(item => item.id === val)
+    emit('change', selectedTemplate)
+  }else{
+    emit('change', undefined)
+  }
 }
 
 // 获取状态标签类型

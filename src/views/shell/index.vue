@@ -361,6 +361,7 @@ const handleMessage = (event: MessageEvent) => {
     case 'ADD_SHELL_TAB':
       // 添加新的shell tab
       const { id, name, host, port, command } = event.data.data
+
       addTab({ id, name, host, port }, command)
       break
 
@@ -375,23 +376,23 @@ const handleMessage = (event: MessageEvent) => {
       sendCommandToTab(serverId, cmd)
       break
 
-    case 'TAB_CONNECTION_READY':
-      // tab连接已建立，检查是否有待发送的命令
-      const { serverId: readyServerId } = event.data
-      console.log(`收到tab连接就绪通知: ${readyServerId}`)
+    // case 'TAB_CONNECTION_READY':
+    //   // tab连接已建立，检查是否有待发送的命令
+    //   const { serverId: readyServerId } = event.data
+    //   console.log(`收到tab连接就绪通知: ${readyServerId}`)
 
-      // 检查是否有待发送的命令
-      const pendingCmd = pendingCommands.value[readyServerId]
-      if (pendingCmd) {
-        console.log(`发送待发送命令到 ${readyServerId}: ${pendingCmd}`)
-        sendCommandToTab(readyServerId, pendingCmd)
-        // 发送后清除待发送命令
-        delete pendingCommands.value[readyServerId]
-      }
+    //   // 检查是否有待发送的命令
+    //   const pendingCmd = pendingCommands.value[readyServerId]
+    //   if (pendingCmd) {
+    //     console.log(`发送待发送命令到 ${readyServerId}: ${pendingCmd}`)
+    //     sendCommandToTab(readyServerId, pendingCmd)
+    //     // 发送后清除待发送命令
+    //     delete pendingCommands.value[readyServerId]
+    //   }
 
-      // 通知父窗口tab连接已建立
-      notifyTabConnectionReady(readyServerId)
-      break
+    //   // 通知父窗口tab连接已建立
+    //   notifyTabConnectionReady(readyServerId)
+    //   break
   }
 }
 

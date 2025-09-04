@@ -1,7 +1,7 @@
 <template>
   <el-select v-model="value" placeholder="请选择服务器" :loading="loading" @visible-change="handleVisibleChange"
     @scroll="handleScroll" class="host-select" @change="handleChange" multiple collapse-tags collapse-tags-tooltip
-    :max-collapse-tags="3" style="width: 200px;" :disabled="disabled">
+    :max-collapse-tags="3" style="width: 200px;" :disabled="disabled" clearable>
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">

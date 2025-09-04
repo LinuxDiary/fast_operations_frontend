@@ -2,7 +2,7 @@
   <!-- <div class="instance-type-selector"> -->
   <el-select v-model="selectedValue" fit-input-width popper-class="instance-type-option" filterable remote
     reserve-keyword placeholder="请选择或输入实例类型" :remote-method="remoteMethod" :loading="loading" loading-text="正在加载实例类型..."
-    no-data-text="暂无匹配的实例类型" allow-create default-first-option :disabled="disabled">
+    no-data-text="暂无匹配的实例类型" allow-create default-first-option :disabled="disabled" style="width: 100%;">
     <el-option v-for="item in systemOption" :key="item.InstanceType" :value="item.InstanceType"
       :class="{ 'custom-instance-option': item.isCustom }">
       <template #default>
@@ -29,6 +29,45 @@
       </template>
     </el-option>
   </el-select>
+
+  <!-- 选中实例类型信息显示 -->
+  <div v-if="selectedInstanceInfo" class="selected-instance-info">
+    <!-- <div class="info-title">选中的实例类型信息</div> -->
+    <div class="info-content">
+      <div class="info-item">
+        <span class="info-label">实例类型:</span>
+        <span class="info-value">{{ selectedInstanceInfo.InstanceType }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">CPU:</span>
+        <span class="info-value">{{ selectedInstanceInfo.VCpuInfo?.DefaultVCpus || 0 }}vCPU</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">内存:</span>
+        <span class="info-value">{{ Math.round((selectedInstanceInfo.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">处理器:</span>
+        <span class="info-value">{{ selectedInstanceInfo.ProcessorInfo?.Manufacturer || '未知' }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">架构:</span>
+        <span class="info-value">{{ selectedInstanceInfo.ProcessorInfo?.SupportedArchitectures?.join(', ') || '未知' }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">网络性能:</span>
+        <span class="info-value">{{ selectedInstanceInfo.NetworkInfo?.NetworkPerformance || '未知' }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">存储类型:</span>
+        <span class="info-value">{{ selectedInstanceInfo.InstanceStorageSupported ? `${selectedInstanceInfo.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD` : 'EBS存储' }}</span>
+      </div>
+      <div class="info-item" v-if="selectedInstanceInfo.isCustom">
+        <span class="info-label">类型:</span>
+        <span class="info-value custom-tag">自定义实例</span>
+      </div>
+    </div>
+  </div>
   <!-- </div> -->
 </template>
 
@@ -64,6 +103,26 @@ const loading = ref(false)
 const selectedValue = computed({
   get: () => props.modelValue,
   set: (value: any) => emit('update:modelValue', value)
+})
+
+// 计算属性：获取选中的实例类型信息
+const selectedInstanceInfo = computed(() => {
+  if (!props.modelValue || !allInstanceTypes.value.length) {
+    return null
+  }
+
+  // 从所有实例类型中查找选中的实例
+  const selectedInstance = allInstanceTypes.value.find(instance => instance.InstanceType === props.modelValue)
+
+  // 如果没找到，可能是自定义实例，从当前显示选项中查找
+  if (!selectedInstance && systemOption.value.length) {
+    const customInstance = systemOption.value.find(instance => instance.InstanceType === props.modelValue)
+    if (customInstance) {
+      return customInstance
+    }
+  }
+
+  return selectedInstance || null
 })
 
 // 根据架构过滤实例类型
@@ -350,6 +409,54 @@ onMounted(() => {
       &.eligible {
         color: #67c23a;
         font-weight: 500;
+      }
+    }
+  }
+}
+
+// 选中实例类型信息显示样式
+.selected-instance-info {
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+
+  .info-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #dee2e6;
+  }
+
+  .info-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 4px;
+  }
+
+  .info-item {
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    line-height: 14px;
+    .info-label {
+      font-weight: 500;
+      color: #666;
+      min-width: 80px;
+      flex-shrink: 0;
+    }
+
+    .info-value {
+      color: #333;
+      word-break: break-all;
+
+      &.custom-tag {
+        color: #67c23a;
+        font-weight: 600;
       }
     }
   }

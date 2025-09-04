@@ -116,7 +116,8 @@ const handleConfirm = async () => {
           "subnet_id": serverData.value.subnet_id,
           "key_id": serverData.value.key_id,
           name: serverData.value.name,
-          tags: serverData.value.tags
+          tags: serverData.value.tags,
+          ssd_size: serverData.value.size
         }
         await ec2instance.createByTemplate(params)
       } else {
@@ -201,8 +202,7 @@ defineExpose({
       <div class="form-warp">
         <span class="form-title">硬盘配置</span>
         <el-form-item label="大小：">
-          <el-input v-model="serverData.size" style="width: 200px;" step="1" min="1" max="100"
-            :disabled="serverData.template_id">
+          <el-input v-model="serverData.size" style="width: 200px;" step="1" min="1" max="100">
             <template #append>
               <span>GB</span>
             </template>

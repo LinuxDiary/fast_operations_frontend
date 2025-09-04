@@ -1,6 +1,6 @@
 <template>
   <div class="system-warp">
-    <div class="system-type-list">
+    <div class="system-type-list" v-if="!disabled">
 
       <div class="system-type" v-for="item in systemTypeList" :key="item.value"
         :class="item.value === checkedType ? 'active' : ''" @click="!disabled && (checkedType = item.value)">
@@ -14,7 +14,7 @@
       reserve-keyword placeholder="请选择或输入系统镜像" :remote-method="remoteMethod" v-loading="loading"
       loading-text="正在加载系统镜像..." no-data-text="暂无匹配的系统镜像" allow-create default-first-option
       :disabled="disabled"
-      @visible-change="handleDropdownVisibleChange">
+      @visible-change="handleDropdownVisibleChange" style="width: 100%;">
       <!-- 正常选项 -->
       <el-option v-for="item in displayOptions" :key="item.ImageId" :label="item.Description" :value="item.ImageId"
         :class="{ 'custom-image-option': item.isCustom, 'empty-placeholder-option': item.isEmpty }"
@@ -59,6 +59,41 @@
         </div>
       </el-option>
     </el-select>
+
+    <!-- 选中系统镜像信息显示 -->
+    <div v-if="selectedImageInfo" class="selected-image-info">
+      <!-- <div class="info-title">选中的系统镜像信息</div> -->
+      <div class="info-content">
+        <div class="info-item">
+          <span class="info-label">镜像ID:</span>
+          <span class="info-value">{{ selectedImageInfo.ImageId }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">镜像名称:</span>
+          <span class="info-value">{{ selectedImageInfo.Name || '未知' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">平台类型:</span>
+          <span class="info-value">{{ selectedImageInfo.PlatformDetails || '未知' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">镜像类型:</span>
+          <span class="info-value">{{ selectedImageInfo.ImageType || '未知' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">架构:</span>
+          <span class="info-value">{{ selectedImageInfo.Architecture || '未知' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">状态:</span>
+          <span class="info-value">{{ selectedImageInfo.State || '未知' }}</span>
+        </div>
+        <div class="info-item" v-if="selectedImageInfo.isCustom">
+          <span class="info-label">类型:</span>
+          <span class="info-value custom-tag">自定义镜像</span>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -153,6 +188,26 @@ const selectedValue = computed({
       emit('system-change', null)
     }
   }
+})
+
+// 计算属性：获取选中的镜像信息
+const selectedImageInfo = computed(() => {
+  if (!props.modelValue || !allSystemImages.value.length) {
+    return null
+  }
+
+  // 从所有镜像中查找选中的镜像
+  const selectedImage = allSystemImages.value.find(img => img.ImageId === props.modelValue)
+
+  // 如果没找到，可能是自定义镜像，从当前显示选项中查找
+  if (!selectedImage && systemOption.value.length) {
+    const customImage = systemOption.value.find(img => img.ImageId === props.modelValue)
+    if (customImage) {
+      return customImage
+    }
+  }
+
+  return selectedImage || null
 })
 
 /**
@@ -666,7 +721,7 @@ onUnmounted(() => {
 // }
 .system-warp {
   cursor: pointer;
-
+  width: 100%;
   .system-type-list {
     display: flex;
     gap: 20px;
@@ -936,6 +991,55 @@ onUnmounted(() => {
     &.is-disabled {
       color: inherit;
       cursor: default;
+    }
+  }
+}
+
+// 选中镜像信息显示样式
+.selected-image-info {
+  margin-top: 6px;
+  padding: 6px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+
+  .info-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #333;
+    border-bottom: 1px solid #dee2e6;
+    line-height: 16px;
+  }
+
+  .info-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 8px;
+  }
+
+  .info-item {
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    line-height: 14px;
+    .info-label {
+      font-weight: 500;
+      color: #666;
+      min-width: 80px;
+      flex-shrink: 0;
+    }
+
+    .info-value {
+      color: #333;
+      word-break: break-all;
+      max-width: 170px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      &.custom-tag {
+        color: #67c23a;
+        font-weight: 600;
+      }
     }
   }
 }

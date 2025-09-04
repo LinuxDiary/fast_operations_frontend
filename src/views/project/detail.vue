@@ -33,27 +33,6 @@
             <el-empty v-else description="请选择分组"></el-empty>
           </el-main>
         </el-container>
-        <!-- <el-row style="height: 100%;">
-                    <el-col :span="3" v-loading="loadingButtion">
-                        <p>分组列表</p>
-                        <el-menu active-text-color="#03bf8a" :default-active="currentMenuIndex">
-                            <el-menu-item @click="handleMenuSelect(item, index)"
-                                v-for="(item, index) in formData.action_groups" :key="index" :index="index">
-                                {{ item.name }}分组{{ index + 1 }}
-                            </el-menu-item>
-                        </el-menu>
-                    </el-col>
-                    <el-col :span="21" style="border-left: 1px solid #eee;padding-left: 20px;">
-                        <template v-if="rightGroup">
-                            <p>指令</p>
-                            <el-button :loading="loadingButtion === item.id" size="large" style="margin-bottom: 8px;"
-                                plain v-for="item in buttonList" @click="handleButtonClick(item)">
-                                {{ item.name }}
-                            </el-button>
-                        </template>
-                        <el-empty v-else description="请选择分组"></el-empty>
-                    </el-col>
-                </el-row> -->
       </div>
       <div class="tabel-bottom">
         <el-card>
@@ -108,6 +87,10 @@
     </template>
     <el-descriptions :column="1" :border="true" label-width="100px" style="width: 100%">
       <el-descriptions-item label="cmd">
+        <template #label>
+          <span>cmd</span>
+          <el-button size="small" @click="handleCopyClick(rowDetail.cmd)">复制</el-button>
+        </template>
         <!-- {{ rowDetail.cmd || '' }} -->
         <pre style="width: 750px;" class="stdout-pre">
         {{ rowDetail.cmd }}</pre>
@@ -122,12 +105,20 @@
         {{ formatTime(rowDetail.update_time) }}
       </el-descriptions-item>
       <el-descriptions-item label="errout">
+         <template #label>
+          <span>errout</span>
+          <el-button size="small" @click="handleCopyClick(rowDetail.errout)">复制</el-button>
+        </template>
         <pre style="width: 750px;" class="stdout-pre">
         {{ rowDetail.errout }}
       </pre>
 
       </el-descriptions-item>
       <el-descriptions-item label="stdout">
+        <template #label>
+          <span>stdout</span>
+          <el-button size="small" @click="handleCopyClick(rowDetail.stdout)">复制</el-button>
+        </template>
         <pre style="width: 750px;" class="stdout-pre">
         {{ rowDetail.stdout }}
       </pre>
@@ -139,7 +130,7 @@
   <!-- <LogDrawer /> -->
 </template>
 <script setup lang="ts">
-import { deleteProjectFile, getCommandDetail, getCommandLogs, getProjectFileList, getServerList, project, runProject } from '@/api';
+import { deleteProjectFile, getCommandDetail, getCommandLogs, getProjectFileList, getServerList, project, runProject, template } from '@/api';
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
 import { computed, onMounted, ref } from 'vue';
 // import LogDrawer from '@/components/logDrawer/index.vue'
@@ -307,6 +298,14 @@ const handleHostChange = (value: any[]) => {
     const lastSelected = value[value.length - 1]
     hostId.value = [lastSelected]
   }
+}
+import { useClipboard } from '@vueuse/core'
+
+const { copy } = useClipboard({ legacy: true });    // 复制
+// import {useCopy}
+const handleCopyClick=(item:string)=>{
+  copy(item)
+  ElMessage.success('复制成功')
 }
 
 const currentButton = ref<any>({})
