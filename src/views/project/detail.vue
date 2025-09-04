@@ -33,27 +33,6 @@
             <el-empty v-else description="请选择分组"></el-empty>
           </el-main>
         </el-container>
-        <!-- <el-row style="height: 100%;">
-                    <el-col :span="3" v-loading="loadingButtion">
-                        <p>分组列表</p>
-                        <el-menu active-text-color="#03bf8a" :default-active="currentMenuIndex">
-                            <el-menu-item @click="handleMenuSelect(item, index)"
-                                v-for="(item, index) in formData.action_groups" :key="index" :index="index">
-                                {{ item.name }}分组{{ index + 1 }}
-                            </el-menu-item>
-                        </el-menu>
-                    </el-col>
-                    <el-col :span="21" style="border-left: 1px solid #eee;padding-left: 20px;">
-                        <template v-if="rightGroup">
-                            <p>指令</p>
-                            <el-button :loading="loadingButtion === item.id" size="large" style="margin-bottom: 8px;"
-                                plain v-for="item in buttonList" @click="handleButtonClick(item)">
-                                {{ item.name }}
-                            </el-button>
-                        </template>
-                        <el-empty v-else description="请选择分组"></el-empty>
-                    </el-col>
-                </el-row> -->
       </div>
       <div class="tabel-bottom">
         <el-card>

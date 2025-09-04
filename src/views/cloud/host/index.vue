@@ -301,6 +301,7 @@ import BatchCommandDialog from './components/BatchCommandDialog.vue'
 import { ElMessage, ElMessageBox } from 'element-plus';
 import selectTask from '@/components/selectTask/index.vue'
 import { searchParams } from '@/utils';
+import { createCloudHostShellManager, type ServerInfo, type BatchCommandData } from '@/utils/shellManager'
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
@@ -462,24 +463,6 @@ const handleBatchTerminate = async () => {
     tableLoading.value = false
   }
 }
-// const getHostStatus = (status: number) => {
-//   switch (status) {
-//     case 0:
-//       return '启动中';
-//     case 16:
-//       return '正在运行';
-//     case 32:
-//       return '关闭中';
-//     case 48:
-//       return '已终止';
-//     case 64:
-//       return '停止中';
-//     case 80:
-//       return '已停止';
-//     default:
-//       return status;
-//   }
-// }
 const handleStartClick = async (row: any) => {
   try {
     await startServer({ instanceIds: [row.instance_id] });
@@ -532,106 +515,25 @@ onMounted(async () => {
   getData()
 });
 
-// 用于存储已打开的shell窗口（仅在web环境下使用）
-const openedShellWindows = ref<Map<string, Window>>(new Map())
+// 创建云主机Shell管理器
+const shellManager = createCloudHostShellManager()
 
 const handleShell = (row: any) => {
-  // 检测是否在Electron环境
-  const isElectron = !!(window as any).electronAPI
-  console.log(row)
-  if (isElectron) {
-    // Electron环境：使用Electron API创建新窗口
-    openShellInElectronWindow(row)
-  } else {
-    // Web环境：使用新窗口和窗口间通信
-    openShellInBrowserWindow(row)
+  // 转换为标准的ServerInfo格式
+  const serverInfo: ServerInfo = {
+    id: row.id,
+    name: row.name,
+    instance_id: row.instance_id,
+    instance: row.instance
   }
+  
+  // 使用shell管理器处理
+  shellManager.handleShell(serverInfo)
 }
 
-/**
- * 在Electron新窗口中打开Shell
- */
-const openShellInElectronWindow = (row: any) => {
-  if ((window as any).electronAPI && (window as any).electronAPI.openShellWindow) {
-    // 监听窗口聚焦事件
-    const handleWindowFocused = (data: {serverId: string, serverName: string}) => {
-      if (data.serverId === ("host_" + row.instance_id)) {
-        // 移除监听器
-        if ((window as any).electronAPI.removeShellWindowFocusedListener) {
-          (window as any).electronAPI.removeShellWindowFocusedListener()
-        }
-      }
-    }
 
-    // 添加监听器
-    if ((window as any).electronAPI.onShellWindowFocused) {
-      (window as any).electronAPI.onShellWindowFocused(handleWindowFocused)
-    }
 
-    // 使用Electron API创建新窗口或聚焦现有窗口
-    (window as any).electronAPI.openShellWindow({
-      serverId: "host_" + row.instance_id,
-      serverName: row.name,
-      host: row.instance.PublicIpAddress || row.instance.PrivateIpAddress,
-      port: 22,
-      url: `#/shell?serverId=host_${row.instance_id}&serverName=${encodeURIComponent(row.name)}&host=${row.instance.PublicIpAddress || row.instance.PrivateIpAddress}&port=22`
-    })
-  } else {
-    ElMessage.error('Electron API不可用，请更新应用版本')
-  }
-}
 
-/**
- * 在浏览器新窗口中打开Shell（支持多tab）
- */
-const openShellInBrowserWindow = (row: any) => {
-  const shellWindowKey = 'shell_main_window'
-  let shellWindow = openedShellWindows.value.get(shellWindowKey) as any
-
-  // 检查窗口是否还存在
-  if (shellWindow && shellWindow.closed) {
-    openedShellWindows.value.delete(shellWindowKey)
-    shellWindow = null
-  }
-
-  if (!shellWindow) {
-    // 创建新的shell窗口
-    const shellUrl = `#/shell?mode=multi&serverId=host_${row.instance_id}&serverName=${encodeURIComponent(row.name)}&host=${row.instance.PublicIpAddress || row.instance.PrivateIpAddress}&port=22`
-    shellWindow = window.open(
-      shellUrl,
-      shellWindowKey,
-      'width=1200,height=800,resizable=yes,scrollbars=yes'
-    )
-
-    if (shellWindow) {
-      openedShellWindows.value.set(shellWindowKey, shellWindow)
-      shellWindow.focus()
-
-      // 监听窗口关闭事件
-      const checkClosed = setInterval(() => {
-        if (shellWindow!.closed) {
-          openedShellWindows.value.delete(shellWindowKey)
-          clearInterval(checkClosed)
-        }
-      }, 1000)
-    } else {
-      ElMessage.error('无法打开新窗口，请检查浏览器弹窗设置')
-      return
-    }
-  } else {
-    // 窗口已存在，通过postMessage发送新tab信息
-    shellWindow.postMessage({
-      type: 'ADD_SHELL_TAB',
-      data: {
-        id: "host_" + row.instance_id,
-        name: row.name,
-        host: row.instance.PublicIpAddress || row.instance.PrivateIpAddress,
-        port: 22
-      }
-    }, '*')
-    shellWindow.focus()
-  }
-}
 
 /**
  * 获取指定服务器的tableShell组件实例
@@ -771,277 +673,24 @@ const getInstanceStatusText = (status: string) => {
  * @param data 包含服务器列表和命令内容的对象
  */
 const handleSendCommand = async (data: { servers: any[], command: string }) => {
-  console.log('批量发送命令:', data)
-
-  if (!data.servers || data.servers.length === 0) {
-    ElMessage.warning('请先选择要发送命令的云主机')
-    return
+  // 转换为标准的BatchCommandData格式
+  const batchCommandData: BatchCommandData = {
+    servers: data.servers.map(server => ({
+      id: server.id,
+      name: server.name,
+      instance_id: server.instance_id,
+      instance: server.instance
+    })),
+    command: data.command
   }
-
-  if (!data.command || !data.command.trim()) {
-    ElMessage.warning('请输入要发送的命令')
-    return
-  }
-
-  try {
-    const isElectron = !!(window as any).electronAPI
-
-    if (isElectron) {
-      // Electron环境：为每个服务器打开独立窗口
-      await handleElectronBatchCommand(data)
-    } else {
-      // Web环境：打开统一窗口，批量插入tab
-      await handleWebBatchCommand(data)
-    }
-
-  } catch (error) {
-    console.error('批量发送命令时出错:', error)
-    ElMessage.error('批量发送命令失败，请重试')
-  }
+  
+  // 使用shell管理器处理批量命令
+  await shellManager.handleSendCommand(batchCommandData)
 }
 
-/**
- * Electron环境下的批量命令处理
- */
-const handleElectronBatchCommand = async (data: { servers: any[], command: string }) => {
-  console.log('Electron环境：批量打开新窗口')
 
-  // 命令执行结果统计
-  const commandResults = ref({
-    total: data.servers.length,
-    completed: 0,
-    success: 0,
-    failed: 0
-  })
 
-  // 监听窗口聚焦事件
-  const handleWindowFocused = (focusData: {serverId: string, serverName: string}) => {
-    const server = data.servers.find(s => s.id === focusData.serverId)
-    if (server) {
-      ElMessage.success(`已聚焦到现有的SSH终端: ${focusData.serverName}`)
-    }
-  }
 
-  // 监听命令执行结果
-  const handleCommandResult = (resultData: {serverId: string, success: boolean, error?: string}) => {
-    const server = data.servers.find(s => s.id === resultData.serverId)
-    commandResults.value.completed++
-
-    if (resultData.success) {
-      commandResults.value.success++
-      console.log(`✓ 命令已成功发送到云主机 ${server?.name || resultData.serverId}`)
-    } else {
-      commandResults.value.failed++
-      console.error(`✗ 云主机 ${server?.name || resultData.serverId} 命令执行失败:`, resultData.error)
-    }
-
-    // 检查是否所有命令都已完成
-    if (commandResults.value.completed === commandResults.value.total) {
-      const { success, failed } = commandResults.value
-      if (success > 0 && failed === 0) {
-        ElMessage.success(`命令已成功发送到 ${success} 台云主机`)
-      } else if (success > 0 && failed > 0) {
-        ElMessage.warning(`命令发送完成：成功 ${success} 台，失败 ${failed} 台`)
-      } else {
-        ElMessage.error(`命令发送失败，请检查云主机连接状态`)
-      }
-    }
-  }
-
-  if ((window as any).electronAPI.onShellWindowFocused) {
-    (window as any).electronAPI.onShellWindowFocused(handleWindowFocused)
-  }
-
-  // 监听命令执行结果（需要先移除之前的监听器）
-  if ((window as any).electronAPI.removeCommandListener) {
-    (window as any).electronAPI.removeCommandListener()
-  }
-
-  // 添加新的监听器
-  window.addEventListener('command-execution-result', (event: any) => {
-    handleCommandResult(event.detail)
-  })
-
-  // 为每个云主机打开独立的Electron窗口
-  data.servers.forEach(server => {
-    (window as any).electronAPI.openShellWindow({
-      serverId: "host_" + server.instance_id,
-      serverName: server.name,
-      host: server.instance.PublicIpAddress || server.instance.PrivateIpAddress,
-      port: 22,
-      command: data.command, // 传递要执行的命令
-      url: `#/shell?serverId=host_${server.instance_id}&serverName=${encodeURIComponent(server.name)}&host=${server.instance.PublicIpAddress || server.instance.PrivateIpAddress}&port=22`
-    })
-  })
-
-  ElMessage.success(`已为 ${data.servers.length} 台云主机打开独立窗口并发送命令`)
-}
-
-/**
- * Web环境下的批量命令处理
- */
-const handleWebBatchCommand = async (data: { servers: any[], command: string }) => {
-  console.log('Web环境：打开统一窗口，批量插入tab')
-
-  const shellWindowKey = 'shell_main_window'
-  let shellWindow = openedShellWindows.value.get(shellWindowKey) as any
-
-  // 检查窗口是否还存在
-  if (shellWindow && shellWindow.closed) {
-    openedShellWindows.value.delete(shellWindowKey)
-    shellWindow = null
-  }
-
-  if (!shellWindow) {
-    // 创建新的shell窗口
-    const firstServer = data.servers[0]
-    const shellUrl = `#/shell?mode=multi&serverId=host_${firstServer.instance_id}&serverName=${encodeURIComponent(firstServer.name)}&host=${firstServer.instance.PublicIpAddress || firstServer.instance.PrivateIpAddress}&port=22`
-
-    shellWindow = window.open(
-      shellUrl,
-      shellWindowKey,
-      'width=1200,height=800,resizable=yes,scrollbars=yes'
-    )
-
-    if (!shellWindow) {
-      ElMessage.error('无法打开新窗口，请检查浏览器弹窗设置')
-      return
-    }
-
-    openedShellWindows.value.set(shellWindowKey, shellWindow)
-    shellWindow.focus()
-
-    // 监听窗口关闭事件
-    const checkClosed = setInterval(() => {
-      if (shellWindow!.closed) {
-        openedShellWindows.value.delete(shellWindowKey)
-        clearInterval(checkClosed)
-        // 移除消息监听
-        window.removeEventListener('message', handleShellWindowMessage)
-      }
-    }, 1000)
-
-    // 监听来自shell窗口的消息
-    const handleShellWindowMessage = (event: MessageEvent) => {
-      if (event.source !== shellWindow) return
-
-      switch (event.data.type) {
-        case 'SHELL_WINDOW_READY':
-          // 第一个窗口准备完成，开始添加其他tab
-          console.log('Shell窗口已准备完成，开始添加其他tab')
-          addRemainingTabs()
-          break
-
-        case 'TAB_CONNECTION_READY':
-          // 某个tab连接已建立，发送命令
-          const { serverId } = event.data
-          console.log(`云主机 ${serverId} 连接已建立，发送命令`)
-          shellWindow.postMessage({
-            type: 'SEND_COMMAND_TO_TAB',
-            data: {
-              serverId,
-              command: data.command
-            }
-          }, '*')
-          break
-
-        case 'COMMAND_EXECUTION_RESULT':
-          // 命令执行结果
-          const { serverId: resultServerId, success, error } = event.data
-          const server = data.servers.find(s => s.id === resultServerId)
-          if (success) {
-            console.log(`✓ 命令已成功发送到云主机 ${server?.name || resultServerId}`)
-          } else {
-            console.error(`✗ 云主机 ${server?.name || resultServerId} 命令执行失败:`, error)
-          }
-          break
-      }
-    }
-
-    window.addEventListener('message', handleShellWindowMessage)
-
-    // 添加剩余的tab
-    const addRemainingTabs = () => {
-      data.servers.slice(1).forEach((server, index) => {
-        setTimeout(() => {
-          shellWindow.postMessage({
-            type: 'ADD_SHELL_TAB',
-            data: {
-              id: 'host_'+server.instance_id,
-              name: server.name,
-              host: server.instance.PublicIpAddress || server.instance.PrivateIpAddress,
-              port: 22
-            }
-          }, '*')
-        }, index * 100) // 间隔100ms添加，避免并发问题
-      })
-    }
-
-    // 为第一个云主机发送命令（当连接建立后）
-    shellWindow.postMessage({
-      type: 'SET_INITIAL_COMMAND',
-      data: {
-        command: data.command
-      }
-    }, '*')
-
-    ElMessage.success(`已打开统一窗口，将为 ${data.servers.length} 台云主机创建tab页并执行命令`)
-  } else {
-    // 复用现有窗口，为所有云主机添加tab
-    shellWindow.focus()
-
-    // 监听来自shell窗口的消息（如果还没有监听的话）
-    const handleShellWindowMessage = (event: MessageEvent) => {
-      if (event.source !== shellWindow) return
-
-      switch (event.data.type) {
-        case 'TAB_CONNECTION_READY':
-          // 某个tab连接已建立，发送命令
-          const { serverId } = event.data
-          console.log(`云主机 ${serverId} 连接已建立，发送命令`)
-          shellWindow.postMessage({
-            type: 'SEND_COMMAND_TO_TAB',
-            data: {
-              serverId,
-              command: data.command
-            }
-          }, '*')
-          break
-
-        case 'COMMAND_EXECUTION_RESULT':
-          // 命令执行结果
-          const { serverId: resultServerId, success, error } = event.data
-          const server = data.servers.find(s => s.id === resultServerId)
-          if (success) {
-            console.log(`✓ 命令已成功发送到云主机 ${server?.name || resultServerId}`)
-          } else {
-            console.error(`✗ 云主机 ${server?.name || resultServerId} 命令执行失败:`, error)
-          }
-          break
-      }
-    }
-
-    window.addEventListener('message', handleShellWindowMessage)
-
-    // 为所有云主机添加tab
-    data.servers.forEach((server, index) => {
-      setTimeout(() => {
-        shellWindow.postMessage({
-          type: 'ADD_SHELL_TAB',
-          data: {
-            id: 'host_'+server.instance_id,
-            name: server.name,
-            host: server.instance.PublicIpAddress || server.instance.PrivateIpAddress,
-            port: 22,
-            command: data.command // 传递要执行的命令
-          }
-        }, '*')
-      }, index * 100) // 间隔100ms添加，避免并发问题
-    })
-
-    ElMessage.success(`已复用现有窗口，为 ${data.servers.length} 台云主机添加tab页并执行命令`)
-  }
-}
 
 /**
  * 复制实例ID到剪贴板

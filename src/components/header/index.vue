@@ -5,6 +5,8 @@
       </div>
     </div>
     <div class="header-right">
+
+
       <el-icon size="24" color="#8890A1" title="日志" style="margin-right: 24px; cursor: pointer"
         @click="handleDocumentClick">
         <img style="width: 24px;" src="@/assets/home/log.png" alt="">
@@ -30,13 +32,19 @@
       </template>
     </el-dropdown>
     </div>
+          <!-- 线路管理组件 - 仅在Electron环境中显示 -->
+      <RouteManager v-if="isElectron" />
     <WindowControls />
   </div>
   <LogDrawer />
+      <!-- 全局下载抽屉 -->
+    <DownloadDrawer />
   <!-- </el-header> -->
 </template>
 
 <script setup lang="ts">
+import DownloadDrawer from '@/components/downloadDrawer/index.vue'
+import RouteManager from '@/components/RouteManager/index.vue'
 import router from '@/router'
 import { useUserStore } from '@/stores/user'
 import LogDrawer from '../logDrawer/index.vue'
@@ -47,6 +55,7 @@ import { storeToRefs } from 'pinia'
 import { useGuide } from '@/composables/useGuide'
 import { ElMessage } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
+import { computed } from 'vue'
 const logStore = useLogStore()
 const downloadStore = useDownloadStore()
 const {logDrawerVisibel} = storeToRefs(logStore)
@@ -54,6 +63,11 @@ const { resetAllGuides } = useGuide()
 const userStore = useUserStore();
 const userName = userStore.getUsername();
 const isDev = import.meta.env.DEV
+
+// 检测是否在Electron环境中
+const isElectron = computed(() => {
+  return !!(window as any).electronAPI
+})
 
 const handleDocumentClick = () => {
   logDrawerVisibel.value = true;
@@ -114,6 +128,7 @@ const resetGuides = () => {
   display: flex;
   align-items: center;
   -webkit-app-region: no-drag;
+  gap: 12px;
 
   .user-language {
     margin-right: 40px;
