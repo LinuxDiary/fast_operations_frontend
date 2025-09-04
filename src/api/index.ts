@@ -657,7 +657,7 @@ export const ec2instance = {
     return request.get(`/ec2instance/instance/${data.instanceId}`)
   },
   toTemplate:(data:any):Promise<any>=>{
-    return request.post(`/ec2instance/instance/to-template/${data.id}`)
+    return request.post(`/ec2instance/instance/to-template/${data.id}`,data)
   },
   modifySecurityGroups:(data:any):Promise<any>=>{
     return request.post('/ec2instance/instance/edit-security-group',data)

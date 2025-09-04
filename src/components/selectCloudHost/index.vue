@@ -1,7 +1,7 @@
 <template>
   <el-select v-model="value" placeholder="请选择云主机" :loading="loading" @visible-change="handleVisibleChange"
     @scroll="handleScroll" class="cloud-host-select" @change="handleChange" multiple collapse-tags collapse-tags-tooltip
-    :max-collapse-tags="3" style="width: 200px;">
+    :max-collapse-tags="3" style="width: 200px;" clearable>
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">

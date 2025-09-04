@@ -519,8 +519,14 @@ const handleRefreshClick = async (row: any) => {
   }
 }
 const handleSaveTemplate = async (row: any) => {
-  await ec2instance.toTemplate({ id: row.id })
-  ElMessage.success('保存成功')
+  ElMessageBox.prompt('请输入模板名称', '保存模板', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    inputValue: row.name
+  }).then(async (templateName) => {
+    await ec2instance.toTemplate({ id: row.id, name: templateName.value })
+    ElMessage.success('保存成功')
+  })
 }
 onMounted(async () => {
   getData()

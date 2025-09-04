@@ -1,23 +1,23 @@
 <template>
-  <el-select 
-    v-model="value" 
-    placeholder="请选择模板" 
-    :loading="loading" 
+  <el-select
+    v-model="value"
+    placeholder="请选择模板"
+    :loading="loading"
     @visible-change="handleVisibleChange"
-    @scroll="handleScroll" 
-    class="template-select" 
+    @scroll="handleScroll"
+    class="template-select"
     @change="handleChange"
     clearable
   >
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">
-        <el-input 
-          v-model="localSearchKeyword" 
-          placeholder="搜索模板名称" 
-          clearable 
+        <el-input
+          v-model="localSearchKeyword"
+          placeholder="搜索模板名称"
+          clearable
           @input="handleSearchInput"
-          @keyup.enter="handleSearchClick" 
+          @keyup.enter="handleSearchClick"
           style="width: 200px;"
         />
         <el-button type="primary" @click="handleSearchClick" class="search-btn">
@@ -27,11 +27,11 @@
     </template>
 
     <!-- 模板选项 -->
-    <el-option 
-      v-for="item in templateList" 
-      :key="item.id" 
-      :label="item.name" 
-      :value="item.id" 
+    <el-option
+      v-for="item in templateList"
+      :key="item.id"
+      :label="item.name"
+      :value="item.id"
       class="template-option"
     >
       <div class="option-content">
@@ -276,31 +276,31 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   margin-bottom: 4px;
-  
+
   .template-wrap {
     width: 100%;
     line-height: 14px;
-    
+
     .template-name {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-size: 16px;
-      
+
       .option-name {
         font-weight: 500;
         font-size: 16px;
         color: #303133;
       }
     }
-    
+
     .template-info {
       margin: 2px 0;
       display: flex;
       align-items: center;
       gap: 8px;
-      
+
       .template-desc {
         font-size: 12px;
         color: #666;
