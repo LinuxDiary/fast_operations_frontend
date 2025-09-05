@@ -264,10 +264,10 @@
     </template>
   </el-dialog>
 
-  <el-dialog v-model="securityVisible" title="编辑安全组">
+  <el-dialog v-model="securityVisible" title="编辑安全组" width="600px">
     <el-form>
       <el-form-item label="安全组">
-        <selectSecurityGroup style="width: 100%;" v-model="securityData.security_groups"
+        <selectSecurityGroup style="width: 80%;" v-model="securityData.security_groups"
           :account-id="securityData.account_id" :vpcId="securityData.instance.VpcId" />
       </el-form-item>
     </el-form>
@@ -847,7 +847,6 @@ const securityVisible = ref(false)
 const securityData = ref<any>({})
 const editSecurityGroups = (row: any) => {
   securityVisible.value = true
-  console.log(row)
   securityData.value = row
 }
 
