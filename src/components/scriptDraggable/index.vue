@@ -1,5 +1,12 @@
 <template>
-  <VueDraggable v-model="scriptList" :animation="150" ghostClass="ghost" class="container">
+  <VueDraggable
+    v-model="scriptList"
+    :animation="150"
+    ghostClass="ghost"
+    class="container"
+    @update:modelValue="handleModelUpdate"
+    item-key="index_id"
+  >
     <div class="script-item" v-for="(item, index) in scriptList" :key="item.index_id || index">
       <div class="script-item-content" :class="{ 'selected': selectedIndex === index ,'task':item.task_id}"
         @click="emit('selectScript', index)">
@@ -20,8 +27,17 @@ import { VueDraggable } from 'vue-draggable-plus';
 import moveIcon from '@/assets/icon/move/move.png'
 import moveIconActive from '@/assets/icon/move/move-active.png'
 import SelectScript from '@/components/selectScript/index.vue'
+import { nextTick } from 'vue';
 
-const emit = defineEmits(['selectScript', 'handleScriptChange', 'editScript', 'removeScript'])
+
+const handleModelUpdate = async (newValue: any[]) => {
+  // 确保数据同步更新
+  // scriptList.value = newValue、
+  await nextTick()
+  // 触发父组件的changeIndex事件
+  emit('changeIndex', { newValue })
+}
+const emit = defineEmits(['selectScript', 'handleScriptChange', 'editScript', 'removeScript', 'changeIndex'])
 const scriptList=defineModel('scriptList',{
   type: Array,
   default: () => [] as any[]

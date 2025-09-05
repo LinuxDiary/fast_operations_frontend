@@ -388,7 +388,7 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
     })),
     command: data.command
   }
-  
+
   // 使用shell管理器处理批量命令
   await shellManager.handleSendCommand(batchCommandData)
 }
@@ -418,7 +418,7 @@ const handleShell = (row: any) => {
     ip: row.ip,
     sshport: row.sshport
   }
-  
+
   // 使用shell管理器处理
   shellManager.handleShell(serverInfo)
 }

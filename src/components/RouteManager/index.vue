@@ -2,7 +2,7 @@
   <el-popover v-model:visible="visible" placement="bottom-start" :width="360" trigger="click"
     popper-class="route-manager-popover">
     <template #reference>
-      <div class="route-indicator" @mouseenter="showPopover" @mouseleave="hidePopover">
+      <div class="route-indicator">
         <div class="status-dot" :class="getStatusColor(activeRoute?.delayTime || 0)"></div>
         <span class="route-name">{{ activeRoute ? getRouteName(activeRoute) : '未连接' }}</span>
         <span v-if="activeRoute && activeRoute.delayTime > 0" class="delay-time">
@@ -15,7 +15,7 @@
       </div>
     </template>
 
-    <div class="route-manager" @mouseenter="showPopover" @mouseleave="hidePopover">
+    <div class="route-manager">
       <!-- 头部 -->
       <div class="header">
         <h4 class="title">线路管理</h4>
@@ -90,9 +90,9 @@
       <el-form-item label="API地址" prop="baseUrl">
         <el-input v-model="routeForm.baseUrl" placeholder="https://api.example.com" />
       </el-form-item>
-      <el-form-item label="WebSocket" prop="wsUrl">
+      <!-- <el-form-item label="WebSocket" prop="wsUrl">
         <el-input v-model="routeForm.wsUrl" placeholder="wss://ws.example.com" />
-      </el-form-item>
+      </el-form-item> -->
     </el-form>
     <template #footer>
       <div class="dialog-footer">
@@ -110,6 +110,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowDown, ArrowUp, Edit, Delete, Loading } from '@element-plus/icons-vue'
 import { useRoutesStore, type RouteItem } from '@/stores/routes'
+import { envManager } from '@/utils/envManager'
 
 const visible = ref(false)
 const showAddDialog = ref(false)
@@ -117,8 +118,6 @@ const editingRoute = ref<RouteItem | null>(null)
 const saving = ref(false)
 const formRef = ref()
 const refreshingRoutes = ref(new Set<string>())
-let hoverTimer: ReturnType<typeof setTimeout> | null = null
-let hideTimer: ReturnType<typeof setTimeout> | null = null
 
 // 使用routes store
 const routesStore = useRoutesStore()
@@ -184,31 +183,7 @@ const formatConnectionTime = (lastChecked: number) => {
   }
 }
 
-// 鼠标进入时显示弹窗
-const showPopover = () => {
-  if (hideTimer) {
-    clearTimeout(hideTimer)
-    hideTimer = null
-  }
 
-  if (!visible.value) {
-    hoverTimer = setTimeout(() => {
-      visible.value = true
-    }, 200) // 200ms延迟显示
-  }
-}
-
-// 鼠标离开时隐藏弹窗
-const hidePopover = () => {
-  if (hoverTimer) {
-    clearTimeout(hoverTimer)
-    hoverTimer = null
-  }
-
-  hideTimer = setTimeout(() => {
-    visible.value = false
-  }, 300) // 300ms延迟隐藏
-}
 
 // 切换线路
 const handleSwitchRoute = async (id: string) => {
@@ -237,13 +212,19 @@ const handleSwitchRoute = async (id: string) => {
 // 更新全局线路配置
 const updateGlobalRoute = async (route: RouteItem) => {
   console.log('切换到线路:', route)
-
+  
   // 检测是否在Electron环境中
   const isElectron = !!(window as any).electronAPI
   if (isElectron) {
     // 在Electron环境中使用路由拦截器设置当前路由
     const { routeInterceptor } = await import('@/utils/routeInterceptor')
     routeInterceptor.setCurrentRoute(route)
+    
+    // 同时更新环境变量管理器
+    envManager.setApiBaseUrl(route.baseUrl)
+    if (route.wsUrl) {
+      envManager.setWsUrl(route.wsUrl)
+    }
   } else {
     // 浏览器环境中只保存到localStorage（不影响API请求）
     localStorage.setItem('activeRoute', JSON.stringify(route))
@@ -294,6 +275,7 @@ const handleSaveRoute = async () => {
 
     if (editingRoute.value) {
       // 编辑现有线路
+      const isCurrentActiveRoute = editingRoute.value.isActive
       const success = routesStore.updateRoute(editingRoute.value.id, {
         name: routeForm.value.name,
         baseUrl: routeForm.value.baseUrl,
@@ -302,6 +284,16 @@ const handleSaveRoute = async () => {
 
       if (success) {
         ElMessage.success('线路更新成功')
+
+        // 如果修改的是当前激活的线路，在Electron环境中刷新页面
+        if (isCurrentActiveRoute) {
+          const isElectron = !!(window as any).electronAPI
+          if (isElectron) {
+            setTimeout(() => {
+              window.location.reload()
+            }, 1000)
+          }
+        }
       } else {
         ElMessage.error('线路更新失败')
       }
@@ -389,14 +381,6 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)
-
-  // 清理定时器
-  if (hoverTimer) {
-    clearTimeout(hoverTimer)
-  }
-  if (hideTimer) {
-    clearTimeout(hideTimer)
-  }
 })
 </script>
 

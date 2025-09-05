@@ -1,6 +1,6 @@
 import { io, Socket } from 'socket.io-client'
 import { useUserStore } from '@/stores/user'
-
+import { getApiBaseUrl } from '@/utils/envManager'
 /**
  * Socket连接管理器
  * 用于管理全局的Socket.io连接，避免多个store创建重复连接
@@ -62,7 +62,7 @@ class SocketManager {
             transports: ['websocket']
         }
 
-        const socket = io(`${import.meta.env.VITE_API_BASE_URL}${namespace}`, {
+        const socket = io(`${getApiBaseUrl()}${namespace}`, {
             ...defaultOptions,
             ...options
         })

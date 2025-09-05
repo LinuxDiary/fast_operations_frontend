@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { envManager } from '@/utils/envManager'
 
 // 线路接口定义
 export interface RouteItem {
@@ -23,11 +24,11 @@ export const useRoutesStore = defineStore('routes', () => {
   // 从环境变量生成默认线路配置
   const generateDefaultRoutes = (): RouteItem[] => {
     const defaultRoutes: RouteItem[] = []
-    
+
     // 从环境变量获取默认配置
     const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
     const wsUrl = import.meta.env.VITE_WS_URL
-    
+
     if (apiBaseUrl) {
       defaultRoutes.push({
         id: 'default',
@@ -39,66 +40,78 @@ export const useRoutesStore = defineStore('routes', () => {
         lastChecked: 0
       })
     }
-    
+
     // 如果没有环境变量配置，创建一个示例配置
     if (defaultRoutes.length === 0) {
       defaultRoutes.push({
         id: 'example',
-        name: '示例线路',
-        baseUrl: 'https://api.example.com',
-        wsUrl: 'wss://ws.example.com',
+        name: '默认线路',
+        baseUrl: apiBaseUrl || 'http://localhost:8080',
+        wsUrl: wsUrl || 'ws://localhost:8080',
         isActive: true,
         delayTime: 0,
         lastChecked: 0
       })
     }
-    
+
     return defaultRoutes
   }
 
   // 初始化线路数据
   const initRoutes = () => {
     if (initialized.value) return
-    
+
     try {
       // 尝试从localStorage加载保存的线路
       const savedRoutes = localStorage.getItem('routes')
       const savedActiveRouteId = localStorage.getItem('activeRouteId')
-      
+
       if (savedRoutes) {
         const parsedRoutes = JSON.parse(savedRoutes)
         if (Array.isArray(parsedRoutes) && parsedRoutes.length > 0) {
           routes.value = parsedRoutes
-          
+
           // 恢复激活状态
           if (savedActiveRouteId) {
             routes.value.forEach(route => {
               route.isActive = route.id === savedActiveRouteId
             })
           }
-          
+
           // 确保至少有一个激活的线路
           if (!routes.value.some(route => route.isActive)) {
             routes.value[0].isActive = true
           }
-          
+
           initialized.value = true
           return
         }
       }
-      
+
       // 如果没有保存的数据，使用默认配置
       routes.value = generateDefaultRoutes()
       saveToStorage()
-      
+
     } catch (error) {
       console.error('初始化线路配置失败:', error)
       // 出错时使用默认配置
       routes.value = generateDefaultRoutes()
       saveToStorage()
     }
-    
+
     initialized.value = true
+    
+    // 初始化环境变量管理器
+    const currentActiveRoute = activeRoute.value
+    if (currentActiveRoute) {
+      const isElectron = !!(window as any).electronAPI
+      if (isElectron) {
+        envManager.setApiBaseUrl(currentActiveRoute.baseUrl)
+        if (currentActiveRoute.wsUrl) {
+          envManager.setWsUrl(currentActiveRoute.wsUrl)
+        }
+      }
+    }
   }
 
   // 保存到localStorage
@@ -123,7 +136,7 @@ export const useRoutesStore = defineStore('routes', () => {
       delayTime: 0,
       lastChecked: 0
     }
-    
+
     routes.value.push(newRoute)
     saveToStorage()
     return newRoute
@@ -146,12 +159,12 @@ export const useRoutesStore = defineStore('routes', () => {
     if (index > -1) {
       const deletedRoute = routes.value[index]
       routes.value.splice(index, 1)
-      
+
       // 如果删除的是激活线路，激活第一个线路
       if (deletedRoute.isActive && routes.value.length > 0) {
         routes.value[0].isActive = true
       }
-      
+
       saveToStorage()
       return true
     }
@@ -192,10 +205,10 @@ export const useRoutesStore = defineStore('routes', () => {
     // 状态
     routes,
     initialized,
-    
+
     // 计算属性
     activeRoute,
-    
+
     // 方法
     initRoutes,
     addRoute,

@@ -257,9 +257,9 @@ const addTab = (serverInfo: { id: string, name: string, host: string, port: stri
     if (shellRef) {
       shellRef.open(serverInfo)
       // 开始检查连接状态
-      setTimeout(() => {
-        checkConnectionAndSendCommand(serverInfo.id)
-      }, 500)
+      // setTimeout(() => {
+      //   checkConnectionAndSendCommand(serverInfo.id)
+      // }, 500)
     }
   })
 }
@@ -276,13 +276,13 @@ const initShell = async () => {
         const shellRef = shellRefs.value[firstTab.id]
         if (shellRef) {
           shellRef.open(firstTab)
-          setTimeout(() => {
-            reconnect()
-          }, 0);
-          setTimeout(() => {
-            // 开始检查连接状态
-            checkConnectionAndSendCommand(firstTab.id)
-          }, 100)
+          // setTimeout(() => {
+          //   reconnect()
+          // }, 0);
+          // setTimeout(() => {
+          //   // 开始检查连接状态
+          //   checkConnectionAndSendCommand(firstTab.id)
+          // }, 100)
         }
       })
     }
@@ -290,14 +290,17 @@ const initShell = async () => {
     // 单tab模式
     if (tableShellRef.value && currentServer.value.id) {
       await nextTick()
-      tableShellRef.value.open(currentServer.value)
-      tableShellRef.value.close()
-      tableShellRef.value.open(currentServer.value)
+      // setTimeout(() => {
 
-      setTimeout(() => {
-        // 开始检查连接状态
-        checkConnectionAndSendCommand(currentServer.value.id)
-      }, 100)
+        tableShellRef.value.open(currentServer.value)
+      // }, 500);
+      // tableShellRef.value.close()
+      // tableShellRef.value.open(currentServer.value)
+
+      // setTimeout(() => {
+      //   // 开始检查连接状态
+      //   checkConnectionAndSendCommand(currentServer.value.id)
+      // }, 100)
 
     }
   }

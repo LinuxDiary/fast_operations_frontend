@@ -47,6 +47,7 @@
             <ScriptDraggable v-model:scriptList="scriptList" v-model:selectedIndex="selectedIndex"
               @selectScript="(e) => emit('selectScript', e)"
               @handleScriptChange="(...arg) => emit('handleScriptChange', ...arg)"
+              @changeIndex="handleChangeIndex"
               @editScript="(e) => emit('editScript', e)" @removeScript="(e) => emit('removeScript', e)" />
           </template>
           <template v-else>
@@ -109,6 +110,12 @@ import { deepClone } from '@/utils';
 const currentGroupIndex = defineModel('currentGroupIndex', {
   default: -1
 })
+const handleChangeIndex=({newValue}:any)=>{
+  console.log('newValue',newValue)
+  console.log('scriptList.value',scriptList.value)
+  groupList.value[currentGroupIndex.value].scripts = scriptList.value
+  console.log('groupList.value',groupList.value)
+}
 defineProps({
   hosts: {
     type: Array,

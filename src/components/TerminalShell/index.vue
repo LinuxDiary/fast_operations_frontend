@@ -9,6 +9,7 @@ import { FitAddon } from 'xterm-addon-fit'
 import { WebLinksAddon } from 'xterm-addon-web-links'
 import { io, Socket } from 'socket.io-client'
 import { useUserStore } from '@/stores/user'
+import { getApiBaseUrl } from '@/utils/envManager'
 import 'xterm/css/xterm.css'
 
 interface ServerInfo {
@@ -125,7 +126,8 @@ const initSocket = async () => {
       query.ec2 = currentServer.id.replace('host_', '')
     }
     // 创建独立的socket连接
-    socket = io(`${import.meta.env.VITE_API_BASE_URL}/host`, {
+    
+    socket = io(`${getApiBaseUrl()}/host`, {
       query: query as any,
       autoConnect: true,
       reconnection: true,

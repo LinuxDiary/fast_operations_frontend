@@ -41,13 +41,13 @@ const showLoginTimeoutMessage = (error: any) => {
 // 	return sign + hours;
 // }
 const getBaseURL = (): string => {
-    // 在开发环境下使用代理，生产环境使用环境变量
-  if (import.meta.env.DEV) {
-    return '/api'
-  }
-  return import.meta.env.VITE_API_BASE_URL + '/api'
-  // // 使用路由拦截器获取baseURL，支持Electron环境下的动态路由切换
-  // return routeInterceptor.getBaseURL()
+  //   // 在开发环境下使用代理，生产环境使用环境变量
+  // if (import.meta.env.DEV) {
+  //   return '/api'
+  // }
+  // return import.meta.env.VITE_API_BASE_URL + '/api'
+  // // // 使用路由拦截器获取baseURL，支持Electron环境下的动态路由切换
+  return routeInterceptor.getBaseURL()
 }
 const service: AxiosInstance = axios.create({
   // baseURL: 'http://test.dev07plugin.com/api/admin',
@@ -61,6 +61,7 @@ let loading: any
 const apiUrl = ['/testSendMessage']
 service.interceptors.request.use((config) => {
   // 如果是 FormData，不设置 Content-Type，让浏览器自动设置
+  // console.log('config.baseURL,getBaseURL()',config.baseURL,getBaseURL())
   const store = useUserStore()
   if (!(config.data instanceof FormData)) {
     config.headers['Content-Type'] =
@@ -83,7 +84,6 @@ service.interceptors.response.use(
     const { data } = response
     // if (config.responseType == 'blob') return Promise.resolve(data);
     if (loading) loading.close()
-      console.log(response)
     if (data.code == 401) {
     	ElMessage.warning("登录超时，请重新登录！");
     	router.push({

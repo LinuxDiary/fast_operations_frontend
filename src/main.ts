@@ -48,7 +48,6 @@ loader.config({ monaco });
 const app = createApp(App)
 app.component('TagSelector', TagSelector)
 import piniaPluginPersistence from 'pinia-plugin-persistedstate'
-import { socketInitializer } from './utils/socketInit'
 
 app.use(VueMonacoEditorPlugin);
 const pinia = createPinia()
@@ -60,6 +59,11 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 }
 app.use(pinia)
 app.use(router).use(ElementPlus).use(createTerminal())
+
+// 初始化路由配置
+import { useRoutesStore } from '@/stores/routes'
+const routesStore = useRoutesStore()
+routesStore.initRoutes()
 
 // 添加全局快捷键监听
 document.addEventListener('keydown', (event) => {
@@ -93,9 +97,4 @@ if (typeof window !== 'undefined') {
   }
 }
 
-// 延迟初始化Socket，确保应用完全启动
-setTimeout(() => {
-  socketInitializer.initializeAll().catch(error => {
-    console.error('Socket初始化失败:', error)
-  })
-}, 1000)
+
