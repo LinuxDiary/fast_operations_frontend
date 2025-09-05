@@ -273,13 +273,17 @@ const handleSaveRoute = async () => {
     await formRef.value.validate()
     saving.value = true
 
+    // 处理URL，去除末尾斜杠
+    const processedBaseUrl = routeForm.value.baseUrl.replace(/\/$/, '')
+    const processedWsUrl = routeForm.value.wsUrl.replace(/\/$/, '')
+
     if (editingRoute.value) {
       // 编辑现有线路
       const isCurrentActiveRoute = editingRoute.value.isActive
       const success = routesStore.updateRoute(editingRoute.value.id, {
         name: routeForm.value.name,
-        baseUrl: routeForm.value.baseUrl,
-        wsUrl: routeForm.value.wsUrl
+        baseUrl: processedBaseUrl,
+        wsUrl: processedWsUrl
       })
 
       if (success) {
@@ -301,8 +305,8 @@ const handleSaveRoute = async () => {
       // 添加新线路
       routesStore.addRoute({
         name: routeForm.value.name,
-        baseUrl: routeForm.value.baseUrl,
-        wsUrl: routeForm.value.wsUrl
+        baseUrl: processedBaseUrl,
+        wsUrl: processedWsUrl
       })
       ElMessage.success('线路添加成功')
     }

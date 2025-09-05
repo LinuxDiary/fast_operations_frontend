@@ -430,6 +430,162 @@ function createShellWindow(options) {
   return shellWindow;
 }
 
+// 代理设置管理
+let currentProxyConfig = null;
+
+// 设置代理
+ipcMain.handle('set-proxy', async (event, config) => {
+  try {
+    currentProxyConfig = config;
+
+    if (config.enabled) {
+      const proxyRules = `${config.type}://${config.host}:${config.port}`;
+
+      // 设置会话代理
+      await mainWindow.webContents.session.setProxy({
+        proxyRules: proxyRules,
+        proxyBypassRules: config.bypass ? config.bypass.join(',') : 'localhost,127.0.0.1'
+      });
+
+      console.log('代理已设置:', proxyRules);
+    } else {
+      // 清除代理
+      await mainWindow.webContents.session.setProxy({});
+      console.log('代理已清除');
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error('设置代理失败:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// 清除代理
+ipcMain.handle('clear-proxy', async (event) => {
+  try {
+    currentProxyConfig = null;
+    await mainWindow.webContents.session.setProxy({});
+    console.log('代理已清除');
+    return { success: true };
+  } catch (error) {
+    console.error('清除代理失败:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// 测试代理连接
+ipcMain.handle('test-proxy', async (event, config) => {
+  try {
+    const { HttpsProxyAgent } = require('https-proxy-agent');
+    const { HttpProxyAgent } = require('http-proxy-agent');
+    const https = require('https');
+    const http = require('http');
+    
+    return new Promise((resolve) => {
+      // 构建代理URL
+      let proxyUrl;
+      if (config.username && config.password) {
+        proxyUrl = `${config.type}://${encodeURIComponent(config.username)}:${encodeURIComponent(config.password)}@${config.host}:${config.port}`;
+      } else {
+        proxyUrl = `${config.type}://${config.host}:${config.port}`;
+      }
+      
+      console.log('测试代理URL:', proxyUrl);
+      
+      // 创建代理agent
+      let agent;
+      if (config.type === 'https') {
+        agent = new HttpsProxyAgent(proxyUrl);
+      } else {
+        agent = new HttpProxyAgent(proxyUrl);
+      }
+      
+      // 使用更稳定的测试站点
+      const options = {
+        hostname: 'httpbin.org',
+        port: 443,
+        path: '/ip',
+        method: 'GET',
+        agent: agent,
+        timeout: 15000, // 15秒超时
+        headers: {
+          'User-Agent': 'Electron-Proxy-Test/1.0'
+        }
+      };
+      
+      const req = https.request(options, (res) => {
+        let data = '';
+        
+        res.on('data', (chunk) => {
+          data += chunk;
+        });
+        
+        res.on('end', () => {
+          try {
+            const result = JSON.parse(data);
+            resolve({ 
+              success: true, 
+              statusCode: res.statusCode,
+              proxyIP: result.origin,
+              message: `代理连接成功，出口IP: ${result.origin}`
+            });
+          } catch (parseError) {
+            resolve({ 
+              success: true, 
+              statusCode: res.statusCode,
+              message: '代理连接成功'
+            });
+          }
+        });
+      });
+      
+      req.on('error', (error) => {
+        console.error('代理测试错误:', error);
+        let errorMessage = error.message;
+        
+        // 提供更友好的错误信息
+        if (error.code === 'ECONNREFUSED') {
+          errorMessage = '无法连接到代理服务器，请检查代理地址和端口';
+        } else if (error.code === 'ENOTFOUND') {
+          errorMessage = '无法解析代理服务器地址，请检查代理配置';
+        } else if (error.code === 'ETIMEDOUT') {
+          errorMessage = '连接代理服务器超时，请检查网络连接';
+        } else if (error.message.includes('TLS')) {
+          errorMessage = 'TLS连接失败，请检查代理服务器是否支持HTTPS或尝试使用HTTP协议';
+        }
+        
+        resolve({ 
+          success: false, 
+          error: errorMessage,
+          originalError: error.message
+        });
+      });
+      
+      req.on('timeout', () => {
+        req.destroy();
+        resolve({ 
+          success: false, 
+          error: '连接超时，请检查代理设置或网络连接'
+        });
+      });
+      
+      req.end();
+    });
+  } catch (error) {
+    console.error('代理测试异常:', error);
+    return { 
+      success: false, 
+      error: `测试异常: ${error.message}`
+    };
+  }
+});
+
+// 获取当前代理设置
+ipcMain.handle('get-proxy-settings', async (event) => {
+  return currentProxyConfig;
+});
+
 // 应用退出前清理所有窗口
 app.on('before-quit', () => {
   // 关闭所有shell窗口

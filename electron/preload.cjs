@@ -51,6 +51,14 @@ try {
     ipcRenderer.removeAllListeners('execute-command')
   },
 
+  // 代理设置相关
+  setProxy: (config) => ipcRenderer.invoke('set-proxy', config),
+  clearProxy: () => ipcRenderer.invoke('clear-proxy'),
+  testProxy: (config) => ipcRenderer.invoke('test-proxy', config),
+
+  // 获取当前代理设置
+  getProxySettings: () => ipcRenderer.invoke('get-proxy-settings'),
+
   // 通知主进程命令执行结果
   notifyCommandResult: (data) => {
     ipcRenderer.send('command-execution-result', data)
