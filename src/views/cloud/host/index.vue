@@ -30,7 +30,7 @@
               <el-option label="停止中" value="stopping" />
               <el-option label="启动中" value="pending" />
               <el-option label="关闭中" value="shutting-down" />
-              <el-option label="已终止" value="terminated" />
+              <!-- <el-option label="已终止" value="terminated" /> -->
               <el-option label="终止中" value="terminating" />
               <el-option label="重启中" value="rebooting" />
             </el-select>
@@ -149,11 +149,9 @@
           </el-table-column> -->
           <el-table-column label="标签">
             <template #default="{ row }">
-              <div>
                 <el-tag v-for="tag in row.tags" :key="tag">
                   {{ tag }}
                 </el-tag>
-              </div>
             </template>
           </el-table-column>
           <el-table-column prop="instance.InstanceType" label="实例" sortable="custom"></el-table-column>
@@ -526,7 +524,7 @@ const handleShell = (row: any) => {
     instance_id: row.instance_id,
     instance: row.instance
   }
-  
+
   // 使用shell管理器处理
   shellManager.handleShell(serverInfo)
 }
@@ -683,7 +681,7 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
     })),
     command: data.command
   }
-  
+
   // 使用shell管理器处理批量命令
   await shellManager.handleSendCommand(batchCommandData)
 }

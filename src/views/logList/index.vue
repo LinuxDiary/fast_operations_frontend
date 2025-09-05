@@ -72,7 +72,10 @@
   </el-dialog> -->
 </template>
 <script setup lang="ts">
-const url = import.meta.env.VITE_API_BASE_URL + import.meta.env.VITE_LOG_URL;
+import { routeInterceptor } from '@/utils/routeInterceptor';
+
+
+const url = routeInterceptor.getBaseURL().replace('/api', '') + import.meta.env.VITE_LOG_URL;
 // import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
 // import {
 //   deleteProject,

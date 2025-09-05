@@ -2,6 +2,20 @@ const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 const path = require('path');
 const isDev = process.env.NODE_ENV === 'development';
 console.log('=== main.cjs start ===');
+
+// 忽略证书错误（用于开发和测试环境）
+app.commandLine.appendSwitch('--ignore-certificate-errors');
+app.commandLine.appendSwitch('--ignore-ssl-errors');
+app.commandLine.appendSwitch('--ignore-certificate-errors-spki-list');
+app.commandLine.appendSwitch('--disable-web-security');
+
+// 处理证书错误事件
+app.on('certificate-error', (event, webContents, url, error, certificate, callback) => {
+  // 在生产环境中，你可能想要更严格的证书验证
+  // 这里为了开发方便，忽略所有证书错误
+  event.preventDefault();
+  callback(true);
+});
 // 保持对窗口对象的全局引用，如果不这么做的话，当JavaScript对象被
 // 垃圾回收的时候，窗口会被自动地关闭
 let mainWindow;
@@ -53,7 +67,7 @@ function createWindow() {
     height: 1000,
     minWidth: 1200,
     minHeight: 800,
-    icon: path.join(__dirname, '../public/logo.jpg'),
+    icon: path.join(__dirname, '../public/max-logo.png'),
     frame: false, // 隐藏原生标题栏，使用自定义控制栏
     webPreferences: {
       nodeIntegration: false,
@@ -363,7 +377,7 @@ function createShellWindow(options) {
     height: 800,
     minWidth: 800,
     minHeight: 600,
-    icon: path.join(__dirname, '../public/logo.jpg'),
+    icon: path.join(__dirname, '../public/max-logo.png'),
     frame: false, // 使用自定义标题栏
     webPreferences: {
       nodeIntegration: false,

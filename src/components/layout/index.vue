@@ -25,6 +25,7 @@ import { useUserStore } from '@/stores/user';
 
 // 初始化任务日志WebSocket连接
 import { useTaskLogStore } from '@/stores/tasklog'
+import socketInitializer from '@/utils/socketInit'
 const taskLogStore = useTaskLogStore()
 taskLogStore.initSocket()
 const store = useUserStore()
@@ -34,7 +35,12 @@ if (!store.token) {
 
 const route = useRoute()
 const { checkAndStartGuide } = useGuide()
-
+// 延迟初始化Socket，确保应用完全启动
+setTimeout(() => {
+  socketInitializer.initializeAll().catch(error => {
+    console.error('Socket初始化失败:', error)
+  })
+}, 1000)
 /**
  * 监听路由变化，自动启动对应页面的指引
  */

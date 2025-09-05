@@ -10,16 +10,16 @@ files:
       - node_modules/**/*
       - package.json
 extraResources:
-  - from: public/logo.jpg
-    to: logo.jpg
+  - from: public/max-logo.png
+    to: max-logo.png
 win:
-  icon: public/logo.jpg
+  icon: public/max-logo.png
   target:
     - target: nsis
       arch:
         - x64
 mac:
-  icon: public/logo.jpg
+  icon: public/max-logo.png
   category: public.app-category.productivity
   target:
     - target: dmg
@@ -27,7 +27,7 @@ mac:
         - x64
         - arm64
 linux:
-  icon: public/logo.jpg
+  icon: public/max-logo.png
   target:
     - target: AppImage
       arch:

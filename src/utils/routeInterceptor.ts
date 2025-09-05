@@ -17,18 +17,27 @@ export class RouteInterceptor {
     return RouteInterceptor.instance
   }
 
-  // 获取当前激活的路由（从routes store中获取）
+  // 获取当前激活的路由（从localStorage获取）
   private getCurrentRoute() {
     if (!this.isElectron) return null
 
     try {
-      // 动态导入routes store以避免循环依赖
+      const savedRoutes = localStorage.getItem('routes')
+      const savedActiveRouteId = localStorage.getItem('activeRouteId')
 
-      return routesStore.activeRoute
+      if (savedRoutes && savedActiveRouteId) {
+        const routes = JSON.parse(savedRoutes)
+        const activeRoute = routes.find((route: any) => route.id === savedActiveRouteId)
+        if (activeRoute) {
+          return activeRoute
+        }
+      }
     } catch (error) {
-      console.error('获取当前路由失败:', error)
-      return null
+      console.error('从localStorage获取路由失败:', error)
     }
+
+    console.log('未找到激活的路由配置')
+    return null
   }
 
   // 设置当前路由（通过routes store）
@@ -46,9 +55,16 @@ export class RouteInterceptor {
   public getBaseURL(): string {
     // 只在Electron环境中使用自定义路由
     if (this.isElectron) {
+
       const currentRoute = this.getCurrentRoute()
+
       if (currentRoute && currentRoute.baseUrl) {
         return currentRoute.baseUrl + '/api'
+      }
+
+      // 如果没有找到路由配置，尝试使用环境变量作为默认值
+      if (import.meta.env.VITE_API_BASE_URL) {
+        return import.meta.env.VITE_API_BASE_URL + '/api'
       }
     }
 

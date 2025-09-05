@@ -1,6 +1,6 @@
 import { fileURLToPath, URL } from 'node:url';
 
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, preview } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import vueJsx from '@vitejs/plugin-vue-jsx';
 
@@ -42,6 +42,15 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0', // 允许通过 IP 地址访问
       port: 8089, // Web端口
       open: !process.env.IS_ELECTRON, // 在Electron环境下不自动打开浏览器
+      proxy: {
+        '/api': {
+          target: env.VITE_API_BASE_URL,
+          changeOrigin: true,
+          secure: false,
+        },
+      },
+    },
+    preview: {
       proxy: {
         '/api': {
           target: env.VITE_API_BASE_URL,

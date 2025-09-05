@@ -16,10 +16,10 @@
     "format": "prettier --write src/",
     "electron": "electron .",
     "electron:dev": "node scripts/dev.cjs",
-    "electron:build": "yarn build && electron-builder",
-    "electron:build:win": "yarn build && electron-builder --win",
-    "electron:build:mac": "yarn build && electron-builder --mac",
-    "electron:build:linux": "yarn build && electron-builder --linux"
+    "electron:build": "cross-env IS_ELECTRON=true yarn build && electron-builder",
+    "electron:build:win": "cross-env IS_ELECTRON=true yarn build && electron-builder --win",
+    "electron:build:mac": "cross-env IS_ELECTRON=true yarn build && electron-builder --mac",
+    "electron:build:linux": "cross-env IS_ELECTRON=true yarn build && electron-builder --linux"
   },
   "overrides": {
     "vite": {
@@ -61,6 +61,7 @@
     "@vue/eslint-config-typescript": "^14.5.0",
     "@vue/tsconfig": "^0.7.0",
     "concurrently": "^8.2.2",
+    "cross-env": "^10.0.0",
     "electron": "^37.4.0",
     "electron-builder": "26.0.12",
     "eslint": "^9.22.0",
@@ -95,12 +96,12 @@
     ],
     "extraResources": [
       {
-        "from": "public/logo.jpg",
-        "to": "logo.jpg"
+        "from": "public/max-logo.png",
+        "to": "max-logo.png"
       }
     ],
     "win": {
-      "icon": "public/logo.jpg",
+      "icon": "public/max-logo.png",
       "target": [
         {
           "target": "nsis",
@@ -111,7 +112,7 @@
       ]
     },
     "mac": {
-      "icon": "public/logo.jpg",
+      "icon": "public/max-logo.png",
       "category": "public.app-category.productivity",
       "target": [
         {
@@ -124,7 +125,7 @@
       ]
     },
     "linux": {
-      "icon": "public/logo.jpg",
+      "icon": "public/max-logo.png",
       "target": [
         {
           "target": "AppImage",
