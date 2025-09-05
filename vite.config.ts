@@ -64,7 +64,7 @@ export default defineConfig(({ mode }) => {
       // 启用/禁用 gzip 压缩大小报告
       reportCompressedSize: false,
       // 消除打包大小超过500kb警告
-      chunkSizeWarningLimit: 2000,
+      chunkSizeWarningLimit: 4000,
       // 在生产环境移除console.log
       minify: 'terser',
       terserOptions: {
