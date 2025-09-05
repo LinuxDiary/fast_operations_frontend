@@ -39,7 +39,7 @@ class HotReloadDetector {
         console.error('🚨 Web Worker错误:', error)
       })
 
-      // 启动监控
+      // 启动监控ya
       this.reloadWorker.postMessage({
         type: 'START_MONITORING',
         interval
@@ -60,7 +60,7 @@ class HotReloadDetector {
    * 处理Worker消息
    */
   private handleWorkerMessage(event: MessageEvent) {
-    const { type, oldHashes, newHashes } = event.data
+    const { type, oldHashes, newHashes, message } = event.data
 
     if (type === 'ASSETS_CHANGED') {
       console.log('🔄 检测到资源文件更新:', {
@@ -73,6 +73,9 @@ class HotReloadDetector {
 
     } else if (type === 'MONITORING_STARTED') {
       console.log('📡 生产环境热更新监控已启动')
+    } else if (type === 'NETWORK_ERROR') {
+      console.warn('🌐 网络错误，跳过更新检测:', message)
+      // 网络错误时不显示更新弹窗，只记录日志
     } else if (type === 'ERROR') {
       console.error('🚨 热更新监控出错:', event.data)
     }

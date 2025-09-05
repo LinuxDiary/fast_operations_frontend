@@ -99,6 +99,15 @@ function checkForChanges() {
       // 更新记录的hash值
       lastAssetHashes = new Map(currentHashes);
     }
+  }).catch(error => {
+    // 网络错误或其他异常，不触发更新提示
+    console.warn('检查资源更新时发生错误:', error.message);
+    
+    // 通知主线程发生网络错误
+    self.postMessage({
+      type: 'NETWORK_ERROR',
+      message: error.message
+    });
   });
 }
 
