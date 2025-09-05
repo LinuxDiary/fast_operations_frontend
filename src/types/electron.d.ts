@@ -1,7 +1,6 @@
 // Electron API类型声明
 interface ElectronAPI {
   platform: string
-  getVersion: () => string
   isElectron: boolean
   minimize: () => Promise<void>
   maximize: () => Promise<void>

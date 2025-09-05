@@ -231,6 +231,15 @@ const router = createRouter({
           },
         },
         {
+          path: '/version',
+          name: 'version',
+          component: () => import('@/views/versionManagement/index.vue'),
+          meta: {
+            title: '版本管理',
+            icon: 'el-icon-setting',
+          },
+        },
+        {
           path: '/404',
           name: 'NotFound',
           component: () => import('@/views/404/index.vue'),

@@ -7,10 +7,6 @@ try {
   // 获取平台信息
   platform: process.platform,
 
-  // 获取应用版本
-  getVersion: () => {
-    return process.env.npm_package_version || '1.0.0'
-  },
 
   // 检查是否在Electron环境中
   isElectron: true,
@@ -58,6 +54,17 @@ try {
 
   // 获取当前代理设置
   getProxySettings: () => ipcRenderer.invoke('get-proxy-settings'),
+
+  // 应用更新相关
+  checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
+  downloadUpdate: (downloadUrl) => ipcRenderer.invoke('download-update', downloadUrl),
+  onDownloadProgress: (callback) => {
+    ipcRenderer.on('download-progress', (event, progress) => callback(progress))
+  },
+  removeDownloadProgressListener: () => {
+    ipcRenderer.removeAllListeners('download-progress')
+  },
+  restartApp: () => ipcRenderer.send('restart-app'),
 
   // 通知主进程命令执行结果
   notifyCommandResult: (data) => {

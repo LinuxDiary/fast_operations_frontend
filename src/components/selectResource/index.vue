@@ -1,8 +1,11 @@
 <template>
-  <el-select multiple v-model="selectedValue" :placeholder="placeholder" :disabled="disabled" :size="size" clearable
-    @change="handleChange" @visible-change="handleVisibleChange" style="width: 200px;" collapse-tags  collapse-tags-tooltip :max-collapse-tags="3">
-    <el-option   v-for="item in flattenedOptions" :key="item.value" :label="item.label" :value="item.value"
-      :style="{ paddingLeft: `${item.level * 20 + 12}px` }" @click.stop="handleOptionClick(item, $event)">
+  <el-select popper-class="resource-select-popper" :multiple="multiple" v-model="selectedValue"
+    :placeholder="placeholder" :disabled="disabled" :size="size" clearable @change="handleChange"
+    @visible-change="handleVisibleChange" style="width: 200px;" :collapse-tags="multiple"
+    :collapse-tags-tooltip="multiple" :max-collapse-tags="multiple ? 3 : undefined">
+    <el-option v-for="item in flattenedOptions" :key="item.value" :label="item.label" :value="item.value"
+      :style="{ paddingLeft: `${item.level * 20 + 12}px` }" :disabled="!multiple && item.type === 'directory'"
+      @click.stop="handleOptionClick(item, $event)">
       <div class="resource-option">
         <div class="resource-icon">
           <el-icon v-if="item.type === 'directory' && !item.expanded">
@@ -64,6 +67,7 @@ interface Props {
   placeholder?: string
   disabled?: boolean
   size?: 'large' | 'default' | 'small'
+  multiple?: boolean // 是否多选，默认为true
   onlyDirectory?: boolean // 是否只显示目录
   rootPath?: string // 根路径
 }
@@ -72,15 +76,14 @@ const props = withDefaults(defineProps<Props>(), {
   placeholder: '请选择资源',
   disabled: false,
   size: 'default',
+  multiple: true,
   onlyDirectory: false,
   rootPath: '/'
 })
 
 const emit = defineEmits(['change'])
 
-const selectedValue = defineModel<string[]>({
-  default: () => []
-})
+const selectedValue = defineModel<string | string[]>()
 
 const loading = ref(false)
 const treeData = ref<TreeNode[]>([])
@@ -184,22 +187,44 @@ const handleOptionClick = async (item: TreeNode, event: Event) => {
     event.preventDefault()
     event.stopPropagation()
     await toggleExpand(item)
+    return false
   }
   // 文件夹不加入已选项，只有文件才能被选中
 }
 
 // 处理选择变化
-const handleChange = (values: string[]) => {
-  // 过滤掉文件夹，只保留文件
-  const fileNodes = flattenedOptions.value.filter(item =>
-    values.includes(item.value) && item.type !== 'directory'
-  )
+const handleChange = (values: string | string[]) => {
+  if (props.multiple) {
+    // 多选模式
+    const valuesArray = Array.isArray(values) ? values : [values]
+    // 过滤掉文件夹，只保留文件
+    const fileNodes = flattenedOptions.value.filter(item =>
+      valuesArray.includes(item.value) && item.type !== 'directory'
+    )
 
-  // 更新selectedValue，移除文件夹的值
-  const fileValues = fileNodes.map(node => node.value)
-  selectedValue.value = fileValues
+    // 更新selectedValue，移除文件夹的值
+    const fileValues = fileNodes.map(node => node.value)
+    selectedValue.value = fileValues
 
-  emit('change', fileNodes)
+    emit('change', fileNodes)
+  } else {
+    // 单选模式
+    const value = Array.isArray(values) ? values[0] : values
+    if (value) {
+      const selectedNode = flattenedOptions.value.find(item => item.value === value)
+      if (selectedNode && selectedNode.type !== 'directory') {
+        selectedValue.value = value
+        emit('change', selectedNode)
+      } else {
+        // 如果选择的是文件夹，清空选择
+        selectedValue.value = ''
+        emit('change', null)
+      }
+    } else {
+      selectedValue.value = ''
+      emit('change', null)
+    }
+  }
 }
 
 // 处理下拉框显示状态变化
@@ -211,6 +236,10 @@ const handleVisibleChange = async (visible: boolean) => {
 
 // 组件挂载时加载数据
 onMounted(async () => {
+  // 初始化selectedValue的默认值
+  if (selectedValue.value === undefined) {
+    selectedValue.value = props.multiple ? [] : ''
+  }
   await loadRootData()
 })
 
@@ -274,7 +303,30 @@ defineExpose({
   preloadPathStructure
 })
 </script>
+<style lang="scss">
+.resource-select-popper {
 
+  .el-select-dropdown__item.is-disabled {
+    // color: inherit !important;
+    cursor: pointer !important;
+    color: var(--el-text-color-regular) !important;
+
+    &:hover {
+      background-color: #f5f7fa !important;
+    }
+
+    .resource-option {
+      .resource-icon .el-icon {
+        color: #606266 !important;
+
+        &:hover {
+          color: #409eff !important;
+        }
+      }
+    }
+  }
+}
+</style>
 <style scoped lang="scss">
 .resource-option {
   display: flex;

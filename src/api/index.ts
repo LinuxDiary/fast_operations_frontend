@@ -688,3 +688,23 @@ export const thirdData = {
     return request.post('/third-data/list', {});
   },
 }
+export const version = {
+  getList: (data:any): Promise<any> => {
+    return request.post('/client-version/list',data);
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/client-version',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/client-version/update/' + data.id,data)
+  },
+  needUpdate:(data:any):Promise<any>=>{
+    return request.post('/client-version/need-update',data)
+  },
+  detail:(data:any):Promise<any>=>{
+    return request.get('/client-version/details/' + data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/client-version/delete/' + data)
+  }
+}
