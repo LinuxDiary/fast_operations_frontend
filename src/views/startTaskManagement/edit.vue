@@ -1,6 +1,6 @@
 <template>
-  <el-dialog v-model="dialogVisble" fullscreen :title="isEdit ? '编辑任务' : '新增任务'">
-    <el-row>
+  <el-dialog v-model="dialogVisble" fullscreen :title="isEdit ? '编辑任务' : '新增任务'" >
+    <el-row v-loading="loading">
       <el-col :span="12" class="script-form">
         <el-form :model="scriptForm" :rules="scriptFormRules" ref="scriptFormRef" label-width="80px">
           <el-form-item label="任务名称" prop="name">
@@ -93,17 +93,17 @@ const open = async (row?: any) => {
         ...res
       }
       // 确保现有的脚本项都有index_id
-      if (res.script_entities && Array.isArray(res.script_entities)) {
-        scriptList.value = res.script_entities.map((item: any) => {
-          const find=res.config.find((find:any)=>find.script_id === item.id).params
+      if (res.scripts && Array.isArray(res.scripts)) {
+        scriptList.value = res.scripts.map((item: any) => {
+          const find=res.script_entities.find((find:any)=>find.id === item.script_id)
           return {
-            index_id: item.index_id || Math.random().toString(36).slice(2, 11),
-            script_name: item.name,
-            form_str: item.form_str,
-            description: item.description,
-            tags: item.tags,
-            script_id: item.id,
-            parameters:  find || {} ,
+            index_id: find.index_id || Math.random().toString(36).slice(2, 11),
+            script_name: find.name,
+            form_str: find.form_str,
+            description: find.description,
+            tags: find.tags,
+            script_id: find.id,
+            parameters:  item.params || {} ,
           }
         })
       }
