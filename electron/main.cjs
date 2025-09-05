@@ -123,17 +123,104 @@ function createWindow() {
   });
 }
 
-// Electron 会在初始化后并准备创建浏览器窗口时，调用这个函数
-app.whenReady().then(() => {
-  createWindow();
+// 检查待处理的更新
+const checkPendingUpdate = async () => {
+  try {
+    const path = await import('path');
+    const fs = await import('fs');
+    const { dialog } = require('electron');
 
-  // 在 macOS 上，当点击 dock 图标并且没有其他窗口打开的时候，
-  // 通常在应用程序中重新创建一个窗口
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
+    const userDataPath = app.getPath('userData');
+    const updateInfoPath = path.join(userDataPath, 'pending-update.json');
+
+    if (fs.existsSync(updateInfoPath)) {
+      const updateInfo = JSON.parse(fs.readFileSync(updateInfoPath, 'utf8'));
+
+      // 检查更新文件是否仍然存在
+      if (fs.existsSync(updateInfo.updateFilePath)) {
+        const result = await dialog.showMessageBox(null, {
+          type: 'question',
+          buttons: ['立即更新', '稍后提醒', '取消更新'],
+          defaultId: 0,
+          title: '待处理的更新',
+          message: '检测到有待处理的应用更新，是否现在进行更新？',
+          detail: `更新文件下载时间: ${new Date(updateInfo.downloadTime).toLocaleString()}`
+        });
+
+        if (result.response === 0) {
+           // 立即更新
+           try {
+             const { spawn } = require('child_process');
+
+             // 验证更新文件是否存在
+             if (!fs.existsSync(updateInfo.updateFilePath)) {
+               console.error('更新文件不存在:', updateInfo.updateFilePath);
+               fs.unlinkSync(updateInfoPath);
+               return false;
+             }
+
+             // 启动安装程序 - 安全的Windows可执行文件执行方式
+              const child = spawn(updateInfo.updateFilePath, [], {
+                detached: true,
+                stdio: 'ignore',
+                windowsHide: true
+              });
+
+              // 分离子进程，避免父进程等待
+              child.unref();
+
+             child.on('error', (error) => {
+               console.error('启动更新程序失败:', error);
+               return false;
+             });
+
+             // 删除更新信息文件
+             fs.unlinkSync(updateInfoPath);
+
+             // 延迟退出，确保更新程序启动
+             setTimeout(() => {
+               app.quit();
+             }, 1000);
+
+             return true; // 表示正在更新，不继续启动
+           } catch (error) {
+             console.error('执行更新失败:', error);
+             return false;
+           }
+        } else if (result.response === 2) {
+          // 取消更新，删除文件
+          fs.unlinkSync(updateInfo.updateFilePath);
+          fs.unlinkSync(updateInfoPath);
+        }
+        // response === 1 (稍后提醒) 不做任何操作，保留文件
+      } else {
+        // 更新文件不存在，删除信息文件
+        fs.unlinkSync(updateInfoPath);
+      }
     }
-  });
+  } catch (error) {
+    console.error('检查待处理更新失败:', error);
+  }
+
+  return false; // 继续正常启动
+};
+
+// Electron 会在初始化后并准备创建浏览器窗口时，调用这个函数
+app.whenReady().then(async () => {
+  // 检查待处理的更新
+  const isUpdating = await checkPendingUpdate();
+
+  if (!isUpdating) {
+    createWindow();
+
+    // 在 macOS 上，当点击 dock 图标并且没有其他窗口打开的时候，
+    // 通常在应用程序中重新创建一个窗口
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        createWindow();
+      }
+    });
+  }
 });
 
 // 当全部窗口关闭时退出应用
@@ -481,7 +568,7 @@ ipcMain.handle('test-proxy', async (event, config) => {
     const { HttpProxyAgent } = require('http-proxy-agent');
     const https = require('https');
     const http = require('http');
-    
+
     return new Promise((resolve) => {
       // 构建代理URL
       let proxyUrl;
@@ -490,9 +577,9 @@ ipcMain.handle('test-proxy', async (event, config) => {
       } else {
         proxyUrl = `${config.type}://${config.host}:${config.port}`;
       }
-      
+
       console.log('测试代理URL:', proxyUrl);
-      
+
       // 创建代理agent
       let agent;
       if (config.type === 'https') {
@@ -500,7 +587,7 @@ ipcMain.handle('test-proxy', async (event, config) => {
       } else {
         agent = new HttpProxyAgent(proxyUrl);
       }
-      
+
       // 使用更稳定的测试站点
       const options = {
         hostname: 'httpbin.org',
@@ -513,37 +600,37 @@ ipcMain.handle('test-proxy', async (event, config) => {
           'User-Agent': 'Electron-Proxy-Test/1.0'
         }
       };
-      
+
       const req = https.request(options, (res) => {
         let data = '';
-        
+
         res.on('data', (chunk) => {
           data += chunk;
         });
-        
+
         res.on('end', () => {
           try {
             const result = JSON.parse(data);
-            resolve({ 
-              success: true, 
+            resolve({
+              success: true,
               statusCode: res.statusCode,
               proxyIP: result.origin,
               message: `代理连接成功，出口IP: ${result.origin}`
             });
           } catch (parseError) {
-            resolve({ 
-              success: true, 
+            resolve({
+              success: true,
               statusCode: res.statusCode,
               message: '代理连接成功'
             });
           }
         });
       });
-      
+
       req.on('error', (error) => {
         console.error('代理测试错误:', error);
         let errorMessage = error.message;
-        
+
         // 提供更友好的错误信息
         if (error.code === 'ECONNREFUSED') {
           errorMessage = '无法连接到代理服务器，请检查代理地址和端口';
@@ -554,28 +641,28 @@ ipcMain.handle('test-proxy', async (event, config) => {
         } else if (error.message.includes('TLS')) {
           errorMessage = 'TLS连接失败，请检查代理服务器是否支持HTTPS或尝试使用HTTP协议';
         }
-        
-        resolve({ 
-          success: false, 
+
+        resolve({
+          success: false,
           error: errorMessage,
           originalError: error.message
         });
       });
-      
+
       req.on('timeout', () => {
         req.destroy();
-        resolve({ 
-          success: false, 
+        resolve({
+          success: false,
           error: '连接超时，请检查代理设置或网络连接'
         });
       });
-      
+
       req.end();
     });
   } catch (error) {
     console.error('代理测试异常:', error);
-    return { 
-      success: false, 
+    return {
+      success: false,
       error: `测试异常: ${error.message}`
     };
   }
@@ -585,6 +672,187 @@ ipcMain.handle('test-proxy', async (event, config) => {
 ipcMain.handle('get-proxy-settings', async (event) => {
   return currentProxyConfig;
 });
+
+// 应用更新相关
+
+// 下载更新
+ipcMain.handle('download-update', async (event, downloadUrl, token) => {
+  try {
+    const https = await import('https');
+    const http = await import('http');
+    const fs = await import('fs');
+    const path = await import('path');
+    const os = await import('os');
+    const { dialog } = require('electron');
+
+    return new Promise((resolve) => {
+      // 解析URL
+      const url = new URL(downloadUrl);
+      const isHttps = url.protocol === 'https:';
+      const requestModule = isHttps ? https : http;
+
+      // 创建下载目录
+      const downloadDir = path.join(os.tmpdir(), 'app-updates');
+      if (!fs.existsSync(downloadDir)) {
+        fs.mkdirSync(downloadDir, { recursive: true });
+      }
+
+      // 生成文件名
+      const fileName = `update-${Date.now()}.exe`;
+      const filePath = path.join(downloadDir, fileName);
+
+      // 准备POST请求数据
+      const postData = JSON.stringify({});
+
+      const options = {
+         hostname: url.hostname,
+         port: url.port || (isHttps ? 443 : 80),
+         path: url.pathname,
+         method: 'POST',
+         headers: {
+           'Content-Type': 'application/json',
+           'Content-Length': Buffer.byteLength(postData),
+           'Accept': 'application/zip,application/x-pem-file,image/*,application/octet-stream',
+           'Content-Disposition': 'attachment',
+           'Authorization': token ? `Bearer ${token}` : ''
+         },
+         // 忽略SSL证书验证（用于自签名证书）
+         rejectUnauthorized: false
+       };
+
+      const req = requestModule.request(options, (res) => {
+        const totalSize = parseInt(res.headers['content-length'] || '0', 10);
+        let downloadedSize = 0;
+
+        // 创建写入流
+        const fileStream = fs.createWriteStream(filePath);
+
+        res.on('data', (chunk) => {
+          downloadedSize += chunk.length;
+          fileStream.write(chunk);
+
+          // 发送下载进度
+          if (totalSize > 0) {
+            const progress = Math.round((downloadedSize / totalSize) * 100);
+            event.sender.send('download-progress', progress);
+          }
+        });
+
+        res.on('end', async () => {
+          fileStream.end();
+
+          try {
+            // 检查文件是否为有效的安装包
+            // const stats = fs.statSync(filePath);
+            // if (stats.size < 1024) { // 文件太小，可能不是有效的安装包
+            //   resolve({ success: false, error: '下载的文件可能不是有效的安装包' });
+            //   return;
+            // }
+
+            // 检查文件扩展名和魔数（简单验证）
+            const buffer = fs.readFileSync(filePath, { start: 0, end: 2 });
+            const isExecutable = buffer[0] === 0x4D && buffer[1] === 0x5A; // MZ header
+
+            if (!isExecutable && !fileName.endsWith('.exe')) {
+              resolve({ success: false, error: '下载的文件不是有效的Windows可执行文件' });
+              return;
+            }
+
+            // 询问用户是否立即重启更新
+            const result = await dialog.showMessageBox(null, {
+              type: 'question',
+              buttons: ['立即重启更新', '下次启动时更新'],
+              defaultId: 0,
+              title: '更新下载完成',
+              message: '应用更新已下载完成，是否立即重启进行更新？',
+              detail: '选择"下次启动时更新"将在下次启动应用时自动进行更新。'
+            });
+
+            if (result.response === 0) {
+               // 立即重启更新
+               try {
+                 const { spawn } = require('child_process');
+
+                 // 验证文件路径
+                 if (!fs.existsSync(filePath)) {
+                   console.error('安装文件不存在:', filePath);
+                   resolve({ success: false, error: '安装文件不存在' });
+                   return;
+                 }
+
+                 // 启动安装程序 - 安全的Windows可执行文件执行方式
+                  const child = spawn(filePath, [], {
+                    detached: true,
+                    stdio: 'ignore',
+                    windowsHide: true
+                  });
+
+                  // 分离子进程，避免父进程等待
+                  child.unref();
+
+                 child.on('error', (error) => {
+                   console.error('启动安装程序失败:', error);
+                   resolve({ success: false, error: `启动安装程序失败: ${error.message}` });
+                   return;
+                 });
+
+                 // 延迟退出，确保安装程序启动
+                 setTimeout(() => {
+                   app.quit();
+                 }, 1000);
+
+               } catch (error) {
+                 console.error('执行更新失败:', error);
+                 resolve({ success: false, error: `执行更新失败: ${error.message}` });
+                 return;
+               }
+             } else {
+              // 下次启动时更新 - 保存更新文件路径
+              const { app } = require('electron');
+              const userDataPath = app.getPath('userData');
+              const updateInfoPath = path.join(userDataPath, 'pending-update.json');
+
+              fs.writeFileSync(updateInfoPath, JSON.stringify({
+                updateFilePath: filePath,
+                downloadTime: new Date().toISOString()
+              }));
+            }
+
+            resolve({ success: true, filePath, updateMode: result.response === 0 ? 'immediate' : 'next-startup' });
+
+          } catch (error) {
+            console.error('处理下载文件失败:', error);
+            resolve({ success: false, error: error.message });
+          }
+        });
+
+        res.on('error', (error) => {
+          console.error('下载响应错误:', error);
+          resolve({ success: false, error: error.message });
+        });
+      });
+
+      req.on('error', (error) => {
+        console.error('下载请求错误:', error);
+        resolve({ success: false, error: error.message });
+      });
+
+      // 发送POST数据
+      req.write(postData);
+      req.end();
+    });
+  } catch (error) {
+    console.error('下载更新失败:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// 重启应用
+ipcMain.on('restart-app', () => {
+  app.relaunch();
+  app.exit();
+});
+
 
 // 应用退出前清理所有窗口
 app.on('before-quit', () => {

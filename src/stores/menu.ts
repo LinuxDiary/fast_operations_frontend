@@ -199,6 +199,14 @@ export const useMenuStore = defineStore('menu', () => {
         icon: 'resource',
       },
     },
+    {
+      path: '/version',
+      name: 'version',
+      meta: {
+        title: '版本管理',
+        icon: 'resource',
+      },
+    },
     // {
     //   path:'/domainAccount',
     //   name:'domainAccount',

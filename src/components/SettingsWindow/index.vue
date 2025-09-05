@@ -1,14 +1,46 @@
 <template>
-  <el-dialog
-    v-model="visible"
-    title="设置"
-    width="600px"
-    :close-on-click-modal="false"
-    :close-on-press-escape="true"
-    class="settings-dialog"
-  >
+  <el-dialog v-model="visible" title="设置" width="600px" :close-on-click-modal="false" :close-on-press-escape="true"
+    class="settings-dialog">
     <el-tabs v-model="activeTab" class="settings-tabs">
-      <el-tab-pane label="网络" name="network">
+
+
+      <el-tab-pane label="系统" name="system">
+        <div class="system-settings">
+          <h3>应用更新</h3>
+
+          <div class="update-section">
+            <div class="update-info">
+              <p><strong>当前版本：</strong>{{ currentVersion }}</p>
+              <p v-if="updateInfo.hasUpdate"><strong>最新版本：</strong>{{ updateInfo.latestVersion }}</p>
+              <p v-if="updateInfo.hasUpdate" class="update-description">{{ updateInfo.description }}</p>
+            </div>
+
+            <div class="update-actions">
+              <el-button @click="checkForUpdates" :loading="checkingUpdate" type="primary">
+                检查更新
+              </el-button>
+
+              <el-button v-if="updateInfo.hasUpdate" @click="downloadUpdate" :loading="downloadingUpdate"
+                type="success">
+                下载更新
+              </el-button>
+            </div>
+
+            <div v-if="updateStatus" class="update-status" :class="updateStatus.type">
+              <el-icon>
+                <InfoFilled />
+              </el-icon>
+              {{ updateStatus.message }}
+            </div>
+
+            <div v-if="downloadProgress > 0" class="download-progress">
+              <p>下载进度：</p>
+              <el-progress :percentage="downloadProgress" :status="downloadProgress === 100 ? 'success' : undefined" />
+            </div>
+          </div>
+        </div>
+      </el-tab-pane>
+            <el-tab-pane label="网络" name="network">
         <div class="network-settings">
           <h3>代理设置</h3>
 
@@ -24,51 +56,27 @@
                 <el-option label="SOCKS5" value="socks5" />
               </el-select>
             </el-form-item>
-            
+
             <el-form-item label="代理地址">
-              <el-input 
-                v-model="proxyForm.host" 
-                placeholder="例如：127.0.0.1"
-                style="width: 200px"
-              />
+              <el-input v-model="proxyForm.host" placeholder="例如：127.0.0.1" style="width: 200px" />
             </el-form-item>
-            
+
             <el-form-item label="端口">
-              <el-input-number 
-                v-model="proxyForm.port" 
-                :min="1" 
-                :max="65535"
-                placeholder="8080"
-                style="width: 200px"
-              />
+              <el-input-number v-model="proxyForm.port" :min="1" :max="65535" placeholder="8080" style="width: 200px" />
             </el-form-item>
-            
+
             <el-form-item label="用户名">
-              <el-input 
-                v-model="proxyForm.username" 
-                placeholder="可选"
-                style="width: 200px"
-              />
+              <el-input v-model="proxyForm.username" placeholder="可选" style="width: 200px" />
             </el-form-item>
-            
+
             <el-form-item label="密码">
-              <el-input 
-                v-model="proxyForm.password" 
-                type="password" 
-                placeholder="可选"
-                show-password
-                style="width: 200px"
-              />
+              <el-input v-model="proxyForm.password" type="password" placeholder="可选" show-password
+                style="width: 200px" />
             </el-form-item>
-            
+
             <el-form-item label="绕过代理">
-              <el-input 
-                v-model="proxyForm.bypass" 
-                type="textarea" 
-                :rows="3"
-                placeholder="不使用代理的地址，每行一个，例如：&#10;localhost&#10;127.0.0.1&#10;*.local"
-                style="width: 400px"
-              />
+              <el-input v-model="proxyForm.bypass" type="textarea" :rows="3"
+                placeholder="不使用代理的地址，每行一个，例如：&#10;localhost&#10;127.0.0.1&#10;*.local" style="width: 400px" />
             </el-form-item>
           </el-form>
 
@@ -81,7 +89,9 @@
           </div>
 
           <div v-if="testResult" class="test-result" :class="testResult.success ? 'success' : 'error'">
-            <el-icon><InfoFilled /></el-icon>
+            <el-icon>
+              <InfoFilled />
+            </el-icon>
             {{ testResult.message }}
           </div>
         </div>
@@ -95,6 +105,10 @@ import { ref, reactive, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { InfoFilled } from '@element-plus/icons-vue'
 import { useProxyStore } from '@/stores/proxy'
+import { resourceSpace } from '@/api/internal'
+import { version } from '@/api/index'
+import { routeInterceptor } from '@/utils/routeInterceptor'
+import { useUserStore } from '@/stores/user'
 
 // 组件属性
 const visible = defineModel('visible', {
@@ -124,6 +138,19 @@ const testing = ref(false)
 const saving = ref(false)
 const testResult = ref<{ success: boolean; message: string } | null>(null)
 
+// 系统更新相关状态
+const currentVersion = ref('1.0.0') // 从package.json获取
+const checkingUpdate = ref(false)
+const downloadingUpdate = ref(false)
+const downloadProgress = ref(0)
+const updateInfo = reactive({
+  hasUpdate: false,
+  latestVersion: '',
+  description: '',
+  downloadUrl: ''
+})
+const updateStatus = ref<{ type: 'success' | 'error' | 'info'; message: string } | null>(null)
+
 // 代理开关切换
 const handleProxyToggle = (enabled: boolean) => {
   if (enabled) {
@@ -147,7 +174,7 @@ const testProxy = async () => {
     // 检测是否在Electron环境
     if ((window as any).electronAPI && (window as any).electronAPI.testProxy) {
       const result = await (window as any).electronAPI.testProxy(proxyStore.getTestConfig())
-      
+
       if (result.success) {
         testResult.value = {
           success: true,
@@ -165,7 +192,7 @@ const testProxy = async () => {
         } else if (result.error.includes('无法解析') || result.error.includes('ENOTFOUND')) {
           suggestion = '\n\n建议：\n1) 检查代理服务器地址拼写\n2) 验证DNS设置\n3) 尝试使用IP地址代替域名'
         }
-        
+
         testResult.value = {
           success: false,
           message: `${result.error}${suggestion}`
@@ -191,7 +218,7 @@ const testProxy = async () => {
 // 保存代理设置
 const saveProxySettings = async () => {
   saving.value = true
-  
+
   try {
     // 验证配置
     const validation = proxyStore.validateProxyConfig()
@@ -199,10 +226,10 @@ const saveProxySettings = async () => {
       ElMessage.warning(validation.message)
       return
     }
-    
+
     // 获取之前的配置用于比较
     const previousConfig = { ...proxyStore.proxyConfig }
-    
+
     // 更新store中的配置
     const configChanged = proxyStore.updateProxyConfig({
       enabled: proxyForm.enabled,
@@ -213,14 +240,14 @@ const saveProxySettings = async () => {
       password: proxyForm.password || undefined,
       bypass: proxyForm.bypass.split('\n').filter(line => line.trim())
     })
-    
+
     // 如果在Electron环境，通知主进程
     if ((window as any).electronAPI && (window as any).electronAPI.setProxy) {
       await (window as any).electronAPI.setProxy(proxyStore.getElectronConfig())
     }
-    
+
     ElMessage.success('代理设置已保存')
-    
+
     // 如果配置发生变化且开启了代理，则刷新页面
     if (configChanged && proxyStore.isProxyEnabled) {
       ElMessage.info('代理配置已更新，页面将在2秒后刷新')
@@ -278,12 +305,119 @@ watch(() => [proxyForm.type, proxyForm.host, proxyForm.port, proxyForm.username,
 
 let syncTimer: number
 
+// 检查更新
+const checkForUpdates = async () => {
+  checkingUpdate.value = true
+  updateStatus.value = null
+
+  try {
+    // 调用API检查版本更新
+    const result = await version.needUpdate({
+      version: currentVersion.value
+    })
+
+    if (result.needUpdate) {
+      updateInfo.hasUpdate = true
+      updateInfo.latestVersion = result.version
+      updateInfo.description = result.desc || '发现新版本'
+      updateInfo.downloadUrl = result.rs_id // 使用rs_id作为下载标识
+
+      updateStatus.value = {
+        type: 'success',
+        message: `发现新版本 ${result.version}，可以更新！`
+      }
+    } else {
+      updateInfo.hasUpdate = false
+      updateStatus.value = {
+        type: 'info',
+        message: '当前已是最新版本'
+      }
+    }
+  } catch (error) {
+    console.error('检查更新失败:', error)
+    updateStatus.value = {
+      type: 'error',
+      message: `检查更新失败: ${error}`
+    }
+  } finally {
+    checkingUpdate.value = false
+  }
+}
+
+// 下载更新
+const downloadUpdate = async () => {
+  downloadingUpdate.value = true
+  downloadProgress.value = 0
+  updateStatus.value = null
+
+  try {
+      // 构建下载URL，使用rs_id
+      const rsId = updateInfo.downloadUrl // 这里存储的是rs_id
+
+      // const baseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin
+      const downloadUrl = `${routeInterceptor.getBaseURL()}/resource-spaces/download/${rsId}`
+
+      // 监听下载进度
+      if ((window as any).electronAPI.onDownloadProgress) {
+        (window as any).electronAPI.onDownloadProgress((progress: number) => {
+          downloadProgress.value = Math.round(progress)
+        })
+      }
+
+      // 获取token
+      const store = useUserStore()
+      const token = store.token
+      const result = await (window as any).electronAPI.downloadUpdate(downloadUrl, token)
+
+      if (result.success) {
+        downloadProgress.value = 100
+        updateStatus.value = {
+          type: 'success',
+          message: '更新下载完成，应用将重启以安装更新'
+        }
+
+        // 3秒后重启应用
+        setTimeout(() => {
+          if ((window as any).electronAPI.restartApp) {
+            (window as any).electronAPI.restartApp()
+          }
+        }, 3000)
+      } else {
+        updateStatus.value = {
+          type: 'error',
+          message: `下载失败: ${result.error}`
+        }
+      }
+  } catch (error) {
+    console.error('下载更新失败:', error)
+    updateStatus.value = {
+      type: 'error',
+      message: `下载失败: ${error}`
+    }
+  } finally {
+    downloadingUpdate.value = false
+  }
+}
+
+// 获取当前版本
+const getCurrentVersion = async () => {
+  try {
+      const packageJson = await import('../../../package.json')
+      currentVersion.value = packageJson.version || '1.0.0'
+  } catch (error) {
+    console.error('获取版本信息失败:', error)
+    currentVersion.value = '1.0.0'
+  }
+}
+
 // 组件挂载时初始化
 onMounted(() => {
   // 加载store配置
   proxyStore.loadProxyConfig()
   // 同步到表单
   syncFormWithStore()
+  // 获取当前版本
+  getCurrentVersion()
 })
 </script>
 
@@ -336,6 +470,80 @@ onMounted(() => {
         background-color: #fef2f2;
         color: #dc2626;
         border: 1px solid #fecaca;
+      }
+    }
+  }
+
+  .system-settings {
+    padding: 20px 0;
+
+    h3 {
+      margin: 0 0 20px 0;
+      color: #303133;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .update-section {
+      .update-info {
+        margin-bottom: 20px;
+
+        p {
+          margin: 8px 0;
+          font-size: 14px;
+          color: #606266;
+
+          strong {
+            color: #303133;
+          }
+        }
+
+        .update-description {
+          color: #909399;
+          font-style: italic;
+        }
+      }
+
+      .update-actions {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+
+      .update-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 16px;
+        border-radius: 6px;
+        font-size: 14px;
+        margin-bottom: 20px;
+
+        &.success {
+          background-color: #f0f9ff;
+          color: #067f23;
+          border: 1px solid #b3e5fc;
+        }
+
+        &.error {
+          background-color: #fef2f2;
+          color: #dc2626;
+          border: 1px solid #fecaca;
+        }
+
+        &.info {
+          background-color: #f0f9ff;
+          color: #0369a1;
+          border: 1px solid #bae6fd;
+        }
+      }
+
+      .download-progress {
+        p {
+          margin: 0 0 8px 0;
+          font-size: 14px;
+          color: #606266;
+        }
       }
     }
   }
