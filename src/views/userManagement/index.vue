@@ -199,6 +199,7 @@ const handleVerificationStatusChange = async (type: string, row: any) => {
       };
       await userManage.updateUserInfo(params);
       ElMessage.success('更新验证状态成功');
+      handleSearch();
     } catch (error) {
       row.fa2 = row.fa2 === true ? false : true;
       ElMessage.error('更新验证状态失败');
