@@ -70,7 +70,29 @@ try {
   getAppPath: () => ipcRenderer.invoke('get-app-path'),
 
   // 打开外部链接
-  openExternal: (url) => ipcRenderer.invoke('open-external', url)
+  openExternal: (url) => ipcRenderer.invoke('open-external', url),
+
+  // 打开初始化窗口
+  openInitializationWindow: () => ipcRenderer.invoke('open-initialization-window'),
+
+  // 初始化窗口相关API
+  selectFile: (options) => ipcRenderer.invoke('select-file', options),
+  loadDefaultScript: () => ipcRenderer.invoke('load-default-script'),
+  getDefaultAppPath: () => ipcRenderer.invoke('get-default-app-path'),
+  executeServerInitialization: (config) => ipcRenderer.invoke('execute-server-initialization', config),
+
+  // 监听初始化日志
+  onInitializationLog: (callback) => {
+    ipcRenderer.on('initialization-log', (event, data) => callback(data))
+  },
+
+  // 移除初始化日志监听
+  removeInitializationLogListener: () => {
+    ipcRenderer.removeAllListeners('initialization-log')
+  },
+  
+  // 保存脚本文件
+  saveScriptFile: (options) => ipcRenderer.invoke('save-script-file', options)
   })
   console.log('electronAPI exposed successfully')
 } catch (error) {
