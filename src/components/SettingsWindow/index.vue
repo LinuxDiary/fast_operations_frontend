@@ -100,12 +100,12 @@
           </div>
         </div>
       </el-tab-pane>
-      
+
       <el-tab-pane label="初始化" name="initialization">
         <div class="initialization-settings">
           <h3>服务器初始化</h3>
           <p>通过桌面端连接服务器，上传应用程序并执行初始化脚本</p>
-          
+
           <div class="initialization-actions">
             <el-button @click="openInitializationWindow" type="primary" size="large">
               <el-icon><Setting /></el-icon>
@@ -697,11 +697,11 @@ onMounted(() => {
     .initialization-actions {
       display: flex;
       justify-content: center;
-      
+
       .el-button {
         padding: 12px 24px;
         font-size: 16px;
-        
+
         .el-icon {
           margin-right: 8px;
         }

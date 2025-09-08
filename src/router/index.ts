@@ -24,6 +24,16 @@ const router = createRouter({
       },
     },
     {
+      path: '/initialization',
+      name: 'initialization',
+      component: () => import('@/components/InitializationWindow/index.vue'),
+      meta: {
+        title: '服务器初始化',
+        hideInMenu: true,
+        requiresAuth: false, // 独立窗口不需要认证检查
+      },
+    },
+    {
       path: '/',
       component: Layout,
       redirect: '/serverManage',
