@@ -247,6 +247,7 @@ import img_sh from '@/assets/img/resource/sh.svg';
 import img_shell from '@/assets/img/resource/shell.svg';
 import img_txt from '@/assets/img/resource/txt.svg';
 import img_yaml from '@/assets/img/resource/yaml.svg';
+import { routeInterceptor } from '@/utils/routeInterceptor';
 const getFileTypeIcon = (fileType: string): string => {
   const typeMap: { [key: string]: string } = {
     ini: img_ini,
@@ -415,7 +416,7 @@ const getMaterialList = async (isResetting?: boolean | undefined) => {
     return {
       ...item,
       // src: `${baseUrl.value + '/api/resource/'}${item.rs_id}`,
-      src: `/api/resource/${item.rs_id}`,
+      src: `${routeInterceptor.getBaseURL()}/resource/${item.rs_id}`,
       name: item.rs_name,
       isSelect: false,
       // uuid: uuidv4(),
@@ -755,7 +756,9 @@ const uploadFileWithProgress = async (
     }
 
     // 设置请求
-    xhr.open('POST', '/api/resource-spaces/upload');
+    const baseURL = routeInterceptor.getBaseURL();
+    const uploadURL = `${baseURL}/resource-spaces/upload`;
+    xhr.open('POST', uploadURL);
     xhr.setRequestHeader('Content-Type', 'application/octet-stream');
     xhr.setRequestHeader('X-Filename', encodeURIComponent(file.name));
     xhr.setRequestHeader('X-Filesize', String(file.size));

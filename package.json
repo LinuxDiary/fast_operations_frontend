@@ -19,7 +19,11 @@
     "electron:build": "cross-env IS_ELECTRON=true yarn build && electron-builder",
     "electron:build:win": "cross-env IS_ELECTRON=true yarn build && electron-builder --win",
     "electron:build:mac": "cross-env IS_ELECTRON=true yarn build && electron-builder --mac",
-    "electron:build:linux": "cross-env IS_ELECTRON=true yarn build && electron-builder --linux"
+    "electron:build:linux": "cross-env IS_ELECTRON=true yarn build && electron-builder --linux",
+    "electron:build:dev": "cross-env IS_ELECTRON=true yarn build && electron-builder --win --config.forceCodeSigning=false --config.compression=normal --config.asar=false",
+    "electron:build:portable": "cross-env IS_ELECTRON=true yarn build && electron-builder --win portable --config.forceCodeSigning=false --config.asar=false",
+    "electron:build:fast": "cross-env IS_ELECTRON=true yarn build && electron-builder --win portable --config.forceCodeSigning=false --config.asar=false --config.compression=store",
+    "electron:build:prod": "cross-env IS_ELECTRON=true yarn build && electron-builder --win --config.forceCodeSigning=true --config.compression=maximum --config.asar=true"
   },
   "overrides": {
     "vite": {
@@ -93,9 +97,15 @@
     "files": [
       "dist/**/*",
       "electron/**/*.cjs",
-      "node_modules/**/*",
       "package.json"
     ],
+    "nodeGypRebuild": false,
+    "buildDependenciesFromSource": false,
+    "npmRebuild": false,
+    "asar": true,
+    "compression": "maximum",
+    "removePackageScripts": true,
+    "removePackageKeywords": true,
     "extraResources": [
       {
         "from": "public/max-logo.png",
@@ -148,7 +158,14 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "快速运维"
-    }
+      "shortcutName": "快速运维",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    },
+    "portable": {
+      "artifactName": "快速运维-portable-${version}.${ext}"
+    },
+    "generateUpdatesFilesForAllChannels": false,
+    "disableSanityCheckAsar": false
   }
 }

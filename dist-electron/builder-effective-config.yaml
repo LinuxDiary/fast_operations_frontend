@@ -7,8 +7,14 @@ files:
   - filter:
       - dist/**/*
       - electron/**/*.cjs
-      - node_modules/**/*
       - package.json
+nodeGypRebuild: false
+buildDependenciesFromSource: false
+npmRebuild: false
+asar: true
+compression: maximum
+removePackageScripts: true
+removePackageKeywords: true
 extraResources:
   - from: public/max-logo.png
     to: max-logo.png
@@ -41,4 +47,10 @@ nsis:
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: 快速运维
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+portable:
+  artifactName: 快速运维-portable-${version}.${ext}
+generateUpdatesFilesForAllChannels: false
+disableSanityCheckAsar: false
 electronVersion: 37.4.0

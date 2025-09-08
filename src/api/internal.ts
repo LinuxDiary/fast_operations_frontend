@@ -87,11 +87,16 @@ export const resourceSpace = {
   // 流式文件上传（使用fetch）
   fileStreamUpload: async (file: File, path: string, abortController?: AbortController): Promise<any> => {
     const store = useUserStore();
+    const { routeInterceptor } = await import('@/utils/routeInterceptor');
 
     // 将文件转换为ArrayBuffer以避免duplex相关问题
     const arrayBuffer = await file.arrayBuffer();
 
-    const res = await fetch(`/api/resource-spaces/upload`, {
+    // 获取正确的API基础URL
+    const baseURL = routeInterceptor.getBaseURL();
+    const uploadURL = `${baseURL}/resource-spaces/upload`;
+
+    const res = await fetch(uploadURL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/octet-stream',
