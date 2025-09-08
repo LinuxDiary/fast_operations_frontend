@@ -1,6 +1,7 @@
 <template>
   <!-- v-loading="isLoaded" -->
   <div style="height: 100%" v-loading="loading">
+
     <div class="resource_header">
       <el-row class="resource_query" :gutter="20">
         <el-col :span="8">
@@ -125,16 +126,30 @@
               </div> -->
 
               <div v-if="item.rs_type == 'image'">
-                <el-image
-                  :key="item.rs_id"
-                  :preview-src-list="[item.src]"
-                  :src="item.src"
-                  class="image"
-                  @error="imgload"
-                  @load="imgload"
-                  style="width: 220px; height: 220px"
-                  fit="fill"
-                />
+                <div style="position: relative">
+                  <el-image
+                    :key="item.rs_id"
+                    :preview-src-list="[item.src]"
+                    :src="item.src"
+                    class="image"
+                    @error="imgload"
+                    @load="imgload"
+                    style="width: 220px; height: 220px"
+                    fit="fill"
+                  />
+                  <!-- 下载进度显示 -->
+                  <div v-if="downloadProgress[item.rs_id]?.visible" class="download-progress-overlay">
+                    <div class="download-info">
+                      <div class="progress-text">
+                        {{ formatFileSize(downloadProgress[item.rs_id].loaded) }} / {{ formatFileSize(downloadProgress[item.rs_id].total) }}
+                        <span v-if="downloadProgress[item.rs_id].speed > 0">
+                          ({{ formatFileSize(downloadProgress[item.rs_id].speed) }}/s)
+                        </span>
+                      </div>
+                      <el-progress :percentage="downloadProgress[item.rs_id].progress" :show-text="false" />
+                    </div>
+                  </div>
+                </div>
                 <div style="padding: 14px; text-align: center">
                   <span>{{ item.name }}</span>
                 </div>
@@ -142,16 +157,29 @@
 
               <div v-else-if="item.rs_type == 'directory'" @dblclick="slsectfile(item)">
                 <!-- :src="item.rs_type == 'directory' ? fileImg_1 : fileImg_2" -->
-
-                <el-image
-                  :key="item.rs_id"
-                  :preview-src-list="[item.src]"
-                  :src="getFileTypeIcon(item.rs_type)"
-                  class="image"
-                  @error="imgload"
-                  @load="imgload"
-                  style="width: 220px; height: 220px; pointer-events: none; user-select: none"
-                />
+                <div style="position: relative">
+                  <el-image
+                    :key="item.rs_id"
+                    :preview-src-list="[item.src]"
+                    :src="getFileTypeIcon(item.rs_type)"
+                    class="image"
+                    @error="imgload"
+                    @load="imgload"
+                    style="width: 220px; height: 220px; pointer-events: none; user-select: none"
+                  />
+                  <!-- 下载进度显示 -->
+                  <div v-if="downloadProgress[item.rs_id]?.visible" class="download-progress-overlay">
+                    <div class="download-info">
+                      <div class="progress-text">
+                        {{ formatFileSize(downloadProgress[item.rs_id].loaded) }} / {{ formatFileSize(downloadProgress[item.rs_id].total) }}
+                        <span v-if="downloadProgress[item.rs_id].speed > 0">
+                          ({{ formatFileSize(downloadProgress[item.rs_id].speed) }}/s)
+                        </span>
+                      </div>
+                      <el-progress :percentage="downloadProgress[item.rs_id].progress" :show-text="false" />
+                    </div>
+                  </div>
+                </div>
 
                 <el-tooltip placement="top" effect="light" :content="item.rs_description">
                   <div style="padding: 14px; text-align: center; cursor: pointer">
@@ -160,15 +188,27 @@
                 </el-tooltip>
               </div>
               <div v-else>
-                <el-image
-                  :key="item.rs_id"
-                  :preview-src-list="[item.src]"
-                  :src="getFileTypeIcon(item.rs_type)"
-                  class="image"
-                  @error="imgload"
-                  @load="imgload"
-                  style="width: 220px; height: 220px; pointer-events: none; user-select: none"
-                />
+                <div style="position: relative">
+                  <el-image
+                    :key="item.rs_id"
+                    :preview-src-list="[item.src]"
+                    :src="getFileTypeIcon(item.rs_type)"
+                    class="image"
+                    @error="imgload"
+                    @load="imgload"
+                    style="width: 220px; height: 220px; pointer-events: none; user-select: none"
+                  />
+                  <!-- 下载进度显示 -->
+                  <div v-if="downloadProgress[item.rs_id]?.visible" class="download-progress-overlay">
+                    <div class="download-info">
+                      <div class="progress-text">
+                        {{ formatFileSize(downloadProgress[item.rs_id].loaded) }} / {{ formatFileSize(downloadProgress[item.rs_id].total) }}
+                        <span v-if="downloadProgress[item.rs_id].speed > 0"> ({{ formatFileSize(downloadProgress[item.rs_id].speed) }}/s) </span>
+                      </div>
+                      <el-progress :percentage="downloadProgress[item.rs_id].progress" :show-text="false" />
+                    </div>
+                  </div>
+                </div>
                 <div style="padding: 14px; text-align: center">
                   <span>{{ item.name }}</span>
                 </div>
@@ -183,7 +223,7 @@
   <!-- 上传文件 -->
   <!-- <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" /> -->
   <!-- 流式上传文件 -->
-  <streamUploadDialog ref="streamUploadDialogRef" @submit="importCodeSubmit" @cancel="handleUploadCancel" />
+  <StreamUploadDialog ref="streamUploadDialogRef" @submit="importCodeSubmit" @cancel="handleUploadCancel" :onProgress="handleUploadProgress" />
 
   <AddResource ref="editAccountRef" @close="getCloseCallBack"></AddResource>
 </template>
@@ -198,8 +238,10 @@ import resource_home from '@/assets/img/resource_home.png';
 import resource_drop from '@/assets/img/resource_drop.png';
 import { resourceSpace } from '@/api/internal';
 import AddResource from './addResource.vue';
+
+import { useUserStore } from '@/stores/user';
 // import importCodeDialog from '@/components/importCodeDialog/index.vue';
-import streamUploadDialog from '@/components/streamUploadDialog/index.vue';
+import StreamUploadDialog from '@/components/streamUploadDialog/index.vue';
 import img_ini from '@/assets/img/resource/ini.svg';
 import img_sh from '@/assets/img/resource/sh.svg';
 import img_shell from '@/assets/img/resource/shell.svg';
@@ -245,6 +287,16 @@ const query = reactive({
   // key: '',
   // total: 0,
 });
+
+// 下载进度相关状态 - 改为基于文件ID的映射
+const downloadProgress = ref<Record<string, {
+  visible: boolean;
+  fileName: string;
+  progress: number;
+  loaded: number;
+  total: number;
+  speed: number;
+}>>({});
 
 // 路径
 const currentPath = ref<string[]>([]);
@@ -427,25 +479,128 @@ const handleUpdate = (row: any) => {
   editAccountRef.value.open('edit', row);
 };
 // 文件下载
+// 文件大小格式化函数
+const formatFileSize = (bytes: number): string => {
+  if (bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+};
+
 const handleDown = async (row: any) => {
-  console.log(row);
+  console.log('下载文件信息:', row);
   if (row.rs_type == 'directory') {
     ElMessage.error('暂不支持文件夹下载');
     return;
   }
+
+  const fileName = row.rs_name || row.rs_id || 'download_file';
+
+  // 初始化下载进度
+  downloadProgress.value[row.rs_id] = {
+    visible: true,
+    fileName: fileName,
+    progress: 0,
+    loaded: 0,
+    total: 0,
+    speed: 0,
+  };
+
   try {
-    // await resourceSpace.fileDownload(row.rs_id);
-    const response = await resourceSpace.fileDownload(row.rs_id);
-    const url = window.URL.createObjectURL(response);
+    const startTime = Date.now();
+    let lastLoaded = 0;
+    let lastTime = startTime;
+    const userStore = useUserStore();
+    const token = userStore.getToken();
+
+    // 使用fetch API以支持进度监听
+    const response = await fetch(`/api/resource-spaces/download/${row.rs_id}`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/zip,application/x-pem-file,image/*',
+        'Content-Type': 'application/json',
+        'Content-Disposition': 'attachment',
+        Authorization: token,
+      },
+      body: JSON.stringify({}),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const contentLength = response.headers.get('content-length');
+    const total = row.rs_size || (contentLength ? parseInt(contentLength, 10) : 0);
+    downloadProgress.value[row.rs_id].total = total;
+
+    const reader = response.body?.getReader();
+    if (!reader) {
+      throw new Error('无法获取响应流');
+    }
+
+    const chunks: Uint8Array[] = [];
+    let loaded = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) break;
+
+      chunks.push(value);
+      loaded += value.length;
+
+      // 计算进度和速度
+      const currentTime = Date.now();
+      const progress = total > 0 ? Math.round((loaded / total) * 100) : 0;
+
+      // 计算下载速度（每秒字节数）
+      const timeDiff = currentTime - lastTime;
+      if (timeDiff >= 500) {
+        // 每500ms更新一次速度
+        const loadedDiff = loaded - lastLoaded;
+        const speed = Math.round((loadedDiff / timeDiff) * 1000); // bytes/second
+        downloadProgress.value[row.rs_id].speed = speed;
+        lastLoaded = loaded;
+        lastTime = currentTime;
+      }
+
+      downloadProgress.value[row.rs_id].loaded = loaded;
+      downloadProgress.value[row.rs_id].progress = progress;
+    }
+
+    // 合并所有chunks
+    const totalLength = chunks.reduce((acc, chunk) => acc + chunk.length, 0);
+    const result = new Uint8Array(totalLength);
+    let offset = 0;
+    for (const chunk of chunks) {
+      result.set(chunk, offset);
+      offset += chunk.length;
+    }
+
+    // 创建blob并下载
+    const blob = new Blob([result]);
+    const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = row.rs_id;
+    link.download = fileName;
+
+    document.body.appendChild(link);
     link.click();
+    document.body.removeChild(link);
+
     window.URL.revokeObjectURL(url);
+
+    // 隐藏进度条
+    setTimeout(() => {
+      downloadProgress.value[row.rs_id].visible = false;
+    }, 1000);
 
     ElMessage.success('下载成功');
   } catch (error) {
-    console.error('请求失败:', error);
+    console.error('下载失败:', error);
+    downloadProgress.value[row.rs_id].visible = false;
+    ElMessage.error('下载失败');
   }
 };
 // 创建用户回调
@@ -535,12 +690,161 @@ const handleKey = () => {
   // 使用流式上传对话框
   streamUploadDialogRef.value.open();
 };
+
+// 支持进度监听的文件流上传函数
+const uploadFileWithProgress = async (
+  file: File,
+  path: string,
+  abortController?: AbortController,
+  onProgress?: (loaded: number, total: number, speed: number) => void
+): Promise<any> => {
+  const userStore = useUserStore();
+  const startTime = Date.now();
+  let lastLoaded = 0;
+  let lastTime = startTime;
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+
+    // 监听上传进度
+    xhr.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable && onProgress) {
+        const currentTime = Date.now();
+        const timeDiff = currentTime - lastTime;
+        const loadedDiff = event.loaded - lastLoaded;
+        const speed = timeDiff > 0 ? (loadedDiff / timeDiff) * 1000 : 0;
+
+        onProgress(event.loaded, event.total, speed);
+
+        lastLoaded = event.loaded;
+        lastTime = currentTime;
+      }
+    });
+
+    // 监听请求完成
+    xhr.addEventListener('load', () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const result = JSON.parse(xhr.responseText);
+          resolve(result);
+        } catch (e) {
+          resolve(xhr.responseText);
+        }
+      } else {
+        reject(new Error(`上传失败: ${xhr.status} ${xhr.statusText}`));
+      }
+    });
+
+    // 监听请求错误
+    xhr.addEventListener('error', () => {
+      reject(new Error('网络错误'));
+    });
+
+    // 监听请求中止
+    xhr.addEventListener('abort', () => {
+      const error = new Error('上传已取消');
+      error.name = 'AbortError';
+      reject(error);
+    });
+
+    // 如果提供了AbortController，监听中止信号
+    if (abortController) {
+      abortController.signal.addEventListener('abort', () => {
+        xhr.abort();
+      });
+    }
+
+    // 设置请求
+    xhr.open('POST', '/api/resource-spaces/upload');
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.setRequestHeader('X-Filename', encodeURIComponent(file.name));
+    xhr.setRequestHeader('X-Filesize', String(file.size));
+    xhr.setRequestHeader('X-Filepath', encodeURIComponent(path));
+    xhr.setRequestHeader('Authorization', userStore.token);
+
+    // 发送文件
+    xhr.send(file);
+  });
+};
+
+// 支持进度监听的FormData上传函数
+const uploadFormDataWithProgress = async (
+  formData: FormData,
+  abortController?: AbortController,
+  onProgress?: (loaded: number, total: number, speed: number) => void,
+  fileSize?: number
+): Promise<any> => {
+  const userStore = useUserStore();
+  const startTime = Date.now();
+  let lastLoaded = 0;
+  let lastTime = startTime;
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+
+    // 监听上传进度
+    xhr.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable && onProgress) {
+        const currentTime = Date.now();
+        const timeDiff = currentTime - lastTime;
+        const loadedDiff = event.loaded - lastLoaded;
+        const speed = timeDiff > 0 ? (loadedDiff / timeDiff) * 1000 : 0;
+
+        onProgress(event.loaded, event.total, speed);
+
+        lastLoaded = event.loaded;
+        lastTime = currentTime;
+      }
+    });
+
+    // 监听请求完成
+    xhr.addEventListener('load', () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const result = JSON.parse(xhr.responseText);
+          resolve(result);
+        } catch (e) {
+          resolve(xhr.responseText);
+        }
+      } else {
+        reject(new Error(`上传失败: ${xhr.status} ${xhr.statusText}`));
+      }
+    });
+
+    // 监听请求错误
+    xhr.addEventListener('error', () => {
+      reject(new Error('网络错误'));
+    });
+
+    // 监听请求中止
+    xhr.addEventListener('abort', () => {
+      const error = new Error('上传已取消');
+      error.name = 'AbortError';
+      reject(error);
+    });
+
+    // 如果提供了AbortController，监听中止信号
+    if (abortController) {
+      abortController.signal.addEventListener('abort', () => {
+        xhr.abort();
+      });
+    }
+
+    // 设置请求
+    xhr.open('POST', '/api/resource-spaces/upload');
+    xhr.setRequestHeader('Authorization', userStore.token);
+
+    // 发送FormData
+    xhr.send(formData);
+  });
+};
 const importCodeSubmit = async (fileData: {
   stream: ReadableStream;
   fileName: string;
   fileType: string;
   fileSize: number;
   abortController?: AbortController;
+  onProgress?: (loaded: number, total: number, speed: number) => void;
 }) => {
   try {
     // 判断文件大小，大于50M使用文件流，否则使用FormData
@@ -580,9 +884,9 @@ const importCodeSubmit = async (fileData: {
       const blob = new Blob(chunks, { type: fileData.fileType });
       const file = new File([blob], fileData.fileName, { type: fileData.fileType });
 
-      // 使用新的流式上传API
+      // 使用新的流式上传API，支持进度监听
       try {
-        const result = await resourceSpace.fileStreamUpload(file, query.rs_path, fileData.abortController);
+        const result = await uploadFileWithProgress(file, query.rs_path, fileData.abortController, fileData.onProgress);
         console.log(`上传成功：${JSON.stringify(result, null, 2)}`);
       } catch (err) {
         console.error('上传失败:', err);
@@ -614,7 +918,7 @@ const importCodeSubmit = async (fileData: {
       formData.append('file', file);
       formData.append('path', query.rs_path);
 
-      await resourceSpace.fileUpload(formData, undefined, fileData.abortController);
+      await uploadFormDataWithProgress(formData, fileData.abortController, fileData.onProgress, fileData.fileSize);
       ElMessage.success('文件上传成功');
       streamUploadDialogRef.value.close();
     }
@@ -625,7 +929,7 @@ const importCodeSubmit = async (fileData: {
     if (error.name === 'AbortError') {
       return;
     }
-    
+
     if (error.code === 400 && error.message === 'Invalid file path') {
       ElMessage.error('文件路径格式无效，请确保路径格式正确');
     } else {
@@ -646,6 +950,14 @@ const handleUploadError = (error: any) => {
 // 处理上传取消
 const handleUploadCancel = () => {
   ElMessage.info('文件上传已取消');
+};
+
+// 处理上传进度
+const handleUploadProgress = (loaded: number, total: number, speed: number) => {
+  // 将进度信息传递给上传对话框组件
+  if (streamUploadDialogRef.value) {
+    streamUploadDialogRef.value.updateProgress(loaded, total, speed);
+  }
 };
 
 onMounted(async () => {
@@ -732,6 +1044,35 @@ watch(
     margin: 0 15px;
   }
 }
+
+// 下载进度覆盖层样式
+.download-progress-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  z-index: 10;
+
+  .download-info {
+    color: white;
+    text-align: center;
+    padding: 10px;
+    width: 90%;
+
+    .progress-text {
+      font-size: 12px;
+      margin-bottom: 8px;
+      word-break: break-all;
+    }
+  }
+}
+
 .path-navigator {
   padding: 8px 0;
 
