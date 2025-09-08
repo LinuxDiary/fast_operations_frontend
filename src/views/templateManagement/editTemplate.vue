@@ -59,6 +59,7 @@ const getTemplateDetail = async (id: number) => {
           description: script.script_entity?.description,
           tags: script.script_entity?.tags,
           script_id: script.script_id,
+          remark:script.remark,
         }
       })
     }
@@ -118,6 +119,7 @@ const getProjectDetail = async (id: number) => {
           tags: script.script_entity?.tags,
           script_id: script.script_id,
           hosts: script.hosts,
+          remark:script.remark,
           cloudHosts: script.cloud_hosts,
           run_env: (script.hosts?.length === 0 && script.cloud_hosts?.length === 0) ? 1 : 2
         }
