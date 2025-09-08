@@ -57,14 +57,9 @@ try {
 
   // 应用更新相关
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
-  downloadUpdate: (downloadUrl) => ipcRenderer.invoke('download-update', downloadUrl),
-  onDownloadProgress: (callback) => {
-    ipcRenderer.on('download-progress', (event, progress) => callback(progress))
-  },
-  removeDownloadProgressListener: () => {
-    ipcRenderer.removeAllListeners('download-progress')
-  },
-  restartApp: () => ipcRenderer.send('restart-app'),
+  saveUpdateFile: (fileData, fileName) => ipcRenderer.invoke('save-update-file', fileData, fileName),
+  restartApp: () => ipcRenderer.invoke('restart-app'),
+  getVersion: () => ipcRenderer.invoke('get-version'),
 
   // 通知主进程命令执行结果
   notifyCommandResult: (data) => {

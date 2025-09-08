@@ -1,7 +1,6 @@
 const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 const path = require('path');
 const isDev = process.env.NODE_ENV === 'development';
-console.log('=== main.cjs start ===');
 
 // 忽略证书错误（用于开发和测试环境）
 app.commandLine.appendSwitch('--ignore-certificate-errors');
@@ -128,7 +127,6 @@ const checkPendingUpdate = async () => {
   try {
     const path = await import('path');
     const fs = await import('fs');
-    const { dialog } = require('electron');
 
     const userDataPath = app.getPath('userData');
     const updateInfoPath = path.join(userDataPath, 'pending-update.json');
@@ -138,63 +136,143 @@ const checkPendingUpdate = async () => {
 
       // 检查更新文件是否仍然存在
       if (fs.existsSync(updateInfo.updateFilePath)) {
-        const result = await dialog.showMessageBox(null, {
-          type: 'question',
-          buttons: ['立即更新', '稍后提醒', '取消更新'],
-          defaultId: 0,
-          title: '待处理的更新',
-          message: '检测到有待处理的应用更新，是否现在进行更新？',
-          detail: `更新文件下载时间: ${new Date(updateInfo.downloadTime).toLocaleString()}`
+        console.log('检测到待处理的更新，开始自动更新...');
+
+        // 创建更新进度窗口
+        const updateWindow = new BrowserWindow({
+          width: 400,
+          height: 200,
+          frame: false,
+          alwaysOnTop: true,
+          center: true,
+          resizable: false,
+          webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true
+          }
         });
 
-        if (result.response === 0) {
-           // 立即更新
-           try {
-             const { spawn } = require('child_process');
+        // 显示更新进度页面
+        updateWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(`
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="UTF-8">
+            <title>更新中</title>
+            <style>
+              body {
+                margin: 0;
+                padding: 20px;
+                font-family: 'Microsoft YaHei', sans-serif;
+                background: linear-gradient(135deg, #fff 0%, #03bf8a 100%);
+                color: white;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                height: 160px;
+              }
+              .title {
+                font-size: 18px;
+                margin-bottom: 20px;
+                font-weight: bold;
+              }
+              .progress {
+                width: 300px;
+                height: 6px;
+                background: rgba(255,255,255,0.3);
+                border-radius: 3px;
+                overflow: hidden;
+              }
+              .progress-bar {
+                height: 100%;
+                background: white;
+                border-radius: 3px;
+                animation: progress 2s ease-in-out infinite;
+              }
+              @keyframes progress {
+                0% { width: 0%; }
+                50% { width: 70%; }
+                100% { width: 100%; }
+              }
+              .message {
+                margin-top: 15px;
+                font-size: 14px;
+                opacity: 0.9;
+              }
+            </style>
+          </head>
+          <body>
+            <div class="title">快速运维正在更新</div>
+            <div class="progress">
+              <div class="progress-bar"></div>
+            </div>
+            <div class="message">请稍候，更新完成后将自动重启...</div>
+          </body>
+          </html>
+        `));
 
-             // 验证更新文件是否存在
-             if (!fs.existsSync(updateInfo.updateFilePath)) {
-               console.error('更新文件不存在:', updateInfo.updateFilePath);
-               fs.unlinkSync(updateInfoPath);
-               return false;
-             }
+        try {
+          const { spawn } = require('child_process');
 
-             // 启动安装程序 - 安全的Windows可执行文件执行方式
-              const child = spawn(updateInfo.updateFilePath, [], {
-                detached: true,
-                stdio: 'ignore',
-                windowsHide: true
-              });
+          // 验证更新文件是否存在
+          if (!fs.existsSync(updateInfo.updateFilePath)) {
+            console.error('更新文件不存在:', updateInfo.updateFilePath);
+            fs.unlinkSync(updateInfoPath);
+            if (updateWindow && !updateWindow.isDestroyed()) {
+              updateWindow.close();
+            }
+            return false;
+          }
 
-              // 分离子进程，避免父进程等待
-              child.unref();
+          // 获取当前应用的可执行文件路径
+          const appPath = process.execPath;
 
-             child.on('error', (error) => {
-               console.error('启动更新程序失败:', error);
-               return false;
-             });
+          // 启动安装程序 - 使用静默安装参数，并在安装完成后启动应用
+          const child = spawn(updateInfo.updateFilePath, ['/S', '/RESTARTAPPLICATIONS'], {
+            detached: true,
+            stdio: 'ignore',
+            windowsHide: true
+          });
 
-             // 删除更新信息文件
-             fs.unlinkSync(updateInfoPath);
+          // 分离子进程，避免父进程等待
+          child.unref();
 
-             // 延迟退出，确保更新程序启动
-             setTimeout(() => {
-               app.quit();
-             }, 1000);
+          // 监听更新程序完成
+          setTimeout(() => {
+            console.log('更新程序已启动，应用即将退出');
+            // 关闭更新窗口
+            if (updateWindow && !updateWindow.isDestroyed()) {
+              updateWindow.close();
+            }
+            // 退出应用，让更新程序接管
+            app.quit();
+          }, 2000);
 
-             return true; // 表示正在更新，不继续启动
-           } catch (error) {
-             console.error('执行更新失败:', error);
-             return false;
-           }
-        } else if (result.response === 2) {
-          // 取消更新，删除文件
-          fs.unlinkSync(updateInfo.updateFilePath);
+          child.on('error', (error) => {
+            console.error('启动更新程序失败:', error);
+            // 关闭更新窗口
+            if (updateWindow && !updateWindow.isDestroyed()) {
+              updateWindow.close();
+            }
+            return false;
+          });
+
+          // 删除更新信息文件
           fs.unlinkSync(updateInfoPath);
+
+          return true; // 表示正在更新，不继续启动
+        } catch (error) {
+          console.error('执行更新失败:', error);
+          // 关闭更新窗口
+          if (updateWindow && !updateWindow.isDestroyed()) {
+            updateWindow.close();
+          }
+          return false;
         }
-        // response === 1 (稍后提醒) 不做任何操作，保留文件
       } else {
         // 更新文件不存在，删除信息文件
+        console.log('更新文件不存在，清理更新信息');
         fs.unlinkSync(updateInfoPath);
       }
     }
@@ -675,183 +753,202 @@ ipcMain.handle('get-proxy-settings', async (event) => {
 
 // 应用更新相关
 
-// 下载更新
-ipcMain.handle('download-update', async (event, downloadUrl, token) => {
+// 保存更新文件
+ipcMain.handle('save-update-file', async (event, fileData, fileName) => {
   try {
-    const https = await import('https');
-    const http = await import('http');
     const fs = await import('fs');
     const path = await import('path');
     const os = await import('os');
-    const { dialog } = require('electron');
 
-    return new Promise((resolve) => {
-      // 解析URL
-      const url = new URL(downloadUrl);
-      const isHttps = url.protocol === 'https:';
-      const requestModule = isHttps ? https : http;
+    // 创建下载目录
+    const downloadDir = path.join(os.tmpdir(), 'app-updates');
+    if (!fs.existsSync(downloadDir)) {
+      fs.mkdirSync(downloadDir, { recursive: true });
+    }
 
-      // 创建下载目录
-      const downloadDir = path.join(os.tmpdir(), 'app-updates');
-      if (!fs.existsSync(downloadDir)) {
-        fs.mkdirSync(downloadDir, { recursive: true });
-      }
+    // 生成文件路径
+    const filePath = path.join(downloadDir, fileName);
 
-      // 生成文件名
-      const fileName = `update-${Date.now()}.exe`;
-      const filePath = path.join(downloadDir, fileName);
+    // 将Uint8Array写入文件
+    fs.writeFileSync(filePath, Buffer.from(fileData));
 
-      // 准备POST请求数据
-      const postData = JSON.stringify({});
+    // 验证文件是否为有效的可执行文件
+    const buffer = fs.readFileSync(filePath, { start: 0, end: 2 });
+    const isExecutable = buffer[0] === 0x4D && buffer[1] === 0x5A; // MZ header
 
-      const options = {
-         hostname: url.hostname,
-         port: url.port || (isHttps ? 443 : 80),
-         path: url.pathname,
-         method: 'POST',
-         headers: {
-           'Content-Type': 'application/json',
-           'Content-Length': Buffer.byteLength(postData),
-           'Accept': 'application/zip,application/x-pem-file,image/*,application/octet-stream',
-           'Content-Disposition': 'attachment',
-           'Authorization': token ? `Bearer ${token}` : ''
-         },
-         // 忽略SSL证书验证（用于自签名证书）
-         rejectUnauthorized: false
-       };
+    if (!isExecutable && !fileName.endsWith('.exe')) {
+      // 删除无效文件
+      fs.unlinkSync(filePath);
+      return { success: false, error: '文件不是有效的Windows可执行文件' };
+    }
 
-      const req = requestModule.request(options, (res) => {
-        const totalSize = parseInt(res.headers['content-length'] || '0', 10);
-        let downloadedSize = 0;
+    // 保存更新信息到用户数据目录
+    const userDataPath = app.getPath('userData');
+    const updateInfoPath = path.join(userDataPath, 'pending-update.json');
 
-        // 创建写入流
-        const fileStream = fs.createWriteStream(filePath);
+    fs.writeFileSync(updateInfoPath, JSON.stringify({
+      updateFilePath: filePath,
+      downloadTime: new Date().toISOString()
+    }));
 
-        res.on('data', (chunk) => {
-          downloadedSize += chunk.length;
-          fileStream.write(chunk);
-
-          // 发送下载进度
-          if (totalSize > 0) {
-            const progress = Math.round((downloadedSize / totalSize) * 100);
-            event.sender.send('download-progress', progress);
-          }
-        });
-
-        res.on('end', async () => {
-          fileStream.end();
-
-          try {
-            // 检查文件是否为有效的安装包
-            // const stats = fs.statSync(filePath);
-            // if (stats.size < 1024) { // 文件太小，可能不是有效的安装包
-            //   resolve({ success: false, error: '下载的文件可能不是有效的安装包' });
-            //   return;
-            // }
-
-            // 检查文件扩展名和魔数（简单验证）
-            const buffer = fs.readFileSync(filePath, { start: 0, end: 2 });
-            const isExecutable = buffer[0] === 0x4D && buffer[1] === 0x5A; // MZ header
-
-            if (!isExecutable && !fileName.endsWith('.exe')) {
-              resolve({ success: false, error: '下载的文件不是有效的Windows可执行文件' });
-              return;
-            }
-
-            // 询问用户是否立即重启更新
-            const result = await dialog.showMessageBox(null, {
-              type: 'question',
-              buttons: ['立即重启更新', '下次启动时更新'],
-              defaultId: 0,
-              title: '更新下载完成',
-              message: '应用更新已下载完成，是否立即重启进行更新？',
-              detail: '选择"下次启动时更新"将在下次启动应用时自动进行更新。'
-            });
-
-            if (result.response === 0) {
-               // 立即重启更新
-               try {
-                 const { spawn } = require('child_process');
-
-                 // 验证文件路径
-                 if (!fs.existsSync(filePath)) {
-                   console.error('安装文件不存在:', filePath);
-                   resolve({ success: false, error: '安装文件不存在' });
-                   return;
-                 }
-
-                 // 启动安装程序 - 安全的Windows可执行文件执行方式
-                  const child = spawn(filePath, [], {
-                    detached: true,
-                    stdio: 'ignore',
-                    windowsHide: true
-                  });
-
-                  // 分离子进程，避免父进程等待
-                  child.unref();
-
-                 child.on('error', (error) => {
-                   console.error('启动安装程序失败:', error);
-                   resolve({ success: false, error: `启动安装程序失败: ${error.message}` });
-                   return;
-                 });
-
-                 // 延迟退出，确保安装程序启动
-                 setTimeout(() => {
-                   app.quit();
-                 }, 1000);
-
-               } catch (error) {
-                 console.error('执行更新失败:', error);
-                 resolve({ success: false, error: `执行更新失败: ${error.message}` });
-                 return;
-               }
-             } else {
-              // 下次启动时更新 - 保存更新文件路径
-              const { app } = require('electron');
-              const userDataPath = app.getPath('userData');
-              const updateInfoPath = path.join(userDataPath, 'pending-update.json');
-
-              fs.writeFileSync(updateInfoPath, JSON.stringify({
-                updateFilePath: filePath,
-                downloadTime: new Date().toISOString()
-              }));
-            }
-
-            resolve({ success: true, filePath, updateMode: result.response === 0 ? 'immediate' : 'next-startup' });
-
-          } catch (error) {
-            console.error('处理下载文件失败:', error);
-            resolve({ success: false, error: error.message });
-          }
-        });
-
-        res.on('error', (error) => {
-          console.error('下载响应错误:', error);
-          resolve({ success: false, error: error.message });
-        });
-      });
-
-      req.on('error', (error) => {
-        console.error('下载请求错误:', error);
-        resolve({ success: false, error: error.message });
-      });
-
-      // 发送POST数据
-      req.write(postData);
-      req.end();
-    });
+    return { success: true, filePath };
   } catch (error) {
-    console.error('下载更新失败:', error);
+    console.error('保存更新文件失败:', error);
     return { success: false, error: error.message };
   }
 });
 
 // 重启应用
-ipcMain.on('restart-app', () => {
-  app.relaunch();
-  app.exit();
+ipcMain.handle('restart-app', async () => {
+  try {
+    const fs = await import('fs');
+    const path = await import('path');
+
+    // 检查是否有待处理的更新
+    const userDataPath = app.getPath('userData');
+    const updateInfoPath = path.join(userDataPath, 'pending-update.json');
+
+    if (fs.existsSync(updateInfoPath)) {
+      const updateInfo = JSON.parse(fs.readFileSync(updateInfoPath, 'utf8'));
+
+      console.log('检测到待处理更新:', updateInfo);
+
+      if (fs.existsSync(updateInfo.updateFilePath)) {
+        console.log('更新文件存在，准备启动更新程序:', updateInfo.updateFilePath);
+
+        // 创建更新进度窗口
+        const updateWindow = new BrowserWindow({
+          width: 400,
+          height: 200,
+          frame: false,
+          alwaysOnTop: true,
+          center: true,
+          resizable: false,
+          webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true
+          }
+        });
+
+        // 显示更新进度页面
+        updateWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(`
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="UTF-8">
+            <title>更新中</title>
+            <style>
+              body {
+                margin: 0;
+                padding: 20px;
+                font-family: 'Microsoft YaHei', sans-serif;
+                background: linear-gradient(135deg, #fff 0%, #03bf8a 100%);
+                color: #333;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                height: 160px;
+              }
+              .title {
+                font-size: 18px;
+                margin-bottom: 20px;
+                font-weight: bold;
+              }
+              .progress {
+                width: 300px;
+                height: 6px;
+                background: rgba(255,255,255,0.3);
+                border-radius: 3px;
+                overflow: hidden;
+              }
+              .progress-bar {
+                height: 100%;
+                background: white;
+                border-radius: 3px;
+                animation: progress 2s ease-in-out infinite;
+              }
+              @keyframes progress {
+                0% { width: 0%; }
+                50% { width: 70%; }
+                100% { width: 100%; }
+              }
+              .message {
+                margin-top: 15px;
+                font-size: 14px;
+                opacity: 0.9;
+              }
+            </style>
+          </head>
+          <body>
+            <div class="title">快速运维正在更新</div>
+            <div class="progress">
+              <div class="progress-bar"></div>
+            </div>
+            <div class="message">请稍候，更新完成后将自动重启...</div>
+          </body>
+          </html>
+        `));
+
+        // 启动更新程序
+        const { spawn } = require('child_process');
+
+        try {
+          const child = spawn(updateInfo.updateFilePath, ['/S'], {
+            detached: true,
+            stdio: 'ignore',
+            windowsHide: true
+          });
+
+          child.unref();
+
+          child.on('error', (error) => {
+            console.error('启动更新程序失败:', error);
+            return { success: false, error: `启动更新程序失败: ${error.message}` };
+          });
+
+          console.log('更新程序已启动，准备退出应用');
+
+          // 删除更新信息文件
+          fs.unlinkSync(updateInfoPath);
+
+          // 延迟退出，确保更新程序启动
+          setTimeout(() => {
+            console.log('应用即将退出以进行更新');
+            // 关闭更新窗口
+            if (updateWindow && !updateWindow.isDestroyed()) {
+              updateWindow.close();
+            }
+            // 更新完成后自动重启应用
+            app.relaunch();
+            app.quit();
+          }, 1000);
+
+          return { success: true };
+        } catch (error) {
+          console.error('spawn更新程序异常:', error);
+          return { success: false, error: `spawn异常: ${error.message}` };
+        }
+      } else {
+        console.log('更新文件不存在，清理更新信息');
+        // 更新文件不存在，删除信息文件
+        fs.unlinkSync(updateInfoPath);
+        return { success: false, error: '更新文件不存在' };
+      }
+    } else {
+      console.log('没有待处理的更新，直接重启应用');
+      // 没有待处理的更新，直接重启应用
+      app.relaunch();
+      app.quit();
+      return { success: true };
+    }
+  } catch (error) {
+    console.error('重启应用失败:', error);
+    return { success: false, error: error.message };
+  }
 });
+
+
 
 
 // 应用退出前清理所有窗口

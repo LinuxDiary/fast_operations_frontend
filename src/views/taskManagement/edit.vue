@@ -107,7 +107,7 @@ const open = async (row?: any) => {
           script_type: script.scriptEntity.script_type,
           description: script.scriptEntity.description,
           tags: script.scriptEntity.tags,
-          script_id: script.id,
+          script_id: script.script_id,
           // params: TypeParser.typeChange(TypeParser.parseType(script.form_str))
         }))
       }
@@ -228,7 +228,7 @@ const handleAddScriptConfirm = async () => {
     ...scriptForm.value,
     scripts: scriptList.value.map((item: any) => {
       return {
-        id: item.script_id,
+        script_id: item.script_id,
         form_str: item.form_str,
         params: item.parameters === "" ? {} : item.parameters
       }

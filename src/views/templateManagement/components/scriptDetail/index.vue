@@ -45,6 +45,9 @@
               <el-form-item label="标签" v-if="script.tags && script.tags.length > 0">
                 <el-tag v-for="tag in script.tags" :key="tag" style="margin-right: 8px;">{{ tag }}</el-tag>
               </el-form-item>
+              <el-form-item label="备注" >
+                <el-input v-model="script.remark" clearable  />
+              </el-form-item>
               <el-form-item label="描述" v-if="script.description">
                 <div class="description-text">{{ script.description }}</div>
               </el-form-item>

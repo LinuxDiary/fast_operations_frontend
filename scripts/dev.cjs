@@ -1,11 +1,26 @@
 const { spawn } = require('child_process')
 const path = require('path')
 
+// 安全的spawn包装函数，避免DEP0190警告
+const safeSpawn = (command, args, options = {}) => {
+  const isWindows = process.platform === 'win32'
+
+  if (isWindows) {
+    // Windows下直接使用cmd执行，避免shell选项
+    return spawn('cmd', ['/c', command, ...args], {
+      ...options,
+      windowsHide: true
+    })
+  } else {
+    // Unix系统下直接执行命令
+    return spawn(command, args, options)
+  }
+}
+
 // 启动Vite开发服务器
-const viteProcess = spawn('yarn', ['dev'], {
+const viteProcess = safeSpawn('yarn', ['dev'], {
   cwd: process.cwd(),
   stdio: 'inherit',
-  shell: true,
   env: {
     ...process.env,
     FORCE_COLOR: '1',
@@ -19,10 +34,9 @@ setTimeout(() => {
   console.log('\n🚀 启动Electron...')
 
   // 启动Electron
-  const electronProcess = spawn('yarn', ['electron'], {
+  const electronProcess = safeSpawn('yarn', ['electron'], {
     cwd: process.cwd(),
     stdio: 'inherit',
-    shell: true,
     env: {
       ...process.env,
       IS_ELECTRON: 'true',

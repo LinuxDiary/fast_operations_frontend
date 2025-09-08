@@ -164,7 +164,7 @@ const open = async (row: any) => {
 }
 // 确定设置模板
 const handleConfirm = async () => {
-  // console.log(groupList.value)
+  console.log(groupList.value)
   // groupList.value[currentGroupIndex.value] = scriptList.value
   const script_groups = groupList.value.map((item: any, index: number) => {
     item.hosts = item.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? []
@@ -187,6 +187,7 @@ const handleConfirm = async () => {
            _uuid: script._uuid,
            hosts: script.run_env === 2 ? script.hosts : [],
            cloud_hosts: script.run_env === 2 ? script.cloudHosts : [],
+           remark: script.remark,
          }
        }
       })

@@ -42,6 +42,11 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0', // 允许通过 IP 地址访问
       port: 8089, // Web端口
       open: !process.env.IS_ELECTRON, // 在Electron环境下不自动打开浏览器
+      // 修复MIME类型问题
+      middlewareMode: false,
+      fs: {
+        strict: false,
+      },
       proxy: {
         '/api': {
           target: env.VITE_API_BASE_URL,
@@ -61,18 +66,15 @@ export default defineConfig(({ mode }) => {
     },
     // 构建优化配置
     build: {
+      outDir: 'dist',
+      assetsDir: 'assets',
+      sourcemap: !isProduction,
       // 启用/禁用 gzip 压缩大小报告
       reportCompressedSize: false,
       // 消除打包大小超过500kb警告
       chunkSizeWarningLimit: 4000,
-      // 在生产环境移除console.log
-      minify: 'terser',
-      terserOptions: {
-        compress: {
-          drop_console: false, // 保留console.log以便快捷键功能正常工作
-          drop_debugger: isProduction,
-        },
-      },
+      // 使用esbuild进行快速压缩
+      minify: isProduction ? 'esbuild' : false,
       rollupOptions: {
         output: {
           // 分包策略
@@ -108,6 +110,17 @@ export default defineConfig(({ mode }) => {
             return `assets/${extType}/[name]-[hash].[ext]`;
           },
         },
+        onwarn(warning, warn) {
+          // 忽略lottie-web的eval警告
+          if (warning.code === 'EVAL' && warning.id?.includes('lottie-web')) {
+            return;
+          }
+          // 忽略Monaco Editor的source map警告
+          if (warning.code === 'SOURCEMAP_ERROR' && warning.id?.includes('monaco-editor')) {
+            return;
+          }
+          warn(warning);
+        },
       },
     },
     // 依赖优化
@@ -118,12 +131,23 @@ export default defineConfig(({ mode }) => {
         'pinia',
         'element-plus',
         'axios',
+        'crypto-js',
+        'lottie-web',
+        'socket.io-client',
+        'xterm',
+        'xterm-addon-fit',
+        'xterm-addon-web-links',
       ],
       exclude: [
-        // 排除一些不需要预构建的依赖
+        // 排除大型依赖，避免预构建
+        'monaco-editor',
+        '@guolao/vue-monaco-editor',
+        'vue-web-terminal',
       ],
     },
     // 开发服务器缓存
     cacheDir: 'node_modules/.vite',
+    // 静态资源处理
+    assetsInclude: ['**/*.png', '**/*.jpg', '**/*.jpeg', '**/*.gif', '**/*.svg', '**/*.ico', '**/*.webp'],
   };
 });
