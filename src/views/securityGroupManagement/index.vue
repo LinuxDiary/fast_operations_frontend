@@ -11,6 +11,10 @@
             <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable
               @keyup.enter="handleSearchClick"></el-input>
           </el-form-item>
+          <el-form-item label="描述">
+            <el-input style="width: 200px" v-model="searchForm.description" placeholder="请输入描述" clearable
+              @keyup.enter="handleSearchClick"></el-input>
+          </el-form-item>
           <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" type="securityGroup" />
           </el-form-item>
@@ -233,7 +237,8 @@ const searchForm = reactive({
   tags: [],
   type: '',
   aws_account_id:'',
-  active:''
+  active:'',
+  description:''
 })
 const handleSearchClick = () => {
   query.value.page = 1
@@ -247,6 +252,7 @@ const handleResetClick = () => {
   searchForm.tags = []
   searchForm.type = ''
   searchForm.aws_account_id = ''
+  searchForm.description = ''
   searchForm.active = ''
   getData()
 }

@@ -289,7 +289,7 @@ defineExpose({
                     </el-row>
 
                     <el-form-item label="描述" prop="description">
-                      <el-input v-model="item.description" type="textarea" :rows="2" placeholder="请输入规则描述信息"
+                      <el-input v-model="item.description" type="textarea" :rows="2" :disabled="isEdit" placeholder="请输入规则描述信息"
                         maxlength="200" show-word-limit />
                     </el-form-item>
                   </el-form>

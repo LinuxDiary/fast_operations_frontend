@@ -1,6 +1,6 @@
 <template>
   <template v-if="!item.hidden">
-    <el-sub-menu v-if="item.children && item.children.length > 0" :index="item.path" >
+    <el-sub-menu v-if="item.children && item.children.length > 0" :index="item.path" @open="handleSubMenuOpen" @close="handleSubMenuClose" @click="handleSubMenuClick">
       <template #title>
         <img style="width: 18px;height: 18px;margin-right: 10px;" :src="getImageUrl(item)" alt="">
         <div class="menu-item-content">
@@ -8,7 +8,8 @@
         </div>
       </template>
       <sidebar-item :activeMenu="activeMenu" v-for="child in item.children" :key="child.path" :item="child"
-        :base-path="resolvePath(item.path)" :hoveredMenuPath="hoveredMenuPath" @menu-hover="handleMenuHover" />
+        :base-path="resolvePath(item.path)" :hoveredMenuPath="hoveredMenuPath" @menu-hover="handleMenuHover" 
+        @submenu-open="handleSubMenuOpen" @submenu-close="handleSubMenuClose" />
     </el-sub-menu>
 
     <el-menu-item v-else :index="item.path" @click="handleLink(item)" @mouseenter="handleMouseEnter"
@@ -65,6 +66,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'menu-hover': [element: HTMLElement, menuPath: string]
+  'submenu-open': [index: string]
+  'submenu-close': [index: string]
 }>()
 
 const resolvePath = (routePath: string) => {
@@ -105,6 +108,30 @@ const handleMouseEnter = (event: MouseEvent) => {
 const handleMenuHover = (element: HTMLElement, menuPath: string) => {
   // 将子组件的悬停事件向上传递给父组件
   emit('menu-hover', element, menuPath)
+}
+
+/**
+ * 处理子菜单展开事件
+ * @param index 子菜单索引
+ */
+const handleSubMenuOpen = (index: string) => {
+  emit('submenu-open', index)
+}
+
+/**
+ * 处理子菜单收起事件
+ * @param index 子菜单索引
+ */
+const handleSubMenuClose = (index: string) => {
+  emit('submenu-close', index)
+}
+
+/**
+ * 处理子菜单点击事件
+ */
+const handleSubMenuClick = () => {
+  // 点击子菜单时，发送清除悬停状态的事件
+  emit('menu-hover', document.createElement('div'), '')
 }
 </script>
 
