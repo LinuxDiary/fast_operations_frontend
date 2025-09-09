@@ -50,7 +50,7 @@
               />
               <div class="save-password-option">
                 <el-checkbox v-model="serverConfig.savePassword">
-                  保存密码（密码将以明文形式保存在本地）
+                  保存密码
                 </el-checkbox>
               </div>
             </div>
@@ -823,11 +823,11 @@ onUnmounted(() => {
 
 .save-password-option {
   margin-top: 8px;
-  
+
   .el-checkbox {
     font-size: 12px;
     color: #909399;
-    
+
     .el-checkbox__label {
       font-size: 12px;
     }

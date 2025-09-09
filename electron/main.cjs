@@ -1427,7 +1427,7 @@ ipcMain.handle('stop-server-initialization', async event => {
         console.log('正在终止服务器上的脚本执行...');
         // 发送SIGTERM信号尝试优雅终止
         globStream.signal('SIGTERM');
-        
+
         // 等待一段时间后强制终止
         setTimeout(() => {
           if (globStream && !globStream.destroyed) {
@@ -1435,14 +1435,14 @@ ipcMain.handle('stop-server-initialization', async event => {
             globStream.signal('SIGKILL');
           }
         }, 3000); // 3秒后强制终止
-        
+
         globStream = null;
         console.log('服务器脚本终止信号已发送');
       } catch (streamError) {
         console.error('终止服务器脚本时出错:', streamError);
       }
     }
-    
+
     // 如果有SSH连接，发送终止命令
     if (global.currentSSHConnection) {
       try {

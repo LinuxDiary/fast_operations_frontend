@@ -85,7 +85,7 @@ try {
 
   // 停止服务器初始化
   stopServerInitialization: () => ipcRenderer.invoke('stop-server-initialization'),
-  
+
   // 检查文件是否存在
   checkFileExists: (filePath) => ipcRenderer.invoke('check-file-exists', filePath),
 

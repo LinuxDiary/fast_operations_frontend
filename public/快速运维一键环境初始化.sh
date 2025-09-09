@@ -1,3 +1,4 @@
+      
 #!/bin/bash
 
 # Ubuntu 环境初始化及 Docker 部署脚本
@@ -558,7 +559,7 @@ start_backend() {
     # 检查解压目录是否存在
     if [ -d "$extract_dir" ]; then
         echo "目录已经在，删除'$extract_dir' "
-        find . -mindepth 1 -maxdepth 1 \( ! -name 'dist.zip' -a ! -name 'docker-apps' -a ! -name '.*' \) -exec rm -rf {} +
+        find . -mindepth 1 -maxdepth 1 \( ! -name 'dist.zip' -a ! -name 'docker-apps' -a ! -name '.*' \) -exec sudo rm -rf {} +
     fi
 
     if [ ! -f "$zip_file" ]; then
@@ -601,10 +602,23 @@ start_backend() {
     NODE_ENV=production npx pm2 start -i max ./main.js --name ansible-ctl
     
     # 保存 PM2 配置
+    log_info "保存 PM2 配置-------------------------------"
     pm2 save
-    pm2 startup
 
-    tail -n 15 ~/.pm2/logs/*-out.log
+    log_info "pm2 startup---------------------------------"
+    startup_cmd=$(pm2 startup 2>/dev/null | grep -oP 'sudo \K.*' || true)
+    if [ -n "$startup_cmd" ]; then
+        log_info "执行 PM2 开机自启配置命令: $startup_cmd"
+        run_sudo $startup_cmd  # 使用脚本中的 run_sudo 函数执行
+    else
+        log_error "未能获取 PM2 开机自启配置命令，可能导致服务无法开机启动"
+        # 若不希望脚本退出，可注释下面的 return 1
+        # return 1
+    fi
+
+    log_info "查看启动日志---------------------------------"
+    tail -n 2  ~/.pm2/logs/*-out.log
+    echo "-------------------------------------------------"
 
 }
 
@@ -633,15 +647,6 @@ show_deployment_info() {
     echo "  Host: localhost:5080"
     echo "  Email: root@example.com"
     echo "  Password: $PASSWORD"
-    echo ""
-    echo "后端应用:"
-    echo "  目录: $BACKEND_DIR"
-    echo "  端口: 3000"
-    echo "  PM2 状态: pm2 list"
-    echo ""
-    echo "前端应用:"
-    echo "  目录: $FRONTEND_DIR"
-    echo "  编译文件位置: $FRONTEND_DIST"
     echo ""
     echo "数据存储:"
     echo "  Docker 数据卷位置: $COMPOSE_DIR"
@@ -686,3 +691,5 @@ main() {
 
 # 执行主函数
 main "$@"
+
+    
