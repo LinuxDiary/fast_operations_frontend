@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, inject, watch, nextTick, onMounted } from 'vue';
+import { ref, computed, inject, watch, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import { useMenuStore } from '@/stores/menu';
 import SidebarItem from '@/components/menu/SidebarItem.vue';
@@ -46,8 +46,6 @@ const menuRef = ref<HTMLElement>();
 const indicatorRef = ref();
 const indicatorVisible = ref(false);
 const hoveredMenuPath = ref('');
-const lastHoveredElement = ref<HTMLElement | null>(null);
-const subMenuObserver = ref<MutationObserver | null>(null);
 
 /**
  * 根据当前路由更新活跃菜单项
@@ -85,25 +83,22 @@ const defaultOpeneds = computed(() => {
 });
 
 /**
- * 更新指示器位置
- * @param element 目标菜单元素
+ * 处理菜单项悬浮事件
+ * @param element 悬浮的菜单元素
+ * @param menuPath 菜单项路径
  */
-const updateIndicatorPosition = (element: HTMLElement) => {
-  if (!indicatorRef.value) return;
+const handleMenuHover = (element: HTMLElement, menuPath: string) => {
+  if (!indicatorRef.value || !menuRef.value) return;
+
+  // 记录当前悬停的菜单项路径
+  hoveredMenuPath.value = menuPath;
 
   nextTick(() => {
     const menuContainer = indicatorRef.value?.parentElement;
     if (!menuContainer) return;
 
-    // 检查元素是否仍然可见（可能因为子菜单收起而隐藏）
-    const elementRect = element.getBoundingClientRect();
-    if (elementRect.height === 0 || elementRect.width === 0) {
-      // 元素不可见，隐藏指示器
-      indicatorVisible.value = false;
-      return;
-    }
-
     const containerRect = menuContainer.getBoundingClientRect();
+    const elementRect = element.getBoundingClientRect();
 
     // 计算指示器位置（相对于menu-container）
     const top = elementRect.top - containerRect.top + 9;
@@ -117,89 +112,13 @@ const updateIndicatorPosition = (element: HTMLElement) => {
 };
 
 /**
- * 处理菜单项悬浮事件
- * @param element 悬浮的菜单元素
- * @param menuPath 菜单项路径
- */
-const handleMenuHover = (element: HTMLElement, menuPath: string) => {
-  if (!indicatorRef.value || !menuRef.value) return;
-
-  // 记录当前悬停的菜单项路径和元素
-  hoveredMenuPath.value = menuPath;
-  lastHoveredElement.value = element;
-
-  // 更新指示器位置
-  updateIndicatorPosition(element);
-
-  // 设置子菜单状态监听器
-  setupSubMenuObserver();
-};
-
-/**
- * 设置子菜单状态监听器
- */
-const setupSubMenuObserver = () => {
-  // 清除之前的观察器
-  if (subMenuObserver.value) {
-    subMenuObserver.value.disconnect();
-  }
-
-  if (!menuRef.value) return;
-
-  // 创建新的观察器来监听DOM变化（子菜单展开/收起）
-  subMenuObserver.value = new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-      if (mutation.type === 'childList' || mutation.type === 'attributes') {
-        // 当DOM结构或属性发生变化时，重新计算指示器位置
-        if (lastHoveredElement.value && hoveredMenuPath.value) {
-          setTimeout(() => {
-            updateIndicatorPosition(lastHoveredElement.value!);
-          }, 100); // 延迟一点时间确保DOM更新完成
-        }
-      }
-    });
-  });
-
-  // 开始观察菜单容器的变化
-  subMenuObserver.value.observe(menuRef.value, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['class', 'style']
-  });
-};
-
-/**
  * 处理菜单容器离开事件
  */
 const handleMenuContainerLeave = () => {
   // 当鼠标完全离开菜单容器时隐藏指示器并清除悬停状态
   indicatorVisible.value = false;
   hoveredMenuPath.value = '';
-  lastHoveredElement.value = null;
-  
-  // 清除观察器
-  if (subMenuObserver.value) {
-    subMenuObserver.value.disconnect();
-    subMenuObserver.value = null;
-  }
 };
-
-/**
- * 组件卸载时清理资源
- */
-const cleanup = () => {
-  if (subMenuObserver.value) {
-    subMenuObserver.value.disconnect();
-    subMenuObserver.value = null;
-  }
-};
-
-// 组件卸载时清理
-import { onUnmounted } from 'vue';
-onUnmounted(() => {
-  cleanup();
-});
 </script>
 
 <style scoped lang="scss">
