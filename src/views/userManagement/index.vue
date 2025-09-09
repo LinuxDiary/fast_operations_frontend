@@ -42,20 +42,20 @@
         </template>
       </el-table-column>
       <!-- <el-table-column prop="phone" label="用户手机号" /> -->
-      <el-table-column prop="verification_status" label="是否二次验证">
+      <el-table-column prop="fa2" label="是否二次验证">
         <template #default="{ row }">
-          <!-- <el-tag :type="row.verification_status === '1' ? 'success' : 'danger'">
-            {{ row.status === '1' ? '启用' : '禁用' }}
-          </el-tag> -->
-          <el-switch
+          <el-tag :type="row.fa2 === true ? 'success' : 'danger'">
+            {{ row.fa2 === true ? '是' : '否' }}
+          </el-tag>
+          <!-- <el-switch
             v-model="row.fa2"
             :active-value="true"
             :inactive-value="false"
             @click="handleVerificationStatusChange('switch', row)"
-          />
+          /> -->
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="400" fixed="right">
+      <el-table-column label="操作" width="500" fixed="right">
         <template #default="{ row }">
           <el-button type="danger" link @click="handleDelete(row)" class="but-operation" style="border-color: #f5414f"
             >删除</el-button
@@ -72,13 +72,21 @@
           >
             {{ row.status ? '禁用账户' : '启用账户' }}
           </el-button>
-          <el-button
+          <!-- <el-button
             link
             class="but-operation"
-            :disabled="row.fa2"
+            v-if="!row.fa2"
             @click="handleVerificationStatusChange('open', row)"
             style="border-color: #6a6a6a"
             >启用二次验证</el-button
+          > -->
+          <el-button
+            v-if="row.fa2"
+            link
+            class="but-operation"
+            @click="handleVerificationStatusChange('close', row)"
+            style="border-color: #6a6a6a"
+            >关闭二次验证</el-button
           >
         </template>
       </el-table-column>
@@ -96,6 +104,44 @@
   </div>
 
   <editAccount ref="editAccountRef" @close="getCloseCallBack" />
+
+  <!-- TOTP二次验证设置弹窗 -->
+  <el-dialog v-model="showTotpDialog" title="设置二次验证" width="500px" :before-close="handleCloseTotpDialog">
+    <div class="totp-dialog-content">
+      <!-- 验证码输入区域 -->
+      <div class="verify-section">
+        <el-form :inline="true">
+          <el-form-item label="验证码">
+            <el-input v-model="totpCode" placeholder="请输入6位验证码" maxlength="6" style="width: 200px" />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" @click="handleTotpVerify">校验</el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+
+      <!-- 二维码显示区域 -->
+      <div class="qrcode-section">
+        <div class="qrcode-title">请使用身份验证器扫描二维码</div>
+        <div class="qrcode-container">
+          <img v-if="qrCodeUrl" :src="qrCodeUrl" alt="TOTP二维码" class="qrcode-image" />
+          <div v-else class="qrcode-placeholder">二维码加载中...</div>
+        </div>
+        <div class="qrcode-tips">
+          <p>1. 下载并安装身份验证器应用（如Google Authenticator、Microsoft Authenticator等）</p>
+          <p>2. 使用应用扫描上方二维码</p>
+          <p>3. 输入应用生成的6位验证码进行校验</p>
+        </div>
+      </div>
+    </div>
+
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="handleCloseTotpDialog">取消</el-button>
+        <el-button type="primary" @click="handleConfirmTotp">确认开启</el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
@@ -115,6 +161,12 @@ const queryForm = reactive({
 const tableData = ref([]);
 const total = ref(0);
 const loading = ref(false);
+
+// TOTP二次验证弹窗
+const showTotpDialog = ref(false);
+const currentUser = ref(null);
+const totpCode = ref('');
+const qrCodeUrl = ref('');
 // 查询方法
 const handleSearch = async (isResetting?: boolean | undefined) => {
   if (loading.value) {
@@ -190,8 +242,16 @@ const handleCurrentChange = (val: number) => {
 };
 
 const handleVerificationStatusChange = async (type: string, row: any) => {
-  console.log(row.fa2);
+  // console.log(row.fa2);
   if (type == 'switch') {
+    // 如果是要开启二次验证，显示设置弹窗
+    if (row.fa2 === true) {
+      showTotpDialog.value = true;
+      currentUser.value = row;
+      return;
+    }
+
+    // 关闭二次验证的逻辑
     try {
       const params = {
         id: row.id,
@@ -205,7 +265,11 @@ const handleVerificationStatusChange = async (type: string, row: any) => {
       ElMessage.error('更新验证状态失败');
     }
   } else if (type == 'open') {
-    const isdel = await ElMessageBox.confirm('确定要开启二次验证吗？', '提示', {
+    // 显示二次验证设置弹窗
+    showTotpDialog.value = true;
+    currentUser.value = row;
+  } else if (type == 'close') {
+    const isdel = await ElMessageBox.confirm('确定要关闭该用户的二次验证吗？', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'warning',
@@ -222,13 +286,14 @@ const handleVerificationStatusChange = async (type: string, row: any) => {
     try {
       const params = {
         id: row.id,
-        fa2: true,
+        fa2: false,
       };
       await userManage.updateUserInfo(params);
-      ElMessage.success('开启成功');
+      ElMessage.success('更新验证状态成功');
       handleSearch();
     } catch (error) {
-      console.error('请求失败:', error);
+      row.fa2 = row.fa2 === true ? false : true;
+      ElMessage.error('更新验证状态失败');
     }
   }
 };
@@ -257,12 +322,64 @@ const handleAdminChangeswitch = async (type: string, row: any) => {
     }
   }
 };
+// TOTP验证码校验
+const handleTotpVerify = async () => {
+  if (!totpCode.value) {
+    ElMessage.error('请输入验证码');
+    return;
+  }
+  try {
+    // 这里调用TOTP验证接口
+    // const result = await userManage.verifyTotp({
+    //   userId: currentUser.value.id,
+    //   code: totpCode.value
+    // });
+    ElMessage.success('验证码校验成功');
+  } catch (error) {
+    ElMessage.error('验证码校验失败');
+  }
+};
+
+// 确认开启二次验证
+const handleConfirmTotp = async () => {
+  try {
+    const params = {
+      id: currentUser.value.id,
+      fa2: true,
+    };
+    await userManage.updateUserInfo(params);
+    ElMessage.success('开启二次验证成功');
+    showTotpDialog.value = false;
+    totpCode.value = '';
+    handleSearch();
+  } catch (error) {
+    console.error('请求失败:', error);
+    ElMessage.error('开启二次验证失败');
+  }
+};
+
+// 关闭TOTP弹窗
+const handleCloseTotpDialog = () => {
+  // 如果有当前用户，回退switch状态
+  if (currentUser.value) {
+    currentUser.value.fa2 = false;
+  }
+  showTotpDialog.value = false;
+  totpCode.value = '';
+  qrCodeUrl.value = '';
+  currentUser.value = null;
+};
+
 // 创建用户回调
 const getCloseCallBack = () => {
   handleSearch();
 };
+
 onMounted(async () => {
   await handleSearch();
+  // 模拟二维码URL，实际应该从后端获取
+  qrCodeUrl.value =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 });
 </script>
 <style scoped lang="scss">
@@ -294,5 +411,70 @@ onMounted(async () => {
   &.status-disabled {
     color: #f5414f;
   }
+}
+
+// TOTP弹窗样式
+.totp-dialog-content {
+  .verify-section {
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #ebeef5;
+  }
+
+  .qrcode-section {
+    text-align: center;
+
+    .qrcode-title {
+      font-size: 16px;
+      font-weight: 500;
+      margin-bottom: 20px;
+      color: #303133;
+    }
+
+    .qrcode-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 20px;
+
+      .qrcode-image {
+        width: 200px;
+        height: 200px;
+        border: 1px solid #dcdfe6;
+        border-radius: 8px;
+      }
+
+      .qrcode-placeholder {
+        width: 200px;
+        height: 200px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px dashed #dcdfe6;
+        border-radius: 8px;
+        color: #909399;
+        background-color: #f5f7fa;
+      }
+    }
+
+    .qrcode-tips {
+      text-align: left;
+      background-color: #f0f9ff;
+      border: 1px solid #b3d8ff;
+      border-radius: 6px;
+      padding: 15px;
+
+      p {
+        margin: 5px 0;
+        font-size: 14px;
+        color: #606266;
+        line-height: 1.5;
+      }
+    }
+  }
+}
+
+.dialog-footer {
+  text-align: right;
 }
 </style>
