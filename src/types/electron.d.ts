@@ -48,6 +48,21 @@ interface SaveScriptResult {
   error?: string
 }
 
+interface TerminalConfig {
+  host: string
+  port: number
+  username: string
+  authType: 'password' | 'key'
+  password: string
+  keyFile: string
+}
+
+interface TerminalResult {
+  success: boolean
+  message?: string
+  error?: string
+}
+
 // Electron API类型声明
 interface ElectronAPI {
   platform: string
@@ -64,9 +79,19 @@ interface ElectronAPI {
   loadDefaultScript: () => Promise<string | null>
   getDefaultAppPath: () => Promise<string | null>
   executeServerInitialization: (config: InitializationConfig) => Promise<InitializationResult>
+  stopServerInitialization: () => Promise<{ success: boolean; message?: string; error?: string }>
+  checkFileExists: (filePath: string) => Promise<boolean>
   onInitializationLog: (callback: (data: LogData) => void) => void
   removeInitializationLogListener: () => void
   saveScriptFile: (options: SaveScriptOptions) => Promise<SaveScriptResult>
+
+  // 终端连接相关API
+  connectTerminal: (config: TerminalConfig) => Promise<TerminalResult>
+  sendTerminalData: (data: string) => Promise<TerminalResult>
+  disconnectTerminal: () => Promise<TerminalResult>
+  onTerminalData: (callback: (data: string) => void) => void
+  onTerminalDisconnected: (callback: () => void) => void
+  removeTerminalListeners: () => void
 }
 
 // 全局变量类型声明

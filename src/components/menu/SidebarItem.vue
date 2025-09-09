@@ -2,25 +2,17 @@
   <template v-if="!item.hidden">
     <el-sub-menu v-if="item.children && item.children.length > 0" :index="item.path" >
       <template #title>
-        <!-- <el-icon v-if="item.meta?.icon" size="20">
-          <component :is="item.meta.icon" />
-        </el-icon> -->
         <img style="width: 18px;height: 18px;margin-right: 10px;" :src="getImageUrl(item)" alt="">
-        <span>{{ item.meta?.title }}</span>
+        <div class="menu-item-content">
+          <div class="menu-title">{{ item.meta?.title }}</div>
+        </div>
       </template>
       <sidebar-item :activeMenu="activeMenu" v-for="child in item.children" :key="child.path" :item="child"
         :base-path="resolvePath(item.path)" :hoveredMenuPath="hoveredMenuPath" @menu-hover="handleMenuHover" />
     </el-sub-menu>
 
-    <el-menu-item
-      v-else
-      :index="item.path"
-      @click="handleLink(item)"
-      @mouseenter="handleMouseEnter"
+    <el-menu-item v-else :index="item.path" @click="handleLink(item)" @mouseenter="handleMouseEnter"
       :class="{ 'keep-hover-style': shouldKeepHoverStyle }">
-      <!-- <el-icon v-if="item.meta?.icon" size="20">
-        <component :is="item.meta.icon" />
-      </el-icon> -->
       <img style="width: 18px;height: 18px;margin-right: 10px;" :src="getImageUrl(item)" alt="">
       <template #title>
         <div class="menu-item-content">
@@ -127,19 +119,39 @@ const handleMenuHover = (element: HTMLElement, menuPath: string) => {
   }
 }
 
+.el-sub-menu {
+  margin: 16px 0;
+  .el-sub-menu__title {
+    // font-size: 18px;
+    // transition: all 0.1s ease;
+    // &:hover {
+    //   padding-left: 33px !important;
+    //   background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.2) 100%);
+    // }
+
+    .menu-title {
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.2;
+    }
+
+  }
+
+}
+
 .el-menu-item {
   font-size: 18px;
   // border-radius: 8px;
-  height: 44px!important;
-  margin-top: 12px;
-  margin-bottom: 12px;
+  height: 44px !important;
+  margin-top: 16px;
+  margin-bottom: 16px;
   margin-right: 10px;
   transition: all 0.1s ease;
   position: relative;
 
   &:hover {
     background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.2) 100%);
-    padding-left: 33px!important;
+    padding-left: 33px !important;
   }
 
   &.is-active {
@@ -149,7 +161,7 @@ const handleMenuHover = (element: HTMLElement, menuPath: string) => {
 
   &.keep-hover-style {
     background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.2) 100%);
-    padding-left: 33px!important;
+    padding-left: 33px !important;
   }
 
   .menu-item-content {
@@ -173,22 +185,22 @@ const handleMenuHover = (element: HTMLElement, menuPath: string) => {
   }
 }
 
-.el-sub-menu {
-  font-size: 18px;
+// .el-sub-menu {
+//   font-size: 18px;
 
-  .el-sub-menu__title {
-    font-size: 18px;
-  }
+//   .el-sub-menu__title {
+//     font-size: 18px;
+//   }
 
-  .el-menu-item {
-    font-size: 16px;
-  }
-}
+//   .el-menu-item {
+//     font-size: 16px;
+//   }
+// }
 
-:deep(.el-sub-menu__title) {
-  font-size: 18px;
-  border-radius: 8px;
-}
+// :deep(.el-sub-menu__title) {
+//   font-size: 18px;
+//   border-radius: 8px;
+// }
 
 .el-menu-item {
   &.is-active {
@@ -201,5 +213,4 @@ const handleMenuHover = (element: HTMLElement, menuPath: string) => {
   // transition: all 0.2s ease;
 
 }
-
 </style>

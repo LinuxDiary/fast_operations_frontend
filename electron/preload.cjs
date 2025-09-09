@@ -79,7 +79,15 @@ try {
   selectFile: (options) => ipcRenderer.invoke('select-file', options),
   loadDefaultScript: () => ipcRenderer.invoke('load-default-script'),
   getDefaultAppPath: () => ipcRenderer.invoke('get-default-app-path'),
+
+  // 执行服务器初始化
   executeServerInitialization: (config) => ipcRenderer.invoke('execute-server-initialization', config),
+
+  // 停止服务器初始化
+  stopServerInitialization: () => ipcRenderer.invoke('stop-server-initialization'),
+
+  // 检查文件是否存在
+  checkFileExists: (filePath) => ipcRenderer.invoke('check-file-exists', filePath),
 
   // 监听初始化日志
   onInitializationLog: (callback) => {
@@ -90,9 +98,30 @@ try {
   removeInitializationLogListener: () => {
     ipcRenderer.removeAllListeners('initialization-log')
   },
-  
+
   // 保存脚本文件
-  saveScriptFile: (options) => ipcRenderer.invoke('save-script-file', options)
+  saveScriptFile: (options) => ipcRenderer.invoke('save-script-file', options),
+
+  // 终端连接相关API
+  connectTerminal: (config) => ipcRenderer.invoke('connect-terminal', config),
+  sendTerminalData: (data) => ipcRenderer.invoke('send-terminal-data', data),
+  disconnectTerminal: () => ipcRenderer.invoke('disconnect-terminal'),
+
+  // 监听终端数据
+  onTerminalData: (callback) => {
+    ipcRenderer.on('terminal-data', (event, data) => callback(data))
+  },
+
+  // 监听终端断开
+  onTerminalDisconnected: (callback) => {
+    ipcRenderer.on('terminal-disconnected', callback)
+  },
+
+  // 移除终端事件监听
+  removeTerminalListeners: () => {
+    ipcRenderer.removeAllListeners('terminal-data')
+    ipcRenderer.removeAllListeners('terminal-disconnected')
+  }
   })
   console.log('electronAPI exposed successfully')
 } catch (error) {

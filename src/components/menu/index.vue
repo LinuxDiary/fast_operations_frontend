@@ -69,16 +69,16 @@ watch(() => route.path, updateActiveMenu, { immediate: true });
 const defaultOpeneds = computed(() => {
   const openedPaths: string[] = [];
 
-  const collectOpenedPaths = (menuItems: any[]) => {
-    menuItems.forEach(item => {
-      if (item.children && item.children.length > 0) {
-        openedPaths.push(item.path);
-        collectOpenedPaths(item.children);
-      }
-    });
-  };
+  // const collectOpenedPaths = (menuItems: any[]) => {
+  //   menuItems.forEach(item => {
+  //     if (item.children && item.children.length > 0) {
+  //       openedPaths.push(item.path);
+  //       collectOpenedPaths(item.children);
+  //     }
+  //   });
+  // };
 
-  collectOpenedPaths(menus.value);
+  // collectOpenedPaths(menus.value);
   return openedPaths;
 });
 
@@ -158,7 +158,7 @@ const handleMenuContainerLeave = () => {
   :deep(.el-menu-item) {
     // background: #000!important;
     //   margin-left: 54px;
-    margin-top: 0px;
+    margin-top: 10px;
     margin-bottom: 0px;
   }
 }
@@ -167,20 +167,6 @@ const handleMenuContainerLeave = () => {
   height: calc(100vh - 58px);
   overflow: auto;
 
-  .el-menu-item {
-    &.is-active {
-    }
-
-    &:hover {
-    }
-  }
-
-  .el-sub-menu {
-    .el-sub-menu__title {
-      &:hover {
-      }
-    }
-  }
 }
 
 // 移动指示器样式
