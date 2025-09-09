@@ -112,6 +112,14 @@
       {
         "from": "public/max-logo.png",
         "to": "max-logo.png"
+      },
+      {
+        "from": "public/dist.zip",
+        "to": "dist.zip"
+      },
+      {
+        "from": "public/快速运维一键环境初始化.sh",
+        "to": "快速运维一键环境初始化.sh"
       }
     ],
     "win": {
