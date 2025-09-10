@@ -1,7 +1,6 @@
 const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 const path = require('path');
 const isDev = process.env.NODE_ENV === 'development';
-console.log('=== main.cjs start ===');
 
 // 忽略证书错误（用于开发和测试环境）
 app.commandLine.appendSwitch('--ignore-certificate-errors');
@@ -24,6 +23,7 @@ let mainWindow;
 const windowManager = {
   mainWindow: null,
   shellWindows: new Map(), // 存储shell窗口，key为serverId，value为窗口对象
+  initializationWindow: null, // 初始化窗口
 
   // 添加shell窗口
   addShellWindow(serverId, window) {
@@ -58,6 +58,33 @@ const windowManager = {
     }
     return false;
   },
+
+  // 设置初始化窗口
+  setInitializationWindow(window) {
+    this.initializationWindow = window;
+  },
+
+  // 获取初始化窗口
+  getInitializationWindow() {
+    return this.initializationWindow;
+  },
+
+  // 检查初始化窗口是否存在
+  hasInitializationWindow() {
+    return this.initializationWindow && !this.initializationWindow.isDestroyed();
+  },
+
+  // 聚焦到初始化窗口
+  focusInitializationWindow() {
+    if (this.initializationWindow && !this.initializationWindow.isDestroyed()) {
+      if (this.initializationWindow.isMinimized()) {
+        this.initializationWindow.restore();
+      }
+      this.initializationWindow.focus();
+      return true;
+    }
+    return false;
+  },
 };
 
 function createWindow() {
@@ -73,7 +100,7 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       enableRemoteModule: false,
-      webSecurity: true,
+      webSecurity: false, // 禁用web安全以解决HTTPS证书问题
       preload: path.join(__dirname, 'preload.cjs'),
     },
     show: false, // 先不显示窗口，等页面加载完成后再显示
@@ -128,7 +155,6 @@ const checkPendingUpdate = async () => {
   try {
     const path = await import('path');
     const fs = await import('fs');
-    const { dialog } = require('electron');
 
     const userDataPath = app.getPath('userData');
     const updateInfoPath = path.join(userDataPath, 'pending-update.json');
@@ -138,63 +164,147 @@ const checkPendingUpdate = async () => {
 
       // 检查更新文件是否仍然存在
       if (fs.existsSync(updateInfo.updateFilePath)) {
-        const result = await dialog.showMessageBox(null, {
-          type: 'question',
-          buttons: ['立即更新', '稍后提醒', '取消更新'],
-          defaultId: 0,
-          title: '待处理的更新',
-          message: '检测到有待处理的应用更新，是否现在进行更新？',
-          detail: `更新文件下载时间: ${new Date(updateInfo.downloadTime).toLocaleString()}`
+        console.log('检测到待处理的更新，开始自动更新...');
+
+        // 创建更新进度窗口
+        const updateWindow = new BrowserWindow({
+          width: 400,
+          height: 200,
+          frame: false,
+          alwaysOnTop: true,
+          center: true,
+          resizable: false,
+          webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            webSecurity: false, // 禁用web安全以解决HTTPS证书问题
+          },
         });
 
-        if (result.response === 0) {
-           // 立即更新
-           try {
-             const { spawn } = require('child_process');
+        // 显示更新进度页面
+        updateWindow.loadURL(
+          'data:text/html;charset=utf-8,' +
+            encodeURIComponent(`
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="UTF-8">
+            <title>更新中</title>
+            <style>
+              body {
+                margin: 0;
+                padding: 20px;
+                font-family: 'Microsoft YaHei', sans-serif;
+                background: linear-gradient(135deg, #fff 0%, #03bf8a 100%);
+                color: white;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                height: 160px;
+              }
+              .title {
+                font-size: 18px;
+                margin-bottom: 20px;
+                font-weight: bold;
+              }
+              .progress {
+                width: 300px;
+                height: 6px;
+                background: rgba(255,255,255,0.3);
+                border-radius: 3px;
+                overflow: hidden;
+              }
+              .progress-bar {
+                height: 100%;
+                background: white;
+                border-radius: 3px;
+                animation: progress 2s ease-in-out infinite;
+              }
+              @keyframes progress {
+                0% { width: 0%; }
+                50% { width: 70%; }
+                100% { width: 100%; }
+              }
+              .message {
+                margin-top: 15px;
+                font-size: 14px;
+                opacity: 0.9;
+              }
+            </style>
+          </head>
+          <body>
+            <div class="title">快速运维正在更新</div>
+            <div class="progress">
+              <div class="progress-bar"></div>
+            </div>
+            <div class="message">请稍候，更新完成后将自动重启...</div>
+          </body>
+          </html>
+        `)
+        );
 
-             // 验证更新文件是否存在
-             if (!fs.existsSync(updateInfo.updateFilePath)) {
-               console.error('更新文件不存在:', updateInfo.updateFilePath);
-               fs.unlinkSync(updateInfoPath);
-               return false;
-             }
+        try {
+          const { spawn } = require('child_process');
 
-             // 启动安装程序 - 安全的Windows可执行文件执行方式
-              const child = spawn(updateInfo.updateFilePath, [], {
-                detached: true,
-                stdio: 'ignore',
-                windowsHide: true
-              });
+          // 验证更新文件是否存在
+          if (!fs.existsSync(updateInfo.updateFilePath)) {
+            console.error('更新文件不存在:', updateInfo.updateFilePath);
+            fs.unlinkSync(updateInfoPath);
+            if (updateWindow && !updateWindow.isDestroyed()) {
+              updateWindow.close();
+            }
+            return false;
+          }
 
-              // 分离子进程，避免父进程等待
-              child.unref();
+          // 获取当前应用的可执行文件路径
+          const appPath = process.execPath;
 
-             child.on('error', (error) => {
-               console.error('启动更新程序失败:', error);
-               return false;
-             });
+          // 启动安装程序 - 使用静默安装参数，并在安装完成后启动应用
+          const child = spawn(updateInfo.updateFilePath, ['/S', '/ALLUSERS', '/RESTARTAPPLICATIONS'], {
+            detached: true,
+            stdio: 'ignore',
+            windowsHide: true,
+          });
 
-             // 删除更新信息文件
-             fs.unlinkSync(updateInfoPath);
+          // 分离子进程，避免父进程等待
+          child.unref();
 
-             // 延迟退出，确保更新程序启动
-             setTimeout(() => {
-               app.quit();
-             }, 1000);
+          // 监听更新程序完成
+          setTimeout(() => {
+            console.log('更新程序已启动，应用即将退出');
+            // 关闭更新窗口
+            if (updateWindow && !updateWindow.isDestroyed()) {
+              updateWindow.close();
+            }
+            // 退出应用，让更新程序接管
+            app.quit();
+          }, 2000);
 
-             return true; // 表示正在更新，不继续启动
-           } catch (error) {
-             console.error('执行更新失败:', error);
-             return false;
-           }
-        } else if (result.response === 2) {
-          // 取消更新，删除文件
-          fs.unlinkSync(updateInfo.updateFilePath);
+          child.on('error', error => {
+            console.error('启动更新程序失败:', error);
+            // 关闭更新窗口
+            if (updateWindow && !updateWindow.isDestroyed()) {
+              updateWindow.close();
+            }
+            return false;
+          });
+
+          // 删除更新信息文件
           fs.unlinkSync(updateInfoPath);
+
+          return true; // 表示正在更新，不继续启动
+        } catch (error) {
+          console.error('执行更新失败:', error);
+          // 关闭更新窗口
+          if (updateWindow && !updateWindow.isDestroyed()) {
+            updateWindow.close();
+          }
+          return false;
         }
-        // response === 1 (稍后提醒) 不做任何操作，保留文件
       } else {
         // 更新文件不存在，删除信息文件
+        console.log('更新文件不存在，清理更新信息');
         fs.unlinkSync(updateInfoPath);
       }
     }
@@ -470,7 +580,7 @@ function createShellWindow(options) {
       nodeIntegration: false,
       contextIsolation: true,
       enableRemoteModule: false,
-      webSecurity: true,
+      webSecurity: false, // 禁用web安全以解决HTTPS证书问题
       preload: path.join(__dirname, 'preload.cjs'),
     },
     show: false,
@@ -517,6 +627,63 @@ function createShellWindow(options) {
   return shellWindow;
 }
 
+// 创建初始化窗口
+function createInitializationWindow() {
+  // 如果窗口已存在，聚焦到该窗口
+  if (windowManager.hasInitializationWindow()) {
+    windowManager.focusInitializationWindow();
+    return windowManager.getInitializationWindow();
+  }
+
+  // 创建新的初始化窗口
+  const initWindow = new BrowserWindow({
+    width: 1400,
+    height: 900,
+    minWidth: 1200,
+    minHeight: 700,
+    icon: path.join(__dirname, '../public/max-logo.png'),
+    frame: false,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      enableRemoteModule: false,
+      webSecurity: false, // 禁用web安全以解决HTTPS证书问题
+      preload: path.join(__dirname, 'preload.cjs'),
+    },
+    show: false,
+    titleBarStyle: 'hidden',
+    parent: mainWindow, // 设置为主窗口的子窗口
+    modal: false, // 不设置为模态窗口，允许独立操作
+  });
+
+  // 加载初始化页面
+  if (isDev) {
+    initWindow.loadURL('http://localhost:8089/#/initialization');
+    // 开发环境下打开开发者工具
+    // initWindow.webContents.openDevTools();
+  } else {
+    initWindow.loadFile(path.join(__dirname, '../dist/index.html'), {
+      hash: '/initialization',
+    });
+  }
+
+  // 窗口准备好后显示
+  initWindow.once('ready-to-show', () => {
+    initWindow.show();
+    initWindow.focus();
+  });
+
+  // 处理窗口关闭
+  initWindow.on('closed', () => {
+    windowManager.setInitializationWindow(null);
+  });
+
+  // 添加到窗口管理器
+  windowManager.setInitializationWindow(initWindow);
+
+  return initWindow;
+}
+
 // 代理设置管理
 let currentProxyConfig = null;
 
@@ -531,7 +698,7 @@ ipcMain.handle('set-proxy', async (event, config) => {
       // 设置会话代理
       await mainWindow.webContents.session.setProxy({
         proxyRules: proxyRules,
-        proxyBypassRules: config.bypass ? config.bypass.join(',') : 'localhost,127.0.0.1'
+        proxyBypassRules: config.bypass ? config.bypass.join(',') : 'localhost,127.0.0.1',
       });
 
       console.log('代理已设置:', proxyRules);
@@ -549,7 +716,7 @@ ipcMain.handle('set-proxy', async (event, config) => {
 });
 
 // 清除代理
-ipcMain.handle('clear-proxy', async (event) => {
+ipcMain.handle('clear-proxy', async event => {
   try {
     currentProxyConfig = null;
     await mainWindow.webContents.session.setProxy({});
@@ -569,7 +736,7 @@ ipcMain.handle('test-proxy', async (event, config) => {
     const https = require('https');
     const http = require('http');
 
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       // 构建代理URL
       let proxyUrl;
       if (config.username && config.password) {
@@ -597,14 +764,14 @@ ipcMain.handle('test-proxy', async (event, config) => {
         agent: agent,
         timeout: 15000, // 15秒超时
         headers: {
-          'User-Agent': 'Electron-Proxy-Test/1.0'
-        }
+          'User-Agent': 'Electron-Proxy-Test/1.0',
+        },
       };
 
-      const req = https.request(options, (res) => {
+      const req = https.request(options, res => {
         let data = '';
 
-        res.on('data', (chunk) => {
+        res.on('data', chunk => {
           data += chunk;
         });
 
@@ -615,19 +782,19 @@ ipcMain.handle('test-proxy', async (event, config) => {
               success: true,
               statusCode: res.statusCode,
               proxyIP: result.origin,
-              message: `代理连接成功，出口IP: ${result.origin}`
+              message: `代理连接成功，出口IP: ${result.origin}`,
             });
           } catch (parseError) {
             resolve({
               success: true,
               statusCode: res.statusCode,
-              message: '代理连接成功'
+              message: '代理连接成功',
             });
           }
         });
       });
 
-      req.on('error', (error) => {
+      req.on('error', error => {
         console.error('代理测试错误:', error);
         let errorMessage = error.message;
 
@@ -645,7 +812,7 @@ ipcMain.handle('test-proxy', async (event, config) => {
         resolve({
           success: false,
           error: errorMessage,
-          originalError: error.message
+          originalError: error.message,
         });
       });
 
@@ -653,7 +820,7 @@ ipcMain.handle('test-proxy', async (event, config) => {
         req.destroy();
         resolve({
           success: false,
-          error: '连接超时，请检查代理设置或网络连接'
+          error: '连接超时，请检查代理设置或网络连接',
         });
       });
 
@@ -663,199 +830,859 @@ ipcMain.handle('test-proxy', async (event, config) => {
     console.error('代理测试异常:', error);
     return {
       success: false,
-      error: `测试异常: ${error.message}`
+      error: `测试异常: ${error.message}`,
     };
   }
 });
 
 // 获取当前代理设置
-ipcMain.handle('get-proxy-settings', async (event) => {
+ipcMain.handle('get-proxy-settings', async event => {
   return currentProxyConfig;
+});
+
+// 打开初始化窗口
+ipcMain.handle('open-initialization-window', async event => {
+  try {
+    const initWindow = createInitializationWindow();
+    return { success: true, windowId: initWindow.id };
+  } catch (error) {
+    console.error('创建初始化窗口失败:', error);
+    return { success: false, error: error.message };
+  }
 });
 
 // 应用更新相关
 
-// 下载更新
-ipcMain.handle('download-update', async (event, downloadUrl, token) => {
+// 保存更新文件
+ipcMain.handle('save-update-file', async (event, fileData, fileName) => {
   try {
-    const https = await import('https');
-    const http = await import('http');
     const fs = await import('fs');
     const path = await import('path');
     const os = await import('os');
-    const { dialog } = require('electron');
 
-    return new Promise((resolve) => {
-      // 解析URL
-      const url = new URL(downloadUrl);
-      const isHttps = url.protocol === 'https:';
-      const requestModule = isHttps ? https : http;
+    // 创建下载目录
+    const downloadDir = path.join(os.tmpdir(), 'app-updates');
+    if (!fs.existsSync(downloadDir)) {
+      fs.mkdirSync(downloadDir, { recursive: true });
+    }
 
-      // 创建下载目录
-      const downloadDir = path.join(os.tmpdir(), 'app-updates');
-      if (!fs.existsSync(downloadDir)) {
-        fs.mkdirSync(downloadDir, { recursive: true });
-      }
+    // 生成文件路径
+    const filePath = path.join(downloadDir, fileName);
 
-      // 生成文件名
-      const fileName = `update-${Date.now()}.exe`;
-      const filePath = path.join(downloadDir, fileName);
+    // 将Uint8Array写入文件
+    fs.writeFileSync(filePath, Buffer.from(fileData));
 
-      // 准备POST请求数据
-      const postData = JSON.stringify({});
+    // 验证文件是否为有效的可执行文件
+    const buffer = fs.readFileSync(filePath, { start: 0, end: 2 });
+    const isExecutable = buffer[0] === 0x4d && buffer[1] === 0x5a; // MZ header
 
-      const options = {
-         hostname: url.hostname,
-         port: url.port || (isHttps ? 443 : 80),
-         path: url.pathname,
-         method: 'POST',
-         headers: {
-           'Content-Type': 'application/json',
-           'Content-Length': Buffer.byteLength(postData),
-           'Accept': 'application/zip,application/x-pem-file,image/*,application/octet-stream',
-           'Content-Disposition': 'attachment',
-           'Authorization': token ? `Bearer ${token}` : ''
-         },
-         // 忽略SSL证书验证（用于自签名证书）
-         rejectUnauthorized: false
-       };
+    if (!isExecutable && !fileName.endsWith('.exe')) {
+      // 删除无效文件
+      fs.unlinkSync(filePath);
+      return { success: false, error: '文件不是有效的Windows可执行文件' };
+    }
 
-      const req = requestModule.request(options, (res) => {
-        const totalSize = parseInt(res.headers['content-length'] || '0', 10);
-        let downloadedSize = 0;
+    // 保存更新信息到用户数据目录
+    const userDataPath = app.getPath('userData');
+    const updateInfoPath = path.join(userDataPath, 'pending-update.json');
 
-        // 创建写入流
-        const fileStream = fs.createWriteStream(filePath);
+    fs.writeFileSync(
+      updateInfoPath,
+      JSON.stringify({
+        updateFilePath: filePath,
+        downloadTime: new Date().toISOString(),
+      })
+    );
 
-        res.on('data', (chunk) => {
-          downloadedSize += chunk.length;
-          fileStream.write(chunk);
-
-          // 发送下载进度
-          if (totalSize > 0) {
-            const progress = Math.round((downloadedSize / totalSize) * 100);
-            event.sender.send('download-progress', progress);
-          }
-        });
-
-        res.on('end', async () => {
-          fileStream.end();
-
-          try {
-            // 检查文件是否为有效的安装包
-            // const stats = fs.statSync(filePath);
-            // if (stats.size < 1024) { // 文件太小，可能不是有效的安装包
-            //   resolve({ success: false, error: '下载的文件可能不是有效的安装包' });
-            //   return;
-            // }
-
-            // 检查文件扩展名和魔数（简单验证）
-            const buffer = fs.readFileSync(filePath, { start: 0, end: 2 });
-            const isExecutable = buffer[0] === 0x4D && buffer[1] === 0x5A; // MZ header
-
-            if (!isExecutable && !fileName.endsWith('.exe')) {
-              resolve({ success: false, error: '下载的文件不是有效的Windows可执行文件' });
-              return;
-            }
-
-            // 询问用户是否立即重启更新
-            const result = await dialog.showMessageBox(null, {
-              type: 'question',
-              buttons: ['立即重启更新', '下次启动时更新'],
-              defaultId: 0,
-              title: '更新下载完成',
-              message: '应用更新已下载完成，是否立即重启进行更新？',
-              detail: '选择"下次启动时更新"将在下次启动应用时自动进行更新。'
-            });
-
-            if (result.response === 0) {
-               // 立即重启更新
-               try {
-                 const { spawn } = require('child_process');
-
-                 // 验证文件路径
-                 if (!fs.existsSync(filePath)) {
-                   console.error('安装文件不存在:', filePath);
-                   resolve({ success: false, error: '安装文件不存在' });
-                   return;
-                 }
-
-                 // 启动安装程序 - 安全的Windows可执行文件执行方式
-                  const child = spawn(filePath, [], {
-                    detached: true,
-                    stdio: 'ignore',
-                    windowsHide: true
-                  });
-
-                  // 分离子进程，避免父进程等待
-                  child.unref();
-
-                 child.on('error', (error) => {
-                   console.error('启动安装程序失败:', error);
-                   resolve({ success: false, error: `启动安装程序失败: ${error.message}` });
-                   return;
-                 });
-
-                 // 延迟退出，确保安装程序启动
-                 setTimeout(() => {
-                   app.quit();
-                 }, 1000);
-
-               } catch (error) {
-                 console.error('执行更新失败:', error);
-                 resolve({ success: false, error: `执行更新失败: ${error.message}` });
-                 return;
-               }
-             } else {
-              // 下次启动时更新 - 保存更新文件路径
-              const { app } = require('electron');
-              const userDataPath = app.getPath('userData');
-              const updateInfoPath = path.join(userDataPath, 'pending-update.json');
-
-              fs.writeFileSync(updateInfoPath, JSON.stringify({
-                updateFilePath: filePath,
-                downloadTime: new Date().toISOString()
-              }));
-            }
-
-            resolve({ success: true, filePath, updateMode: result.response === 0 ? 'immediate' : 'next-startup' });
-
-          } catch (error) {
-            console.error('处理下载文件失败:', error);
-            resolve({ success: false, error: error.message });
-          }
-        });
-
-        res.on('error', (error) => {
-          console.error('下载响应错误:', error);
-          resolve({ success: false, error: error.message });
-        });
-      });
-
-      req.on('error', (error) => {
-        console.error('下载请求错误:', error);
-        resolve({ success: false, error: error.message });
-      });
-
-      // 发送POST数据
-      req.write(postData);
-      req.end();
-    });
+    return { success: true, filePath };
   } catch (error) {
-    console.error('下载更新失败:', error);
+    console.error('保存更新文件失败:', error);
     return { success: false, error: error.message };
   }
 });
 
 // 重启应用
-ipcMain.on('restart-app', () => {
-  app.relaunch();
-  app.exit();
+ipcMain.handle('restart-app', async () => {
+  try {
+    const fs = await import('fs');
+    const path = await import('path');
+
+    // 检查是否有待处理的更新
+    const userDataPath = app.getPath('userData');
+    const updateInfoPath = path.join(userDataPath, 'pending-update.json');
+
+    if (fs.existsSync(updateInfoPath)) {
+      const updateInfo = JSON.parse(fs.readFileSync(updateInfoPath, 'utf8'));
+
+      console.log('检测到待处理更新:', updateInfo);
+
+      if (fs.existsSync(updateInfo.updateFilePath)) {
+        console.log('更新文件存在，准备启动更新程序:', updateInfo.updateFilePath);
+
+        // 创建更新进度窗口
+        const updateWindow = new BrowserWindow({
+          width: 400,
+          height: 200,
+          frame: false,
+          alwaysOnTop: true,
+          center: true,
+          resizable: false,
+          webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+          },
+        });
+
+        // 显示更新进度页面
+        updateWindow.loadURL(
+          'data:text/html;charset=utf-8,' +
+            encodeURIComponent(`
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="UTF-8">
+            <title>更新中</title>
+            <style>
+              body {
+                margin: 0;
+                padding: 20px;
+                font-family: 'Microsoft YaHei', sans-serif;
+                background: linear-gradient(135deg, #fff 0%, #03bf8a 100%);
+                color: #333;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                height: 160px;
+              }
+              .title {
+                font-size: 18px;
+                margin-bottom: 20px;
+                font-weight: bold;
+              }
+              .progress {
+                width: 300px;
+                height: 6px;
+                background: rgba(255,255,255,0.3);
+                border-radius: 3px;
+                overflow: hidden;
+              }
+              .progress-bar {
+                height: 100%;
+                background: white;
+                border-radius: 3px;
+                animation: progress 2s ease-in-out infinite;
+              }
+              @keyframes progress {
+                0% { width: 0%; }
+                50% { width: 70%; }
+                100% { width: 100%; }
+              }
+              .message {
+                margin-top: 15px;
+                font-size: 14px;
+                opacity: 0.9;
+              }
+            </style>
+          </head>
+          <body>
+            <div class="title">快速运维正在更新</div>
+            <div class="progress">
+              <div class="progress-bar"></div>
+            </div>
+            <div class="message">请稍候，更新完成后将自动重启...</div>
+          </body>
+          </html>
+        `)
+        );
+
+        // 启动更新程序
+        const { spawn } = require('child_process');
+
+        try {
+          const child = spawn(updateInfo.updateFilePath, ['/S', '/ALLUSERS', '/RESTARTAPPLICATIONS'], {
+            detached: true,
+            stdio: 'ignore',
+            windowsHide: true,
+          });
+
+          child.unref();
+
+          child.on('error', error => {
+            console.error('启动更新程序失败:', error);
+            return { success: false, error: `启动更新程序失败: ${error.message}` };
+          });
+
+          console.log('更新程序已启动，准备退出应用');
+
+          // 删除更新信息文件
+          fs.unlinkSync(updateInfoPath);
+
+          // 延迟退出，确保更新程序启动
+          setTimeout(() => {
+            console.log('应用即将退出以进行更新');
+            // 关闭更新窗口
+            if (updateWindow && !updateWindow.isDestroyed()) {
+              updateWindow.close();
+            }
+            // 让NSIS安装程序处理应用重启
+            app.quit();
+          }, 1000);
+
+          return { success: true };
+        } catch (error) {
+          console.error('spawn更新程序异常:', error);
+          return { success: false, error: `spawn异常: ${error.message}` };
+        }
+      } else {
+        console.log('更新文件不存在，清理更新信息');
+        // 更新文件不存在，删除信息文件
+        fs.unlinkSync(updateInfoPath);
+        return { success: false, error: '更新文件不存在' };
+      }
+    } else {
+      console.log('没有待处理的更新，直接重启应用');
+      // 没有待处理的更新，直接重启应用
+      app.relaunch();
+      app.quit();
+      return { success: true };
+    }
+  } catch (error) {
+    console.error('重启应用失败:', error);
+    return { success: false, error: error.message };
+  }
 });
 
+// 初始化窗口相关的IPC处理程序
+
+// 选择文件
+ipcMain.handle('select-file', async (event, options) => {
+  const { dialog } = require('electron');
+  try {
+    const result = await dialog.showOpenDialog(windowManager.getInitializationWindow() || mainWindow, {
+      title: options.title || '选择文件',
+      filters: options.filters || [{ name: '所有文件', extensions: ['*'] }],
+      properties: ['openFile'],
+    });
+    return result;
+  } catch (error) {
+    console.error('选择文件失败:', error);
+    return { canceled: true, error: error.message };
+  }
+});
+
+// 加载默认脚本
+ipcMain.handle('load-default-script', async event => {
+  try {
+    const fs = await import('fs');
+    const path = await import('path');
+
+    // 在生产环境中使用正确的资源路径
+    let scriptPath;
+    if (isDev) {
+      scriptPath = path.join(__dirname, '../public/快速运维一键环境初始化.sh');
+    } else {
+      // 生产环境中，资源文件在resources目录下
+      scriptPath = path.join(process.resourcesPath, 'app.asar.unpacked/public/快速运维一键环境初始化.sh');
+      // 如果asar.unpacked不存在，尝试直接从resources目录获取
+      if (!fs.existsSync(scriptPath)) {
+        scriptPath = path.join(process.resourcesPath, '快速运维一键环境初始化.sh');
+      }
+    }
+
+    console.log('尝试加载脚本文件:', scriptPath);
+    if (fs.existsSync(scriptPath)) {
+      const scriptContent = fs.readFileSync(scriptPath, 'utf8');
+      return scriptContent;
+    } else {
+      console.warn('默认脚本文件不存在:', scriptPath);
+      return null;
+    }
+  } catch (error) {
+    console.error('加载默认脚本失败:', error);
+    return null;
+  }
+});
+
+// 获取默认应用路径
+ipcMain.handle('get-default-app-path', async event => {
+  try {
+    const path = await import('path');
+    const fs = await import('fs');
+
+    // 在生产环境中使用正确的资源路径
+    let appPath;
+    if (isDev) {
+      appPath = path.join(__dirname, '../public/dist.zip');
+    } else {
+      // 生产环境中，资源文件在resources目录下
+      appPath = path.join(process.resourcesPath, 'app.asar.unpacked/public/dist.zip');
+      // 如果asar.unpacked不存在，尝试直接从resources目录获取
+      if (!fs.existsSync(appPath)) {
+        appPath = path.join(process.resourcesPath, 'dist.zip');
+      }
+    }
+
+    console.log('尝试获取应用文件:', appPath);
+    if (fs.existsSync(appPath)) {
+      return appPath;
+    } else {
+      console.warn('默认应用文件不存在:', appPath);
+      return null;
+    }
+  } catch (error) {
+    console.error('获取默认应用路径失败:', error);
+    return null;
+  }
+});
+
+// 保存脚本文件
+ipcMain.handle('save-script-file', async (event, options) => {
+  const { dialog } = require('electron');
+  const fs = require('fs');
+  const path = require('path');
+
+  try {
+    const result = await dialog.showSaveDialog(windowManager.getInitializationWindow() || mainWindow, {
+      title: '保存脚本文件',
+      defaultPath: options.defaultName || 'script.sh',
+      filters: [
+        { name: 'Shell脚本', extensions: ['sh'] },
+        { name: '所有文件', extensions: ['*'] },
+      ],
+    });
+
+    if (result.canceled) {
+      return { success: false, canceled: true };
+    }
+
+    // 写入文件
+    fs.writeFileSync(result.filePath, options.content, 'utf8');
+
+    return {
+      success: true,
+      filePath: result.filePath,
+    };
+  } catch (error) {
+    console.error('保存脚本文件失败:', error);
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
+});
+
+let globStream = null;
+// 执行服务器初始化
+ipcMain.handle('execute-server-initialization', async (event, config) => {
+  const { Client } = require('ssh2');
+  const SftpClient = require('ssh2-sftp-client');
+  const fs = require('fs');
+  const path = require('path');
+
+  let conn = null;
+  let sftp = null;
+
+  try {
+    // 重置停止标志
+    global.shouldStopInitialization = false;
+
+    console.log('开始服务器初始化:', config.server.host);
+
+    // 发送初始化开始事件
+    event.sender.send('initialization-log', {
+      type: 'info',
+      message: `正在连接服务器 ${config.server.username}@${config.server.host}:${config.server.port}`,
+    });
+
+    // 1. 建立SSH连接
+    conn = new Client();
+    const connectionConfig = {
+      host: config.server.host,
+      port: config.server.port || 22,
+      username: config.server.username,
+    };
+
+    // 根据认证方式设置连接配置
+    if (config.server.authType === 'password') {
+      connectionConfig.password = config.server.password;
+    } else if (config.server.authType === 'key') {
+      if (fs.existsSync(config.server.keyFile)) {
+        connectionConfig.privateKey = fs.readFileSync(config.server.keyFile);
+      } else {
+        throw new Error(`密钥文件不存在: ${config.server.keyFile}`);
+      }
+    }
+
+    // 将连接保存到全局变量以便停止时清理
+    global.currentSSHConnection = conn;
+
+    // 连接SSH
+    await new Promise((resolve, reject) => {
+      conn.on('ready', () => {
+        console.log('SSH连接建立成功');
+        event.sender.send('initialization-log', {
+          type: 'success',
+          message: 'SSH连接建立成功',
+        });
+
+        // 检查是否需要停止
+        if (global.shouldStopInitialization) {
+          reject(new Error('用户停止了初始化过程'));
+          return;
+        }
+
+        resolve();
+      });
+
+      conn.on('error', err => {
+        console.error('SSH连接失败:', err);
+        reject(err);
+      });
+
+      conn.connect(connectionConfig);
+    });
+
+    // 检查是否需要停止
+    if (global.shouldStopInitialization) {
+      throw new Error('用户停止了初始化过程');
+    }
+
+    // 2. 上传应用程序文件（如果指定了文件）
+    if (config.server.appFile && config.server.appFile !== 'dist.zip') {
+      event.sender.send('initialization-log', {
+        type: 'info',
+        message: `正在上传应用程序文件: ${path.basename(config.server.appFile)}`,
+      });
+
+      sftp = new SftpClient();
+      global.currentSFTPConnection = sftp;
+      await sftp.connect(connectionConfig);
+
+      const remoteAppPath = `/home/${config.server.username}/${path.basename(config.server.appFile)}`;
+      await sftp.put(config.server.appFile, remoteAppPath);
+
+      event.sender.send('initialization-log', {
+        type: 'success',
+        message: `应用程序文件上传完成: ${remoteAppPath}`,
+      });
+
+      await sftp.end();
+    }
+
+    // 3. 创建并上传脚本文件
+    event.sender.send('initialization-log', {
+      type: 'info',
+      message: '正在上传初始化脚本...',
+    });
+
+    const tempScriptPath = path.join(require('os').tmpdir(), 'init-script.sh');
+    fs.writeFileSync(tempScriptPath, config.script);
+
+    sftp = new SftpClient();
+    global.currentSFTPConnection = sftp;
+    await sftp.connect(connectionConfig);
+
+    const remoteScriptPath = '/tmp/init-script.sh';
+    await sftp.put(tempScriptPath, remoteScriptPath);
+
+    event.sender.send('initialization-log', {
+      type: 'success',
+      message: '初始化脚本上传完成',
+    });
+
+    await sftp.end();
+
+    // 清理临时文件
+    fs.unlinkSync(tempScriptPath);
+
+    // 4. 执行脚本
+    event.sender.send('initialization-log', {
+      type: 'info',
+      message: '开始执行初始化脚本...',
+    });
+
+    await new Promise((resolve, reject) => {
+      conn.exec(`chmod +x ${remoteScriptPath} && ${remoteScriptPath}`, (err, stream) => {
+        if (err) {
+          reject(err);
+          return;
+        }
+
+        let hasError = false;
+        globStream = stream;
+        stream.on('close', (code, signal) => {
+          console.log('脚本执行完成，退出码:', code);
+          if (code === 0 && !hasError) {
+            event.sender.send('initialization-log', {
+              type: 'success',
+              message: '初始化脚本执行完成',
+            });
+            resolve();
+          } else {
+            event.sender.send('initialization-log', {
+              type: 'error',
+              message: `脚本执行失败，退出码: ${code}`,
+            });
+            reject(new Error(`脚本执行失败，退出码: ${code}`));
+          }
+        });
+
+        stream.on('data', data => {
+          const output = data.toString().trim();
+          if (output) {
+            console.log('脚本输出:', output);
+            event.sender.send('initialization-log', {
+              type: 'info',
+              message: output,
+            });
+          }
+        });
+
+        stream.stderr.on('data', data => {
+          const error = data.toString().trim();
+          if (error) {
+            console.error('脚本错误:', error);
+            // 不是所有stderr输出都是错误，有些只是警告
+            if (error.toLowerCase().includes('error') || error.toLowerCase().includes('failed')) {
+              hasError = true;
+              event.sender.send('initialization-log', {
+                type: 'error',
+                message: error,
+              });
+            } else {
+              event.sender.send('initialization-log', {
+                type: 'warning',
+                message: error,
+              });
+            }
+          }
+        });
+      });
+    });
+
+    // 5. 清理远程临时文件
+    await new Promise(resolve => {
+      conn.exec(`rm -f ${remoteScriptPath}`, (err, stream) => {
+        if (err) {
+          console.warn('清理临时文件失败:', err);
+        }
+        stream.on('close', () => resolve());
+      });
+    });
+
+    // 清理全局连接变量
+    global.currentSSHConnection = null;
+    global.currentSFTPConnection = null;
+
+    event.sender.send('initialization-log', {
+      type: 'success',
+      message: '服务器初始化完成！',
+    });
+
+    return {
+      success: true,
+      message: '服务器初始化完成',
+    };
+  } catch (error) {
+    console.error('服务器初始化失败:', error);
+    event.sender.send('initialization-log', {
+      type: 'error',
+      message: `初始化失败: ${error.message}`,
+    });
+    return {
+      success: false,
+      error: error.message,
+    };
+  } finally {
+    // 清理全局连接变量
+    global.currentSSHConnection = null;
+    global.currentSFTPConnection = null;
+
+    // 清理连接
+    if (sftp) {
+      try {
+        await sftp.end();
+      } catch (e) {
+        console.warn('关闭SFTP连接失败:', e);
+      }
+    }
+    if (conn) {
+      conn.end();
+    }
+  }
+});
+
+// 停止服务器初始化
+ipcMain.handle('stop-server-initialization', async event => {
+  try {
+    console.log('收到停止服务器初始化请求');
+
+    // 停止SSH连接和清理资源
+    // 设置全局停止标志
+    global.shouldStopInitialization = true;
+    // 终止服务器上正在执行的脚本
+    if (globStream) {
+      try {
+        console.log('正在终止服务器上的脚本执行...');
+        // 发送SIGTERM信号尝试优雅终止
+        globStream.signal('SIGTERM');
+
+        // 等待一段时间后强制终止
+        setTimeout(() => {
+          if (globStream && !globStream.destroyed) {
+            console.log('强制终止服务器脚本执行...');
+            globStream.signal('SIGKILL');
+          }
+        }, 3000); // 3秒后强制终止
+
+        globStream = null;
+        console.log('服务器脚本终止信号已发送');
+      } catch (streamError) {
+        console.error('终止服务器脚本时出错:', streamError);
+      }
+    }
+
+    // 如果有SSH连接，发送终止命令
+    if (global.currentSSHConnection) {
+      try {
+        console.log('发送脚本终止命令到服务器...');
+        global.currentSSHConnection.exec('pkill -f "init-script.sh" || killall -9 bash', (err, stream) => {
+          if (err) {
+            console.warn('发送终止命令失败:', err);
+          } else {
+            stream.on('data', (data) => {
+              console.log('终止命令输出:', data.toString());
+            });
+          }
+        });
+      } catch (execError) {
+        console.error('执行终止命令时出错:', execError);
+      }
+    }
+    // 如果有正在进行的SSH连接，尝试关闭
+    if (global.currentSSHConnection) {
+      try {
+        console.log('正在关闭SSH连接...');
+        global.currentSSHConnection.end();
+        global.currentSSHConnection = null;
+        console.log('SSH连接已关闭');
+      } catch (sshError) {
+        console.error('关闭SSH连接时出错:', sshError);
+      }
+    }
+
+    // 如果有正在进行的SFTP连接，尝试关闭
+    if (global.currentSFTPConnection) {
+      try {
+        console.log('正在关闭SFTP连接...');
+        await global.currentSFTPConnection.end();
+        global.currentSFTPConnection = null;
+        console.log('SFTP连接已关闭');
+      } catch (sftpError) {
+        console.error('关闭SFTP连接时出错:', sftpError);
+      }
+    }
+
+    event.sender.send('initialization-log', {
+      type: 'warning',
+      message: '正在停止初始化过程...',
+    });
+
+    return {
+      success: true,
+      message: '停止信号已发送',
+    };
+  } catch (error) {
+    console.error('停止服务器初始化失败:', error);
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
+});
+
+// 检查文件是否存在
+ipcMain.handle('check-file-exists', async (event, filePath) => {
+  const fs = require('fs');
+  const path = require('path');
+
+  try {
+    // 如果是相对路径，转换为绝对路径
+    let absolutePath = filePath;
+    if (!path.isAbsolute(filePath)) {
+      absolutePath = path.join(__dirname, '../public', filePath);
+    }
+
+    // 检查文件是否存在
+    const exists = fs.existsSync(absolutePath);
+    console.log(`检查文件存在性: ${absolutePath} - ${exists ? '存在' : '不存在'}`);
+
+    return exists;
+  } catch (error) {
+    console.error('检查文件存在性失败:', error);
+    return false;
+  }
+});
+
+// 终端连接管理
+let terminalConnection = null;
+
+// 连接终端
+ipcMain.handle('connect-terminal', async (event, config) => {
+  const { Client } = require('ssh2');
+
+  try {
+    console.log('开始连接终端:', config.host);
+
+    // 如果已有连接，先彻底清理
+    if (terminalConnection) {
+      console.log('清理现有终端连接');
+
+      // 清理shell流
+      if (terminalConnection.shellStream) {
+        terminalConnection.shellStream.removeAllListeners();
+        terminalConnection.shellStream.end();
+        terminalConnection.shellStream = null;
+      }
+
+      // 清理连接的所有监听器
+      terminalConnection.removeAllListeners();
+      terminalConnection.end();
+      terminalConnection = null;
+
+      // 等待一小段时间确保连接完全关闭
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+
+    terminalConnection = new Client();
+
+    const connectionConfig = {
+      host: config.host,
+      port: config.port || 22,
+      username: config.username,
+    };
+
+    // 根据认证方式设置连接配置
+    if (config.authType === 'password') {
+      connectionConfig.password = config.password;
+    } else if (config.authType === 'key') {
+      const fs = require('fs');
+      if (fs.existsSync(config.keyFile)) {
+        connectionConfig.privateKey = fs.readFileSync(config.keyFile);
+      } else {
+        throw new Error(`密钥文件不存在: ${config.keyFile}`);
+      }
+    }
+
+    // 建立SSH连接
+    await new Promise((resolve, reject) => {
+      terminalConnection.on('ready', () => {
+        console.log('终端SSH连接建立成功');
+
+        // 创建shell会话
+        terminalConnection.shell((err, stream) => {
+          if (err) {
+            reject(err);
+            return;
+          }
+
+          // 监听shell输出
+          stream.on('data', data => {
+            event.sender.send('terminal-data', data.toString());
+          });
+
+          stream.on('close', () => {
+            console.log('终端会话关闭');
+            event.sender.send('terminal-disconnected');
+          });
+
+          // 保存stream引用用于发送命令
+          terminalConnection.shellStream = stream;
+          resolve();
+        });
+      });
+
+      terminalConnection.on('error', err => {
+        console.error('终端SSH连接失败:', err);
+        reject(err);
+      });
+
+      terminalConnection.connect(connectionConfig);
+    });
+
+    return {
+      success: true,
+      message: '终端连接成功',
+    };
+  } catch (error) {
+    console.error('连接终端失败:', error);
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
+});
+
+// 发送终端数据
+ipcMain.handle('send-terminal-data', async (event, data) => {
+  try {
+    if (terminalConnection && terminalConnection.shellStream) {
+      terminalConnection.shellStream.write(data);
+      return { success: true };
+    } else {
+      return { success: false, error: '终端未连接' };
+    }
+  } catch (error) {
+    console.error('发送终端数据失败:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// 断开终端连接
+ipcMain.handle('disconnect-terminal', async event => {
+  try {
+    if (terminalConnection) {
+      console.log('断开终端连接');
+
+      // 清理shell流
+      if (terminalConnection.shellStream) {
+        terminalConnection.shellStream.removeAllListeners();
+        terminalConnection.shellStream.end();
+        terminalConnection.shellStream = null;
+      }
+
+      // 清理连接的所有监听器
+      terminalConnection.removeAllListeners();
+      terminalConnection.end();
+      terminalConnection = null;
+    }
+    return { success: true };
+  } catch (error) {
+    console.error('断开终端连接失败:', error);
+    return { success: false, error: error.message };
+  }
+});
 
 // 应用退出前清理所有窗口
 app.on('before-quit', () => {
+  // 清理终端连接
+  if (terminalConnection) {
+    console.log('应用退出前清理终端连接');
+
+    // 清理shell流
+    if (terminalConnection.shellStream) {
+      terminalConnection.shellStream.removeAllListeners();
+      terminalConnection.shellStream.end();
+      terminalConnection.shellStream = null;
+    }
+
+    // 清理连接的所有监听器
+    terminalConnection.removeAllListeners();
+    terminalConnection.end();
+    terminalConnection = null;
+  }
+
   // 关闭所有shell窗口
   windowManager.shellWindows.forEach((window, serverId) => {
     if (window && !window.isDestroyed()) {
@@ -864,14 +1691,25 @@ app.on('before-quit', () => {
   });
   windowManager.shellWindows.clear();
 
+  // 关闭初始化窗口
+  if (windowManager.hasInitializationWindow()) {
+    windowManager.getInitializationWindow().destroy();
+    windowManager.setInitializationWindow(null);
+  }
+
   // 清理主窗口引用
   if (windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()) {
     windowManager.mainWindow = null;
   }
 });
 
-// 在开发环境中，忽略证书错误
+// 忽略证书错误（解决生产环境HTTPS证书问题）
+app.commandLine.appendSwitch('--ignore-certificate-errors');
+app.commandLine.appendSwitch('--ignore-ssl-errors');
+app.commandLine.appendSwitch('--disable-web-security');
+app.commandLine.appendSwitch('--allow-running-insecure-content');
+
+// 在开发环境中，添加额外的调试选项
 if (isDev) {
-  app.commandLine.appendSwitch('--ignore-certificate-errors');
-  app.commandLine.appendSwitch('--ignore-ssl-errors');
+  app.commandLine.appendSwitch('--disable-features=VizDisplayCompositor');
 }

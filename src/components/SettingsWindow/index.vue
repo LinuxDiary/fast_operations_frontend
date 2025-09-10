@@ -24,6 +24,10 @@
                 type="success">
                 下载更新
               </el-button>
+
+              <el-button v-if="showRestartButton" @click="restartApp" type="warning">
+                立即重启更新
+              </el-button>
             </div>
 
             <div v-if="updateStatus" class="update-status" :class="updateStatus.type">
@@ -40,7 +44,7 @@
           </div>
         </div>
       </el-tab-pane>
-            <el-tab-pane label="网络" name="network">
+      <el-tab-pane label="网络" name="network">
         <div class="network-settings">
           <h3>代理设置</h3>
 
@@ -96,6 +100,21 @@
           </div>
         </div>
       </el-tab-pane>
+
+      <el-tab-pane label="初始化" name="initialization">
+        <div class="initialization-settings">
+          <h3>服务器初始化</h3>
+          <p>通过桌面端连接服务器，上传应用程序并执行初始化脚本</p>
+
+          <div class="initialization-actions">
+            <el-button @click="openInitializationWindow" type="primary" size="large">
+              <el-icon><Setting /></el-icon>
+              打开初始化窗口
+            </el-button>
+          </div>
+        </div>
+      </el-tab-pane>
+      <!--  -->
     </el-tabs>
   </el-dialog>
 </template>
@@ -103,7 +122,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { InfoFilled } from '@element-plus/icons-vue'
+import { InfoFilled, Setting } from '@element-plus/icons-vue'
 import { useProxyStore } from '@/stores/proxy'
 import { resourceSpace } from '@/api/internal'
 import { version } from '@/api/index'
@@ -117,7 +136,7 @@ const visible = defineModel('visible', {
 })
 
 // 当前激活的标签页
-const activeTab = ref('network')
+const activeTab = ref('system')
 
 // 使用代理store
 const proxyStore = useProxyStore()
@@ -150,6 +169,7 @@ const updateInfo = reactive({
   downloadUrl: ''
 })
 const updateStatus = ref<{ type: 'success' | 'error' | 'info'; message: string } | null>(null)
+const showRestartButton = ref(false)
 
 // 代理开关切换
 const handleProxyToggle = (enabled: boolean) => {
@@ -351,43 +371,50 @@ const downloadUpdate = async () => {
   updateStatus.value = null
 
   try {
-      // 构建下载URL，使用rs_id
-      const rsId = updateInfo.downloadUrl // 这里存储的是rs_id
+    const rsId = updateInfo.downloadUrl // 这里存储的是rs_id
 
-      // const baseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin
-      const downloadUrl = `${routeInterceptor.getBaseURL()}/resource-spaces/download/${rsId}`
+    // 使用支持进度监听的下载方法
+    const blob = await downloadWithProgress(rsId)
 
-      // 监听下载进度
-      if ((window as any).electronAPI.onDownloadProgress) {
-        (window as any).electronAPI.onDownloadProgress((progress: number) => {
-          downloadProgress.value = Math.round(progress)
-        })
-      }
+    // 检测是否在Electron环境
+    if ((window as any).electronAPI && (window as any).electronAPI.saveUpdateFile) {
+      // Electron环境：保存文件到本地
+      const arrayBuffer = await blob.arrayBuffer()
+      const uint8Array = new Uint8Array(arrayBuffer)
 
-      // 获取token
-      const store = useUserStore()
-      const token = store.token
-      const result = await (window as any).electronAPI.downloadUpdate(downloadUrl, token)
+      const result = await (window as any).electronAPI.saveUpdateFile(uint8Array, `update-${updateInfo.latestVersion}-${Date.now()}.exe`)
 
       if (result.success) {
         downloadProgress.value = 100
         updateStatus.value = {
           type: 'success',
-          message: '更新下载完成，应用将重启以安装更新'
+          message: '更新文件已下载完成，下次重启时将自动更新'
         }
 
-        // 3秒后重启应用
-        setTimeout(() => {
-          if ((window as any).electronAPI.restartApp) {
-            (window as any).electronAPI.restartApp()
-          }
-        }, 3000)
+        // 显示立即重启更新按钮
+        showRestartButton.value = true
       } else {
         updateStatus.value = {
           type: 'error',
-          message: `下载失败: ${result.error}`
+          message: `保存更新文件失败: ${result.error}`
         }
       }
+    } else {
+      // 浏览器环境：直接下载到用户下载目录
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `update-${updateInfo.latestVersion}.exe`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      window.URL.revokeObjectURL(url)
+
+      updateStatus.value = {
+        type: 'success',
+        message: '更新文件下载完成，请手动安装'
+      }
+    }
   } catch (error) {
     console.error('下载更新失败:', error)
     updateStatus.value = {
@@ -399,14 +426,114 @@ const downloadUpdate = async () => {
   }
 }
 
+// 支持进度监听的下载函数
+const downloadWithProgress = async (rsId: string): Promise<Blob> => {
+  const store = useUserStore()
+  const token = store.token
+  const baseUrl = routeInterceptor.getBaseURL()
+  const url = `${baseUrl}/resource-spaces/download/${rsId}`
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/zip,application/x-pem-file,image/*,application/octet-stream',
+      'Authorization': token
+    },
+    body: JSON.stringify({})
+  })
+
+  if (!response.ok) {
+    throw new Error(`下载失败: ${response.status} ${response.statusText}`)
+  }
+
+  const contentLength = response.headers.get('content-length')
+  const total = contentLength ? parseInt(contentLength, 10) : 0
+
+  if (!response.body) {
+    throw new Error('响应体为空')
+  }
+
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let receivedLength = 0
+
+  while (true) {
+    const { done, value } = await reader.read()
+
+    if (done) break
+
+    chunks.push(value)
+    receivedLength += value.length
+
+    // 更新下载进度
+    if (total > 0) {
+      const progress = Math.round((receivedLength / total) * 100)
+      downloadProgress.value = progress
+    } else {
+      // 如果无法获取总大小，显示已下载的字节数
+      const mbReceived = (receivedLength / 1024 / 1024).toFixed(1)
+      updateStatus.value = {
+        type: 'info',
+        message: `正在下载... ${mbReceived}MB`
+      }
+    }
+  }
+
+  // 合并所有数据块
+  const allChunks = new Uint8Array(receivedLength)
+  let position = 0
+  for (const chunk of chunks) {
+    allChunks.set(chunk, position)
+    position += chunk.length
+  }
+
+  return new Blob([allChunks])
+}
+
+// 立即重启应用
+const restartApp = async () => {
+  if ((window as any).electronAPI && (window as any).electronAPI.restartApp) {
+    try {
+      const result = await (window as any).electronAPI.restartApp()
+      if (result.success) {
+        ElMessage.success('正在启动更新程序，应用即将重启...')
+      } else {
+        ElMessage.error(`重启更新失败: ${result.error}`)
+        console.error('重启更新失败:', result.error)
+      }
+    } catch (error) {
+      ElMessage.error(`重启更新异常: ${error}`)
+      console.error('重启更新异常:', error)
+    }
+  } else {
+    ElMessage.warning('重启功能仅在桌面端可用')
+  }
+}
+
 // 获取当前版本
 const getCurrentVersion = async () => {
   try {
-      const packageJson = await import('../../../package.json')
-      currentVersion.value = packageJson.version || '1.0.0'
+    const packageJson = await import('../../../package.json')
+    currentVersion.value = packageJson.version || '1.0.0'
   } catch (error) {
     console.error('获取版本信息失败:', error)
     currentVersion.value = '1.0.0'
+  }
+}
+
+// 打开初始化窗口
+const openInitializationWindow = async () => {
+  try {
+    if (window.electronAPI) {
+      await window.electronAPI.openInitializationWindow()
+      ElMessage.success('初始化窗口已打开')
+    } else {
+      ElMessage.warning('初始化功能仅在桌面端可用')
+    }
+  } catch (error) {
+    console.error('打开初始化窗口失败:', error)
+    ElMessage.error('打开初始化窗口失败')
   }
 }
 
@@ -539,10 +666,44 @@ onMounted(() => {
       }
 
       .download-progress {
+        margin-top: 20px;
+
         p {
-          margin: 0 0 8px 0;
+          margin: 0 0 10px 0;
           font-size: 14px;
           color: #606266;
+        }
+      }
+    }
+  }
+
+  .initialization-settings {
+    padding: 20px 0;
+
+    h3 {
+      margin: 0 0 20px 0;
+      color: #303133;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0 0 30px 0;
+      color: #606266;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .initialization-actions {
+      display: flex;
+      justify-content: center;
+
+      .el-button {
+        padding: 12px 24px;
+        font-size: 16px;
+
+        .el-icon {
+          margin-right: 8px;
         }
       }
     }

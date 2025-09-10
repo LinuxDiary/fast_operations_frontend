@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { useRoutesStore } from '@/stores/routes';
 // 路由拦截器，用于在Electron环境中动态切换API请求的baseURL
 export class RouteInterceptor {
   private static instance: RouteInterceptor;
@@ -39,12 +40,10 @@ export class RouteInterceptor {
   }
 
   // 设置当前路由（通过routes store）
-  public async setCurrentRoute(route: any) {
+  public setCurrentRoute(route: any) {
     if (this.isElectron) {
       try {
-        const { useRoutesStore } = await import('@/stores/routes');
         const routesStore = useRoutesStore();
-
         routesStore.switchRoute(route.id);
       } catch (error) {
         console.error('设置当前路由失败:', error);

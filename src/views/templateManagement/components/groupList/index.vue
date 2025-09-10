@@ -165,7 +165,7 @@ const handleAddTaskConfirm = async () => {
         script_type: script.scriptEntity.script_type,
         description: script.scriptEntity.description,
         tags: script.scriptEntity.tags,
-        script_id: script.id,
+        script_id: script.script_id,
         task_id: taskForm.value.task_id
       }
     })

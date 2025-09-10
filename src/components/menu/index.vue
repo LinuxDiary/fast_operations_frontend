@@ -16,6 +16,9 @@
       text-color="#BFCBD9"
       active-text-color="#03BF8A"
       @mouseleave="handleMenuContainerLeave"
+      @open="handleSubMenuOpen"
+      @close="handleSubMenuClose"
+      @select="handleMenuSelect"
     >
       <template v-for="menu in menus" :key="menu.path">
         <sidebar-item
@@ -23,6 +26,8 @@
           :activeMenu="activeMenu"
           :hoveredMenuPath="hoveredMenuPath"
           @menu-hover="handleMenuHover"
+          @submenu-open="handleSubMenuOpen"
+          @submenu-close="handleSubMenuClose"
         />
       </template>
     </el-menu>
@@ -69,16 +74,16 @@ watch(() => route.path, updateActiveMenu, { immediate: true });
 const defaultOpeneds = computed(() => {
   const openedPaths: string[] = [];
 
-  const collectOpenedPaths = (menuItems: any[]) => {
-    menuItems.forEach(item => {
-      if (item.children && item.children.length > 0) {
-        openedPaths.push(item.path);
-        collectOpenedPaths(item.children);
-      }
-    });
-  };
+  // const collectOpenedPaths = (menuItems: any[]) => {
+  //   menuItems.forEach(item => {
+  //     if (item.children && item.children.length > 0) {
+  //       openedPaths.push(item.path);
+  //       collectOpenedPaths(item.children);
+  //     }
+  //   });
+  // };
 
-  collectOpenedPaths(menus.value);
+  // collectOpenedPaths(menus.value);
   return openedPaths;
 });
 
@@ -90,10 +95,24 @@ const defaultOpeneds = computed(() => {
 const handleMenuHover = (element: HTMLElement, menuPath: string) => {
   if (!indicatorRef.value || !menuRef.value) return;
 
+  // 如果menuPath为空，直接清除悬停状态
+  if (!menuPath) {
+    hoveredMenuPath.value = '';
+    indicatorVisible.value = false;
+    return;
+  }
+
   // 记录当前悬停的菜单项路径
   hoveredMenuPath.value = menuPath;
 
   nextTick(() => {
+    // 检查元素是否仍然存在且可见（防止子菜单收起后的延迟调用）
+    if (!element || !element.offsetParent) {
+      indicatorVisible.value = false;
+      hoveredMenuPath.value = '';
+      return;
+    }
+
     const menuContainer = indicatorRef.value?.parentElement;
     if (!menuContainer) return;
 
@@ -118,6 +137,42 @@ const handleMenuContainerLeave = () => {
   // 当鼠标完全离开菜单容器时隐藏指示器并清除悬停状态
   indicatorVisible.value = false;
   hoveredMenuPath.value = '';
+};
+
+/**
+ * 处理子菜单展开事件
+ * @param index 子菜单索引
+ */
+const handleSubMenuOpen = (index: string) => {
+  // 子菜单展开时不需要特殊处理，保持当前状态
+  console.log('子菜单展开:', index);
+};
+
+/**
+ * 处理子菜单收起事件
+ * @param index 子菜单索引
+ */
+const handleSubMenuClose = (index: string) => {
+  // 子菜单收起时，清除悬停状态和隐藏指示器
+  console.log('子菜单收起:', index, '当前悬停路径:', hoveredMenuPath.value);
+  
+  // 直接清除悬停状态，因为子菜单收起时用户肯定不在悬停任何子菜单项
+  if (hoveredMenuPath.value) {
+    console.log('清除悬停状态');
+    hoveredMenuPath.value = '';
+    indicatorVisible.value = false;
+  }
+};
+
+/**
+ * 处理菜单选择事件
+ * @param index 选中的菜单索引
+ */
+const handleMenuSelect = (index: string) => {
+  console.log('菜单选择:', index);
+  // 菜单选择时也清除悬停状态
+  hoveredMenuPath.value = '';
+  indicatorVisible.value = false;
 };
 </script>
 
@@ -158,7 +213,7 @@ const handleMenuContainerLeave = () => {
   :deep(.el-menu-item) {
     // background: #000!important;
     //   margin-left: 54px;
-    margin-top: 0px;
+    margin-top: 10px;
     margin-bottom: 0px;
   }
 }
@@ -167,20 +222,6 @@ const handleMenuContainerLeave = () => {
   height: calc(100vh - 58px);
   overflow: auto;
 
-  .el-menu-item {
-    &.is-active {
-    }
-
-    &:hover {
-    }
-  }
-
-  .el-sub-menu {
-    .el-sub-menu__title {
-      &:hover {
-      }
-    }
-  }
 }
 
 // 移动指示器样式

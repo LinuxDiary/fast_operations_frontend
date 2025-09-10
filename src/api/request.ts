@@ -17,8 +17,8 @@ const showLoginTimeoutMessage = (error: any) => {
   if (!loginTimeoutMessageShown) {
     loginTimeoutMessageShown = true
     const msg =
-      error.response.data.message === 'Invalid admin token' ||
-        error.response.data.message === 'User token expired'
+      /Invalid .* token/.test(error.response.data.message) ||
+        /.* token expired/.test(error.response.data.message)
         ? '登录超时，请重新登录！'
         : error.response.data.message
     // if(msg)

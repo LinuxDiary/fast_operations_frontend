@@ -111,6 +111,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowDown, ArrowUp, Edit, Delete, Loading } from '@element-plus/icons-vue'
 import { useRoutesStore, type RouteItem } from '@/stores/routes'
 import { envManager } from '@/utils/envManager'
+import { routeInterceptor, testRouteConnection } from '@/utils/routeInterceptor'
 
 const visible = ref(false)
 const showAddDialog = ref(false)
@@ -212,14 +213,13 @@ const handleSwitchRoute = async (id: string) => {
 // 更新全局线路配置
 const updateGlobalRoute = async (route: RouteItem) => {
   console.log('切换到线路:', route)
-  
+
   // 检测是否在Electron环境中
   const isElectron = !!(window as any).electronAPI
   if (isElectron) {
     // 在Electron环境中使用路由拦截器设置当前路由
-    const { routeInterceptor } = await import('@/utils/routeInterceptor')
     routeInterceptor.setCurrentRoute(route)
-    
+
     // 同时更新环境变量管理器
     envManager.setApiBaseUrl(route.baseUrl)
     if (route.wsUrl) {
@@ -343,7 +343,7 @@ const refreshAllRoutes = async () => {
     refreshingRoutes.value.add(route.id)
 
     try {
-      const delay = await testRouteConnection(route.baseUrl)
+      const delay = await testRoute(route.baseUrl)
       routesStore.updateRouteDelay(route.id, delay)
     } catch {
       routesStore.updateRouteDelay(route.id, 0)
@@ -357,11 +357,10 @@ const refreshAllRoutes = async () => {
 }
 
 // 测试线路连接
-const testRouteConnection = async (baseUrl: string): Promise<number> => {
+const testRoute = async (baseUrl: string): Promise<number> => {
   try {
     // 使用路由拦截器的测试连接功能
-    const { testRouteConnection: testConnection } = await import('@/utils/routeInterceptor')
-    return await testConnection(baseUrl)
+    return await testRouteConnection(baseUrl)
   } catch {
     return 0
   }
