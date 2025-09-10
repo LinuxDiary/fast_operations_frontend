@@ -168,7 +168,7 @@ const router = createRouter({
             icon: 'el-icon-setting',
           },
         },
-         {
+        {
           path: '/workOrder',
           name: 'workOrder',
           component: () => import('@/views/workOrder/index.vue'),
@@ -237,6 +237,15 @@ const router = createRouter({
           component: () => import('@/views/startTaskManagement/index.vue'),
           meta: {
             title: '开机任务管理',
+            icon: 'el-icon-setting',
+          },
+        },
+        {
+          path: '/awsStatement',
+          name: 'awsStatement',
+          component: () => import('@/views/awsStatement/index.vue'),
+          meta: {
+            title: 'aws账户账单',
             icon: 'el-icon-setting',
           },
         },
