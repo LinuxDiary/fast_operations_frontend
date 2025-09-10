@@ -141,9 +141,6 @@
           <el-form-item label="验证码">
             <el-input v-model="totpCode" placeholder="请输入6位验证码" maxlength="6" style="width: 200px" />
           </el-form-item>
-          <el-form-item>
-            <el-button type="primary" @click="handleTotpVerify">校验</el-button>
-          </el-form-item>
         </el-form>
       </div>
 
@@ -275,6 +272,16 @@ const handleVerificationStatusChange = async (type: string, row: any) => {
     if (row.fa2 === true) {
       showTotpDialog.value = true;
       currentUser.value = row;
+      // 调用接口获取TOTP二维码
+      try {
+        const result = await administrator.getTotpQrcode({ admin_id: row.id });
+        if (result && result.qr) {
+          qrCodeUrl.value = result.qr;
+        }
+      } catch (error) {
+        console.error('获取二维码失败:', error);
+        ElMessage.error('获取二维码失败');
+      }
       return;
     }
     const isdel = await ElMessageBox.confirm('确定要关闭该管理员的二次验证吗？', '提示', {
@@ -310,6 +317,16 @@ const handleVerificationStatusChange = async (type: string, row: any) => {
     // 显示二次验证设置弹窗
     showTotpDialog.value = true;
     currentUser.value = row;
+    // 调用接口获取TOTP二维码
+    try {
+      const result = await administrator.getTotpQrcode({ admin_id: row.id });
+      if (result && result.qr) {
+        qrCodeUrl.value = result.qr;
+      }
+    } catch (error) {
+      console.error('获取二维码失败:', error);
+      ElMessage.error('获取二维码失败');
+    }
   } else if (type == 'close') {
     const isdel = await ElMessageBox.confirm('确定要关闭该管理员的二次验证吗？', '提示', {
       confirmButtonText: '确定',
@@ -388,8 +405,8 @@ const handleAdminChange = async (type: string, row: any) => {
   }
 };
 
-// TOTP验证码校验
-const handleTotpVerify = () => {
+// 确认开启二次验证
+const handleConfirmTotp = async () => {
   if (!totpCode.value) {
     ElMessage.warning('请输入验证码');
     return;
@@ -398,17 +415,15 @@ const handleTotpVerify = () => {
     ElMessage.warning('验证码必须是6位数字');
     return;
   }
-  ElMessage.success('验证码验证成功');
-};
-
-// 确认开启二次验证
-const handleConfirmTotp = async () => {
-  if (!totpCode.value) {
-    ElMessage.warning('请输入验证码');
-    return;
-  }
 
   try {
+    // 先验证TOTP令牌
+    await administrator.verifyTotpToken({
+      admin_id: currentUser.value.id,
+      code: totpCode.value,
+    });
+
+    // 验证成功后开启二次验证
     const params = {
       id: currentUser.value.id,
       fa2: true,
@@ -421,7 +436,7 @@ const handleConfirmTotp = async () => {
     handleSearch();
   } catch (error) {
     console.error('开启二次验证失败:', error);
-    ElMessage.error('开启二次验证失败');
+    ElMessage.error('验证码校验失败或开启二次验证失败');
   }
 };
 
@@ -442,9 +457,6 @@ const getCloseCallBack = () => {
 };
 
 onMounted(async () => {
-  // 模拟二维码URL
-  qrCodeUrl.value =
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
   await handleSearch();
 });
 </script>
