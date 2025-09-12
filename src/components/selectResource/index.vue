@@ -4,24 +4,33 @@
     @visible-change="handleVisibleChange" style="width: 200px;" :collapse-tags="multiple"
     :collapse-tags-tooltip="multiple" :max-collapse-tags="multiple ? 3 : undefined">
     <el-option v-for="item in flattenedOptions" :key="item.value" :label="item.label" :value="item.value"
-      :style="{ paddingLeft: `${item.level * 20 + 12}px` }" :disabled="!multiple && item.type === 'directory'"
-      @click.stop="handleOptionClick(item, $event)">
+      :style="{ paddingLeft: `${item.level * 20 + 12}px`}">
       <div class="resource-option">
-        <div class="resource-icon">
-          <el-icon v-if="item.type === 'directory' && !item.expanded">
-            <FolderOpened />
+        <!-- 展开/收起按钮 -->
+        <div class="expand-button" v-if="item.type === 'directory'" @click.stop="toggleExpand(item)">
+          <el-icon v-if="item.loading">
+            <Loading />
           </el-icon>
-          <el-icon v-else-if="item.type === 'directory' && item.expanded">
+          <el-icon v-else-if="item.expanded">
+            <ArrowDown />
+          </el-icon>
+          <el-icon v-else>
+            <ArrowRight />
+          </el-icon>
+        </div>
+        <div class="expand-button" v-else></div>
+        
+        <!-- 资源图标 -->
+        <div class="resource-icon">
+          <el-icon v-if="item.type === 'directory'">
             <Folder />
           </el-icon>
           <el-icon v-else>
             <Document />
           </el-icon>
         </div>
+        
         <span class="resource-label">{{ item.label }}</span>
-        <el-icon v-if="item.loading" class="loading-icon">
-          <Loading />
-        </el-icon>
       </div>
     </el-option>
 
@@ -36,7 +45,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { FolderOpened, Folder, Document, Loading } from '@element-plus/icons-vue'
+import { Folder, Document, Loading, ArrowRight, ArrowDown } from '@element-plus/icons-vue'
 import { resourceSpace } from '@/api/internal'
 import { ElMessage } from 'element-plus'
 
@@ -180,46 +189,27 @@ const toggleExpand = async (node: TreeNode) => {
   }
 }
 
-// 处理选项点击
-const handleOptionClick = async (item: TreeNode, event: Event) => {
-  if (item.type === 'directory') {
-    // 如果是目录，展开/收起，并阻止事件冒泡
-    event.preventDefault()
-    event.stopPropagation()
-    await toggleExpand(item)
-    return false
-  }
-  // 文件夹不加入已选项，只有文件才能被选中
-}
+// 处理选项点击 - 现在由el-option的默认行为处理选择逻辑
 
 // 处理选择变化
 const handleChange = (values: string | string[]) => {
   if (props.multiple) {
     // 多选模式
     const valuesArray = Array.isArray(values) ? values : [values]
-    // 过滤掉文件夹，只保留文件
-    const fileNodes = flattenedOptions.value.filter(item =>
-      valuesArray.includes(item.value) && item.type !== 'directory'
+    // 获取所有选中的节点（包括文件和文件夹）
+    const selectedNodes = flattenedOptions.value.filter(item =>
+      valuesArray.includes(item.value)
     )
 
-    // 更新selectedValue，移除文件夹的值
-    const fileValues = fileNodes.map(node => node.value)
-    selectedValue.value = fileValues
-
-    emit('change', fileNodes)
+    selectedValue.value = valuesArray
+    emit('change', selectedNodes)
   } else {
     // 单选模式
     const value = Array.isArray(values) ? values[0] : values
     if (value) {
       const selectedNode = flattenedOptions.value.find(item => item.value === value)
-      if (selectedNode && selectedNode.type !== 'directory') {
-        selectedValue.value = value
-        emit('change', selectedNode)
-      } else {
-        // 如果选择的是文件夹，清空选择
-        selectedValue.value = ''
-        emit('change', null)
-      }
+      selectedValue.value = value
+      emit('change', selectedNode)
     } else {
       selectedValue.value = ''
       emit('change', null)
@@ -331,12 +321,36 @@ defineExpose({
 .resource-option {
   display: flex;
   align-items: center;
+  gap: 8px;
   width: 100%;
 
-  .resource-icon {
-    margin-right: 8px;
+  .expand-button {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
     display: flex;
     align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: background-color 0.2s;
+
+    &:hover {
+      background-color: var(--el-color-primary-light-9);
+    }
+
+    .el-icon {
+      font-size: 12px;
+    }
+  }
+
+  .resource-icon {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
     .el-icon {
       cursor: pointer;
@@ -353,12 +367,6 @@ defineExpose({
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .loading-icon {
-    margin-left: auto;
-    color: #409eff;
-    animation: rotate 1s linear infinite;
   }
 }
 

@@ -1,7 +1,5 @@
 <template>
   <div class="data-editor">
-
-
     <div class="fields-container">
       <div v-for="(field, index) in fields" :key="field.id" class="field-item">
         <!-- 字段行 -->
@@ -11,18 +9,14 @@
             <el-tag size="small" :type="getTypeTagType(field.type)">{{ getTypeLabel(field.type) }}</el-tag>
             <span class="field-key">{{ field.content || '未命名值' }}</span>
             <el-tooltip v-if="field.description" :content="field.description" placement="top">
-            <span class="field-desc">
-                描述：{{ field.description || '' }}
-              </span>
+              <span class="field-desc"> 描述：{{ field.description || '' }} </span>
             </el-tooltip>
           </div>
           <div class="field-actions" @click.stop>
             <el-button type="primary" size="small" text @click="toggleEdit(index)">
               {{ field.isEditing ? '收起' : '编辑' }}
             </el-button>
-            <el-button type="danger" size="small" text @click="removeField(index)">
-              删除
-            </el-button>
+            <el-button type="danger" size="small" text @click="removeField(index)"> 删除 </el-button>
           </div>
         </div>
 
@@ -34,7 +28,7 @@
               <el-input v-model="field.key" placeholder="请输入字段名" clearable @input="syncToParent" />
             </el-form-item>
             <!-- 字段名 -->
-            <el-form-item label="描述" >
+            <el-form-item label="描述">
               <el-input v-model="field.description" placeholder="请输入描述" clearable @input="syncToParent" />
             </el-form-item>
 
@@ -51,8 +45,14 @@
             <!-- 常量类型内容 -->
             <template v-if="field.type === 'constant'">
               <el-form-item label="常量值">
-                <el-input v-model="field.content" type="textarea" :rows="3" placeholder="请输入常量值（支持JSON格式）"
-                  @blur="validateJSON(field)" @input="syncToParent" />
+                <el-input
+                  v-model="field.content"
+                  type="textarea"
+                  :rows="3"
+                  placeholder="请输入常量值（支持JSON格式）"
+                  @blur="validateJSON(field)"
+                  @input="syncToParent"
+                />
                 <div v-if="field.jsonError" class="error-text">{{ field.jsonError }}</div>
               </el-form-item>
             </template>
@@ -69,7 +69,12 @@
               <el-form-item label="函数参数">
                 <div class="params-container">
                   <div v-for="(param, paramIndex) in field.params" :key="paramIndex" class="param-item">
-                    <el-input v-model="field.params[paramIndex]" placeholder="参数名" size="small" @input="syncToParent" />
+                    <el-input
+                      v-model="field.params[paramIndex]"
+                      placeholder="参数名"
+                      size="small"
+                      @input="syncToParent"
+                    />
                     <el-button type="danger" size="small" text @click="removeParam(field, paramIndex)">
                       <el-icon>
                         <Close />
@@ -86,8 +91,13 @@
               </el-form-item>
 
               <el-form-item label="函数体">
-                <el-input v-model="field.body" type="textarea" :rows="3" placeholder="请输入函数体，例如: return x + y"
-                  @input="syncToParent" />
+                <el-input
+                  v-model="field.body"
+                  type="textarea"
+                  :rows="3"
+                  placeholder="请输入函数体，例如: return x + y"
+                  @input="syncToParent"
+                />
               </el-form-item>
             </template>
 
@@ -95,8 +105,12 @@
             <template v-if="field.type === 'resource'">
               <el-form-item label="选择资源">
                 <el-select v-model="field.content" placeholder="请选择资源" filterable @change="syncToParent">
-                  <el-option v-for="resource in resourceOptions" :key="resource.value" :label="resource.label"
-                    :value="resource.value" />
+                  <el-option
+                    v-for="resource in resourceOptions"
+                    :key="resource.value"
+                    :label="resource.label"
+                    :value="resource.value"
+                  />
                 </el-select>
               </el-form-item>
             </template>
@@ -128,15 +142,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
-import { Plus, Close } from '@element-plus/icons-vue'
-import selectField from '@/views/cloud/build/components/selectField.vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue';
+import { Plus, Close } from '@element-plus/icons-vue';
+import selectField from '@/views/cloud/build/components/selectField.vue';
 const handleFieldConfirm = (field: any) => {
   if (field) {
     Object.keys(field).forEach(key => {
-      const _index = fields.value.findIndex((item) => item.key === key)
+      const _index = fields.value.findIndex(item => item.key === key);
       if (_index !== -1) {
-        fields.value[_index].content = field[key]
+        fields.value[_index].content = field[key];
       } else {
         const newField: FieldItem = {
           id: generateId(),
@@ -145,61 +159,61 @@ const handleFieldConfirm = (field: any) => {
           content: field[key],
           params: [],
           body: '',
-          isEditing: false
-        }
-        fields.value.push(newField)
+          isEditing: false,
+        };
+        fields.value.push(newField);
       }
-    })
+    });
   }
-  const data = generateData()
-  console.log(data)
+  const data = generateData();
+  console.log(data);
   // syncToParent()
-}
+};
 interface FieldItem {
-  id: string
-  key: string
-  type: 'constant' | 'variable' | 'function' | 'resource'
-  content: any
-  params?: string[]
-  body?: string
-  jsonError?: string
-  isEditing?: boolean
-  description?: string
+  id: string;
+  key: string;
+  type: 'constant' | 'variable' | 'function' | 'resource';
+  content: any;
+  params?: string[];
+  body?: string;
+  jsonError?: string;
+  isEditing?: boolean;
+  description?: string;
 }
 
 interface Props {
-  modelValue?: Record<string, any>
+  modelValue?: Record<string, any>;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  modelValue: () => ({})
-})
+  modelValue: () => ({}),
+});
 
 // 资源选项列表（组件内部管理）
 const resourceOptions = ref([
   { label: '资源1', value: 'resource1' },
   { label: '资源2', value: 'resource2' },
-  { label: '资源3', value: 'resource3' }
-])
+  { label: '资源3', value: 'resource3' },
+]);
 
 // 获取资源列表的方法（后续可以替换为API调用）
 const loadResourceOptions = async () => {
   // TODO: 这里后续可以替换为实际的API调用
   // const res = await getResourceList()
   // resourceOptions.value = res.list
-  console.log('加载资源列表')
-}
+  console.log('加载资源列表');
+};
 
 const emit = defineEmits<{
-  'update:modelValue': [value: Record<string, any>]
-}>()
+  'update:modelValue': [value: Record<string, any>];
+}>();
 
-const fields = ref<FieldItem[]>([])
+const fields = ref<FieldItem[]>([]);
 
 // 生成唯一ID
 const generateId = () => {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 11)
-}
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 11);
+};
 
 // 添加字段
 const addField = () => {
@@ -210,16 +224,16 @@ const addField = () => {
     content: '',
     params: [],
     body: '',
-    isEditing: true
-  }
-  fields.value.push(newField)
-  syncToParent()
-}
+    isEditing: true,
+  };
+  fields.value.push(newField);
+  syncToParent();
+};
 
 // 切换编辑状态
 const toggleEdit = (index: number) => {
-  fields.value[index].isEditing = !fields.value[index].isEditing
-}
+  fields.value[index].isEditing = !fields.value[index].isEditing;
+};
 
 // 获取类型标签类型
 const getTypeTagType = (type: string) => {
@@ -227,10 +241,10 @@ const getTypeTagType = (type: string) => {
     constant: 'info',
     variable: 'warning',
     function: 'success',
-    resource: 'danger'
-  }
-  return typeMap[type] || 'info'
-}
+    resource: 'danger',
+  };
+  return typeMap[type] || 'info';
+};
 
 // 获取类型标签文本
 const getTypeLabel = (type: string) => {
@@ -238,113 +252,113 @@ const getTypeLabel = (type: string) => {
     constant: '常量',
     variable: '变量',
     function: '函数',
-    resource: '资源'
-  }
-  return labelMap[type] || '未知'
-}
+    resource: '资源',
+  };
+  return labelMap[type] || '未知';
+};
 
 // 删除字段
 const removeField = (index: number) => {
-  fields.value.splice(index, 1)
-  syncToParent()
-}
+  fields.value.splice(index, 1);
+  syncToParent();
+};
 
 // 处理类型变化
 const handleTypeChange = (field: FieldItem) => {
-  field.content = ''
-  field.jsonError = ''
+  field.content = '';
+  field.jsonError = '';
 
   if (field.type === 'function') {
-    field.params = []
-    field.body = ''
+    field.params = [];
+    field.body = '';
   }
-  syncToParent()
-}
+  syncToParent();
+};
 
 // 添加函数参数
 const addParam = (field: FieldItem) => {
-  if (!field.params) field.params = []
-  field.params.push('')
-  syncToParent()
-}
+  if (!field.params) field.params = [];
+  field.params.push('');
+  syncToParent();
+};
 
 // 删除函数参数
 const removeParam = (field: FieldItem, index: number) => {
   if (field.params) {
-    field.params.splice(index, 1)
+    field.params.splice(index, 1);
   }
-  syncToParent()
-}
+  syncToParent();
+};
 
 // 验证JSON格式
 const validateJSON = (field: FieldItem) => {
   if (field.type === 'constant' && field.content) {
     try {
-      JSON.parse(field.content)
-      field.jsonError = ''
+      JSON.parse(field.content);
+      field.jsonError = '';
     } catch (error) {
       // 如果不是JSON格式，尝试作为普通字符串处理
-      field.jsonError = ''
+      field.jsonError = '';
     }
   }
-}
+};
 
 // 生成最终数据
 const generateData = () => {
-  const result: Record<string, any> = {}
+  const result: Record<string, any> = {};
 
   fields.value.forEach(field => {
-    if (!field.key.trim()) return
+    if (!field.key.trim()) return;
 
     const fieldData: any = {
       type: field.type,
-      description: field.description
-    }
+      description: field.description,
+    };
 
     switch (field.type) {
       case 'constant':
         try {
-          fieldData.content = JSON.parse(field.content)
+          fieldData.content = JSON.parse(field.content);
         } catch {
-          fieldData.content = field.content
+          fieldData.content = field.content;
         }
-        break
+        break;
 
       case 'variable':
-        fieldData.content = field.content
-        break
+        fieldData.content = field.content;
+        break;
 
       case 'function':
         if (field.params && field.params.length > 0) {
           fieldData.content = {
             params: field.params.filter(p => p.trim()),
-            body: field.body || ''
-          }
+            body: field.body || '',
+          };
         } else {
-          fieldData.content = field.body || ''
+          fieldData.content = field.body || '';
         }
-        break
+        break;
 
       case 'resource':
-        fieldData.content = field.content
-        break
+        fieldData.content = field.content;
+        break;
     }
 
-    result[field.key] = fieldData
-  })
+    result[field.key] = fieldData;
+  });
 
-  return result
-}
+  return result;
+};
 
 // 预览JSON
 const previewJson = computed(() => {
-  const data = generateData()
-  return JSON.stringify(data, null, 2)
-})
+  const data = generateData();
+  return JSON.stringify(data, null, 2);
+});
 
 // 从外部数据初始化
 const initFromData = (data: Record<string, any>) => {
-  fields.value = []
+  fields.value = [];
 
   Object.entries(data).forEach(([key, value]) => {
     const field: FieldItem = {
@@ -354,74 +368,72 @@ const initFromData = (data: Record<string, any>) => {
       content: '',
       params: [],
       body: '',
-      description: value.description
-    }
+      description: value.description,
+    };
 
     switch (value.type) {
       case 'constant':
       case 'variable':
       case 'resource':
-        field.content = typeof value.content === 'object'
-          ? JSON.stringify(value.content, null, 2)
-          : value.content
-        break
+        field.content = typeof value.content === 'object' ? JSON.stringify(value.content, null, 2) : value.content;
+        break;
 
       case 'function':
         if (typeof value.content === 'object' && value.content.params) {
-          field.params = [...value.content.params]
-          field.body = value.content.body || ''
+          field.params = [...value.content.params];
+          field.body = value.content.body || '';
         } else {
-          field.body = value.content || ''
-          field.params = []
+          field.body = value.content || '';
+          field.params = [];
         }
-        break
+        break;
     }
 
-    fields.value.push(field)
-  })
-}
+    fields.value.push(field);
+  });
+};
 
 // 手动同步数据到外部
 const syncToParent = () => {
-  isInternalUpdate.value = true
-  const data = generateData()
-  emit('update:modelValue', data)
+  isInternalUpdate.value = true;
+  const data = generateData();
+  emit('update:modelValue', data);
   // 使用nextTick确保DOM更新完成后再重置标记
   nextTick(() => {
-    isInternalUpdate.value = false
-  })
-}
+    isInternalUpdate.value = false;
+  });
+};
 
 // 从外部数据初始化
 const initializeFromProps = () => {
   if (props.modelValue && Object.keys(props.modelValue).length > 0) {
-    initFromData(props.modelValue)
+    initFromData(props.modelValue);
   }
-}
+};
 
 // 标记是否正在内部更新，避免循环
-const isInternalUpdate = ref(false)
+const isInternalUpdate = ref(false);
 
 // 监听外部数据变化
 watch(
   () => props.modelValue,
-  (newValue) => {
+  newValue => {
     if (!isInternalUpdate.value) {
       if (newValue && Object.keys(newValue).length > 0) {
-        initFromData(newValue)
+        initFromData(newValue);
       } else {
         // 如果外部数据为空，清空字段列表
-        fields.value = []
+        fields.value = [];
       }
     }
   },
   { immediate: true, deep: true }
-)
+);
 
 // 组件挂载时加载资源列表
 onMounted(() => {
-  loadResourceOptions()
-})
+  loadResourceOptions();
+});
 
 // 暴露方法
 defineExpose({
@@ -430,8 +442,8 @@ defineExpose({
   initFromData,
   loadResourceOptions,
   syncToParent,
-  toggleEdit
-})
+  toggleEdit,
+});
 </script>
 
 <style scoped lang="scss">
@@ -474,8 +486,12 @@ defineExpose({
             color: #303133;
             font-size: 14px;
             min-width: 100px;
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
           }
-          .field-desc{
+          .field-desc {
             font-size: 12px;
             color: #909399;
             max-width: 200px;
