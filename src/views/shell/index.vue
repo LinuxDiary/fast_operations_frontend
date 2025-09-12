@@ -61,13 +61,13 @@
       <!-- 多tab模式：显示多个terminal -->
       <div v-if="isMultiMode" class="multi-shell-container">
         <div v-for="tab in shellTabs" :key="tab.id" v-show="activeTabId === tab.id" class="shell-tab-content">
-          <TerminalShell :ref="(el) => setShellRef(el, tab.id)" :standalone="true" />
+          <TerminalShell :ref="(el) => setShellRef(el, tab.id)" :standalone="true" :server-data="tab.serverData" />
         </div>
       </div>
 
       <!-- 单tab模式：显示单个terminal -->
       <div v-else class="single-shell-container">
-        <TerminalShell ref="tableShellRef" :standalone="true" />
+        <TerminalShell ref="tableShellRef" :standalone="true" :server-data="currentServer.serverData" />
       </div>
     </div>
   </div>
@@ -89,16 +89,31 @@ const connecting = ref(false)
 const isMultiMode = ref(route.query.mode === 'multi')
 
 // 多tab模式的状态管理
-const shellTabs = ref<Array<{ id: number, name: string, host: string, port: string }>>([])
+const shellTabs = ref<Array<{ id: number, name: string, host: string, port: string, serverData?: any }>>([])
 const activeTabId = ref<number>(-1)
 const shellRefs = ref<Record<string, any>>({})
+
+// 解析完整的服务器数据
+const parseServerData = () => {
+  try {
+    if (route.query.serverData) {
+      const parsed = JSON.parse(decodeURIComponent(route.query.serverData as string))
+      console.log('解析到的完整服务器数据:', parsed)
+      return parsed
+    }
+  } catch (error) {
+    console.warn('解析serverData失败:', error)
+  }
+  return null
+}
 
 // 当前服务器信息（单tab模式）
 const currentServer = ref({
   id: route.query.serverId as string,
   name: decodeURIComponent(route.query.serverName as string || ''),
   host: route.query.host as string,
-  port: route.query.port as string
+  port: route.query.port as string,
+  serverData: parseServerData() // 添加完整的服务器数据
 })
 
 // 待发送的命令
@@ -116,12 +131,13 @@ const setShellRef = (el: any, tabId: number) => {
 
 // 初始化多tab模式
 if (isMultiMode.value) {
-  // 添加初始tab
+  // 添加初始tab，包含serverData
   const initialTab = {
     id: currentServer.value.id,
     name: currentServer.value.name,
     host: currentServer.value.host,
-    port: currentServer.value.port
+    port: currentServer.value.port,
+    serverData: currentServer.value.serverData // 添加完整的服务器数据
   }
   shellTabs.value.push(initialTab)
   activeTabId.value = initialTab.id
@@ -226,7 +242,7 @@ const closeTab = (tabId: number) => {
 /**
  * 添加新tab
  */
-const addTab = (serverInfo: { id: string, name: string, host: string, port: string }, command?: string) => {
+const addTab = (serverInfo: { id: string, name: string, host: string, port: string, serverData?: any }, command?: string) => {
   console.log('添加新tab:', serverInfo,shellTabs.value,command)
   // 检查是否已存在相同的tab
   const existingTab = shellTabs.value.find(t => t.id == serverInfo.id)
@@ -239,8 +255,15 @@ const addTab = (serverInfo: { id: string, name: string, host: string, port: stri
     return
   }
 
-  // 添加新tab
-  shellTabs.value.push(serverInfo)
+  // 添加新tab，包含serverData
+  const newTab = {
+    id: serverInfo.id,
+    name: serverInfo.name,
+    host: serverInfo.host,
+    port: serverInfo.port,
+    serverData: serverInfo.serverData // 保存完整的服务器数据
+  }
+  shellTabs.value.push(newTab)
   switchTab(serverInfo.id)
 
   // 如果有命令，保存到sessionStorage和pendingCommands
@@ -255,7 +278,8 @@ const addTab = (serverInfo: { id: string, name: string, host: string, port: stri
   nextTick(() => {
     const shellRef = shellRefs.value[serverInfo.id]
     if (shellRef) {
-      shellRef.open(serverInfo)
+      // 传递完整的服务器数据给TerminalShell
+      shellRef.open(serverInfo.serverData || serverInfo)
       // 开始检查连接状态
       // setTimeout(() => {
       //   checkConnectionAndSendCommand(serverInfo.id)
@@ -363,9 +387,9 @@ const handleMessage = (event: MessageEvent) => {
   switch (event.data.type) {
     case 'ADD_SHELL_TAB':
       // 添加新的shell tab
-      const { id, name, host, port, command } = event.data.data
+      const { id, name, host, port, command, serverData } = event.data.data
 
-      addTab({ id, name, host, port }, command)
+      addTab({ id, name, host, port, serverData }, command)
       break
 
     case 'SET_INITIAL_COMMAND':

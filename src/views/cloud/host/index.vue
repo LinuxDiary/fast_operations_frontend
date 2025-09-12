@@ -517,16 +517,11 @@ onMounted(async () => {
 const shellManager = createCloudHostShellManager()
 
 const handleShell = (row: any) => {
-  // 转换为标准的ServerInfo格式
-  const serverInfo: ServerInfo = {
-    id: row.id,
-    name: row.name,
-    instance_id: row.instance_id,
-    instance: row.instance
-  }
-
-  // 使用shell管理器处理
-  shellManager.handleShell(serverInfo)
+  // 传递完整的row数据，包含ssh_user等信息
+  console.log('云主机页面传递的row数据:', row);
+  
+  // 使用shell管理器处理，传递完整的row数据
+  shellManager.handleShell(row)
 }
 
 

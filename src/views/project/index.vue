@@ -1,39 +1,71 @@
 <template>
   <div class="page_client_config page-container">
-      <div class="host-search">
-        <el-form :inline="true" :model="searchForm" class="demo-form-inline">
-          <el-form-item label="项目名">
-            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入项目名" clearable
-              @keyup.enter="handleSearchClick"></el-input>
-          </el-form-item>
-          <el-form-item label="标签">
-            <TagSelector style="width: 200px" v-model="searchForm.tags" type="template" />
-          </el-form-item>
-          <el-form-item>
-            <el-button type="default" @click="handleResetClick">重置</el-button>
-            <el-button type="primary" @click="handleSearchClick">搜索</el-button>
-          </el-form-item>
-        </el-form>
-      </div>
+    <div class="host-search">
+      <el-form :inline="true" :model="searchForm" class="demo-form-inline">
+        <el-form-item label="项目名">
+          <el-input
+            style="width: 200px"
+            v-model="searchForm.name"
+            placeholder="请输入项目名"
+            clearable
+            @keyup.enter="handleSearchClick"
+          ></el-input>
+        </el-form-item>
+        <el-form-item label="标签">
+          <TagSelector style="width: 200px" v-model="searchForm.tags" type="template" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="default" @click="handleResetClick">重置</el-button>
+          <el-button type="primary" @click="handleSearchClick">搜索</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
     <div class="table_date project-list">
       <div class="create_btn project-actions">
-        <el-button id="create-project-btn" type="primary" @click="createClientHandler" style="text-align: right;">创建项目</el-button>
-        <el-button id="import-project-btn" type="default" @click="handleImport" plain style="text-align: right;">导入</el-button>
-
+        <el-button id="create-project-btn" type="primary" @click="createClientHandler" style="text-align: right"
+          >创建项目</el-button
+        >
+        <el-button id="import-project-btn" type="default" @click="handleImport" plain style="text-align: right"
+          >导入</el-button
+        >
       </div>
 
-      <div style="height: calc(100vh - 300px);">
-        <el-table :data="clientConfigDate" ref="tableRef" row-key="key" v-loading="tableLoading" class="project-table"
-          @cell-dblclick="handleOpenDetail">
+      <div style="height: calc(100vh - 300px)">
+        <el-table
+          :data="clientConfigDate"
+          ref="tableRef"
+          row-key="key"
+          v-loading="tableLoading"
+          class="project-table"
+          @cell-dblclick="handleOpenDetail"
+        >
           <el-table-column type="index" label="序号" width="100"></el-table-column>
           <el-table-column prop="id" label="ID">
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" type="primary" @dbclick.stop @click.stop="handleCopy(row.id)">{{ row.id
-              }}</el-tag>
+              <el-tag
+                style="cursor: pointer"
+                size="small"
+                type="primary"
+                @dbclick.stop
+                @click.stop="handleCopy(row.id)"
+                >{{ row.id }}</el-tag
+              >
             </template>
           </el-table-column>
           <el-table-column prop="name" label="项目名称"></el-table-column>
           <!-- <el-table-column prop="desc" label="项目描述"></el-table-column> -->
+          <el-table-column prop="createdAt" label="创建时间">
+            <template #default="{ row }">
+              <!-- {{ new Date(Number(row.createdAt)).toLocaleString() }} -->
+              {{ dateUtil(row.createdAt).format('YYYY-MM-DD hh:mm:ss') }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="updatedAt" label="更新时间">
+            <template #default="{ row }">
+              <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
+              {{ dateUtil(row.updatedAt).format('YYYY-MM-DD hh:mm:ss') }}
+            </template>
+          </el-table-column>
           <el-table-column label="操作" :width="380" fixed="right">
             <template #default="{ row }">
               <div class="project-operation-buttons">
@@ -52,9 +84,17 @@
         </el-table>
       </div>
       <!-- 分页器 -->
-      <el-pagination class="project-pagination" style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
-        :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"
-        @change="getData" />
+      <el-pagination
+        class="project-pagination"
+        style="margin-top: 10px"
+        v-model:currentPage="query.page"
+        v-model:page-size="query.size"
+        :total="total"
+        background
+        layout="->,total, sizes, prev, pager, next, jumper"
+        :page-sizes="[100, 200, 300, 500]"
+        @change="getData"
+      />
     </div>
   </div>
   <!-- 创建项目 -->
@@ -62,86 +102,78 @@
 
   <PrrojectDetail ref="detailRef" />
   <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
-
 </template>
 <script setup lang="ts">
-import { ref,  onMounted, reactive,  } from 'vue';
+import { ref, onMounted, reactive } from 'vue';
 import editProject from '@/views/templateManagement/editTemplate.vue';
-import PrrojectDetail from './detail.vue'
-import {
-  cloneProject,
-  deleteProject,
-  getProjectList,
-  importProject
-} from '@/api';
-import { useClipboard } from '@vueuse/core'
+import PrrojectDetail from './detail.vue';
+import { cloneProject, deleteProject, getProjectList, importProject } from '@/api';
+import { useClipboard } from '@vueuse/core';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import importCodeDialog from '@/components/importCodeDialog/index.vue'
-import { SourceType, useDownloadStore } from '@/stores/download'
-import TagSelector from '@/components/TagSelector/index.vue'
+import importCodeDialog from '@/components/importCodeDialog/index.vue';
+import { SourceType, useDownloadStore } from '@/stores/download';
+import TagSelector from '@/components/TagSelector/index.vue';
+import dateUtil from '@/utils/date';
 
 const tableRef = ref();
 const tableLoading = ref(false);
 
-const { copy } = useClipboard({ legacy: true });    // 复制
+const { copy } = useClipboard({ legacy: true }); // 复制
 const downloadStore = useDownloadStore(); // 下载管理
 const total = ref(0);
 const query = ref({
   page: 1,
   size: 100,
-})
+});
 const editClientConfigRef = ref();
 
 const clientConfigDate = ref<any>([]);
-const detailRef = ref()
+const detailRef = ref();
 
 //默认查询
 const getData = () => {
-  getList()
-
+  getList();
 };
 
 const handleOpenDetail = (row: any) => {
-  detailRef.value.open(row)
-}
+  detailRef.value.open(row);
+};
 const getList = async () => {
   tableLoading.value = true;
-  await getProjectList({ ...query.value,...searchForm }).then(res => {
+  await getProjectList({ ...query.value, ...searchForm }).then(res => {
     clientConfigDate.value = res.data;
-    total.value = res.total
-  })
+    total.value = res.total;
+  });
   tableLoading.value = false;
-}
+};
 
 //创建项目
 const createClientHandler = () => {
-  editClientConfigRef.value.open()
+  editClientConfigRef.value.open();
 };
 //修改项目项目
 const updateClientConfigHandler = (row: any) => {
-  editClientConfigRef.value.open(row)
-
+  editClientConfigRef.value.open(row);
 };
 // 创建项目回调
 const getCloseCallBack = () => {
-  getData()
+  getData();
 };
-
 
 const handleDelete = async (key: string) => {
   await deleteProject(key);
-  ElMessage.success("删除成功");
+  ElMessage.success('删除成功');
   getData();
 };
 
 // 复制
 const handleCopy = async (key: string) => {
   await copy(key);
-  ElMessage.success("复制成功");
+  ElMessage.success('复制成功');
 };
 
 onMounted(async () => {
-  getData()
+  getData();
 });
 
 /**
@@ -166,55 +198,56 @@ const handleExport = async (item: any) => {
     console.error('导出项目失败:', error);
     ElMessage.error('导出项目失败');
   }
-}
+};
 
-const importCodeDialogRef = ref()
+const importCodeDialogRef = ref();
 const importCodeSubmit = async (formData: FormData) => {
   // await importTemplate(code)
-  await importProject(formData)
+  await importProject(formData);
 
-  importCodeDialogRef.value.close()
-  getData()
-
-}
+  importCodeDialogRef.value.close();
+  getData();
+};
 const handleImport = () => {
-  importCodeDialogRef.value.open()
-}
+  importCodeDialogRef.value.open();
+};
 const handleCloneClick = (row: any) => {
   ElMessageBox.confirm('确认克隆该项目吗？', '克隆项目', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
-  }).then(async () => {
-    // 克隆逻辑
-    const res = await cloneProject(row.id);
-    if (res) {
-      ElMessage.success('项目克隆成功');
-      getData();
-    } else {
-      // ElMessage.error('项目克隆失败');
-    }
-  }).catch(() => {
-    // 用户取消操作
-  });
-}
+  })
+    .then(async () => {
+      // 克隆逻辑
+      const res = await cloneProject(row.id);
+      if (res) {
+        ElMessage.success('项目克隆成功');
+        getData();
+      } else {
+        // ElMessage.error('项目克隆失败');
+      }
+    })
+    .catch(() => {
+      // 用户取消操作
+    });
+};
 
 const searchForm = reactive({
   name: '',
-  tags: []
-})
+  tags: [],
+});
 const handleSearchClick = () => {
-  query.value.page = 1
-  getData()
-}
+  query.value.page = 1;
+  getData();
+};
 const handleResetClick = () => {
-  query.value.page = 1
-  searchForm.name = ''
+  query.value.page = 1;
+  searchForm.name = '';
   // searchForm.email = ''
   // searchForm.key = ''
-  searchForm.tags = []
-  getData()
-}
+  searchForm.tags = [];
+  getData();
+};
 </script>
 <style lang="scss" scoped>
 .page_client_config {
@@ -227,7 +260,7 @@ const handleResetClick = () => {
       margin-right: 20px;
       white-space: nowrap;
 
-      >span {
+      > span {
         line-height: 32px;
         margin-right: 5px;
         font-size: 14px;
@@ -241,9 +274,7 @@ const handleResetClick = () => {
       .el-input {
         width: 200px;
       }
-
     }
-
   }
 
   .table_date {
