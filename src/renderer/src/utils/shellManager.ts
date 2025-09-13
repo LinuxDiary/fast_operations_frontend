@@ -98,6 +98,14 @@ export class ShellManager {
       const serverId = this.getServerId(server);
       const serverName = server.name;
       const { host, port } = this.getConnectionInfo(server);
+      
+      // 提取instance_id和ssh_user参数
+      const instanceId = (server as any).instance_id || '';
+      const sshUser = (server as any).ssh_user || '';
+      
+      console.log('Shell管理器接收到的server数据:', server);
+      console.log('提取的instanceId:', instanceId);
+      console.log('提取的sshUser:', sshUser);
 
       // 监听窗口聚焦事件
       const handleWindowFocused = (data: { serverId: string; serverName: string }) => {
@@ -114,13 +122,23 @@ export class ShellManager {
         (window as any).electronAPI.onShellWindowFocused(handleWindowFocused);
       }
 
+      // 构建URL参数，包含instance_id和ssh_user
+      const urlParams = new URLSearchParams({
+        serverId,
+        serverName,
+        host,
+        port: port.toString(),
+        ...(instanceId && { instance_id: instanceId }),
+        ...(sshUser && { ssh_user: sshUser })
+      });
+
       // 使用Electron API创建新窗口或聚焦现有窗口
       (window as any).electronAPI.openShellWindow({
         serverId,
         serverName,
         host,
         port,
-        url: `#/shell?serverId=${serverId}&serverName=${encodeURIComponent(serverName)}&host=${host}&port=${port}`,
+        url: `#/shell?${urlParams.toString()}`,
       });
     } else {
       ElMessage.error('Electron API不可用，请更新应用版本');

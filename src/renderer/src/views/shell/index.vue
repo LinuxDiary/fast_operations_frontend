@@ -105,6 +105,27 @@ const parseServerData = (): ServerInfo | null => {
       const parsed = JSON.parse(decodeURIComponent(route.query.serverData as string));
       console.log('解析到的完整服务器数据:', parsed);
       return parsed as ServerInfo;
+    } else {
+      // 如果没有完整的serverData，从URL参数构建基本的ServerInfo
+      const serverInfo: any = {
+        id: route.query.serverId as string,
+        name: decodeURIComponent((route.query.serverName as string) || ''),
+        host: route.query.host as string,
+        port: parseInt(route.query.port as string) || 22,
+      };
+      
+      // 添加instance_id和ssh_user参数
+      if (route.query.instance_id) {
+        serverInfo.instance_id = route.query.instance_id as string;
+      }
+      if (route.query.ssh_user) {
+        serverInfo.ssh_user = route.query.ssh_user as string;
+      }
+      
+      console.log('URL参数中的instance_id:', route.query.instance_id);
+      console.log('URL参数中的ssh_user:', route.query.ssh_user);
+      console.log('从URL参数构建的服务器数据:', serverInfo);
+      return serverInfo as ServerInfo;
     }
   } catch (error) {
     console.warn('解析serverData失败:', error);
