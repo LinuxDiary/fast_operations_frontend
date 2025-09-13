@@ -112,17 +112,18 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
-const query = ref({
+
+const query = ref<TaskQueryParams>({
   page: 1,
   pageSize: 10,
 });
-const editScriptRef = ref();
-const listData = ref<any>([]);
+const editScriptRef = ref<{ open: (row?: TaskInfo) => void }>();
+const listData = ref<TaskInfo[]>([]);
 
 //默认查询
-const getData = async () => {
+const getData = async (): Promise<void> => {
   tableLoading.value = true;
-  const params: any = {
+  const params: Record<string, any> = {
     ...query.value,
     ...searchForm,
   };
@@ -131,21 +132,25 @@ const getData = async () => {
       delete params[key];
     }
   });
-  await startUp.getList(params).then((res: any) => {
-    listData.value = res.tasks;
+  try {
+    const res: PaginatedResponse<TaskInfo> = await startUp.getList(params);
+    listData.value = res.tasks || res.list || [];
     total.value = res.total;
-  });
-  tableLoading.value = false;
+  } catch (error) {
+    console.error('Failed to fetch task list:', error);
+  } finally {
+    tableLoading.value = false;
+  }
 };
 //创建项目
-const createScriptHandler = () => {
-  editScriptRef.value.open();
+const createScriptHandler = (): void => {
+  editScriptRef.value?.open();
 };
 //修改项目主机
-const updateClientConfigHandler = (row: any) => {
-  editScriptRef.value.open(row);
+const updateClientConfigHandler = (row: TaskInfo): void => {
+  editScriptRef.value?.open(row);
 };
-const handleDeleteClick = (row: any) => {
+const handleDeleteClick = (row: TaskInfo): void => {
   ElMessageBox.confirm('确定删除吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -160,30 +165,35 @@ const handleDeleteClick = (row: any) => {
     });
 };
 // 创建项目回调
-const getCloseCallBack = () => {
+const getCloseCallBack = (): void => {
   getData();
 };
 
-onMounted(async () => {
-  getData();
+onMounted(async (): Promise<void> => {
+  await getData();
 });
 
 const rules = {
   ssh_user: [{ required: true, message: '请输入ssh_user', trigger: 'blur' }],
 };
-const serverData = ref<any>({});
+
+const serverData = ref<TaskServerData>({});
 const editDialogVisible = ref(false);
 
-const handleEditSubmit = async () => {
+const handleEditSubmit = async (): Promise<void> => {
   const params = {
     ssh_user: serverData.value.ssh_user,
     id: serverData.value.id,
   };
   try {
-    await updateCloudHost(params);
+    // TODO: 实现updateCloudHost函数或从API导入
+    // await updateCloudHost(params);
+    console.log('Update cloud host params:', params);
     editDialogVisible.value = false;
-    getData();
-  } catch {}
+    await getData();
+  } catch (error) {
+    console.error('Failed to update cloud host:', error);
+  }
 };
 const searchForm = reactive({
   task_name: '',

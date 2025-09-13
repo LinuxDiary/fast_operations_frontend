@@ -2,6 +2,54 @@ import { app, BrowserWindow, Menu, ipcMain, shell, dialog } from 'electron';
 
 // 判断是否为开发环境
 const isDev = process.env.NODE_ENV === 'development';
+
+// 主进程热重载功能
+if (isDev) {
+  let isRestarting = false;
+
+  // 动态导入chokidar
+  import('chokidar')
+    .then(chokidar => {
+      // 监听主进程源文件变化
+      const watchPaths = [
+        path.join(__dirname, '../../src/main/**/*.ts'),
+        path.join(__dirname, '../../src/main/**/*.js'),
+      ];
+
+      const watcher = chokidar.watch(watchPaths, {
+        ignored: [/node_modules/, /\.git/, /out/, /dist/],
+        persistent: true,
+        ignoreInitial: true,
+      });
+
+      watcher.on('change', filePath => {
+        if (isRestarting) return;
+
+        console.log('🔄 主进程文件发生变化:', path.relative(process.cwd(), filePath));
+        console.log('⚡ 正在重启应用以应用更改...');
+
+        isRestarting = true;
+
+        // 延迟重启，确保文件写入完成
+        setTimeout(() => {
+          app.relaunch();
+          app.exit(0);
+        }, 500);
+      });
+
+      // 应用退出时清理监听器
+      app.on('before-quit', () => {
+        if (watcher) {
+          watcher.close();
+        }
+      });
+
+      console.log('🚀 主进程热重载已启用');
+    })
+    .catch(error => {
+      console.warn('⚠️ 无法启用主进程热重载:', error.message);
+    });
+}
 import AutoUpdaterManager from './autoUpdater';
 import packageJson from '../../package.json';
 // 使用electron-updater检查并下载更新
@@ -40,6 +88,7 @@ let mainWindow;
 const windowManager = {
   mainWindow: null as Electron.BrowserWindow | null,
   shellWindows: new Map(), // 存储shell窗口，key为serverId，value为窗口对象
+  detailWindows: new Map(), // 存储详情窗口，key为windowId，value为窗口对象
   initializationWindow: null as Electron.BrowserWindow | null, // 初始化窗口
   pendingCommands: new Map(), // 存储待处理命令，key为serverId，value为命令数组
   readyWindows: new Set(), // 存储已准备好的窗口，key为serverId
@@ -102,6 +151,34 @@ const windowManager = {
       return true;
     }
     return false;
+  },
+
+  // 详情窗口管理方法
+  addDetailWindow(windowId, window) {
+    this.detailWindows.set(windowId, window);
+  },
+
+  removeDetailWindow(windowId) {
+    this.detailWindows.delete(windowId);
+  },
+
+  getDetailWindow(windowId) {
+    return this.detailWindows.get(windowId);
+  },
+
+  hasDetailWindow(windowId) {
+    return this.detailWindows.has(windowId);
+  },
+
+  focusDetailWindow(windowId) {
+    const window = this.getDetailWindow(windowId);
+    if (window) {
+      if (window.isMinimized()) {
+        window.restore();
+      }
+      window.focus();
+      window.show();
+    }
   },
 };
 
@@ -767,6 +844,66 @@ function createInitializationWindow(): Electron.BrowserWindow | null {
   return initWindow;
 }
 
+// 创建详情窗口
+function createDetailWindow(options: {
+  windowId: string;
+  title: string;
+  component: string;
+  params: any;
+}): Electron.BrowserWindow | null {
+  const { windowId, title, component, params } = options;
+
+  try {
+    const detailWindow = new BrowserWindow({
+      width: 1200,
+      height: 800,
+      minWidth: 800,
+      minHeight: 600,
+      frame: false, // 无边框窗口
+      titleBarStyle: 'hidden',
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        preload: path.join(__dirname, '../preload/index.js'),
+        webSecurity: false,
+      },
+      show: false,
+    });
+
+    // 构建URL，包含组件路径和参数
+    const queryParams = new URLSearchParams({
+      component,
+      windowId,
+      title,
+      ...params,
+    }).toString();
+
+    const detailUrl = isDev
+      ? `http://localhost:8089/detail?${queryParams}`
+      : `file://${path.join(__dirname, '../renderer/index.html')}#/detail?${queryParams}`;
+    detailWindow.loadURL(detailUrl);
+
+    // 窗口准备好后显示
+    detailWindow.once('ready-to-show', () => {
+      detailWindow.show();
+      detailWindow.setTitle(title);
+    });
+
+    // 窗口关闭时清理
+    detailWindow.on('closed', () => {
+      windowManager.removeDetailWindow(windowId);
+    });
+
+    // 添加到窗口管理器
+    windowManager.addDetailWindow(windowId, detailWindow);
+
+    return detailWindow;
+  } catch (error) {
+    console.error('创建详情窗口失败:', error);
+    return null;
+  }
+}
+
 // 代理设置管理
 let currentProxyConfig = null;
 
@@ -926,6 +1063,42 @@ ipcMain.handle('open-initialization-window', async () => {
   } catch (error: unknown) {
     console.error('创建初始化窗口失败:', error);
     return { success: false, error: (error as Error).message };
+  }
+});
+
+// 打开详情窗口
+ipcMain.handle('open-detail-window', async (event, options) => {
+  const { windowId, title, component, params } = options;
+
+  // 如果窗口已存在，则聚焦
+  if (windowManager.hasDetailWindow(windowId)) {
+    windowManager.focusDetailWindow(windowId);
+    return { success: true, message: '详情窗口已存在，已聚焦' };
+  }
+
+  try {
+    const window = createDetailWindow({ windowId, title, component, params });
+    return { success: !!window, message: window ? '详情窗口创建成功' : '详情窗口创建失败' };
+  } catch (error: unknown) {
+    console.error('创建详情窗口失败:', error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
+// 详情窗口间通信
+ipcMain.on('detail-window-message', (event, data) => {
+  const { targetWindowId, message } = data;
+
+  // 如果是发送给主窗口
+  if (targetWindowId === 'main' && windowManager.mainWindow) {
+    windowManager.mainWindow.webContents.send('detail-window-message', message);
+    return;
+  }
+
+  // 发送给其他详情窗口
+  const targetWindow = windowManager.getDetailWindow(targetWindowId);
+  if (targetWindow) {
+    targetWindow.webContents.send('detail-window-message', message);
   }
 });
 

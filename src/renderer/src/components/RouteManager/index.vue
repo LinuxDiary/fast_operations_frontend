@@ -1,6 +1,11 @@
 <template>
-  <el-popover v-model:visible="visible" placement="bottom-start" :width="360" trigger="click"
-    popper-class="route-manager-popover">
+  <el-popover
+    v-model:visible="visible"
+    placement="bottom-start"
+    :width="360"
+    trigger="click"
+    popper-class="route-manager-popover"
+  >
     <template #reference>
       <div class="route-indicator">
         <div class="status-dot" :class="getStatusColor(activeRoute?.delayTime || 0)"></div>
@@ -22,10 +27,16 @@
 
       <!-- 线路列表 -->
       <div class="route-list">
-        <div v-for="route in routes" :key="route.id" class="route-item" :class="{
-          active: route.isActive,
-          inactive: !route.isActive,
-        }" @click="handleSwitchRoute(route.id)">
+        <div
+          v-for="route in routes"
+          :key="route.id"
+          class="route-item"
+          :class="{
+            active: route.isActive,
+            inactive: !route.isActive,
+          }"
+          @click="handleSwitchRoute(route.id)"
+        >
           <div class="route-content">
             <div class="route-info">
               <div class="status-dot" :class="getStatusColor(route.delayTime)"></div>
@@ -54,8 +65,13 @@
                   <Edit />
                 </el-icon>
               </el-button>
-              <el-button v-if="routes.length > 1" type="text" size="small" @click="deleteRoute(route.id)"
-                class="action-btn delete-btn">
+              <el-button
+                v-if="routes.length > 1"
+                type="text"
+                size="small"
+                @click="deleteRoute(route.id)"
+                class="action-btn delete-btn"
+              >
                 <el-icon>
                   <Delete />
                 </el-icon>

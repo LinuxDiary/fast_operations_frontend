@@ -34,6 +34,16 @@ const router = createRouter({
       },
     },
     {
+      path: '/detail',
+      name: 'detail',
+      component: () => import('@/views/detail/index.vue'),
+      meta: {
+        title: '详情窗口',
+        hideInMenu: true,
+        requiresAuth: false, // 独立窗口不需要认证检查
+      },
+    },
+    {
       path: '/',
       component: Layout,
       redirect: '/serverManage',

@@ -8,16 +8,16 @@ import { useGuide } from '@/composables/useGuide';
 
 const drawer = ref(false);
 
-const clientTemplate = ref<any[]>([]); // 配置模板列表
-const typeObj = ref<any>({}); // 类型对象
+const clientTemplate = ref<Component.TemplateItem[]>([]); // 配置模板列表
+const typeObj = ref<Record<string, string>>({}); // 类型对象
 const title = ref('修改');
 /**
  * IP地址格式验证
- * @param {any} rule 验证规则
- * @param {string} value 输入值
- * @param {Function} callback 回调函数
+ * @param rule 验证规则
+ * @param value 输入值
+ * @param callback 回调函数
  */
-const validateIP = (rule: any, value: string, callback: (error?: Error) => void) => {
+const validateIP = (rule: Form.ValidationRule, value: string, callback: (error?: Error) => void): void => {
   if (!value) {
     callback(new Error('请输入服务器IP地址'));
     return;
@@ -59,7 +59,7 @@ const serveRules = {
 };
 
 // 开启弹框方法
-const open = async (row: any) => {
+const open = async (row?: API.ServerInfo): Promise<void> => {
   drawer.value = true;
   serverData.value = row
     ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret } }
@@ -82,16 +82,16 @@ const open = async (row: any) => {
 /**
  * 启动服务器编辑指引
  */
-const startServerEditGuide = () => {
+const startServerEditGuide = (): void => {
   const { serverEditDrawerGuide } = useGuide();
   serverEditDrawerGuide();
 };
 
 const serverRef = ref();
 // 确认提交
-const handleConfirm = async () => {
+const handleConfirm = async (): Promise<void> => {
   try {
-    const valid = await serverRef.value.validate((valid: any) => valid);
+    const valid = await serverRef.value.validate((valid: boolean) => valid);
     if (!valid) return;
     const params = {
       ...serverData.value,
@@ -117,7 +117,7 @@ const handleConfirm = async () => {
   }
 };
 
-const getInit = async () => {
+const getInit = async (): Promise<void> => {
   // 获取基础数据
   const { data: templateData } = await getTemplateList({
     page: 1,
@@ -131,7 +131,7 @@ const getInit = async () => {
   });
   configList.value = serverGroupData;
 };
-const configList = ref<any>([]);
+const configList = ref<API.ProjectInfo[]>([]);
 
 onMounted(() => {
   getInit();
@@ -142,7 +142,7 @@ defineExpose({
   open,
 });
 
-const serverData = ref<any>({
+const serverData = ref<Partial<API.ServerInfo>>({
   name: '',
   ip: '',
   ports: [] as number[],
@@ -153,11 +153,11 @@ const serverData = ref<any>({
 });
 
 const uploadDialogVisible = ref(false);
-const handleUploadKey = () => {
+const handleUploadKey = (): void => {
   uploadDialogVisible.value = true;
 };
 
-const handleUploadKeySuccess = (filename: string) => {
+const handleUploadKeySuccess = (filename: string): void => {
   console.log(filename);
   serverData.value.secret_filename = filename;
 };

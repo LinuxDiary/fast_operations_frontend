@@ -40,7 +40,7 @@
       </el-dropdown>
     </div>
     <!-- 线路管理组件 - 仅在Electron环境中显示 -->
-    <RouteManager  />
+    <RouteManager />
     <WindowControls />
   </div>
   <LogDrawer />
@@ -67,7 +67,6 @@ const { logDrawerVisibel } = storeToRefs(logStore);
 const { resetAllGuides } = useGuide();
 const userStore = useUserStore();
 const userName = userStore.getUsername();
-
 
 const handleDocumentClick = () => {
   logDrawerVisibel.value = true;

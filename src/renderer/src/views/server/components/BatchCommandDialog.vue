@@ -34,13 +34,13 @@ import { ElMessage } from 'element-plus';
 // 定义组件属性
 interface Props {
   modelValue: boolean;
-  selectedServers: any[];
+  selectedServers: API.ServerInfo[];
 }
 
 // 定义事件
 interface Emits {
   (e: 'update:modelValue', value: boolean): void;
-  (e: 'send-command', data: { servers: any[]; command: string }): void;
+  (e: 'send-command', data: { servers: API.ServerInfo[]; command: string }): void;
 }
 
 const props = defineProps<Props>();
@@ -77,7 +77,7 @@ watch(visible, newValue => {
 /**
  * 处理弹窗关闭
  */
-const handleClose = () => {
+const handleClose = (): void => {
   visible.value = false;
   commandContent.value = '';
   sendingCommand.value = false;
@@ -86,14 +86,14 @@ const handleClose = () => {
 /**
  * 处理取消按钮点击
  */
-const handleCancel = () => {
+const handleCancel = (): void => {
   handleClose();
 };
 
 /**
  * 发送命令到选中的服务器
  */
-const handleSendCommand = async () => {
+const handleSendCommand = async (): Promise<void> => {
   if (!commandContent.value.trim()) {
     ElMessage.warning('请输入要执行的命令');
     return;

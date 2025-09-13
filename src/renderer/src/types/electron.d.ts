@@ -107,6 +107,100 @@ interface UpdateStatus {
   error?: string;
 }
 
+// Shell窗口聚焦数据类型
+interface ShellWindowFocusData {
+  serverId: string;
+  serverName?: string;
+  focused: boolean;
+  timestamp?: string;
+}
+
+// 代理操作结果类型
+interface ProxyResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+}
+
+// 代理测试结果类型
+interface ProxyTestResult extends ProxyResult {
+  responseTime?: number;
+  statusCode?: number;
+}
+
+// 更新检查结果类型
+interface UpdateCheckResult {
+  success: boolean;
+  available: boolean;
+  version?: string;
+  releaseNotes?: string;
+  downloadUrl?: string;
+  error?: string;
+}
+
+// 文件保存结果类型
+interface SaveFileResult {
+  success: boolean;
+  filePath?: string;
+  size?: number;
+  error?: string;
+}
+
+// 更新安装结果类型
+interface UpdateInstallResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+}
+
+// 更新信息类型
+interface UpdateInfo {
+  version: string;
+  releaseNotes?: string;
+  downloadUrl?: string;
+  size?: number;
+  checksum?: string;
+  publishedAt?: string;
+}
+
+// 更新设置结果类型
+interface UpdateSetupResult {
+  success: boolean;
+  downloadPath?: string;
+  message?: string;
+  error?: string;
+}
+
+// 更新处理结果类型
+interface UpdateProcessResult {
+  success: boolean;
+  extractedPath?: string;
+  message?: string;
+  error?: string;
+}
+
+// 更新事件类型
+interface UpdateEvent {
+  type: string;
+  timestamp: string;
+  source?: string;
+}
+
+// 更新错误类型
+interface UpdateError {
+  code: string;
+  message: string;
+  details?: string;
+  stack?: string;
+}
+
+// 初始化窗口结果类型
+interface InitializationWindowResult {
+  success: boolean;
+  windowId?: number;
+  error?: string;
+}
+
 // Electron API类型声明
 interface ElectronAPI {
   // 基础属性
@@ -123,7 +217,7 @@ interface ElectronAPI {
 
   // Shell窗口相关API
   openShellWindow: (options: ShellWindowOptions) => void;
-  onShellWindowFocused: (callback: (data: any) => void) => void;
+  onShellWindowFocused: (callback: (data: ShellWindowFocusData) => void) => void;
   removeShellWindowFocusedListener: () => void;
   notifyShellReady: (serverId: string) => void;
 
@@ -133,30 +227,30 @@ interface ElectronAPI {
   notifyCommandResult: (data: CommandResult) => void;
 
   // 代理设置相关API
-  setProxy: (config: ProxyConfig) => Promise<any>;
-  clearProxy: () => Promise<any>;
-  testProxy: (config: ProxyConfig) => Promise<any>;
+  setProxy: (config: ProxyConfig) => Promise<ProxyResult>;
+  clearProxy: () => Promise<ProxyResult>;
+  testProxy: (config: ProxyConfig) => Promise<ProxyTestResult>;
   getProxySettings: () => Promise<ProxyConfig>;
 
   // 应用更新相关API
-  checkForUpdates: () => Promise<any>;
-  saveUpdateFile: (fileData: any, fileName: string) => Promise<any>;
+  checkForUpdates: () => Promise<UpdateCheckResult>;
+  saveUpdateFile: (fileData: ArrayBuffer | Uint8Array, fileName: string) => Promise<SaveFileResult>;
   restartApp: () => Promise<void>;
   getVersion: () => Promise<string>;
-  installUpdate: () => Promise<any>;
-  setupLocalUpdate: (updateInfo: any) => Promise<any>;
-  processUpdatePackage: (zipFilePath: string, version: string) => Promise<any>;
+  installUpdate: () => Promise<UpdateInstallResult>;
+  setupLocalUpdate: (updateInfo: UpdateInfo) => Promise<UpdateSetupResult>;
+  processUpdatePackage: (zipFilePath: string, version: string) => Promise<UpdateProcessResult>;
   getUpdateStatus?: () => Promise<UpdateStatus>;
   clearUpdateStatus?: () => Promise<void>;
 
   // 更新事件监听
-  onUpdateAvailable: (callback: (event: any, info: any) => void) => void;
-  onUpdateNotAvailable: (callback: (event: any, info: any) => void) => void;
-  onUpdateDownloaded: (callback: (event?: any, info?: any) => void) => void;
-  onUpdateError: (callback: (event: any, error: any) => void) => void;
+  onUpdateAvailable: (callback: (event: UpdateEvent, info: UpdateInfo) => void) => void;
+  onUpdateNotAvailable: (callback: (event: UpdateEvent, info: UpdateInfo) => void) => void;
+  onUpdateDownloaded: (callback: (event?: UpdateEvent, info?: UpdateInfo) => void) => void;
+  onUpdateError: (callback: (event: UpdateEvent, error: UpdateError) => void) => void;
 
   // 初始化窗口相关API
-  openInitializationWindow: () => Promise<any>;
+  openInitializationWindow: () => Promise<InitializationWindowResult>;
   selectFile: (options: FileSelectOptions) => Promise<FileSelectResult>;
   loadDefaultScript: () => Promise<string | null>;
   getDefaultAppPath: () => Promise<string | null>;

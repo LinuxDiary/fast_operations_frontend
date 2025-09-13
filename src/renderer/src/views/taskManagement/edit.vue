@@ -99,10 +99,10 @@ import ScriptDraggable from '@/components/scriptDraggable/index.vue';
 
 const dialogVisble = ref(false);
 const isEdit = ref(false);
-const scriptForm = ref<any>({});
+const scriptForm = ref<TaskForm>({});
 const emit = defineEmits(['close']);
 const loading = ref(false);
-const open = async (row?: any) => {
+const open = async (row?: TaskInfo): Promise<void> => {
   if (row) {
     try {
       loading.value = true;
@@ -112,20 +112,32 @@ const open = async (row?: any) => {
       };
       // 确保现有的脚本项都有index_id
       if (res.scripts && Array.isArray(res.scripts)) {
-        scriptList.value = res.scripts.map((script: any) => ({
-          // ...script,
-          index_id: script.index_id || Math.random().toString(36).slice(2, 11),
-          name: script.name,
-          parameters: script.params,
-          form_str: script.scriptEntity.form_str,
-          script_type: script.scriptEntity.script_type,
-          description: script.scriptEntity.description,
-          tags: script.scriptEntity.tags,
-          script_id: script.script_id,
-          // params: TypeParser.typeChange(TypeParser.parseType(script.form_str))
-        }));
+        scriptList.value = res.scripts.map(
+          (script: {
+            script_id: string;
+            params?: Record<string, unknown>;
+            index_id?: string;
+            name?: string;
+            scriptEntity?: {
+              form_str?: string;
+              script_type?: string;
+              description?: string;
+              tags?: string[];
+            };
+          }) => ({
+            index_id: script.index_id || Math.random().toString(36).slice(2, 11),
+            name: script.name,
+            parameters: script.params,
+            form_str: script.scriptEntity?.form_str,
+            script_type: script.scriptEntity?.script_type,
+            description: script.scriptEntity?.description,
+            tags: script.scriptEntity?.tags,
+            script_id: script.script_id,
+          })
+        );
       }
-    } catch {
+    } catch (error) {
+      console.error('Failed to load task details:', error);
     } finally {
       loading.value = false;
     }
@@ -139,7 +151,7 @@ const open = async (row?: any) => {
   dialogVisble.value = true;
 };
 
-const addScript = () => {
+const addScript = (): void => {
   scriptList.value.push({
     script_id: '',
     form_str: '',
@@ -147,28 +159,30 @@ const addScript = () => {
   });
 };
 
-const removeScript = (index: number) => {
+const removeScript = (index: number): void => {
   scriptList.value.splice(index, 1);
 };
-const editScript = (index: number) => {
+
+const editScript = (index: number): void => {
   // 编辑脚本逻辑，选中并滚动到对应脚本
   selectScript(index);
 };
-const scriptList = ref<any>([]);
+
+const scriptList = ref<ScriptItem[]>([]);
 const selectedIndex = ref<number>(-1);
 const scriptsContainerRef = ref<HTMLElement>();
 const scriptRefs = ref<(HTMLElement | null)[]>([]);
 const isScrolling = ref(false);
 
 // 设置脚本元素ref
-const setScriptRef = (el: any, index: number) => {
+const setScriptRef = (el: HTMLElement | null, index: number): void => {
   if (el) {
     scriptRefs.value[index] = el;
   }
 };
 
 // 滚动到指定脚本
-const scrollToScript = async (index: number) => {
+const scrollToScript = async (index: number): Promise<void> => {
   if (!scriptsContainerRef.value || !scriptRefs.value[index]) return;
 
   isScrolling.value = true;
@@ -195,7 +209,7 @@ const scrollToScript = async (index: number) => {
   }
 };
 
-const handleScroll = () => {
+const handleScroll = (): void => {
   if (isScrolling.value || !scriptsContainerRef.value) return;
 
   const container = scriptsContainerRef.value;
@@ -225,25 +239,27 @@ const handleScroll = () => {
   }
 };
 
-const selectScript = (index: number) => {
+const selectScript = (index: number): void => {
   selectedIndex.value = index;
   scrollToScript(index);
 };
-const scriptFormRef = ref();
-const handleAddScriptConfirm = async () => {
+
+const scriptFormRef = ref<{ validate: () => Promise<boolean> }>();
+
+const handleAddScriptConfirm = async (): Promise<void> => {
   console.log(scriptForm.value);
   console.log(scriptList.value);
-  const valid = await scriptFormRef.value.validate();
+  const valid = await scriptFormRef.value?.validate();
   if (!valid) {
     return;
   }
   const params = {
     ...scriptForm.value,
-    scripts: scriptList.value.map((item: any) => {
+    scripts: scriptList.value.map((item: ScriptItem) => {
       return {
         script_id: item.script_id,
         form_str: item.form_str,
-        params: item.parameters === '' ? {} : item.parameters,
+        params: item.parameters === '' ? {} : item.parameters || {},
       };
     }),
   };
@@ -253,31 +269,43 @@ const handleAddScriptConfirm = async () => {
       ElMessage.success('更新成功');
       dialogVisble.value = false;
       emit('close');
-    } catch {}
+    } catch (error) {
+      console.error('Failed to update task:', error);
+      ElMessage.error('更新失败');
+    }
   } else {
     try {
       await task.create(params);
       ElMessage.success('添加成功');
       dialogVisble.value = false;
       emit('close');
-    } catch {}
+    } catch (error) {
+      console.error('Failed to create task:', error);
+      ElMessage.error('创建失败');
+    }
   }
 };
 
-const handleScriptChange = (index: number, value: any) => {
-  scriptList.value[index].form_str = value.form_str;
-  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str));
-  scriptList.value[index].script_name = value.name;
-  scriptList.value[index].script_id = value.id;
-  scriptList.value[index].script_type = value.script_type;
-  scriptList.value[index].description = value.description;
-  scriptList.value[index].tags = value.tags;
+const handleScriptChange = (index: number, value: ScriptInfo): void => {
+  const script = scriptList.value[index];
+  if (script) {
+    script.form_str = value.form_str;
+    script.parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str || ''));
+    script.name = value.name;
+    script.script_id = value.id;
+    script.script_type = value.script_type;
+    script.description = value.description;
+    script.tags = value.tags;
+  }
 };
 
 const scriptFormRules = {
   task_name: [{ required: true, message: '请输入任务名称', trigger: 'blur' }],
 };
-onMounted(() => {});
+
+onMounted((): void => {
+  // 初始化逻辑
+});
 defineExpose({ open });
 </script>
 

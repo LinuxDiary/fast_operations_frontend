@@ -9,8 +9,11 @@
               <el-breadcrumb-item @click="handlePath">
                 <img style="height: 16px" :src="resource_home" alt="" />
               </el-breadcrumb-item>
-              <el-breadcrumb-item v-for="(path, index) in currentPath" :key="index"
-                style="font-size: 16px; line-height: 20px">
+              <el-breadcrumb-item
+                v-for="(path, index) in currentPath"
+                :key="index"
+                style="font-size: 16px; line-height: 20px"
+              >
                 <span @click="handlePathClick(index)">{{ path }}</span>
               </el-breadcrumb-item>
             </el-breadcrumb>
@@ -39,8 +42,13 @@
         </el-col>
         <el-col style="text-align: right" v-if="isSelect">
           <div class="table-toolbar">
-            <el-button :type="selectedCount == imgList?.datalist.length ? 'primary' : ''" :icon="Select" size="small"
-              circle @click="toggleSelect" />
+            <el-button
+              :type="selectedCount == imgList?.datalist.length ? 'primary' : ''"
+              :icon="Select"
+              size="small"
+              circle
+              @click="toggleSelect"
+            />
             <span> 全选 </span>
             <span class="selected-count" style="margin-left: 8px">已选中{{ selectedCount }}项 </span>
           </div>
@@ -66,13 +74,22 @@
     <div class="masonry_img_list">
       <div class="resource_list_box" @dragover.prevent>
         <div class="resource_list_box_item" v-for="item in imgList?.datalist" :key="item">
-          <el-card shadow="hover" :class="isSelect ? (item.isSelect ? 'select_box_select' : 'select_box') : ''"
-            :key="item.Key" :body-style="{ padding: '10px' }">
+          <el-card
+            shadow="hover"
+            :class="isSelect ? (item.isSelect ? 'select_box_select' : 'select_box') : ''"
+            :key="item.Key"
+            :body-style="{ padding: '10px' }"
+          >
             <div @click="selectItem(item)">
               <div class="card-top">
                 <div class="card-top-sel">
-                  <el-button v-if="isSelect" :type="item.isSelect ? 'primary' : ''" :icon="Select" size="small"
-                    circle />
+                  <el-button
+                    v-if="isSelect"
+                    :type="item.isSelect ? 'primary' : ''"
+                    :icon="Select"
+                    size="small"
+                    circle
+                  />
                 </div>
                 <div>
                   <el-dropdown>
@@ -109,8 +126,16 @@
 
               <div v-if="item.rs_type == 'image'">
                 <div style="position: relative">
-                  <el-image :key="item.rs_id" :preview-src-list="[item.src]" :src="item.src" class="image"
-                    @error="imgload" @load="imgload" style="width: 220px; height: 220px" fit="fill" />
+                  <el-image
+                    :key="item.rs_id"
+                    :preview-src-list="[item.src]"
+                    :src="item.src"
+                    class="image"
+                    @error="imgload"
+                    @load="imgload"
+                    style="width: 220px; height: 220px"
+                    fit="fill"
+                  />
                   <!-- 下载进度显示 -->
                   <div v-if="downloadProgress[item.rs_id]?.visible" class="download-progress-overlay">
                     <div class="download-info">
@@ -133,9 +158,15 @@
               <div v-else-if="item.rs_type == 'directory'" @dblclick="slsectfile(item)">
                 <!-- :src="item.rs_type == 'directory' ? fileImg_1 : fileImg_2" -->
                 <div style="position: relative">
-                  <el-image :key="item.rs_id" :preview-src-list="[item.src]" :src="getFileTypeIcon(item.rs_type)"
-                    class="image" @error="imgload" @load="imgload"
-                    style="width: 220px; height: 220px; pointer-events: none; user-select: none" />
+                  <el-image
+                    :key="item.rs_id"
+                    :preview-src-list="[item.src]"
+                    :src="getFileTypeIcon(item.rs_type)"
+                    class="image"
+                    @error="imgload"
+                    @load="imgload"
+                    style="width: 220px; height: 220px; pointer-events: none; user-select: none"
+                  />
                   <!-- 下载进度显示 -->
                   <div v-if="downloadProgress[item.rs_id]?.visible" class="download-progress-overlay">
                     <div class="download-info">
@@ -159,9 +190,15 @@
               </div>
               <div v-else>
                 <div style="position: relative">
-                  <el-image :key="item.rs_id" :preview-src-list="[item.src]" :src="getFileTypeIcon(item.rs_type)"
-                    class="image" @error="imgload" @load="imgload"
-                    style="width: 220px; height: 220px; pointer-events: none; user-select: none" />
+                  <el-image
+                    :key="item.rs_id"
+                    :preview-src-list="[item.src]"
+                    :src="getFileTypeIcon(item.rs_type)"
+                    class="image"
+                    @error="imgload"
+                    @load="imgload"
+                    style="width: 220px; height: 220px; pointer-events: none; user-select: none"
+                  />
                   <!-- 下载进度显示 -->
                   <div v-if="downloadProgress[item.rs_id]?.visible" class="download-progress-overlay">
                     <div class="download-info">
@@ -190,8 +227,12 @@
   <!-- 上传文件 -->
   <!-- <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" /> -->
   <!-- 流式上传文件 -->
-  <StreamUploadDialog ref="streamUploadDialogRef" @submit="importCodeSubmit" @cancel="handleUploadCancel"
-    :onProgress="handleUploadProgress" />
+  <StreamUploadDialog
+    ref="streamUploadDialogRef"
+    @submit="importCodeSubmit"
+    @cancel="handleUploadCancel"
+    :onProgress="handleUploadProgress"
+  />
 
   <AddResource ref="editAccountRef" @close="getCloseCallBack"></AddResource>
 </template>
@@ -231,7 +272,7 @@ const getFileTypeIcon = (fileType: string): string => {
   return typeMap[fileType.toLowerCase()] || fileImg_2;
 };
 const isSelected = ref(false);
-const toggleSelect = () => {
+const toggleSelect = (): void => {
   isSelected.value = !isSelected.value;
   if (imgList.datalist && imgList.datalist.length > 0) {
     imgList.datalist.forEach(item => {
@@ -241,7 +282,7 @@ const toggleSelect = () => {
 };
 const selectedCount = computed(() => {
   if (!imgList.datalist) return 0;
-  return imgList.datalist.filter((item: any) => item.isSelect).length;
+  return imgList.datalist.filter((item: API.ResourceInfo) => item.isSelect).length;
 });
 
 const loading = ref(false);
@@ -274,12 +315,12 @@ const downloadProgress = ref<
 
 // 路径
 const currentPath = ref<string[]>([]);
-const handlePath = () => {
+const handlePath = (): void => {
   query.rs_path = '/';
   currentPath.value = [];
   getMaterialList(true);
 };
-const handlePathClick = (index: number) => {
+const handlePathClick = (index: number): void => {
   const newPath = currentPath.value.slice(0, index + 1);
   currentPath.value = newPath;
   query.rs_path = '/' + newPath.join('/');
@@ -290,8 +331,8 @@ const masonry = ref();
 const isSelect = ref(false);
 // const show_upload = ref(false);
 interface ImgList {
-  datalist: any[];
-  imgloadlist: any[];
+  datalist: API.ResourceInfo[];
+  imgloadlist: API.ResourceInfo[];
 }
 const imgList: ImgList = reactive({
   datalist: [],
@@ -317,7 +358,7 @@ const props = defineProps({
   },
 });
 
-const getMaterialList = async (isResetting?: boolean | undefined) => {
+const getMaterialList = async (isResetting?: boolean | undefined): Promise<void> => {
   if (loading.value) {
     return;
   }
@@ -330,61 +371,13 @@ const getMaterialList = async (isResetting?: boolean | undefined) => {
   const querydata = {
     ...query,
   };
-  // const res: any = {
-  //   list: [
-  //     {
-  //       create_time: '2025-04-24T15:03:23.639Z',
-  //       update_time: '2025-04-24T15:03:23.639Z',
-  //       resource_id: 280,
-  //       key: '6666/',
-  //       size: 0,
-  //       type: 'dir',
-  //     },
-  //     {
-  //       create_time: '2025-03-29T18:34:23.800Z',
-  //       update_time: '2025-03-29T18:34:23.800Z',
-  //       resource_id: 89,
-  //       key: 'qweq/',
-  //       size: 0,
-  //       type: 'dir',
-  //     },
-  //     {
-  //       create_time: '2025-03-29T18:34:02.383Z',
-  //       update_time: '2025-03-29T18:34:02.383Z',
-  //       resource_id: 87,
-  //       key: 's3123/',
-  //       size: 0,
-  //       type: 'dir',
-  //     },
-  //     {
-  //       create_time: '2025-03-29T18:34:02.279Z',
-  //       update_time: '2025-03-29T18:34:02.279Z',
-  //       resource_id: 86,
-  //       key: '123/',
-  //       size: 0,
-  //       type: 'dir',
-  //     },
-  //     {
-  //       create_time: '2025-03-29T18:22:42.464Z',
-  //       update_time: '2025-03-29T18:22:42.464Z',
-  //       resource_id: 81,
-  //       key: 's3/',
-  //       size: 0,
-  //       type: 'dir',
-  //     },
-  //   ],
-  //   total: 5,
-  //   pageSize: 30,
-  //   page: 1,
-  // };
-  // isLoaded.value = true;
   const res = await resourceSpace.getResourceList(querydata);
 
   console.log(res, 'res');
   // const res = await queryResourceList(querydata);
   // query.total = res.total;
   imgList.imgloadlist = [];
-  const resFilterData = res.list.map((item: any) => {
+  const resFilterData = res.list.map((item: API.ResourceInfo) => {
     // const name_list = item.key.split('/');
     return {
       ...item,
@@ -445,11 +438,11 @@ const getMaterialList = async (isResetting?: boolean | undefined) => {
 
 // 创建文件夹
 const editAccountRef = ref();
-const createDir = () => {
+const createDir = (): void => {
   editAccountRef.value.open('add', query.rs_path);
 };
 // 更新文件夹
-const handleUpdate = (row: any) => {
+const handleUpdate = (row: API.ResourceInfo): void => {
   editAccountRef.value.open('edit', row);
 };
 // 文件下载
@@ -462,7 +455,7 @@ const formatFileSize = (bytes: number): string => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
-const handleDown = async (row: any) => {
+const handleDown = async (row: API.ResourceInfo): Promise<void> => {
   console.log('下载文件信息:', row);
   if (row.rs_type == 'directory') {
     ElMessage.error('暂不支持文件夹下载');
@@ -578,11 +571,11 @@ const handleDown = async (row: any) => {
   }
 };
 // 创建用户回调
-const getCloseCallBack = () => {
+const getCloseCallBack = (): void => {
   getMaterialList();
 };
 // 删除
-const delobj = async () => {
+const delobj = async (): Promise<void> => {
   const selectList = imgList.datalist.filter(item => item.isSelect);
   console.log(selectList);
   if (selectList.length == 0) {
@@ -613,7 +606,7 @@ const delobj = async () => {
   }
 };
 
-const selectItem = (item: { isSelect: boolean }) => {
+const selectItem = (item: { isSelect: boolean }): void => {
   if (!isSelect.value) {
     return;
   }
@@ -626,7 +619,7 @@ const splitPath = (path: string, depth?: number): string[] => {
   return depth ? parts.slice(0, depth) : parts;
 };
 // 双击卡片
-const slsectfile = (item: any) => {
+const slsectfile = (item: API.ResourceInfo): void => {
   // if (!props.slsectFile) {
   //   return;
   // }
@@ -642,8 +635,8 @@ const slsectfile = (item: any) => {
 
   // emit('slsectfile', './oss/' + item.key)
 };
-const imgload = async () => {
-  imgList.imgloadlist.push(1);
+const imgload = async (): Promise<void> => {
+  imgList.imgloadlist.push({} as API.ResourceInfo);
   console.log('加载图片');
   if (imgList.imgloadlist.length == imgList.datalist.length) {
     await nextTick();
@@ -659,7 +652,7 @@ const imgload = async () => {
 // 文件上传
 // const importCodeDialogRef = ref();
 const streamUploadDialogRef = ref();
-const handleKey = () => {
+const handleKey = (): void => {
   // currentRow.value = row;
   // 使用流式上传对话框
   streamUploadDialogRef.value.open();
@@ -671,7 +664,7 @@ const uploadFileWithProgress = async (
   path: string,
   abortController?: AbortController,
   onProgress?: (loaded: number, total: number, speed: number) => void
-): Promise<any> => {
+): Promise<API.Response> => {
   const userStore = useUserStore();
   const startTime = Date.now();
   let lastLoaded = 0;
@@ -701,7 +694,7 @@ const uploadFileWithProgress = async (
         try {
           const result = JSON.parse(xhr.responseText);
           resolve(result);
-        } catch (e) {
+        } catch {
           resolve(xhr.responseText);
         }
       } else {
@@ -747,9 +740,8 @@ const uploadFileWithProgress = async (
 const uploadFormDataWithProgress = async (
   formData: FormData,
   abortController?: AbortController,
-  onProgress?: (loaded: number, total: number, speed: number) => void,
-  fileSize?: number
-): Promise<any> => {
+  onProgress?: (_loaded: number, _total: number, _speed: number) => void
+): Promise<API.Response> => {
   const userStore = useUserStore();
   const startTime = Date.now();
   let lastLoaded = 0;
@@ -779,7 +771,7 @@ const uploadFormDataWithProgress = async (
         try {
           const result = JSON.parse(xhr.responseText);
           resolve(result);
-        } catch (e) {
+        } catch {
           resolve(xhr.responseText);
         }
       } else {
@@ -820,8 +812,8 @@ const importCodeSubmit = async (fileData: {
   fileType: string;
   fileSize: number;
   abortController?: AbortController;
-  onProgress?: (loaded: number, total: number, speed: number) => void;
-}) => {
+  onProgress?: (_loaded: number, _total: number, _speed: number) => void;
+}): Promise<void> => {
   try {
     // 判断文件大小，大于50M使用文件流，否则使用FormData
     const fileSizeLimit = 50 * 1024 * 1024; // 50MB
@@ -900,7 +892,7 @@ const importCodeSubmit = async (fileData: {
     }
 
     getMaterialList();
-  } catch (error: any) {
+  } catch (error: unknown) {
     // 如果是用户取消的请求，不显示错误消息
     if (error.name === 'AbortError') {
       return;
@@ -914,22 +906,13 @@ const importCodeSubmit = async (fileData: {
   }
 };
 
-// 处理上传错误
-const handleUploadError = (error: any) => {
-  if (error.code === 400 && error.message === 'Invalid file path') {
-    ElMessage.error('文件路径格式无效，请确保路径格式正确');
-  } else {
-    ElMessage.error('文件上传失败');
-  }
-};
-
 // 处理上传取消
-const handleUploadCancel = () => {
+const handleUploadCancel = (): void => {
   ElMessage.info('文件上传已取消');
 };
 
 // 处理上传进度
-const handleUploadProgress = (loaded: number, total: number, speed: number) => {
+const handleUploadProgress = (loaded: number, total: number, speed: number): void => {
   // 将进度信息传递给上传对话框组件
   if (streamUploadDialogRef.value) {
     streamUploadDialogRef.value.updateProgress(loaded, total, speed);

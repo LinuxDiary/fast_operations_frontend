@@ -1,113 +1,81 @@
 <template>
-  <el-drawer v-model="drawer" title="添加模板" size="80%">
-    <template #header>
-      <div>
-        <span>项目详情</span>
-      </div>
-    </template>
-    <div class="table-warp">
-      <div class="tabel-top">
-        <el-container style="height: 100%">
-          <el-aside width="300px" v-loading="loadingButtion">
-            <p>
-              分组列表
-              <el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('all')"
-                >执行项目所有任务</el-button
-              >
-            </p>
-            <el-menu class="project-menu" active-text-color="#000" :default-active="currentMenuIndex">
-              <el-menu-item
-                @click="handleMenuSelect(item, index)"
-                v-for="(item, index) in formData.script_groups"
-                :key="index"
-                :index="index"
-              >
-                <!-- {{ item.name }} -->
-                <div class="menu-item">
-                  <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
-                </div>
-              </el-menu-item>
-            </el-menu>
-          </el-aside>
-          <el-main style="padding: 16px; border-left: 1px solid #eee">
-            <template v-if="rightGroup">
-              <p>
-                指令<el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('group')"
-                  >执行分组所有脚本</el-button
-                >
-              </p>
-              <el-button
-                :loading="loadingButtion === item.id"
-                size="large"
-                style="margin-bottom: 8px"
-                plain
-                v-for="item in buttonList"
-                :key="item.id"
-                @click="handleButtonClick('script', item)"
-              >
-                {{ item.script_entity.description ? item.script_entity.description : item.script_entity.name }}
-              </el-button>
-            </template>
-            <el-empty v-else description="请选择分组"></el-empty>
-          </el-main>
-        </el-container>
-      </div>
-      <div class="tabel-bottom">
-        <el-card>
-          <template #header>
-            <div class="header-flex">
-              <div>
-                <el-tag v-if="currentButton.name">{{ currentButton.name }} </el-tag>日志
+  <div class="table-warp">
+    <div class="tabel-top">
+      <el-container style="height: 100%">
+        <el-aside width="300px" v-loading="loadingButtion">
+          <p>
+            分组列表
+            <el-button style="margin-left: 8px" size="small" type="warning"
+              @click="handleButtonClick('all')">执行项目所有任务</el-button>
+          </p>
+          <el-menu class="project-menu" active-text-color="#000" :default-active="currentMenuIndex">
+            <el-menu-item @click="handleMenuSelect(item, index)" v-for="(item, index) in formData.script_groups"
+              :key="index" :index="index">
+              <!-- {{ item.name }} -->
+              <div class="menu-item">
+                <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
               </div>
-              <el-button type="primary" size="small" @click="handleRefesh">刷新</el-button>
-            </div>
+            </el-menu-item>
+          </el-menu>
+        </el-aside>
+        <el-main style="padding: 16px; border-left: 1px solid #eee">
+          <template v-if="rightGroup">
+            <p>
+              指令<el-button style="margin-left: 8px" size="small" type="warning"
+                @click="handleButtonClick('group')">执行分组所有脚本</el-button>
+            </p>
+            <el-button :loading="loadingButtion === item.id" size="large" style="margin-bottom: 8px" plain
+              v-for="item in buttonList" :key="item.id" @click="handleButtonClick('script', item)">
+              {{ item.script_entity.description ? item.script_entity.description : item.script_entity.name }}
+            </el-button>
           </template>
-          <el-table
-            :data="logList"
-            v-loading="loading"
-            height="440px"
-            @cell-dblclick="handleDetail"
-            show-overflow-tooltip
-          >
-            <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
-            <el-table-column prop="id" label="ID" fixed="left">
-              <template #default="{ row }">
-                <el-tag type="primary">{{ row.id }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column prop="script_name" label="脚本名称" show-overflow-tooltip></el-table-column>
-            <!-- <el-table-column prop="cmd" label="cmd" show-overflow-tooltip></el-table-column> -->
-            <el-table-column prop="start_time" label="开始时间">
-              <template #default="{ row }">
-                {{ formatTime(row.start_time) }}
-              </template>
-            </el-table-column>
-            <el-table-column prop="end_time" label="结束时间">
-              <template #default="{ row }">
-                {{ formatTime(row.end_time) }}
-              </template>
-            </el-table-column>
-            <el-table-column label="操作" :width="100" fixed="right">
-              <template #default="{ row }">
-                <el-button type="primary" plain size="small" @click="handleDetail(row)">详情</el-button>
-              </template>
-            </el-table-column>
-          </el-table>
-          <!-- 分页器 -->
-          <el-pagination
-            style="margin-top: 10px"
-            v-model:currentPage="query.page"
-            v-model:page-size="query.size"
-            :total="query.total"
-            background
-            layout="->,total, sizes, prev, pager, next, jumper"
-            :page-sizes="[10, 20, 30, 50]"
-            @change="getLogList"
-          />
-        </el-card>
-      </div>
+          <el-empty v-else description="请选择分组"></el-empty>
+        </el-main>
+      </el-container>
     </div>
-  </el-drawer>
+    <div class="tabel-bottom">
+      <el-card>
+        <template #header>
+          <div class="header-flex">
+            <div>
+              <el-tag v-if="currentButton.name">{{ currentButton.name }} </el-tag>日志
+            </div>
+            <el-button type="primary" size="small" @click="handleRefesh">刷新</el-button>
+          </div>
+        </template>
+        <el-table :data="logList" v-loading="loading" height="440px" @cell-dblclick="handleDetail"
+          show-overflow-tooltip>
+          <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
+          <el-table-column prop="id" label="ID" fixed="left">
+            <template #default="{ row }">
+              <el-tag type="primary">{{ row.id }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="script_name" label="脚本名称" show-overflow-tooltip></el-table-column>
+          <!-- <el-table-column prop="cmd" label="cmd" show-overflow-tooltip></el-table-column> -->
+          <el-table-column prop="start_time" label="开始时间">
+            <template #default="{ row }">
+              {{ formatTime(row.start_time) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="end_time" label="结束时间">
+            <template #default="{ row }">
+              {{ formatTime(row.end_time) }}
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" :width="100" fixed="right">
+            <template #default="{ row }">
+              <el-button type="primary" plain size="small" @click="handleDetail(row)">详情</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <!-- 分页器 -->
+        <el-pagination style="margin-top: 10px" v-model:currentPage="query.page" v-model:page-size="query.size"
+          :total="query.total" background layout="->,total, sizes, prev, pager, next, jumper"
+          :page-sizes="[10, 20, 30, 50]" @change="getLogList" />
+      </el-card>
+    </div>
+  </div>
 
   <el-dialog v-model="dialogVisible" title="按钮执行日志" width="900px" align-center>
     <template #header>
@@ -120,7 +88,7 @@
           <el-button size="small" @click="handleCopyClick(rowDetail.cmd)">复制</el-button>
         </template>
         <!-- {{ rowDetail.cmd || '' }} -->
-        <pre style="width: 750px" class="stdout-pre">        {{ rowDetail.cmd }}</pre>
+        <pre style="width: 750px" class="stdout-pre"> {{ rowDetail.cmd }}</pre>
       </el-descriptions-item>
       <el-descriptions-item label="开始时间">
         {{ formatTime(rowDetail.start_time) }}
@@ -138,8 +106,7 @@
         </template>
         <pre style="width: 750px" class="stdout-pre">
         {{ rowDetail.errout }}
-      </pre
-        >
+      </pre>
       </el-descriptions-item>
       <el-descriptions-item label="stdout">
         <template #label>
@@ -148,8 +115,7 @@
         </template>
         <pre style="width: 750px" class="stdout-pre">
         {{ rowDetail.stdout }}
-      </pre
-        >
+      </pre>
       </el-descriptions-item>
     </el-descriptions>
   </el-dialog>
@@ -170,14 +136,72 @@ import {
 } from '@/api';
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
 import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 // import LogDrawer from '@/components/logDrawer/index.vue'
 import { useLogStore } from '@/stores/log';
+
+// 定义Props
+interface Props {
+  projectId?: string;
+  windowId?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  projectId: '',
+  windowId: ''
+});
+
+// 定义Emits
+interface Emits {
+  (e: 'send-message', message: any): void;
+}
+
+const emit = defineEmits<Emits>();
+
+const route = useRoute();
 
 // 初始化log store
 const logStore = useLogStore();
 
 const formData = ref<any>({});
 const drawer = ref(false);
+
+// 获取项目ID的函数
+const getProjectId = (): string => {
+  // 优先使用props中的projectId
+  if (props.projectId) {
+    return props.projectId;
+  }
+  // 其次从URL参数获取
+  if (route.query.id) {
+    return route.query.id as string;
+  }
+  return '';
+};
+
+// 初始化项目详情
+const initProjectDetail = async () => {
+  const projectId = getProjectId();
+  if (!projectId) {
+    ElMessage.error('项目ID不能为空');
+    return;
+  }
+
+  try {
+    const res = await project.detail(projectId);
+    formData.value = res;
+    if (res.script_groups && res.script_groups.length > 0) {
+      rightGroup.value = res.script_groups[0];
+      currentMenuIndex.value = 0;
+    }
+    getLogList();
+  } catch (error) {
+    console.error('获取项目详情失败:', error);
+    ElMessage.error('获取项目详情失败');
+  }
+};
+
+// 兼容原有的open方法
 const open = async (row: any) => {
   rightGroup.value = undefined;
   hostId.value = [];
@@ -189,20 +213,25 @@ const open = async (row: any) => {
   // 初始化Socket连接
   logStore.initSocket();
 
-  // formData.value=row
   const res = await project.detail(row.id);
   formData.value = res;
   if (res.script_groups && res.script_groups.length > 0) {
     rightGroup.value = res.script_groups[0];
     currentMenuIndex.value = 0;
   }
-
-  // buttonList.value = res.actionDetails
-
-  // const res1 = await getTemplateDetail(row.template_id)
-  // actionScript.value = res.tpl_detail.actionDetails
   getLogList();
 };
+
+// 在独立窗口模式下，组件挂载时自动初始化
+onMounted(() => {
+  // 如果是在独立窗口中（有projectId或URL参数），则自动初始化
+  if (props.projectId || route.query.id) {
+    drawer.value = true;
+    initProjectDetail();
+    // 初始化Socket连接
+    logStore.initSocket();
+  }
+});
 const buttonList = computed(() => {
   if (rightGroup.value) {
     return rightGroup.value.scripts;
@@ -289,6 +318,24 @@ const runProjectLog = async (params: any, name: any) => {
     if (result && result.runId) {
       // 确保Socket连接已建立
       logStore.initSocket();
+      
+      // 如果是在独立窗口中，发送消息给主窗口
+      if (props.windowId && window.electronAPI) {
+        emit('send-message', {
+          type: 'open-log',
+          data: {
+            runId: result.runId,
+            buttonInfo: {
+              name: name,
+              id: params.id,
+            }
+          }
+        });
+        ElMessage.success('执行成功，日志将在主窗口显示');
+        // 刷新日志列表
+        getLogList();
+        return;
+      }
 
       // 添加日志监听，传递按钮信息
       const buttonInfo = {

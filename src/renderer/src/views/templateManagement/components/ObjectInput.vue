@@ -25,17 +25,12 @@ import { ref, watch, nextTick } from 'vue';
 /**
  * 对象输入组件的属性定义
  */
-interface Props {
-  modelValue: object;
-  readonlyKeys?: string[]; // 不可删除的键名列表
-}
+type Props = ObjectInputProps;
 
 /**
  * 组件事件定义
  */
-interface Emits {
-  (e: 'update:modelValue', value: object): void;
-}
+type Emits = ObjectInputEmits;
 
 /**
  * 组件属性
@@ -102,7 +97,7 @@ const isPairsMatchModelValue = (): boolean => {
 /**
  * 初始化对象键值对
  */
-const initializePairs = () => {
+const initializePairs = (): void => {
   // 如果是内部更新触发的，跳过重新初始化
   if (isInternalUpdate) {
     return;
@@ -123,7 +118,8 @@ const initializePairs = () => {
     } else {
       objectPairs.value = [{ key: '', value: '' }];
     }
-  } catch {
+  } catch (error) {
+    console.error('Failed to initialize object pairs:', error);
     objectPairs.value = [{ key: '', value: '' }];
   }
 };
@@ -131,7 +127,7 @@ const initializePairs = () => {
 /**
  * 添加键值对
  */
-const addPair = () => {
+const addPair = (): void => {
   console.log('添加键值对', objectPairs.value);
   objectPairs.value.push({ key: '', value: '' });
   updateValue();
@@ -150,7 +146,7 @@ const isReadonlyKey = (key: string): boolean => {
  * 移除键值对
  * @param index 索引
  */
-const removePair = (index: number) => {
+const removePair = (index: number): void => {
   const pair = objectPairs.value[index];
   // 检查是否为只读键，如果是则不允许删除
   if (isReadonlyKey(pair.key)) {
@@ -166,7 +162,7 @@ const removePair = (index: number) => {
 /**
  * 防抖更新对象值
  */
-const debouncedUpdateValue = () => {
+const debouncedUpdateValue = (): void => {
   if (updateTimer) {
     clearTimeout(updateTimer);
   }
@@ -179,7 +175,7 @@ const debouncedUpdateValue = () => {
 /**
  * 更新对象值
  */
-const updateValue = () => {
+const updateValue = (): void => {
   const obj: Record<string, string> = {};
   let hasValidPairs = false;
 

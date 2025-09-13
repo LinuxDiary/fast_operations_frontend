@@ -172,16 +172,14 @@ import { ref, onMounted, nextTick } from 'vue';
 import batchUploadFileDialog from './components/BatchUploadFileDialog.vue';
 import editClient from './editClient.vue';
 import selectTask from '@/components/selectTask/index.vue';
-import { createServerShellManager, type ServerInfo, type BatchCommandData } from '@/utils/shellManager';
+import { createServerShellManager } from '@/utils/shellManager';
 
-const handleUploadSuccess = () => {
+const handleUploadSuccess = (): void => {
   uploadDialogVisible.value = false;
   getData();
 };
-import { cloneServer, deleteServer, getProjectList, getServerList, host, updateServer } from '@/api';
+import { cloneServer, getProjectList, getServerList, host, updateServer } from '@/api';
 import { ElMessage, ElMessageBox } from 'element-plus';
-
-import tableShell from './components/tableShell.vue';
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -194,7 +192,7 @@ const tableShellRefs = ref<Record<string, any>>({});
  * @param el 组件实例
  * @param serverId 服务器ID
  */
-const setTableShellRef = (el: any, serverId: string) => {
+const setTableShellRef = (el: any, serverId: string): void => {
   if (el) {
     tableShellRefs.value[serverId] = el;
   } else {
@@ -207,7 +205,7 @@ const setTableShellRef = (el: any, serverId: string) => {
  * @param serverId 服务器ID
  * @returns tableShell组件实例
  */
-const getTableShellRef = (serverId: string) => {
+const getTableShellRef = (serverId: string): any => {
   return tableShellRefs.value[serverId];
 };
 
@@ -216,7 +214,7 @@ const getTableShellRef = (serverId: string) => {
  * @param row 当前行数据
  * @param expandedRows 所有展开的行
  */
-const handleExpandChange = (row: any, expandedRows: any[]) => {
+const handleExpandChange = (row: any, expandedRows: any[]): void => {
   // 检查当前行是否被展开
   const isExpanded = expandedRows.some(expandedRow => expandedRow.id === row.id);
 
@@ -239,18 +237,18 @@ const query = ref({
 });
 const editClientConfigRef = ref();
 
-const listData = ref<any>([]);
+const listData = ref<any[]>([]);
 
 //默认查询
-const getData = () => {
+const getData = (): void => {
   getList();
 };
-const configList = ref<any>([]);
-const getConfigData = async () => {
+const configList = ref<any[]>([]);
+const getConfigData = async (): Promise<void> => {
   const res = await getProjectList({ page: 1, size: 999 });
   configList.value = res.data;
 };
-const getList = async () => {
+const getList = async (): Promise<void> => {
   tableLoading.value = true;
   await getServerList({ ...query.value }).then(res => {
     listData.value = res.list;
@@ -259,15 +257,15 @@ const getList = async () => {
 };
 const uploadDialogVisible = ref(false);
 //创建项目
-const createClientHandler = () => {
+const createClientHandler = (): void => {
   editClientConfigRef.value.open();
 };
 //修改项目服务器
-const updateClientConfigHandler = (row: any) => {
+const updateClientConfigHandler = (row: any): void => {
   editClientConfigRef.value.open(row);
 };
 // 创建项目回调
-const getCloseCallBack = () => {
+const getCloseCallBack = (): void => {
   getData();
 };
 const handleDelete = async (key: string) => {
@@ -289,7 +287,7 @@ const tabDilogVisible = ref(false);
 const tags = ref<string[]>([]);
 const tagFormRef = ref();
 
-const handleCloneClick = (row: any) => {
+const handleCloneClick = (row: any): void => {
   ElMessageBox.confirm('确认克隆该服务器吗？', '克隆服务器', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -314,17 +312,17 @@ const handleCloneClick = (row: any) => {
  * 处理标签变化事件
  * @param values 选中的标签值数组
  */
-const handleTagChange = (values: string[]) => {
+const handleTagChange = (values: string[]): void => {
   console.log('标签已更改:', values);
   nextTick(() => {
     console.log(query.value);
     getData();
   });
 };
-const handleSearchClick = () => {
+const handleSearchClick = (): void => {
   getData();
 };
-const handleResetClick = () => {
+const handleResetClick = (): void => {
   query.value = {
     tags: [],
     name: '',
@@ -358,21 +356,21 @@ const handleSaveTag = async () => {
  * 处理表格多选变化
  * @param selection 选中的行数据
  */
-const handleSelectionChange = (selection: any[]) => {
+const handleSelectionChange = (selection: any[]): void => {
   selectedServers.value = selection;
 };
 
 /**
  * 打开批量发送命令弹窗
  */
-const handleBatchCommand = () => {
+const handleBatchCommand = (): void => {
   if (selectedServers.value.length === 0) {
     ElMessage.warning('请先选择要发送命令的服务器');
     return;
   }
   commandDialogVisible.value = true;
 };
-const handleBatchTask = () => {
+const handleBatchTask = (): void => {
   if (selectedServers.value.length === 0) {
     ElMessage.warning('请先选择要执行任务的服务器');
     return;
@@ -431,7 +429,7 @@ const shellManager = createServerShellManager();
 const shellTabs = ref<Array<{ id: string; name: string; host: string; port: string; active: boolean }>>([]);
 const activeShellTab = ref<string>('');
 
-const handleShell = (row: any) => {
+const handleShell = (row: any): void => {
   // 转换为标准的ServerInfo格式
   const serverInfo: ServerInfo = {
     id: row.id,
@@ -445,13 +443,13 @@ const handleShell = (row: any) => {
 };
 
 const currentServer = ref<any>('');
-const handleTag = (row: any) => {
+const handleTag = (row: any): void => {
   currentServer.value = row;
   tags.value = row.tags;
   tabDilogVisible.value = true;
 };
 
-const handleBatchFile = async () => {
+const handleBatchFile = async (): Promise<void> => {
   if (selectedServers.value.length === 0) {
     ElMessage.error('请选择服务器');
     return;

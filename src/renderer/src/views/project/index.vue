@@ -100,13 +100,13 @@
   <!-- 创建项目 -->
   <editProject ref="editClientConfigRef" @callback="getCloseCallBack" isPorject />
 
-  <PrrojectDetail ref="detailRef" />
+  <!-- <PrrojectDetail ref="detailRef" /> -->
   <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
 </template>
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
 import editProject from '@/views/templateManagement/editTemplate.vue';
-import PrrojectDetail from './detail.vue';
+// import PrrojectDetail from './detail.vue';
 import { cloneProject, deleteProject, getProjectList, importProject } from '@/api';
 import { useClipboard } from '@vueuse/core';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -135,8 +135,33 @@ const getData = () => {
   getList();
 };
 
-const handleOpenDetail = (row: any) => {
-  detailRef.value.open(row);
+const handleOpenDetail = async (row: any) => {
+  // 使用新的详情窗口
+  if (window.electronAPI) {
+    try {
+      const result = await window.electronAPI.openDetailWindow({
+        windowId: `project-detail-${row.id}`,
+        title: `项目详情 - ${row.name}`,
+        component: 'project-detail',
+        params: {
+          id: row.id
+        }
+      });
+      
+      if (result.success) {
+        console.log('详情窗口打开成功');
+      } else {
+        console.error('详情窗口打开失败:', result.error);
+        ElMessage.error('打开详情窗口失败');
+      }
+    } catch (error) {
+      console.error('打开详情窗口异常:', error);
+      ElMessage.error('打开详情窗口异常');
+    }
+  } else {
+    // 降级到原有方式
+    detailRef.value.open(row);
+  }
 };
 const getList = async () => {
   tableLoading.value = true;

@@ -2,19 +2,19 @@
   <div ref="terminalContainer" class="terminal-container"></div>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
+import { ref, onUnmounted, nextTick } from 'vue';
 import { useUserStore } from '@/stores/user';
 import { io } from 'socket.io-client';
 import { Terminal } from 'xterm';
 import { FitAddon } from 'xterm-addon-fit';
 import { WebLinksAddon } from 'xterm-addon-web-links';
 import 'xterm/css/xterm.css';
-const currentRow = ref<any>();
+const currentRow = ref<API.ServerInfo>();
 const dialogVisible = ref(false);
 const terminalContainer = ref<HTMLElement>();
 const userStore = useUserStore();
 
-let socket: any = null;
+let socket: ReturnType<typeof io> | null = null;
 let terminal: Terminal | null = null;
 let fitAddon: FitAddon | null = null;
 let currentLine = ''; // 当前输入行缓冲
@@ -24,12 +24,13 @@ let historyIndex = -1; // 历史记录索引
 let isSocketConnected = false; // Socket连接状态
 let isSSHReady = false; // SSH连接就绪状态
 let hasReceivedOutput = false; // SSH输出状态标记
+let isConnected = false; // 连接状态
 
 /**
  * 打开SSH终端对话框
  * @param row 服务器行数据
  */
-const open = (row: any) => {
+const open = (row: API.ServerInfo): void => {
   currentRow.value = row;
   nextTick(() => {
     initTerminal();
@@ -37,20 +38,10 @@ const open = (row: any) => {
   });
 };
 
-watch(
-  () => dialogVisible.value,
-  (newVal, oldVal) => {
-    if (!newVal && oldVal) {
-      // initTerminal()
-      // initSocket()
-      if (socket) socket.disconnect();
-    }
-  }
-);
 /**
  * 初始化xterm终端
  */
-const initTerminal = () => {
+const initTerminal = (): void => {
   if (!terminalContainer.value) return;
 
   // 创建终端实例
@@ -91,7 +82,7 @@ const initTerminal = () => {
  * 处理用户输入
  * @param data 输入数据
  */
-const handleUserInput = (data: string) => {
+const handleUserInput = (data: string): void => {
   if (!terminal) return;
 
   const code = data.charCodeAt(0);
@@ -135,7 +126,7 @@ const handleUserInput = (data: string) => {
 /**
  * 处理回车键
  */
-const handleEnterKey = () => {
+const handleEnterKey = (): void => {
   if (!terminal) return;
 
   terminal.write('\r\n');
@@ -157,7 +148,7 @@ const handleEnterKey = () => {
 /**
  * 处理退格键
  */
-const handleBackspace = () => {
+const handleBackspace = (): void => {
   if (!terminal || cursorPosition === 0) return;
 
   // 删除光标前的字符
@@ -171,7 +162,7 @@ const handleBackspace = () => {
 /**
  * 处理ESC序列（方向键等）
  */
-const handleEscapeSequence = (data: string) => {
+const handleEscapeSequence = (data: string): void => {
   if (!terminal) return;
 
   // 检查是否是方向键序列
@@ -202,7 +193,7 @@ const handleEscapeSequence = (data: string) => {
 /**
  * 处理Ctrl+C
  */
-const handleCtrlC = () => {
+const handleCtrlC = (): void => {
   if (!terminal) return;
 
   terminal.write('^C\r\n');
@@ -217,7 +208,7 @@ const handleCtrlC = () => {
 /**
  * 处理Ctrl+D
  */
-const handleCtrlD = () => {
+const handleCtrlD = (): void => {
   if (!terminal) return;
 
   if (currentLine.length === 0) {
@@ -229,7 +220,7 @@ const handleCtrlD = () => {
 /**
  * 处理Ctrl+L（清屏）
  */
-const handleCtrlL = () => {
+const handleCtrlL = (): void => {
   if (!terminal) return;
 
   terminal.clear();
@@ -240,7 +231,7 @@ const handleCtrlL = () => {
  * 处理普通字符输入
  * @param char 输入字符
  */
-const handleCharacterInput = (char: string) => {
+const handleCharacterInput = (char: string): void => {
   if (!terminal) return;
 
   // 在光标位置插入字符
@@ -255,7 +246,7 @@ const handleCharacterInput = (char: string) => {
  * 导航命令历史
  * @param direction 方向 (-1向上, 1向下)
  */
-const navigateHistory = (direction: number) => {
+const navigateHistory = (direction: number): void => {
   if (!terminal || commandHistory.length === 0) return;
 
   const newIndex = historyIndex + direction;
@@ -277,7 +268,7 @@ const navigateHistory = (direction: number) => {
 /**
  * 重绘当前输入行
  */
-const redrawCurrentLine = () => {
+const redrawCurrentLine = (): void => {
   if (!terminal) return;
 
   // 清除当前行
@@ -301,7 +292,7 @@ const redrawCurrentLine = () => {
 /**
  * 初始化Socket.IO连接
  */
-const initSocket = () => {
+const initSocket = (): void => {
   if (!terminal) return;
 
   socket = io(`${import.meta.env.VITE_API_BASE_URL}/host`, {
@@ -378,7 +369,7 @@ const initSocket = () => {
 /**
  * 处理对话框关闭
  */
-const handleClose = () => {
+const handleClose = (): void => {
   if (socket) {
     socket.disconnect();
     socket = null;
@@ -405,7 +396,7 @@ const handleClose = () => {
  * 检查SSH连接状态
  * @returns SSH是否已连接
  */
-const isSSHConnected = () => {
+const isSSHConnected = (): boolean => {
   return isSocketConnected && isSSHReady && socket && socket.connected;
 };
 
@@ -413,7 +404,7 @@ const isSSHConnected = () => {
  * 获取Socket实例
  * @returns Socket.IO实例
  */
-const getSocket = () => {
+const getSocket = (): ReturnType<typeof io> | null => {
   return socket;
 };
 
@@ -422,7 +413,7 @@ const getSocket = () => {
  * @param command 要发送的命令
  * @returns 是否发送成功
  */
-const sendCommand = (command: string) => {
+const sendCommand = (command: string): boolean => {
   if (!terminal || !socket || !socket.connected) {
     console.warn('终端未连接，无法发送命令');
     return false;

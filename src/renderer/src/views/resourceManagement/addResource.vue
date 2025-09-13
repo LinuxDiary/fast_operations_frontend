@@ -39,7 +39,7 @@ const title = ref('修改');
 
 const isEdit = ref(false);
 // 开启弹框方法
-const open = async (type: string, row: any) => {
+const open = async (type: string, row: API.ResourceInfo | string): Promise<void> => {
   console.log(type, row);
 
   drawer.value = true;
@@ -50,18 +50,19 @@ const open = async (type: string, row: any) => {
     title.value = '创建';
     isEdit.value = false;
   } else {
-    serverData.value = { ...deepClone(row), ...{ id: row.rs_id } };
+    const resourceRow = row as API.ResourceInfo;
+    serverData.value = { ...deepClone(resourceRow), ...{ id: resourceRow.id } };
     isEdit.value = true;
     title.value = '修改';
   }
 };
-const serverData = ref<any>();
+const serverData = ref<Partial<API.ResourceInfo>>();
 
 /**
  * 检测数据完整性
- * @returns {boolean} 数据是否完整
+ * @returns 数据是否完整
  */
-const validateFormData = () => {
+const validateFormData = (): boolean => {
   const requiredFields = [
     { key: 'rs_name', label: '名称' },
     // { key: 'rs_path', label: '区域' },
@@ -83,7 +84,7 @@ const validateFormData = () => {
 };
 
 // 确认提交
-const handleConfirm = async () => {
+const handleConfirm = async (): Promise<void> => {
   try {
     // 检测数据完整性
     if (!validateFormData()) {

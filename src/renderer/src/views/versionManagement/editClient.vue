@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue';
+import { ref, onMounted } from 'vue';
 import { deepClone } from '@/utils';
 import { ElForm, ElMessage } from 'element-plus';
-import { createServer, getProjectList, getTemplateList, updateServer } from '@/api/index';
+import { getProjectList, getTemplateList } from '@/api/index';
 import selectResource from '@/components/selectResource/index.vue';
 import { version } from '@/api/index';
 

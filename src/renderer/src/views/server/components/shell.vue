@@ -6,9 +6,9 @@
   </el-drawer>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
+import { ref, nextTick, onUnmounted } from 'vue';
 import TerminalShell from '@/components/TerminalShell/index.vue';
-const currentRow = ref<any>();
+const currentRow = ref<API.ServerInfo>();
 const dialogVisible = ref(false);
 const terminalShellRef = ref();
 
@@ -16,7 +16,7 @@ const terminalShellRef = ref();
  * 打开SSH终端对话框
  * @param row 服务器行数据
  */
-const open = (row: any) => {
+const open = (row: API.ServerInfo): void => {
   currentRow.value = row;
   dialogVisible.value = true;
   nextTick(() => {
@@ -27,7 +27,7 @@ const open = (row: any) => {
 /**
  * 处理对话框关闭
  */
-const handleClose = () => {
+const handleClose = (): void => {
   if (terminalShellRef.value) {
     terminalShellRef.value.close();
   }

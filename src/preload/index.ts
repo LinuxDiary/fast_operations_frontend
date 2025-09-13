@@ -6,7 +6,6 @@ try {
     // 获取平台信息
     platform: process.platform,
 
-
     // 窗口控制
     minimize: () => ipcRenderer.send('window-minimize'),
     maximize: () => ipcRenderer.send('window-maximize'),
@@ -128,6 +127,22 @@ try {
     removeTerminalListeners: () => {
       ipcRenderer.removeAllListeners('terminal-data');
       ipcRenderer.removeAllListeners('terminal-disconnected');
+    },
+
+    // 详情窗口相关API
+    openDetailWindow: (options) => ipcRenderer.invoke('open-detail-window', options),
+    
+    // 详情窗口间通信
+    sendDetailWindowMessage: (data) => ipcRenderer.send('detail-window-message', data),
+    
+    // 监听详情窗口消息
+    onDetailWindowMessage: (callback) => {
+      ipcRenderer.on('detail-window-message', (event, data) => callback(data));
+    },
+    
+    // 移除详情窗口消息监听
+    removeDetailWindowMessageListener: () => {
+      ipcRenderer.removeAllListeners('detail-window-message');
     },
   });
   console.log('electronAPI exposed successfully');

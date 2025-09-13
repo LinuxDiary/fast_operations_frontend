@@ -22,10 +22,24 @@ export default tseslint.config(
   },
   {
     files: ['**/*.{ts,mts,tsx,vue}'],
+    languageOptions: {
+      globals: {
+        // 命名空间类型声明
+        API: 'readonly',
+        TaskManagement: 'readonly',
+        Cloud: 'readonly',
+        UI: 'readonly',
+        Business: 'readonly',
+        Form: 'readonly',
+        Component: 'readonly',
+        Utility: 'readonly',
+      },
+    },
     rules: {
       // Vue 相关规则
       'vue/require-default-prop': 'off',
       'vue/multi-word-component-names': 'off',
+      'vue/attributes-order': 'off', // 禁用属性顺序检查
       'vue/block-lang': [
         'error',
         {

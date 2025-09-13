@@ -39,7 +39,7 @@
 import { ref, computed, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { UploadFilled } from '@element-plus/icons-vue';
-import type { UploadProps, UploadUserFile, UploadFile, UploadRawFile, UploadRequestOptions } from 'element-plus';
+import type { UploadProps, UploadUserFile } from 'element-plus';
 import { uploadSecretKey } from '@/api';
 
 /**
@@ -61,7 +61,7 @@ interface Emits {
   /** 上传成功回调 */
   (e: 'success', filename: string): void;
   /** 上传失败回调 */
-  (e: 'error', error: any): void;
+  (e: 'error', error: Error | string): void;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -120,7 +120,7 @@ const handleProgress: UploadProps['onProgress'] = (evt, uploadFile, uploadFiles)
 /**
  * 关闭弹窗处理
  */
-const handleClose = () => {
+const handleClose = (): void => {
   if (uploading.value) {
     ElMessageBox.confirm('正在上传文件，确定要关闭吗？', '提示', {
       confirmButtonText: '确定',
@@ -139,11 +139,11 @@ const handleClose = () => {
 /**
  * 确认上传处理
  */
-const handleConfirm = () => {
+const handleConfirm = (): void => {
   // 手动触发上传
   uploadRef.value?.submit();
 };
-const handleHttpRequest = async (options: UploadRequestOptions) => {
+const handleHttpRequest = async (options: { file: File }): Promise<void> => {
   try {
     const { filename } = await uploadSecretKey(props.relatedId, options.file as File);
 
@@ -158,7 +158,7 @@ const handleHttpRequest = async (options: UploadRequestOptions) => {
 /**
  * 重置上传状态
  */
-const resetUpload = () => {
+const resetUpload = (): void => {
   fileList.value = [];
   uploading.value = false;
   uploadProgress.value = 0;

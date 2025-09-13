@@ -2,6 +2,14 @@
   "extends": "@electron-toolkit/tsconfig/tsconfig.web.json",
   "include": [
     "src/renderer/src/types/env.d.ts",
+    "src/renderer/src/types/api.d.ts",
+    "src/renderer/src/types/task-management.d.ts",
+    "src/renderer/src/types/cloud.d.ts",
+    "src/renderer/src/types/ui.d.ts",
+    "src/renderer/src/types/business.d.ts",
+    "src/renderer/src/types/form.d.ts",
+    "src/renderer/src/types/component.d.ts",
+    "src/renderer/src/types/utility.d.ts",
     "src/renderer/src/**/*",
     "src/renderer/src/**/*.vue",
     "src/preload/*.d.ts"

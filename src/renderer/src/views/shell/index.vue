@@ -3,8 +3,12 @@
     <!-- 多tab模式的tab栏 -->
     <div v-if="isMultiMode" class="shell-tabs">
       <div class="tabs-container">
-        <div v-for="tab in shellTabs" :key="tab.id" :class="['tab-item', { active: activeTabId === tab.id }]"
-          @click="switchTab(tab.id)">
+        <div
+          v-for="tab in shellTabs"
+          :key="tab.id"
+          :class="['tab-item', { active: activeTabId === tab.id }]"
+          @click="switchTab(tab.id)"
+        >
           <el-icon>
             <Monitor />
           </el-icon>
@@ -82,24 +86,25 @@ import WindowControls from '@/components/WindowControls/index.vue';
 import { ElMessage } from 'element-plus';
 
 const route = useRoute();
-const tableShellRef = ref<any>(null);
+const tableShellRef = ref<HTMLElement | null>(null);
 const connecting = ref(false);
 
 // 检测是否为多tab模式
 const isMultiMode = ref(route.query.mode === 'multi');
 
 // 多tab模式的状态管理
-const shellTabs = ref<Array<{ id: number; name: string; host: string; port: string; serverData?: any }>>([]);
+const shellTabs = ref<ShellTab[]>([]);
 const activeTabId = ref<number>(-1);
-const shellRefs = ref<Record<string, any>>({});
+const shellRefs = ref<Record<string, HTMLElement | null>>({});
 
 // 解析完整的服务器数据
-const parseServerData = () => {
+const parseServerData = (): ServerInfo | null => {
+  console.log('route.query', route.query);
   try {
     if (route.query.serverData) {
       const parsed = JSON.parse(decodeURIComponent(route.query.serverData as string));
       console.log('解析到的完整服务器数据:', parsed);
-      return parsed;
+      return parsed as ServerInfo;
     }
   } catch (error) {
     console.warn('解析serverData失败:', error);
@@ -121,7 +126,7 @@ const pendingCommand = ref('');
 const pendingCommands = ref<Record<string, string>>({});
 
 // 设置shell组件的ref
-const setShellRef = (el: any, tabId: number) => {
+const setShellRef = (el: HTMLElement | null, tabId: number): void => {
   if (el) {
     shellRefs.value[tabId] = el;
   } else {
@@ -132,8 +137,8 @@ const setShellRef = (el: any, tabId: number) => {
 // 初始化多tab模式
 if (isMultiMode.value) {
   // 添加初始tab，包含serverData
-  const initialTab = {
-    id: currentServer.value.id,
+  const initialTab: ShellTab = {
+    id: parseInt(currentServer.value.id),
     name: currentServer.value.name,
     host: currentServer.value.host,
     port: currentServer.value.port,
@@ -148,58 +153,61 @@ if (isMultiMode.value) {
 
 // Electron环境下的主进程通信
 // 监听来自主进程的命令
-(window as any).electronAPI.onReceiveCommand((data: { serverId: string; command: string }) => {
-  console.log('收到主进程命令:', data);
-  const { serverId, command } = data;
+if (window.electronAPI) {
+  window.electronAPI.onReceiveCommand((data: { serverId: string; command: string }) => {
+    console.log('收到主进程命令:', data);
+    const { serverId, command } = data;
 
-  if (isMultiMode.value) {
-    // 多tab模式，为指定服务器发送命令
-    const shellRef = shellRefs.value[serverId];
-    if (shellRef && shellRef.isSSHConnected && shellRef.isSSHConnected()) {
-      console.log(`多tab模式：向服务器 ${serverId} 发送命令: ${command}`);
-      const success = shellRef.sendCommand(command);
-      // 通知主进程命令执行结果
-      (window as any).electronAPI.notifyCommandResult({
-        serverId,
-        success,
-        error: success ? undefined : '命令发送失败',
-      });
-    } else {
-      console.warn(`服务器 ${serverId} 的shell未连接，无法发送命令`);
-      (window as any).electronAPI.notifyCommandResult({
-        serverId,
-        success: false,
-        error: 'Shell未连接',
-      });
-    }
-  } else {
-    // 单tab模式
-    if (currentServer.value.id.toString() === serverId) {
-      if (tableShellRef.value && tableShellRef.value.isSSHConnected && tableShellRef.value.isSSHConnected()) {
-        console.log(`单tab模式：向服务器 ${serverId} 发送命令: ${command}`);
-        const success = tableShellRef.value.sendCommand(command);
+    if (isMultiMode.value) {
+      // 多tab模式，为指定服务器发送命令
+      const shellRef = shellRefs.value[serverId] as any;
+      if (shellRef && shellRef.isSSHConnected && shellRef.isSSHConnected()) {
+        console.log(`多tab模式：向服务器 ${serverId} 发送命令: ${command}`);
+        const success = shellRef.sendCommand(command);
         // 通知主进程命令执行结果
-        (window as any).electronAPI.notifyCommandResult({
+        window.electronAPI!.notifyCommandResult({
           serverId,
           success,
           error: success ? undefined : '命令发送失败',
         });
       } else {
         console.warn(`服务器 ${serverId} 的shell未连接，无法发送命令`);
-        (window as any).electronAPI.notifyCommandResult({
+        window.electronAPI!.notifyCommandResult({
           serverId,
           success: false,
           error: 'Shell未连接',
         });
       }
+    } else {
+      // 单tab模式
+      if (currentServer.value.id.toString() === serverId) {
+        const shellRef = tableShellRef.value as any;
+        if (shellRef && shellRef.isSSHConnected && shellRef.isSSHConnected()) {
+          console.log(`单tab模式：向服务器 ${serverId} 发送命令: ${command}`);
+          const success = shellRef.sendCommand(command);
+          // 通知主进程命令执行结果
+          window.electronAPI!.notifyCommandResult({
+            serverId,
+            success,
+            error: success ? undefined : '命令发送失败',
+          });
+        } else {
+          console.warn(`服务器 ${serverId} 的shell未连接，无法发送命令`);
+          window.electronAPI!.notifyCommandResult({
+            serverId,
+            success: false,
+            error: 'Shell未连接',
+          });
+        }
+      }
     }
-  }
-});
+  });
+}
 
 /**
  * 切换tab
  */
-const switchTab = (tabId: string) => {
+const switchTab = (tabId: number): void => {
   activeTabId.value = tabId;
   const tab = shellTabs.value.find(t => t.id === tabId);
   if (tab) {
@@ -210,12 +218,12 @@ const switchTab = (tabId: string) => {
 /**
  * 关闭tab
  */
-const closeTab = (tabId: number) => {
+const closeTab = (tabId: number): void => {
   const tabIndex = shellTabs.value.findIndex(t => t.id === tabId);
   if (tabIndex === -1) return;
 
   // 关闭对应的shell连接
-  const shellRef = shellRefs.value[tabId];
+  const shellRef = shellRefs.value[tabId] as any;
   if (shellRef && shellRef.close) {
     shellRef.close();
   }
@@ -240,12 +248,12 @@ const closeTab = (tabId: number) => {
  * 添加新tab
  */
 const addTab = (
-  serverInfo: { id: string; name: string; host: string; port: string; serverData?: any },
+  serverInfo: { id: string; name: string; host: string; port: string; serverData?: ServerInfo },
   command?: string
-) => {
+): void => {
   console.log('添加新tab:', serverInfo, shellTabs.value, command);
   // 检查是否已存在相同的tab
-  const existingTab = shellTabs.value.find(t => t.id == serverInfo.id);
+  const existingTab = shellTabs.value.find(t => t.id == parseInt(serverInfo.id));
   if (existingTab) {
     switchTab(existingTab.id);
     // 如果有命令，直接发送到现有tab
@@ -256,15 +264,15 @@ const addTab = (
   }
 
   // 添加新tab，包含serverData
-  const newTab = {
-    id: serverInfo.id,
+  const newTab: ShellTab = {
+    id: parseInt(serverInfo.id),
     name: serverInfo.name,
     host: serverInfo.host,
     port: serverInfo.port,
     serverData: serverInfo.serverData, // 保存完整的服务器数据
   };
   shellTabs.value.push(newTab);
-  switchTab(serverInfo.id);
+  switchTab(newTab.id);
 
   // 如果有命令，保存到sessionStorage和pendingCommands
   if (command) {

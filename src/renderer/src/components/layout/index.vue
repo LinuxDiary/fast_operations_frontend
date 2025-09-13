@@ -11,27 +11,71 @@
         <router-view />
       </el-main>
     </el-container>
+
+    <!-- 日志抽屉 -->
+    <LogDrawer />
   </el-container>
 </template>
 
 <script setup lang="ts">
-import { watch } from 'vue';
+import { watch, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
 import CustomMenu from '@/components/menu/index.vue';
 import Header from '@/components/header/index.vue';
+import LogDrawer from '@/components/logDrawer/index.vue';
 import { useGuide } from '@/composables/useGuide';
 import router from '@/router';
 import { useUserStore } from '@/stores/user';
+import { useLogStore } from '@/stores/log';
 
 // 初始化任务日志WebSocket连接
 import { useTaskLogStore } from '@/stores/tasklog';
 import socketInitializer from '@/utils/socketInit';
 const taskLogStore = useTaskLogStore();
 taskLogStore.initSocket();
+
+// 初始化日志store
+const logStore = useLogStore();
+
 const store = useUserStore();
 if (!store.token) {
   router.push('/login');
 }
+
+// 处理来自详情窗口的消息
+const handleDetailWindowMessage = (message: any) => {
+  console.log('主窗口收到详情窗口消息:', message);
+
+  if (message.type === 'open-log' && message.data) {
+    const { runId, buttonInfo } = message.data;
+
+    // 确保Socket连接已建立
+    logStore.initSocket();
+
+    // 添加日志监听
+    const success = logStore.addLog(runId, buttonInfo);
+    if (success) {
+      // 切换到当前日志标签页
+      logStore.switchToLog(runId);
+      // 打开日志抽屉
+      logStore.openLogDrawer();
+    }
+  }
+};
+
+// 组件挂载时添加消息监听
+onMounted(() => {
+  if (window.electronAPI) {
+    window.electronAPI.onDetailWindowMessage(handleDetailWindowMessage);
+  }
+});
+
+// 组件卸载时移除消息监听
+onUnmounted(() => {
+  if (window.electronAPI) {
+    window.electronAPI.removeDetailWindowMessageListener();
+  }
+});
 
 const route = useRoute();
 const { checkAndStartGuide } = useGuide();

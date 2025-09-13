@@ -5,6 +5,24 @@ import vue from '@vitejs/plugin-vue';
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()],
+    build: {
+      watch: {
+        // 监听主进程文件变化
+        include: ['src/main/**/*'],
+        exclude: ['node_modules/**', 'out/**']
+      },
+      rollupOptions: {
+        // 启用监听模式
+        watch: {
+          include: 'src/main/**',
+          exclude: 'node_modules/**'
+        }
+      }
+    },
+    // 开发模式下启用源码映射
+    define: {
+      __IS_DEV__: 'process.env.NODE_ENV === "development"'
+    }
   },
   preload: {
     plugins: [externalizeDepsPlugin()],

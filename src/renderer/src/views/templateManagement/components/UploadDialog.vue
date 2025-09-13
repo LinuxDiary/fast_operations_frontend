@@ -41,32 +41,10 @@
 import { ref, computed, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { UploadFilled } from '@element-plus/icons-vue';
-import type { UploadProps, UploadUserFile, UploadFile, UploadRawFile, UploadRequestOptions } from 'element-plus';
+import type { UploadProps, UploadUserFile, UploadRequestOptions } from 'element-plus';
 import { uploadTemplateList } from '@/api';
 
-/**
- * 上传弹窗组件的属性接口
- */
-interface Props {
-  /** 弹窗显示状态 */
-  modelValue: boolean;
-  /** 关联的ID */
-  relatedId?: string;
-}
-
-/**
- * 组件事件接口
- */
-interface Emits {
-  /** 更新弹窗显示状态 */
-  (e: 'update:modelValue', value: boolean): void;
-  /** 上传成功回调 */
-  (e: 'success', fileName: string): void;
-  /** 上传失败回调 */
-  (e: 'error', error: any): void;
-}
-
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<UploadDialogProps>(), {
   uploadUrl: '/api/upload',
   headers: () => ({}),
   data: () => ({}),
@@ -76,7 +54,7 @@ const props = withDefaults(defineProps<Props>(), {
   relatedId: '',
 });
 
-const emit = defineEmits<Emits>();
+const emit = defineEmits<UploadDialogEmits>();
 
 // 弹窗显示状态
 const dialogVisible = computed({
@@ -99,14 +77,21 @@ const progressText = ref('');
 /**
  * 上传成功处理
  */
-const handleSuccess: UploadProps['onSuccess'] = (response, uploadFile, uploadFiles) => {
-  console.log('上传成功:11111', response);
+const handleSuccess: UploadProps['onSuccess'] = (response, _uploadFile, _uploadFiles) => {
+  console.log('上传成功:', response);
+  ElMessage.success('文件上传成功');
+  progressStatus.value = 'success';
+  progressText.value = '上传成功';
+  uploading.value = false;
+  uploadProgress.value = 100;
+
+  emit('success', response.fileName || 'unknown');
 };
 
 /**
  * 上传失败处理
  */
-const handleError: UploadProps['onError'] = (error, uploadFile, uploadFiles) => {
+const handleError: UploadProps['onError'] = (error, _uploadFile, _uploadFiles) => {
   console.error('上传失败:', error);
   ElMessage.error('文件上传失败，请重试');
   progressStatus.value = 'exception';
@@ -120,7 +105,7 @@ const handleError: UploadProps['onError'] = (error, uploadFile, uploadFiles) => 
 /**
  * 上传进度处理
  */
-const handleProgress: UploadProps['onProgress'] = (evt, uploadFile, uploadFiles) => {
+const handleProgress: UploadProps['onProgress'] = (evt, _uploadFile, _uploadFiles) => {
   uploading.value = true;
   uploadProgress.value = Math.round(evt.percent || 0);
   progressText.value = `正在上传... ${uploadProgress.value}%`;

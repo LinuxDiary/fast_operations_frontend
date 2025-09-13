@@ -2,8 +2,14 @@
   <div class="terminal-shell-wrapper">
     <!-- 文件管理区域 -->
     <div class="file-manager-section">
-      <FileManager ref="fileManagerRef" :terminal-ref="terminalRef" :server-data="props.serverData"
-        @server-change="handleServerChange" @path-change="handlePathChange" @file-upload="handleFileUpload" />
+      <FileManager
+        ref="fileManagerRef"
+        :terminal-ref="terminalRef"
+        :server-data="props.serverData"
+        @server-change="handleServerChange"
+        @path-change="handlePathChange"
+        @file-upload="handleFileUpload"
+      />
     </div>
 
     <!-- 终端区域 -->

@@ -46,31 +46,21 @@
 import { getTaskList } from '@/api';
 import { ref, watch, nextTick } from 'vue';
 
-const cloudBuildMachine = ref<any>([]);
-const getCloudBuildMachine = async () => {
-  getTaskList().then(res => {
+const cloudBuildMachine = ref<TaskInfo[]>([]);
+const getCloudBuildMachine = async (): Promise<void> => {
+  try {
+    const res = await getTaskList();
     cloudBuildMachine.value = res;
-  });
+  } catch (error) {
+    console.error('Failed to fetch cloud build machine list:', error);
+  }
 };
 getCloudBuildMachine();
-interface CloudParam {
-  key: string;
-  desc: string;
-  type: string;
-  default: string;
-  required: boolean;
-}
-interface Props {
-  modelValue: CloudParam[];
-}
-interface Emits {
-  (e: 'update:modelValue', value: CloudParam[]): void;
-}
-const props = defineProps<Props>();
-const emit = defineEmits<Emits>();
+const props = defineProps<CloudParamsInputProps>();
+const emit = defineEmits<CloudParamsInputEmits>();
 const cloudParams = ref<CloudParam[]>([]);
 let isInternalUpdate = false;
-const initializeParams = () => {
+const initializeParams = (): void => {
   if (isInternalUpdate) {
     return;
   }
@@ -87,11 +77,13 @@ const initializeParams = () => {
     } else {
       cloudParams.value = [];
     }
-  } catch {
+  } catch (error) {
+    console.error('Failed to initialize cloud params:', error);
     cloudParams.value = [];
   }
 };
-const updateValue = () => {
+
+const updateValue = (): void => {
   const currentModelValue = props.modelValue || [];
 
   let isChanged = false;

@@ -25,12 +25,23 @@
           </div>
 
           <!-- 登录表单 -->
-          <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" class="login-form"
-            @keyup.enter="handleLogin">
+          <el-form
+            ref="loginFormRef"
+            :model="loginForm"
+            :rules="loginRules"
+            class="login-form"
+            @keyup.enter="handleLogin"
+          >
             <span class="login-form-title"> 账号 </span>
             <el-form-item prop="username">
               <GlowBorder :glow-color="'#00d4aa'" :glow-radius="120">
-                <el-input v-model="loginForm.username" placeholder="请输入账号" size="large" clearable style="width: 100%">
+                <el-input
+                  v-model="loginForm.username"
+                  placeholder="请输入账号"
+                  size="large"
+                  clearable
+                  style="width: 100%"
+                >
                   <template #prefix>
                     <div class="input-prefix">
                       <el-icon size="20">
@@ -45,8 +56,14 @@
             <span class="login-form-title"> 密码 </span>
             <el-form-item prop="password">
               <GlowBorder :glow-color="'#00d4aa'" :glow-radius="120">
-                <el-input v-model="loginForm.password" type="password" placeholder="请输入密码" size="large" show-password
-                  clearable>
+                <el-input
+                  v-model="loginForm.password"
+                  type="password"
+                  placeholder="请输入密码"
+                  size="large"
+                  show-password
+                  clearable
+                >
                   <template #prefix>
                     <div class="input-prefix">
                       <el-icon size="20">

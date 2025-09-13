@@ -1,5 +1,5 @@
 <template>
-  <div  class="window-controls">
+  <div class="window-controls">
     <!-- 设置按钮 -->
 
     <!-- 窗口控制按钮 -->
@@ -40,7 +40,6 @@
 import { ref, onMounted } from 'vue';
 import SettingsWindow from '@/components/SettingsWindow/index.vue';
 
-
 // 设置窗口显示状态
 const showSettings = ref(false);
 
@@ -75,8 +74,7 @@ const closeWindow = () => {
 };
 
 // 初始化
-onMounted(() => {
-});
+onMounted(() => {});
 </script>
 
 <style scoped lang="scss">

@@ -94,10 +94,10 @@ import { startUp } from '@/api';
 
 const dialogVisble = ref(false);
 const isEdit = ref(false);
-const scriptForm = ref<any>({});
+const scriptForm = ref<TaskManagement.StartTaskForm>({});
 const emit = defineEmits(['close']);
 const loading = ref(false);
-const open = async (row?: any) => {
+const open = async (row?: API.TaskInfo): Promise<void> => {
   scriptList.value = [];
   dialogVisble.value = true;
   if (row) {
@@ -109,20 +109,21 @@ const open = async (row?: any) => {
       };
       // 确保现有的脚本项都有index_id
       if (res.scripts && Array.isArray(res.scripts)) {
-        scriptList.value = res.scripts.map((item: any) => {
-          const find = res.script_entities.find((find: any) => find.id === item.script_id);
+        scriptList.value = res.scripts.map((item: { script_id: string; params?: Record<string, unknown> }) => {
+          const find = res.script_entities.find((entity: API.ScriptInfo) => entity.id === item.script_id);
           return {
-            index_id: find.index_id || Math.random().toString(36).slice(2, 11),
-            script_name: find.name,
-            form_str: find.form_str,
-            description: find.description,
-            tags: find.tags,
-            script_id: find.id,
+            index_id: find?.index_id || Math.random().toString(36).slice(2, 11),
+            script_name: find?.name,
+            form_str: find?.form_str,
+            description: find?.description,
+            tags: find?.tags,
+            script_id: find?.id || item.script_id,
             parameters: item.params || {},
           };
         });
       }
-    } catch {
+    } catch (error) {
+      console.error('Failed to load task details:', error);
     } finally {
       loading.value = false;
     }
@@ -135,7 +136,7 @@ const open = async (row?: any) => {
   isEdit.value = !!row;
 };
 
-const addScript = () => {
+const addScript = (): void => {
   scriptList.value.push({
     script_id: '',
     form_str: '',
@@ -143,28 +144,30 @@ const addScript = () => {
   });
 };
 
-const removeScript = (index: number) => {
+const removeScript = (index: number): void => {
   scriptList.value.splice(index, 1);
 };
-const editScript = (index: number) => {
+
+const editScript = (index: number): void => {
   // 编辑脚本逻辑，选中并滚动到对应脚本
   selectScript(index);
 };
-const scriptList = ref<any>([]);
+
+const scriptList = ref<TaskManagement.ScriptItem[]>([]);
 const selectedIndex = ref<number>(-1);
 const scriptsContainerRef = ref<HTMLElement>();
 const scriptRefs = ref<(HTMLElement | null)[]>([]);
 const isScrolling = ref(false);
 
 // 设置脚本元素ref
-const setScriptRef = (el: any, index: number) => {
+const setScriptRef = (el: HTMLElement | null, index: number): void => {
   if (el) {
     scriptRefs.value[index] = el;
   }
 };
 
 // 滚动到指定脚本
-const scrollToScript = async (index: number) => {
+const scrollToScript = async (index: number): Promise<void> => {
   if (!scriptsContainerRef.value || !scriptRefs.value[index]) return;
 
   isScrolling.value = true;
@@ -191,7 +194,7 @@ const scrollToScript = async (index: number) => {
   }
 };
 
-const handleScroll = () => {
+const handleScroll = (): void => {
   if (isScrolling.value || !scriptsContainerRef.value) return;
 
   const container = scriptsContainerRef.value;
@@ -221,14 +224,15 @@ const handleScroll = () => {
   }
 };
 
-const selectScript = (index: number) => {
+const selectScript = (index: number): void => {
   selectedIndex.value = index;
   scrollToScript(index);
 };
-const scriptFormRef = ref();
-const handleAddScriptConfirm = async () => {
-  const valid = await scriptFormRef.value.validate();
-  // const obj = {}
+
+const scriptFormRef = ref<{ validate: () => Promise<boolean> }>();
+
+const handleAddScriptConfirm = async (): Promise<void> => {
+  const valid = await scriptFormRef.value?.validate();
   if (!valid) {
     return;
   }
@@ -241,11 +245,11 @@ const handleAddScriptConfirm = async () => {
   });
   const params = {
     ...scriptForm.value,
-    scripts: scriptList.value.map((item: any, index: number) => {
+    scripts: scriptList.value.map((item: TaskManagement.ScriptItem, index: number) => {
       return {
         index: index,
         script_id: item.script_id,
-        params: item.parameters === '' ? {} : item.parameters,
+        params: item.parameters === '' ? {} : item.parameters || {},
       };
     }),
     config: config,
@@ -256,18 +260,24 @@ const handleAddScriptConfirm = async () => {
       ElMessage.success('更新成功');
       dialogVisble.value = false;
       emit('close');
-    } catch {}
+    } catch (error) {
+      console.error('Failed to update task:', error);
+      ElMessage.error('更新失败');
+    }
   } else {
     try {
       await startUp.create(params);
       ElMessage.success('添加成功');
       dialogVisble.value = false;
       emit('close');
-    } catch {}
+    } catch (error) {
+      console.error('Failed to create task:', error);
+      ElMessage.error('创建失败');
+    }
   }
 };
 
-const handleScriptChange = (index: number, value: any) => {
+const handleScriptChange = (index: number, value: API.ScriptInfo): void => {
   // 创建新的对象来避免递归更新
   const updatedScript = {
     ...scriptList.value[index],
