@@ -1,0 +1,540 @@
+<template>
+  <el-drawer v-model="drawer" title="添加模板" size="80%">
+    <template #header>
+      <div>
+        <span>项目详情</span>
+      </div>
+    </template>
+    <div class="table-warp">
+      <div class="tabel-top">
+        <el-container style="height: 100%">
+          <el-aside width="300px" v-loading="loadingButtion">
+            <p>
+              分组列表
+              <el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('all')"
+                >执行项目所有任务</el-button
+              >
+            </p>
+            <el-menu class="project-menu" active-text-color="#000" :default-active="currentMenuIndex">
+              <el-menu-item
+                @click="handleMenuSelect(item, index)"
+                v-for="(item, index) in formData.script_groups"
+                :key="index"
+                :index="index"
+              >
+                <!-- {{ item.name }} -->
+                <div class="menu-item">
+                  <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
+                </div>
+              </el-menu-item>
+            </el-menu>
+          </el-aside>
+          <el-main style="padding: 16px; border-left: 1px solid #eee">
+            <template v-if="rightGroup">
+              <p>
+                指令<el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('group')"
+                  >执行分组所有脚本</el-button
+                >
+              </p>
+              <el-button
+                :loading="loadingButtion === item.id"
+                size="large"
+                style="margin-bottom: 8px"
+                plain
+                v-for="item in buttonList"
+                :key="item.id"
+                @click="handleButtonClick('script', item)"
+              >
+                {{ item.script_entity.description ? item.script_entity.description : item.script_entity.name }}
+              </el-button>
+            </template>
+            <el-empty v-else description="请选择分组"></el-empty>
+          </el-main>
+        </el-container>
+      </div>
+      <div class="tabel-bottom">
+        <el-card>
+          <template #header>
+            <div class="header-flex">
+              <div>
+                <el-tag v-if="currentButton.name">{{ currentButton.name }} </el-tag>日志
+              </div>
+              <el-button type="primary" size="small" @click="handleRefesh">刷新</el-button>
+            </div>
+          </template>
+          <el-table
+            :data="logList"
+            v-loading="loading"
+            height="440px"
+            @cell-dblclick="handleDetail"
+            show-overflow-tooltip
+          >
+            <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
+            <el-table-column prop="id" label="ID" fixed="left">
+              <template #default="{ row }">
+                <el-tag type="primary">{{ row.id }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="script_name" label="脚本名称" show-overflow-tooltip></el-table-column>
+            <!-- <el-table-column prop="cmd" label="cmd" show-overflow-tooltip></el-table-column> -->
+            <el-table-column prop="start_time" label="开始时间">
+              <template #default="{ row }">
+                {{ formatTime(row.start_time) }}
+              </template>
+            </el-table-column>
+            <el-table-column prop="end_time" label="结束时间">
+              <template #default="{ row }">
+                {{ formatTime(row.end_time) }}
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" :width="100" fixed="right">
+              <template #default="{ row }">
+                <el-button type="primary" plain size="small" @click="handleDetail(row)">详情</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <!-- 分页器 -->
+          <el-pagination
+            style="margin-top: 10px"
+            v-model:currentPage="query.page"
+            v-model:page-size="query.size"
+            :total="query.total"
+            background
+            layout="->,total, sizes, prev, pager, next, jumper"
+            :page-sizes="[10, 20, 30, 50]"
+            @change="getLogList"
+          />
+        </el-card>
+      </div>
+    </div>
+  </el-drawer>
+
+  <el-dialog v-model="dialogVisible" title="按钮执行日志" width="900px" align-center>
+    <template #header>
+      <el-tag v-if="currentButton.name">{{ currentButton.name }} </el-tag> 按钮执行日志详情
+    </template>
+    <el-descriptions :column="1" :border="true" label-width="100px" style="width: 100%">
+      <el-descriptions-item label="cmd">
+        <template #label>
+          <span>cmd</span>
+          <el-button size="small" @click="handleCopyClick(rowDetail.cmd)">复制</el-button>
+        </template>
+        <!-- {{ rowDetail.cmd || '' }} -->
+        <pre style="width: 750px" class="stdout-pre">        {{ rowDetail.cmd }}</pre>
+      </el-descriptions-item>
+      <el-descriptions-item label="开始时间">
+        {{ formatTime(rowDetail.start_time) }}
+      </el-descriptions-item>
+      <el-descriptions-item label="结束时间">
+        {{ formatTime(rowDetail.end_time) }}
+      </el-descriptions-item>
+      <el-descriptions-item label="更新时间">
+        {{ formatTime(rowDetail.update_time) }}
+      </el-descriptions-item>
+      <el-descriptions-item label="errout">
+        <template #label>
+          <span>errout</span>
+          <el-button size="small" @click="handleCopyClick(rowDetail.errout)">复制</el-button>
+        </template>
+        <pre style="width: 750px" class="stdout-pre">
+        {{ rowDetail.errout }}
+      </pre
+        >
+      </el-descriptions-item>
+      <el-descriptions-item label="stdout">
+        <template #label>
+          <span>stdout</span>
+          <el-button size="small" @click="handleCopyClick(rowDetail.stdout)">复制</el-button>
+        </template>
+        <pre style="width: 750px" class="stdout-pre">
+        {{ rowDetail.stdout }}
+      </pre
+        >
+      </el-descriptions-item>
+    </el-descriptions>
+  </el-dialog>
+
+  <!-- 实时日志抽屉 -->
+  <!-- <LogDrawer /> -->
+</template>
+<script setup lang="ts">
+import {
+  deleteProjectFile,
+  getCommandDetail,
+  getCommandLogs,
+  getProjectFileList,
+  getServerList,
+  project,
+  runProject,
+  template,
+} from '@/api';
+import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
+import { computed, onMounted, ref } from 'vue';
+// import LogDrawer from '@/components/logDrawer/index.vue'
+import { useLogStore } from '@/stores/log';
+
+// 初始化log store
+const logStore = useLogStore();
+
+const formData = ref<any>({});
+const drawer = ref(false);
+const open = async (row: any) => {
+  rightGroup.value = undefined;
+  hostId.value = [];
+  logList.value = [];
+  fileList.value = [];
+  currentButton.value = {};
+  drawer.value = true;
+
+  // 初始化Socket连接
+  logStore.initSocket();
+
+  // formData.value=row
+  const res = await project.detail(row.id);
+  formData.value = res;
+  if (res.script_groups && res.script_groups.length > 0) {
+    rightGroup.value = res.script_groups[0];
+    currentMenuIndex.value = 0;
+  }
+
+  // buttonList.value = res.actionDetails
+
+  // const res1 = await getTemplateDetail(row.template_id)
+  // actionScript.value = res.tpl_detail.actionDetails
+  getLogList();
+};
+const buttonList = computed(() => {
+  if (rightGroup.value) {
+    return rightGroup.value.scripts;
+  }
+  return [];
+});
+
+const hostId = ref<any>([]);
+const loadingButtion = ref<any>(false);
+const handleButtonClick = async (type: string, item?: any) => {
+  console.log(item, rightGroup.value);
+  // return
+  // if (!hostId.value) {
+  //     ElMessage.error('请选择关联服务器')
+  //     return
+  // }
+  if (type === 'all') {
+    ElMessageBox.confirm('确定执行项目所有任务吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    }).then(async () => {
+      loadingButtion.value = true;
+      const params = {
+        id: formData.value.id,
+      };
+      // currentButton.value = item
+      runProjectLog(params, formData.value.name);
+    });
+  } else if (type === 'group') {
+    ElMessageBox.confirm('确定执行任务组所有任务吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    }).then(async () => {
+      loadingButtion.value = true;
+
+      const params = {
+        id: formData.value.id,
+        group_uuid: rightGroup.value._uuid,
+      };
+      currentButton.value = item;
+      if (!rightGroup.value._uuid) {
+        await ElMessageBox.confirm('分组的uuid为空，继续执行会执行项目所有任务，是否继续', '提示', {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning',
+        });
+      }
+      runProjectLog(params, rightGroup.value.name);
+    });
+  } else {
+    loadingButtion.value = true;
+    const params = {
+      // button_id: item.id,
+      group_uuid: rightGroup.value._uuid,
+      id: formData.value.id,
+      script_uuid: item._uuid,
+      // host_id: hostId.value[0],
+    };
+    currentButton.value = item;
+    if (!rightGroup.value._uuid) {
+      await ElMessageBox.confirm('分组的uuid为空，继续执行会默认执行项目所有任务，是否继续', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      });
+    }
+    if (!item._uuid) {
+      await ElMessageBox.confirm('脚本的uuid为空，继续执行会默认执行分组所有任务，是否继续', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      });
+    }
+    runProjectLog(params, item.script_entity.name);
+  }
+};
+const runProjectLog = async (params: any, name: any) => {
+  try {
+    const result = await runProject(params);
+    console.log(result);
+    // 如果返回了log_id，则添加到log store并打开日志抽屉
+    if (result && result.runId) {
+      // 确保Socket连接已建立
+      logStore.initSocket();
+
+      // 添加日志监听，传递按钮信息
+      const buttonInfo = {
+        name: name,
+        id: params.id,
+      };
+      const success = logStore.addLog(result.runId, buttonInfo);
+      if (success) {
+        // 切换到当前日志标签页
+        logStore.switchToLog(result.runId);
+        // 打开日志抽屉
+        logStore.openLogDrawer();
+        ElMessage.success('执行成功，日志已开始记录');
+      } else {
+        ElMessage.warning('执行成功，但日志连接失败');
+      }
+    } else {
+      ElMessage.success('执行成功');
+    }
+
+    // 刷新日志列表
+    getLogList();
+  } catch (error) {
+    console.error('执行失败:', error);
+    ElMessage.error('执行失败');
+  } finally {
+    loadingButtion.value = false;
+  }
+};
+/**
+ * 处理服务器选择变化 - 实现单选行为
+ * 选中新项时取消其他勾选，重复点击取消勾选
+ */
+const handleHostChange = (value: any[]) => {
+  if (value.length === 0) {
+    // 如果没有选中任何项，保持空数组
+    hostId.value = [];
+  } else if (value.length === 1) {
+    // 如果只选中一项，保持该项
+    hostId.value = value;
+  } else {
+    // 如果选中多项，只保留最新选中的项
+    const lastSelected = value[value.length - 1];
+    hostId.value = [lastSelected];
+  }
+};
+import { useClipboard } from '@vueuse/core';
+
+const { copy } = useClipboard({ legacy: true }); // 复制
+// import {useCopy}
+const handleCopyClick = (item: string) => {
+  copy(item);
+  ElMessage.success('复制成功');
+};
+
+const currentButton = ref<any>({});
+const projectHostList = computed(() => {
+  console.log(formData.value, hostList.value);
+  const res = hostList.value.filter((filter: { id: any }) =>
+    formData.value.hosts?.find((item: any) => item === filter.id)
+  );
+  return res;
+});
+const hostList = ref<any>([]);
+const getHostList = async () => {
+  const res = await getServerList({ tags: [], all: false });
+  hostList.value = res.list;
+};
+onMounted(() => {
+  getHostList();
+});
+const query = ref({
+  page: 1,
+  size: 10,
+  total: 0,
+});
+const logList = ref<any>([]);
+const getLogList = async () => {
+  loading.value = true;
+  const res = await getCommandLogs({
+    page: query.value.page,
+    size: query.value.size,
+    button_id: currentButton.value.id,
+    project_id: formData.value.id,
+  });
+  query.value.page = res.page;
+  query.value.size = res.size;
+  query.value.total = res.total;
+  logList.value = res.data;
+  loading.value = false;
+};
+
+const handleDetail = async (row: any) => {
+  currentRow.value = row;
+  const res = await getCommandDetail(row.id);
+  rowDetail.value = res;
+  dialogVisible.value = true;
+};
+defineExpose({ open });
+
+const formatTime = (time: string) => {
+  if (!time || time === '0') return '';
+  return dayjs(Number(time)).format('YYYY-MM-DD HH:mm:ss');
+};
+const handleRefesh = () => {
+  getLogList();
+};
+const rowDetail = ref<any>({});
+const dialogVisible = ref(false);
+const loading = ref(false);
+const currentRow = ref<any>({});
+
+// 上传弹窗相关状态
+const uploadDialogVisible = ref(false);
+const currentUploadId = ref('');
+/**
+ * 上传成功回调
+ * @param files - 上传成功的文件列表
+ */
+const handleUploadSuccess = () => {
+  // ElMessage.success('文件上传成功');
+  uploadDialogVisible.value = false;
+  // 可以在这里刷新列表或执行其他操作
+  // getData();
+  getFileListData(formData.value.id);
+};
+const getFileListData = async (id: any) => {
+  const res = await getProjectFileList(id);
+  fileList.value = res;
+};
+/**
+ * 上传失败回调
+ * @param error - 错误信息
+ */
+const handleUploadError = (error: any) => {
+  console.error('上传失败:', error);
+  ElMessage.error('文件上传失败');
+};
+
+/**
+ * 打开上传弹窗
+ * @param id - 关联的模板ID
+ */
+const uploadFile = () => {
+  currentUploadId.value = formData.value.id;
+  uploadDialogVisible.value = true;
+};
+const currentMenuIndex = ref();
+const handleMenuSelect = (item: any, index: any) => {
+  console.log(item);
+  rightGroup.value = item;
+  currentMenuIndex.value = index;
+};
+const rightGroup = ref<any>({});
+const fileList = ref<any>([]);
+const handleDeleteFile = (row: any) => {
+  ElMessageBox.confirm('确认删除吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  }).then(async () => {
+    try {
+      const params = {
+        id: formData.value.id,
+        path: row.path,
+      };
+      await deleteProjectFile(params);
+      fileList.value = fileList.value.filter((item: any) => item.path !== row.path);
+      ElMessage.success('删除成功');
+    } catch (error) {
+      ElMessage.error('删除失败');
+    }
+  });
+};
+</script>
+<style lang="scss">
+.stdout-pre {
+  white-space: pre-wrap;
+  height: 200px;
+  overflow: auto;
+}
+
+.table-warp {
+  // display: flex;
+  // flex-direction: column;
+  height: 100%;
+
+  .tabel-top {
+    height: 50%;
+  }
+
+  .tabel-bottom {
+    height: 50%;
+  }
+}
+
+.header-flex {
+  display: flex;
+  justify-content: space-between;
+}
+
+.project-menu {
+  margin-top: 10px;
+
+  .el-menu-item {
+    border-left: 2px solid transparent;
+
+    &.is-active {
+      background-color: rgba(3, 191, 138, 0.1);
+      border-left: 2px solid #03bf8a;
+      // --el-menu-bg-color: #ffffff !important;
+      // color: #409eff !important;
+      // margin-left: 54px;
+      // margin-right: 10px;
+      // padding-left: 16px;
+      // border-radius: 8px;
+    }
+
+    &:hover {
+      // background-color: rgba($color: #fff, $alpha: 0.5) !important;
+    }
+  }
+}
+
+.menu-item {
+  display: flex;
+  // flex-direction: column;
+  justify-content: space-between;
+  // line-height: 20px;
+  width: 100%;
+
+  .menu-item-title {
+    font-size: 16px;
+    width: 230px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    // color: #000000;
+  }
+
+  .menu-item-tools {
+    color: var(--el-color-primary);
+
+    &-delete {
+      color: #ff4d4f;
+    }
+  }
+}
+</style>

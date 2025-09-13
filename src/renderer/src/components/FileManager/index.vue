@@ -1,0 +1,741 @@
+<template>
+  <div class="file-manager">
+    <el-card class="file-manager-card" shadow="never">
+      <template #header>
+        <div class="card-header">
+          <span>文件管理</span>
+        </div>
+      </template>
+
+      <!-- 当前路径显示 -->
+      <div class="path-section">
+        <el-form-item label="当前路径">
+          <el-input
+            v-model="currentPath"
+            placeholder="/home/user"
+            @keyup.enter="handlePathChange"
+            @blur="handlePathChange"
+          >
+            <template #append>
+              <el-button @click="handlePathChange" :loading="pathLoading">
+                <el-icon><Refresh /></el-icon>
+              </el-button>
+            </template>
+          </el-input>
+        </el-form-item>
+      </div>
+
+      <!-- 文件上传 -->
+      <div class="upload-section">
+        <el-form-item label="文件上传">
+          <el-button type="primary" @click="handleUpload" :disabled="!props.serverData">
+            <el-icon><Upload /></el-icon>
+            上传文件
+          </el-button>
+        </el-form-item>
+      </div>
+
+      <!-- 文件列表 -->
+      <div class="file-list-section" v-if="props.serverData && fileList.length > 0">
+        <el-divider>文件列表</el-divider>
+        <div class="file-table" v-loading="fileListLoading">
+          <el-table :data="fileList" style="width: 100%" @row-click="handleFileClick">
+            <el-table-column prop="name" label="名称" min-width="120">
+              <template #default="scope">
+                <div class="file-name-cell">
+                  <el-icon class="file-icon">
+                    <Folder v-if="scope.row.type === 'd'" />
+                    <Document v-else />
+                  </el-icon>
+                  <span class="file-name">{{ scope.row.name }}</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="type" label="类型" width="80">
+              <template #default="scope">
+                <span>{{ scope.row.type === 'd' ? '目录' : '文件' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="modifyTime" label="修改时间" width="120">
+              <template #default="scope">
+                <span>{{ formatTime(scope.row.modifyTime) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="size" label="大小" width="100">
+              <template #default="scope">
+                <span v-if="scope.row.type !== 'd'">{{ formatFileSize(scope.row.size) }}</span>
+                <span v-else>-</span>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </div>
+
+      <!-- 空状态 -->
+      <div class="empty-state" v-if="props.serverData && fileList.length === 0 && !fileListLoading">
+        <el-empty description="当前目录为空" :image-size="60" />
+      </div>
+
+      <!-- 错误状态 -->
+      <div class="error-state" v-if="props.serverData && hasError && !fileListLoading">
+        <el-empty description="加载失败" :image-size="60">
+          <el-button type="primary" @click="retryGetFileList">重试</el-button>
+        </el-empty>
+      </div>
+    </el-card>
+
+    <!-- 文件上传对话框 -->
+    <importCodeDialog ref="uploadDialogRef" @submit="handleFileUpload" />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, onUnmounted, computed } from 'vue';
+import { ElMessage } from 'element-plus';
+import { Refresh, Upload, Folder, Document } from '@element-plus/icons-vue';
+import importCodeDialog from '@/components/importCodeDialog/index.vue';
+import { ec2instance } from '@/api';
+
+interface FileItem {
+  name: string;
+  type: string; // 'd' for directory, '-' for file
+  size: number;
+  modifyTime: number;
+  accessTime: number;
+  rights: {
+    user: string;
+    group: string;
+    other: string;
+  };
+  owner: number;
+  group: number;
+  longname: string;
+}
+
+interface Props {
+  terminalRef?: any; // 终端组件引用，用于发送命令
+  serverData?: any; // 服务器完整数据（包含ssh_user等信息）
+}
+
+const props = defineProps<Props>();
+console.log(props.serverData, 'serverData');
+const emit = defineEmits<{
+  'server-change': [serverId: string];
+  'path-change': [path: string];
+  'file-upload': [fileData: any];
+}>();
+
+// 响应式数据
+const currentPath = ref<string>('/home');
+const fileList = ref<FileItem[]>([]);
+const pathLoading = ref(false);
+const fileListLoading = ref(false);
+const uploadDialogRef = ref();
+const hasError = ref(false);
+
+// 处理路径变化
+const handlePathChange = () => {
+  if (props.serverData?.instance_id && currentPath.value) {
+    emit('path-change', currentPath.value);
+
+    // 清除之前的防抖定时器
+    if (debounceTimer) {
+      clearTimeout(debounceTimer);
+    }
+
+    // 设置防抖，300ms后执行请求
+    debounceTimer = setTimeout(() => {
+      getFileList();
+    }, 300);
+  }
+};
+
+// 请求控制器
+let currentRequest: AbortController | null = null;
+// 防抖定时器
+let debounceTimer: NodeJS.Timeout | null = null;
+// 上次请求的参数，用于避免重复请求
+let lastRequestParams: { instanceId: string; path: string } | null = null;
+
+// 获取文件列表
+const getFileList = async () => {
+  if (!props.serverData?.instance_id || !currentPath.value) {
+    console.log('获取文件列表条件不满足:', {
+      instanceId: props.serverData?.instance_id,
+      currentPath: currentPath.value,
+    });
+    return;
+  }
+
+  // 检查是否与上次请求参数相同，避免重复请求
+  const currentParams = {
+    instanceId: props.serverData.instance_id,
+    path: currentPath.value,
+  };
+
+  if (
+    lastRequestParams &&
+    lastRequestParams.instanceId === currentParams.instanceId &&
+    lastRequestParams.path === currentParams.path &&
+    fileListLoading.value
+  ) {
+    console.log('相同参数的请求正在进行中，跳过重复请求');
+    return;
+  }
+
+  // 取消之前的请求
+  if (currentRequest) {
+    currentRequest.abort();
+  }
+
+  // 创建新的请求控制器
+  currentRequest = new AbortController();
+
+  // 记录当前请求参数
+  lastRequestParams = { ...currentParams };
+
+  fileListLoading.value = true;
+  hasError.value = false;
+
+  try {
+    // 构造请求参数，只包含instanceId和path
+    const requestParams = {
+      instanceId: props.serverData.instance_id,
+      path: currentPath.value,
+    };
+
+    console.log('调用listFiles API:', requestParams);
+
+    // 设置请求超时
+    const timeoutId = setTimeout(() => {
+      if (currentRequest) {
+        currentRequest.abort();
+      }
+    }, 10000); // 10秒超时
+
+    const response = await Promise.race([
+      ec2instance.listFiles(requestParams),
+      new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('请求超时')), 10000);
+      }),
+    ]);
+
+    clearTimeout(timeoutId);
+    console.log('listFiles API响应:', response);
+
+    // 检查响应数据
+    if (response) {
+      fileList.value = Array.isArray(response) ? response : [];
+      hasError.value = false;
+    } else {
+      fileList.value = [];
+      hasError.value = true;
+      console.warn('API响应格式异常:', response);
+    }
+  } catch (error: any) {
+    // 如果是取消的请求，不显示错误
+    if (error.name === 'AbortError' || error.message === '请求被取消') {
+      console.log('请求已取消');
+      return;
+    }
+
+    console.error('获取文件列表失败:', error);
+    console.error('错误详情:', {
+      message: error.message,
+      response: error.response,
+      status: error.response?.status,
+      data: error.response?.data,
+    });
+
+    // 重置文件列表状态
+    fileList.value = [];
+    hasError.value = true;
+
+    // 显示用户友好的错误信息
+    let errorMessage = '获取文件列表失败';
+    if (error.message === '请求超时') {
+      errorMessage = '请求超时，请检查网络连接或服务器状态';
+    } else if (error.response?.status === 404) {
+      errorMessage = '路径不存在或无权限访问';
+    } else if (error.response?.status === 403) {
+      errorMessage = '无权限访问该路径';
+    } else if (error.response?.status >= 500) {
+      errorMessage = '服务器内部错误，请稍后重试';
+    } else if (error.response?.data?.message) {
+      errorMessage = error.response.data.message;
+    }
+
+    ElMessage.error(errorMessage);
+  } finally {
+    fileListLoading.value = false;
+    currentRequest = null;
+    // 清理请求参数记录
+    lastRequestParams = null;
+  }
+};
+
+// 处理文件点击
+const handleFileClick = (file: FileItem) => {
+  if (file.type === 'd') {
+    if (file.name === '..') {
+      // 返回上级目录
+      const pathParts = currentPath.value.split('/').filter(Boolean);
+      if (pathParts.length > 1) {
+        pathParts.pop();
+        currentPath.value = '/' + pathParts.join('/');
+      } else {
+        currentPath.value = '/';
+      }
+    } else {
+      // 进入子目录
+      currentPath.value = currentPath.value.endsWith('/')
+        ? currentPath.value + file.name
+        : currentPath.value + '/' + file.name;
+    }
+    handlePathChange();
+  }
+};
+
+// 处理文件上传
+const handleUpload = () => {
+  if (!props.serverData?.instance_id) {
+    ElMessage.warning('服务器数据不可用');
+    return;
+  }
+  uploadDialogRef.value?.open();
+};
+
+// 上传请求控制器
+let uploadRequest: AbortController | null = null;
+
+// 处理文件上传提交
+const handleFileUpload = async (formData: FormData) => {
+  if (!props.serverData?.instance_id || !currentPath.value) {
+    ElMessage.error('服务器数据或路径不可用');
+    return;
+  }
+
+  // 取消之前的上传请求
+  if (uploadRequest) {
+    uploadRequest.abort();
+  }
+
+  // 创建新的上传请求控制器
+  uploadRequest = new AbortController();
+
+  try {
+    // 添加必要的参数，只包含instanceId和path
+    formData.append('instanceId', props.serverData.instance_id);
+    formData.append('path', currentPath.value);
+    formData.append('overwrite', 'true');
+
+    uploadDialogRef.value?.startLoading();
+
+    // 直接调用API，不使用Promise.race避免重复超时处理
+    await ec2instance.uploadFiles(formData);
+
+    ElMessage.success('文件上传成功');
+
+    // 刷新文件列表
+    getFileList();
+
+    // 关闭上传对话框
+    uploadDialogRef.value?.close();
+
+    emit('file-upload', {
+      instanceId: props.serverData.instance_id,
+      targetPath: currentPath.value,
+    });
+  } catch (error: any) {
+    // 如果是取消的请求，不显示错误
+    if (error.name === 'AbortError' || error.message === '请求被取消') {
+      console.log('上传请求已取消');
+      return;
+    }
+
+    console.error('文件上传失败:', error);
+
+    // 显示用户友好的错误信息
+    let errorMessage = '文件上传失败';
+    if (error.response?.status === 413) {
+      errorMessage = '文件过大，请选择较小的文件';
+    } else if (error.response?.status === 403) {
+      errorMessage = '无权限上传到该路径';
+    } else if (error.response?.status === 507) {
+      errorMessage = '服务器存储空间不足';
+    } else if (error.response?.status >= 500) {
+      errorMessage = '服务器内部错误，请稍后重试';
+    } else if (error.response?.data?.message) {
+      errorMessage = error.response.data.message;
+    }
+
+    ElMessage.error(errorMessage);
+  } finally {
+    // 确保关闭loading状态
+    uploadDialogRef.value?.close?.();
+    uploadRequest = null;
+  }
+};
+
+// 格式化文件大小
+const formatFileSize = (bytes: number): string => {
+  if (bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+};
+
+// 格式化时间
+const formatTime = (timestamp: number): string => {
+  if (!timestamp) return '-';
+  const date = new Date(timestamp);
+  const now = new Date();
+  const diff = now.getTime() - date.getTime();
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+  if (days === 0) {
+    return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  } else if (days < 7) {
+    return `${days}天前`;
+  } else {
+    return date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' });
+  }
+};
+
+// 清理所有请求
+const cleanupRequests = () => {
+  // 取消所有进行中的请求
+  if (currentRequest) {
+    currentRequest.abort();
+    currentRequest = null;
+  }
+
+  if (uploadRequest) {
+    uploadRequest.abort();
+    uploadRequest = null;
+  }
+
+  // 清理防抖定时器
+  if (debounceTimer) {
+    clearTimeout(debounceTimer);
+    debounceTimer = null;
+  }
+
+  // 清理请求参数记录
+  lastRequestParams = null;
+
+  // 重置loading状态
+  fileListLoading.value = false;
+  pathLoading.value = false;
+
+  // 关闭上传对话框
+  uploadDialogRef.value?.close?.();
+};
+
+// 组件挂载时初始化
+onMounted(() => {
+  // 如果有serverData，初始化路径并获取文件列表
+  if (props.serverData) {
+    console.log('FileManager接收到serverData:', props.serverData);
+
+    // 设置初始路径为用户home目录
+    currentPath.value = `/home/${props.serverData.ssh_user}`;
+
+    // 获取文件列表
+    getFileList();
+  }
+});
+
+// 组件卸载时清理资源
+onUnmounted(() => {
+  cleanupRequests();
+});
+
+// 重试获取文件列表
+const retryGetFileList = () => {
+  hasError.value = false;
+  getFileList();
+};
+
+// 暴露方法
+defineExpose({
+  getFileList,
+  retryGetFileList,
+  setCurrentPath: (path: string) => {
+    // 避免设置相同路径时重复请求
+    if (currentPath.value !== path) {
+      currentPath.value = path;
+      handlePathChange();
+    }
+  },
+});
+</script>
+
+<style lang="scss" scoped>
+.file-manager {
+  width: 100%;
+  height: 100%;
+  border-right: 1px solid #333;
+  background: #1e1e1e;
+
+  .file-manager-card {
+    height: 100%;
+    border: none;
+    border-radius: 0;
+    background: #1e1e1e;
+
+    :deep(.el-card__body) {
+      padding: 12px;
+      height: calc(100% - 50px);
+      overflow-y: auto;
+      background: #1e1e1e;
+
+      &::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      &::-webkit-scrollbar-track {
+        background: #2d2d30;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background: #555;
+        border-radius: 3px;
+
+        &:hover {
+          background: #666;
+        }
+      }
+    }
+
+    :deep(.el-card__header) {
+      background: #252526;
+      border-bottom: 1px solid #333;
+      padding: 12px 16px;
+    }
+  }
+
+  .card-header {
+    font-weight: 500;
+    color: #e4e6ea;
+    font-size: 13px;
+  }
+
+  .path-section,
+  .upload-section {
+    margin-bottom: 12px;
+
+    :deep(.el-form-item) {
+      margin-bottom: 6px;
+
+      .el-form-item__label {
+        font-size: 11px;
+        color: #cccccc;
+        padding-bottom: 3px;
+        font-family: 'Consolas', 'Monaco', monospace;
+      }
+    }
+  }
+
+  .file-list-section {
+    .file-table {
+      max-height: 100%;
+      overflow-y: auto;
+
+      &::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      &::-webkit-scrollbar-track {
+        background: #2d2d30;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background: #555;
+        border-radius: 3px;
+
+        &:hover {
+          background: #666;
+        }
+      }
+
+      .file-name-cell {
+        display: flex;
+        align-items: center;
+
+        .file-icon {
+          margin-right: 8px;
+          color: #cccccc;
+          font-size: 14px;
+        }
+
+        .file-name {
+          font-size: 13px;
+          color: #e4e6ea;
+          font-family: 'Consolas', 'Monaco', monospace;
+        }
+      }
+    }
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 20px;
+    color: #999;
+    font-size: 13px;
+
+    :deep(.el-empty__description) {
+      color: #999;
+    }
+  }
+}
+
+// 深色主题下的Element Plus组件样式覆盖
+:deep(.el-select) {
+  .el-input__wrapper {
+    background-color: #3c3c3c;
+    border-color: #555;
+
+    .el-input__inner {
+      color: #e4e6ea;
+      font-size: 13px;
+
+      &::placeholder {
+        color: #999;
+      }
+    }
+  }
+
+  .el-select__caret {
+    color: #999;
+  }
+}
+
+:deep(.el-input) {
+  .el-input__wrapper {
+    background-color: #3c3c3c;
+    border-color: #555;
+
+    .el-input__inner {
+      color: #e4e6ea;
+      font-size: 13px;
+      font-family: 'Consolas', 'Monaco', monospace;
+
+      &::placeholder {
+        color: #999;
+      }
+    }
+  }
+
+  .el-input-group__append {
+    background-color: #2d2d30;
+    border-color: #555;
+
+    .el-button {
+      background-color: #2d2d30;
+      border-color: #555;
+      color: #e4e6ea;
+
+      &:hover {
+        background-color: #37373d;
+      }
+    }
+  }
+}
+
+:deep(.el-button) {
+  font-size: 12px;
+  height: 28px;
+
+  &.el-button--primary {
+    background-color: #0e639c;
+    border-color: #0e639c;
+
+    &:hover {
+      background-color: #1177bb;
+      border-color: #1177bb;
+    }
+  }
+}
+
+:deep(.el-select-dropdown) {
+  background-color: #2d2d30;
+  border-color: #555;
+
+  .el-select-dropdown__item {
+    color: #e4e6ea;
+    font-size: 13px;
+
+    &:hover {
+      background-color: #37373d;
+    }
+
+    &.selected {
+      background-color: #0e639c;
+      color: #fff;
+    }
+  }
+}
+
+:deep(.el-loading-mask) {
+  background-color: rgba(30, 30, 30, 0.8);
+}
+
+:deep(.el-loading-spinner) {
+  .el-loading-text {
+    color: #e4e6ea;
+  }
+}
+
+:deep(.el-divider) {
+  border-color: #333;
+
+  .el-divider__text {
+    color: #cccccc;
+    background-color: #1e1e1e;
+    font-size: 12px;
+  }
+}
+
+:deep(.el-table) {
+  background-color: #1e1e1e;
+  color: #e4e6ea;
+  font-size: 12px;
+
+  .el-table__header {
+    background-color: #252526;
+
+    th {
+      background-color: #252526;
+      border-bottom: 1px solid #333;
+      color: #cccccc;
+      font-size: 11px;
+      font-weight: 500;
+    }
+  }
+
+  .el-table__body {
+    tr {
+      background-color: #1e1e1e;
+      cursor: pointer;
+
+      &:hover {
+        background-color: #37373d !important;
+      }
+
+      td {
+        border-bottom: 1px solid #2d2d30;
+        color: #e4e6ea;
+        font-size: 12px;
+        font-family: 'Consolas', 'Monaco', monospace;
+      }
+    }
+  }
+
+  .el-table__empty-block {
+    background-color: #1e1e1e;
+    color: #999;
+  }
+}
+</style>

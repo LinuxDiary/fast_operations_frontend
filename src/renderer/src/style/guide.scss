@@ -1,0 +1,80 @@
+/* Driver.js 自定义样式 */
+.driver-popover {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  border: 1px solid #e4e7ed;
+  max-width: 500px !important;
+}
+
+.driver-popover-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #303133;
+  margin-bottom: 8px;
+}
+
+.driver-popover-description {
+  font-size: 14px;
+  color: #606266;
+  line-height: 1.5;
+}
+
+.driver-popover-footer {
+  margin-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.driver-popover {
+  .driver-popover-footer {
+    .driver-popover-navigation-btns {
+
+      .driver-popover-next-btn,
+      .driver-popover-prev-btn,
+      .driver-popover-close-btn {
+        padding: 6px 24px;
+        font-size: 16px;
+        font-weight: 500;
+        border-radius: 6px;
+        border: 1px solid #dcdfe6;
+        // background: #fff;
+        color: #606266;
+        cursor: pointer;
+        transition: all 0.3s;
+        // min-width: 80px;
+        height: 36px;
+      }
+
+      .driver-popover-next-btn {
+        background: var(--el-color-primary);
+        color: #fff;
+        border-color:var(--el-color-primary);
+      }
+      
+      // .driver-popover-next-btn:hover {
+      //   background: #66b1ff;
+      //   border-color: #66b1ff;
+      // }
+      
+      .driver-popover-prev-btn:hover,
+      .driver-popover-close-btn:hover {
+        color: var(--el-color-primary);
+        border-color: var(--el-color-primary-light-8);
+        background: var(--el-color-primary-light-8);;
+      }
+      
+      .driver-popover-progress-text {
+        font-size: 12px;
+        color: #909399;
+      }
+    }
+  }
+}
+
+
+/* 高亮元素样式 */
+.driver-highlighted-element {
+  border-radius: 4px;
+  box-shadow: 0 0 0 4px rgba(64, 158, 255, 0.3);
+}

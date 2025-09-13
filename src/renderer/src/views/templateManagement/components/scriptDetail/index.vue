@@ -1,0 +1,246 @@
+<template>
+  <el-container style="height: 100%">
+    <el-header style="padding:0;">
+      <div class="action-header template-action-header">
+        <span class="template-action-title">脚本详情</span>
+      </div>
+    </el-header>
+    <el-container style="height: 100%">
+      <el-main style="padding: 16px;border-left: 1px solid #eee;">
+        <div class="scripts-container" ref="scriptsContainerRef" @scroll="handleScroll">
+          <div v-for="(script, index) in scriptList" :key="script.index_id || index"
+            :ref="el => setScriptRef(el, index)" class="script-detail-card"
+            :class="{ 'active': selectedIndex === index }">
+            <div class="script-header">
+              <h3>第{{ index + 1 }}步配置</h3>
+              <el-tag v-if="script.script_name" type="success">{{ script.script_name }}</el-tag>
+              <el-tag v-else type="info">未选择脚本</el-tag>
+            </div>
+            <el-form :model="script" label-width="90px" class="script-form">
+              <el-form-item label="脚本名称">
+                <SelectScript style="width: 100%" v-model="script.script_id"
+                  @change="(value) => handleScriptChange(index, value)" placeholder="选择脚本" />
+              </el-form-item>
+              <el-form-item label="运行环境" prop="run_env" v-if="isPorject">
+                <template #label>
+                  <div class="label-box">
+                    运行环境
+                    <el-tooltip content="如果选择本地执行，如果该分组选择了线上执行，则以分组的配置为准" placement="top">
+                      <el-icon>
+                        <Warning />
+                      </el-icon>
+                    </el-tooltip>
+                  </div>
+                </template>
+                <el-radio-group v-model="script.run_env">
+                  <el-radio :label="1">本地执行/继承分组配置</el-radio>
+                  <el-radio :label="2">线上执行</el-radio>
+                </el-radio-group>
+              </el-form-item>
+              <hostCheckBox :hosts="hosts" v-if="script.run_env === 2" :cloudHosts="cloudHosts"
+                v-model:checkedHosts="script.hosts" v-model:checkedCloudHosts="script.cloudHosts" />
+              <el-form-item label="脚本类型" v-if="script.script_type">
+                {{ script.script_type }}
+              </el-form-item>
+              <el-form-item label="标签" v-if="script.tags && script.tags.length > 0">
+                <el-tag v-for="tag in script.tags" :key="tag" style="margin-right: 8px;">{{ tag }}</el-tag>
+              </el-form-item>
+              <el-form-item label="备注" >
+                <el-input v-model="script.remark" clearable  />
+              </el-form-item>
+              <el-form-item label="描述" v-if="script.description">
+                <div class="description-text">{{ script.description }}</div>
+              </el-form-item>
+              <el-form-item label="参数" v-if="script.form_str && script.form_str !== '{}'">
+                <anylysisScript :typeObj="TypeParser.parseType(script.form_str)" v-model="script.parameters"  style="width: 100%;"/>
+              </el-form-item>
+            </el-form>
+            <template v-if="!script.script_id">
+              <el-empty description="请先选择脚本" :image-size="80" />
+            </template>
+          </div>
+        </div>
+      </el-main>
+    </el-container>
+  </el-container>
+</template>
+<script setup lang="ts">
+import { ref, nextTick } from 'vue'
+import TypeParser from '@/components/fast-form/utils/analysis'
+import SelectScript from '@/components/selectScript/index.vue'
+import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue'
+
+// import anylysisScript
+import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue'
+defineProps({
+  hosts: {
+    type: Array,
+    default: () => []
+  },
+  cloudHosts: {
+    type: Array,
+    default: () => []
+  },
+  isPorject: {
+    type: Boolean,
+    default: false
+  }
+})
+const scriptList = defineModel<any>({
+  default: () => []
+})
+const scriptRefs = ref<(HTMLElement | null)[]>([])
+const isScrolling = ref(false)
+
+// 设置脚本元素ref
+const setScriptRef = (el: HTMLElement | null, index: number) => {
+  if (el) {
+    scriptRefs.value[index] = el
+  }
+}
+const handleScroll = () => {
+  if (isScrolling.value || !scriptsContainerRef.value) return
+
+  const container = scriptsContainerRef.value
+  const containerTop = container.scrollTop
+  const containerRect = container.getBoundingClientRect()
+
+  let closestIndex = 0
+  let closestDistance = Infinity
+
+  scriptRefs.value.forEach((el, index) => {
+    if (el) {
+      // 获取元素相对于容器的位置
+      const elementRect = el.getBoundingClientRect()
+      const relativeTop = elementRect.top - containerRect.top + containerTop
+      const relativeBottom = relativeTop + el.clientHeight
+
+      // 检查元素是否在可视区域内
+      if (relativeBottom > containerTop && relativeTop <= containerTop + container.clientHeight) {
+        // 计算元素顶部到容器顶部的距离
+        const distanceToTop = Math.abs(relativeTop - containerTop)
+
+        if (distanceToTop < closestDistance) {
+          closestDistance = distanceToTop
+          closestIndex = index
+        }
+      }
+    }
+  })
+
+  if (closestIndex !== selectedIndex.value) {
+    selectedIndex.value = closestIndex
+  }
+}
+const scriptsContainerRef = ref<HTMLElement>()
+
+// 滚动到指定脚本
+const scrollToScript = async (index: number) => {
+  if (!scriptsContainerRef.value || !scriptRefs.value[index]) return
+
+  isScrolling.value = true
+  await nextTick()
+
+  const container = scriptsContainerRef.value
+  const targetElement = scriptRefs.value[index]
+
+  if (targetElement) {
+    // 获取元素相对于容器的位置
+    const containerRect = container.getBoundingClientRect()
+    const elementRect = targetElement.getBoundingClientRect()
+    const relativeTop = elementRect.top - containerRect.top + container.scrollTop
+
+    // 滚动到顶部显示选中的脚本
+    container.scrollTo({
+      top: relativeTop,
+      behavior: 'smooth'
+    })
+
+    setTimeout(() => {
+      isScrolling.value = false
+    }, 500)
+  }
+}
+// 设置脚本元素ref
+const selectedIndex = defineModel<number>('selectedIndex', {
+  default: () => -1
+})
+
+const handleScriptChange = (index: number, value: any) => {
+  scriptList.value[index].form_str = value.form_str
+  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str))
+  scriptList.value[index].script_name = value.name
+  scriptList.value[index].script_id = value.id
+  scriptList.value[index].script_type = value.script_type
+  scriptList.value[index].description = value.description
+  scriptList.value[index].tags = value.tags
+}
+defineExpose({
+  scrollToScript
+})
+</script>
+<style scoped lang="scss">
+.label-box {
+  display: flex;
+  align-items: center;
+
+  .el-icon {
+    margin-left: 4px;
+  }
+}
+
+.action-header {
+  padding-left: 20px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #eee;
+}
+
+.scripts-container {
+  height: 100%;
+  overflow-y: auto;
+  padding-right: 10px;
+
+  .script-detail-card {
+    margin-bottom: 30px;
+    padding: 20px;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    background: #fff;
+    transition: all 0.3s ease;
+
+    &.active {
+      border-color: #03bf8a;
+      box-shadow: 0 4px 12px rgba(3, 191, 138, 0.15);
+
+      .script-header h3 {
+        color: #03bf8a;
+      }
+    }
+
+    .script-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #f0f0f0;
+
+      h3 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+        color: #303133;
+        transition: color 0.3s ease;
+      }
+    }
+
+    .script-form {
+      .description-text {
+        color: #606266;
+      }
+    }
+  }
+}
+</style>

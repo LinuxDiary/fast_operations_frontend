@@ -1,0 +1,710 @@
+// 路由:上传成本计划 post /Cost/upload
+// 路由:查询成本计划 post /Cost/query
+
+// 路由:获取成本曲线图 post /Cost/chart
+
+// 路由:确认成本数据 post /Cost/confirm
+
+// 路由:获取用户信息 post /info
+// 路由:修改用户信息 post /update
+
+// 路由:修改成本数据 post /Cost/update
+
+import request from './request';
+export type * from './type';
+
+export const getTemplateList = (data: any): Promise<any> => {
+  return request.post('/template/list', data);
+};
+export const createTemlateList = (data: any): Promise<any> => {
+  return request.post('/template', data);
+};
+export const updateTemlateList = (data: any): Promise<any> => {
+  return request.post(`/template/update/${data.id}`, data);
+};
+export const deleteTemplateList = (data: any): Promise<any> => {
+  return request.post(`/template/delete/${data}`);
+};
+export const getTemplateDetail = (data: any): Promise<any> => {
+  return request.get(`/template/${data}`);
+};
+export const deleteTemplateFile = (data: any): Promise<any> => {
+  return request.post(`/template/files/delete/${data.id}`, data);
+};
+export const deleteActionButtom = (data: any): Promise<any> => {
+  return request.post(`/action-button/delete/${data}`);
+};
+export const cloneTemplate = (data: any): Promise<any> => {
+  return request.post(`/template/clone/${data}`);
+};
+export const cloneProject = (data: any): Promise<any> => {
+  return request.post(`/project/clone/${data}`);
+};
+export const cloneServer = (data: any): Promise<any> => {
+  return request.post(`/host/clone/${data}`);
+};
+
+export const importTemplate = (formData: FormData): Promise<any> => {
+  return request.post('/template/import', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+};
+export const importProject = (formData: FormData): Promise<any> => {
+  return request.post('/project/import', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+};
+
+export const exportProject = (data: any): Promise<any> => {
+  return request.post(`/project/export/${data}`, {}, { responseType: 'blob', timeout: 10 * 1000 * 60 });
+};
+export const exportTemplate = (data: any): Promise<any> => {
+  return request.post(`/template/export/${data}`, {}, { responseType: 'blob', timeout: 10 * 1000 * 60 });
+};
+
+export const getProjectList = (data: any): Promise<any> => {
+  return request.post('/project/list', data);
+};
+export const createProject = (data: any): Promise<any> => {
+  return request.post('/project', data);
+};
+export const updateProject = (data: any): Promise<any> => {
+  return request.post(`/project/update/${data.id}`, data);
+};
+export const deleteProject = (data: any): Promise<any> => {
+  return request.post(`/project/delete/${data}`);
+};
+export const deleteProjectFile = (data: any): Promise<any> => {
+  return request.post(`/project/files/delete/${data.id}`, data);
+};
+
+export const runProject = (data: any): Promise<any> => {
+  return request.post(`/project/run/${data.id}`, data);
+};
+
+export const getServerList = (data: any): Promise<any> => {
+  return request.post('/host/findByTags', data);
+};
+export const createServer = (data: any): Promise<any> => {
+  return request.post('/host', data);
+};
+export const updateServer = (data: any): Promise<any> => {
+  return request.post(`/host/update/${data.id}`, data);
+};
+export const deleteServer = (data: any): Promise<any> => {
+  return request.post(`/host/delete/${data}`);
+};
+
+
+export const updataActionButtom = (data: any): Promise<any> => {
+  return request.post(`/action-button/update/${data.id}`, data);
+};
+
+export const updateScript = (data: any): Promise<any> => {
+  return request.post(`/action-script/update/${data.id}`, data);
+};
+export const deleteScript = (data: any): Promise<any> => {
+  return request.post(`/action-script/delete/${data}`);
+};
+export const getFileList = (data: any): Promise<any> => {
+  return request.post(`/template/files/${data}`);
+};
+export const getProjectFileList = (data: any): Promise<any> => {
+  return request.post(`/project/files/${data}`);
+};
+export const Login = (data: any): Promise<any> => {
+  return request.post(`/login`, data);
+};
+export const getCommandLogs = (data: any): Promise<any> => {
+  return request.post('/command-logs/list', data);
+};
+export const getCommandDetail = (data: any): Promise<any> => {
+  return request.get(`/command-logs/${data}`);
+};
+
+//云主机
+export const getInstanceType = (): Promise<any> => {
+  return request.get(`/ec2instance/instance_type/list`);
+};
+export const searchAmiList = (): Promise<any> => {
+  return request.get(`/ec2instance/ami`);
+};
+// 安全组
+export const getSecurityGroups = (aws_account_id: string): Promise<any> => {
+  return request.get(`/ec2instance/security_groups/list/${aws_account_id}`);
+};
+// 子网
+export const getSubnets = (aws_account_id: string): Promise<any> => {
+  return request.get(`/ec2instance/subnets/list/${aws_account_id}`);
+};
+
+// 密钥对
+export const getKeyPairs = (data: any): Promise<any> => {
+  return request.get('/key-pair/list', { params: data });
+};
+// 创建密钥对
+export const createKeyPairs = (data: any): Promise<any> => {
+  return request.post('/ec2instance/key-pairs/create', data);
+};
+
+// 创建云主机
+export const createCloudHost = (data: any): Promise<any> => {
+  return request.post('/ec2instance', data);
+};
+// 更新云主机
+export const updateCloudHost = (data: any): Promise<any> => {
+  return request.post(`/ec2instance/update/${data.id}`, data);
+};
+
+// 获取云主机
+export const getCloudHost = (data: any): Promise<any> => {
+  return request.post(`/ec2instance/list`, data);
+};
+
+export const getAllTags = (): Promise<any> => {
+  return request.get(`/host/allTags`);
+};
+
+// 启动主机
+export const startServer = (data: any): Promise<any> => {
+  return request.post(`/ec2instance/instance/start`, data);
+};
+// 关闭主机
+export const stopServer = (data: any): Promise<any> => {
+  return request.post(`/ec2instance/instance/stop`, data);
+};
+// 重启主机
+export const restartServer = (data: any): Promise<any> => {
+  return request.post(`/ec2instance/instance/reboot`, data);
+};
+export const terminateServer = (data: any): Promise<any> => {
+  return request.post(`/ec2instance/instance/terminate`, data);
+};
+
+// 更新安全策略组
+export const updateSecurityGroup = (data: any, group_id: any): Promise<any> => {
+  return request.post(`/ec2instance/security-group/update/${group_id}`, data);
+};
+// 获取安全策略组
+export const getSecurityGroup = (data: any, params: any): Promise<any> => {
+  return request.get(`/ec2instance/security-group/${data}`, { params });
+};
+
+// 删除安全策略组
+export const deleteSecurityGroup = (data: any): Promise<any> => {
+  return request.post(`/ec2instance/security-group/delete/${data}`);
+};
+// 刷新
+export const refreshServer = (data: any): Promise<any> => {
+  return request.get(`/ec2instance/instance/${data}`);
+};
+
+export const getTaskInfo = (data: any): Promise<any> => {
+  return request.get(`/task/info/${data}`);
+};
+
+export const downloadTaskFile = (data: any): Promise<any> => {
+  return request.post(`/task/downloadFile/${data}`, {}, { responseType: 'blob', timeout: 60 * 1000 * 60 });
+};
+
+export const getTaskFile = (data: any): Promise<any> => {
+  return request.post(`/task/getFile/${data}`);
+};
+
+/**
+ * 上传模板文件
+ * @param data 模板相关数据
+ * @param file 要上传的文件
+ * @returns Promise<any>
+ */
+export const uploadTemplateList = (data: any, file: File): Promise<any> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return request.post(`/template/upload/${data}`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+};
+// 上传项目文件
+export const uploadProjectFile = (data: any, file: File): Promise<any> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return request.post(`/project/upload/${data}`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+};
+// 上传密钥文件
+export const uploadSecretKey = (data: any, file: File): Promise<any> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return request.post(`/host/upload`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+};
+
+export const batchUploadFile = (formData: any): Promise<any> => {
+  return request.post(`/host/putfiles`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+};
+
+export const login = (data: any): Promise<any> => {
+  return request.post('/login', data);
+};
+
+// 域名解析相关接口
+/**
+ * 获取域名解析列表
+ * @param data 查询参数
+ * @returns Promise<any>
+ */
+export const getDnsList = (data: any): Promise<any> => {
+  return request.get('/dns/domains', data);
+};
+
+/**
+ * 创建域名解析记录
+ * @param data 域名解析数据
+ * @returns Promise<any>
+ */
+export const createDns = (data: any): Promise<any> => {
+  return request.post('/dns', data);
+};
+
+/**
+ * 更新域名解析记录
+ * @param data 域名解析数据
+ * @returns Promise<any>
+ */
+export const updateDns = (data: any): Promise<any> => {
+  return request.post(`/dns/update/${data.id}`, data);
+};
+
+/**
+ * 删除域名解析记录
+ * @param id 记录ID
+ * @returns Promise<any>
+ */
+export const deleteDns = (id: number): Promise<any> => {
+  return request.post(`/dns/delete/${id}`);
+};
+
+/**
+ * 获取域名解析记录详情
+ * @param id 记录ID
+ * @returns Promise<any>
+ */
+export const getDnsDetail = (id: number): Promise<any> => {
+  return request.get(`/dns/${id}`);
+};
+
+/**
+ * 批量删除域名解析记录
+ * @param ids 记录ID数组
+ * @returns Promise<any>
+ */
+export const batchDeleteDns = (ids: number[]): Promise<any> => {
+  return request.post('/dns/batch-delete', { ids });
+};
+
+/**
+ * 启用/禁用域名解析记录
+ * @param data 包含id和status的对象
+ * @returns Promise<any>
+ */
+export const toggleDnsStatus = (data: { id: number; status: string }): Promise<any> => {
+  return request.post(`/dns/toggle-status/${data.id}`, { status: data.status });
+};
+
+export const getTaskList = (): Promise<any> => {
+  return request.get('/task/clients');
+};
+
+export const getDomainDetail = (domain: string): Promise<any> => {
+  return request.get(`/dns/domains/${domain}`);
+};
+
+export const getDomainRecords = (domain: string): Promise<any> => {
+  return request.get(`/dns/domains/${domain}/records`);
+};
+export const createDnsRecord = (domain: string, data: any): Promise<any> => {
+  return request.post(`/dns/domains/${domain}/records`, data);
+};
+
+export const deleteDnsRecord = (domain: string, data: any): Promise<any> => {
+  return request.delete(`/dns/domains/${domain}/records/${data}`);
+};
+export const updateDnsRecord = (domain: string, data: any): Promise<any> => {
+  return request.put(`/dns/domains/${domain}/records/${data.id}`, data);
+};
+export const toggleDnsRecordStatus = (domain: string, data: any): Promise<any> => {
+  return request.put(`/dns/domains/${domain}/records/${data.id}/toggle`, data);
+};
+
+// 执行任务
+export const execTask = (client_id: string, data: any): Promise<any> => {
+  return request.post(`/task/cmd/${client_id}`, data);
+};
+
+interface TaskListParams {
+  page: number;
+  size: number;
+  client_id: number;
+}
+// 获取任务列表
+export const getClientTaskList = (data: TaskListParams): Promise<any> => {
+  return request.post('/task/tasks', data);
+};
+
+export const getCloudFuncs = (): Promise<any> => {
+  return request.get('/action-script/cloud-funcs');
+};
+
+interface GetkeyPageParams {
+  page?: number;
+  pageSize?: number;
+  aws_account_id?: number;
+}
+// 获取密钥列表
+export const getkeyList = (params: GetkeyPageParams): Promise<any> => {
+  const queryString = new URLSearchParams(params as any).toString();
+  return request.get(`/key-pair/list?${queryString}`);
+};
+// 上传密钥 密钥管理
+export const uploadSecretKeyManagement = (params: any): Promise<any> => {
+  return request.post(`/key-pair/upload`, params);
+};
+// 下载密钥 密钥管理
+export const downloadSecretKeyManagement = (params: any): Promise<any> => {
+  const queryString = new URLSearchParams(params as any).toString();
+  return request.get(`/key-pair/download?${queryString}`, {
+    headers: {
+      'Content-Type': 'application/x-pem-file',
+    },
+    responseType: 'blob',
+    timeout: 10 * 1000 * 60,
+  });
+};
+
+//获取aws账号列表
+export const getAwsAccountList = (data: any): Promise<any> => {
+  return request.post('/ec2instance/aws-account/list', data);
+};
+//创建aws账号
+export const createAwsAccount = (data: any): Promise<any> => {
+  return request.post('/ec2instance/aws-account/create', data);
+};
+//删除aws账号
+export const deleteAwsAccount = (data: any): Promise<any> => {
+  return request.post('/ec2instance/aws-account/delete/' + data.id);
+};
+//更新aws账号
+export const updateAwsAccount = (data: any): Promise<any> => {
+  return request.post('/ec2instance/aws-account/update/' + data.id, data);
+};
+//同步aws账号
+export const syncAwsAccount = (data: any): Promise<any> => {
+  return request.post('/ec2instance/instance/sync/' + data);
+};
+//获取cloudflare账号列表
+export const getCloudflareAccountList = (data: any): Promise<any> => {
+  return request.post('/cloudflare/account/list', data);
+};
+//创建cloudflare账号
+export const createCloudflareAccount = (data: any): Promise<any> => {
+  return request.post('/cloudflare/account/create', data);
+};
+//删除cloudflare账号
+export const deleteCloudflareAccount = (data: any): Promise<any> => {
+  return request.post('/cloudflare/account/delete', data);
+};
+//更新cloudflare账号
+export const updateCloudflareAccount = (data: any): Promise<any> => {
+  return request.post('/cloudflare/account/update', data);
+};
+//映射到服务器
+export const mapToServer = (data: any): Promise<any> => {
+  return request.post('/ec2instance/ec2instance/map', data);
+};
+
+export const script = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/action-script/list', data);
+  },
+  create: (data: any): Promise<any> => {
+    return request.post('/action-script', data);
+  },
+  update: (data: any): Promise<any> => {
+    return request.post('/action-script/update/' + data.id, data);
+  },
+  delete: (data: any): Promise<any> => {
+    return request.post('/action-script/delete-many', data);
+  },
+};
+
+export const task = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/script-tasks/list', data);
+  },
+  create: (data: any): Promise<any> => {
+    return request.post('/script-tasks/create', data);
+  },
+  update: (data: any): Promise<any> => {
+    return request.post(`/script-tasks/update/${data.task_id}`, data);
+  },
+  delete: (data: any): Promise<any> => {
+    return request.post(`/script-tasks/delete/${data}`);
+  },
+  detail: (data: any): Promise<any> => {
+    return request.post(`/script-tasks/detail/${data.task_id}`);
+  },
+};
+
+export const account = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/account/list', data);
+  },
+  create: (data: any): Promise<any> => {
+    return request.post('/account/create', data);
+  },
+  update: (data: any): Promise<any> => {
+    return request.post('/account/update/' + data.id, data);
+  },
+  delete: (data: any): Promise<any> => {
+    return request.post('/account/delete/' + data.id, data);
+  },
+};
+export const template = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/template/list', data);
+  },
+  create: (data: any): Promise<any> => {
+    return request.post('/template', data);
+  },
+  update: (data: any): Promise<any> => {
+    return request.post('/template/update/' + data.id, data);
+  },
+  delete: (data: any): Promise<any> => {
+    return request.post('/template/delete/' + data);
+  },
+  detail: (data: any): Promise<any> => {
+    return request.get('/template/' + data);
+  },
+};
+export const host = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/host/findByTags', data);
+  },
+  create: (data: any): Promise<any> => {
+    return request.post('/host/create', data);
+  },
+  update: (data: any): Promise<any> => {
+    return request.post('/host/update/' + data.id, data);
+  },
+  delete: (data: any): Promise<any> => {
+    return request.post('/host/delete/' + data);
+  },
+  runTask: (data: any): Promise<any> => {
+    return request.post('/host/run-task', data);
+  },
+};
+export const project = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/project/list', data);
+  },
+  create: (data: any): Promise<any> => {
+    return request.post('/project', data);
+  },
+  update: (data: any): Promise<any> => {
+    return request.post('/project/update/' + data.id, data);
+  },
+  delete: (data: any): Promise<any> => {
+    return request.post('/project/delete/' + data.id, data);
+  },
+  detail: (data: any): Promise<any> => {
+    return request.get('/project/' + data);
+  },
+};
+export const cronJob = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/schedule-tasks/list', data);
+  },
+  create: (data: any): Promise<any> => {
+    return request.post('/schedule-tasks/create', data);
+  },
+  update: (data: any): Promise<any> => {
+    return request.post(`/schedule-tasks/update/${data.schedule_id}`, data);
+  },
+  delete: (data: any): Promise<any> => {
+    return request.post('/schedule-tasks/delete/' + data);
+  },
+  detail: (data: any): Promise<any> => {
+    return request.post('/schedule-tasks/detail/' + data);
+  },
+  disable: (data: any): Promise<any> => {
+    return request.post('/schedule-tasks/disable/' + data);
+  },
+  enable: (data: any): Promise<any> => {
+    return request.post('/schedule-tasks/enable/' + data);
+  },
+};
+export const security = {
+  getList: (params: any): Promise<any> => {
+    return request.post('/security-group/list', params);
+  },
+  create: (data: any): Promise<any> => {
+    return request.post(`/security-group/create/${data.aws_account_id}`, data);
+  },
+  update: (data: any): Promise<any> => {
+    return request.post('/security-group/edit/' + data.id, data);
+  },
+  delete: (data: any): Promise<any> => {
+    return request.post(`/security-group/delete/${data.aws_account_id}/${data.group_id}`);
+  },
+  detail: (data: any): Promise<any> => {
+    return request.get('/security-group/detail/' + data);
+  },
+  updateRule: (data: any): Promise<any> => {
+    return request.post(`/security-group/updateSecurityGroupRule/${data.group_id}/${data.aws_account_id}`, data);
+  },
+};
+export const vpc = {
+  getList: (id: any): Promise<any> => {
+    return request.get('/ec2instance/vpc/list/' + id);
+  },
+};
+export const integration = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/integration/list', data);
+  },
+  create: (data: any): Promise<any> => {
+    return request.post('/integration/create', data);
+  },
+  update: (data: any): Promise<any> => {
+    return request.post('/integration/update/' + data.isc_id, data);
+  },
+  delete: (data: any): Promise<any> => {
+    return request.post('/integration/delete/' + data);
+  },
+  detail: (data: any): Promise<any> => {
+    return request.post('/integration/detail/' + data);
+  },
+};
+export const startUp = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/startup-task/list', data);
+  },
+  create: (data: any): Promise<any> => {
+    return request.post('/startup-task', data);
+  },
+  update: (data: any): Promise<any> => {
+    return request.post('/startup-task/update/' + data.id, data);
+  },
+  delete: (data: any): Promise<any> => {
+    return request.post('/startup-task/delete/' + data.id, data);
+  },
+  details: (data: any): Promise<any> => {
+    return request.get('/startup-task/details/' + data.id);
+  },
+};
+export const ec2instance = {
+  create: (data: any): Promise<any> => {
+    return request.post('/ec2instance', data);
+  },
+  getList: (data: any): Promise<any> => {
+    return request.post('/ec2instance/list', data);
+  },
+  enableSsh:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/instance/enable-ssh',data)
+  },
+  disableSsh: (data: any): Promise<any> => {
+    return request.post('/ec2instance/instance/disable-ssh', data);
+  },
+  runTask:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/instance/run-task',data)
+  },
+  getDiskDetail:(data:any):Promise<any>=>{
+    return request.post(`/ec2instance/volume/details/${data.account_id}`,data)
+  },
+  listFiles:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/ec2instance/listFiles',data)
+  },
+  uploadFiles: (formData:FormData): Promise<any> => {
+    return request.post(`/ec2instance/ec2instance/uploadFiles`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+  },
+  syncFiles:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/ec2instance/syncFiles',data)
+  },
+  adjustVolumeSize:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/ec2instance/volumn/adjust',data)
+  },
+  instanceDetail:(data:any):Promise<any>=>{
+    return request.get(`/ec2instance/instance/${data.instanceId}`)
+  },
+  toTemplate:(data:any):Promise<any>=>{
+    return request.post(`/ec2instance/instance/to-template/${data.id}`,data)
+  },
+  modifySecurityGroups:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/instance/edit-security-group',data)
+  },
+  createByTemplate:(data:any):Promise<any>=>{
+    return request.post('/ec2instance/instance/create-by-template',data)
+  },
+};
+export const hostTemplate = {
+  getList: (data: any): Promise<any> => {
+    return request.post('/cloud-template/list', data);
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/cloud-template',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/cloud-template/updata/' + data.id,data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/cloud-template/delete/' + data)
+  },
+  detail:(data:any):Promise<any>=>{
+    return request.post(`/cloud-template/${data}`)
+  }
+}
+export const thirdData = {
+  getList: (): Promise<any> => {
+    return request.post('/third-data/list', {});
+  },
+}
+export const version = {
+  getList: (data:any): Promise<any> => {
+    return request.post('/client-version/list',data);
+  },
+  create:(data:any):Promise<any>=>{
+    return request.post('/client-version',data)
+  },
+  update:(data:any):Promise<any>=>{
+    return request.post('/client-version/update/' + data.id,data)
+  },
+  needUpdate:(data:any):Promise<any>=>{
+    return request.post('/client-version/need-update',data)
+  },
+  detail:(data:any):Promise<any>=>{
+    return request.get('/client-version/details/' + data)
+  },
+  delete:(data:any):Promise<any>=>{
+    return request.post('/client-version/delete/' + data)
+  }
+}

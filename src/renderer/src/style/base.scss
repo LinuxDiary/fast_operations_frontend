@@ -1,0 +1,99 @@
+$qeColors: (
+  'primary': (
+    'base': #03bf8a,
+  ),
+  'danger': (
+    // 'base': #ff0505,
+  ),
+  'info': (
+    'base': #8e8e93,
+  ),
+);
+
+@forward 'element-plus/theme-chalk/src/common/var.scss' with (
+  $colors: $qeColors
+);
+
+$primary: #03bf8a !default;
+
+// $back: #fff !default;
+// $menu_back: #182f55 !default;
+$notice_back: #f5f7f9 !default;
+
+// $system_width: 80px !default;
+// $menu_width: 130px !default;
+
+// $nav_height: 80px !default;
+// $notice_width: 0px !default;
+
+$mobile_header_height: 60px !default;
+$mobile_tabbar_height: 60px !default;
+
+$web_header_height: 80px !default;
+$web_menu_width: 116px !default;
+
+$colors: (
+  '_primary': $primary,
+  '_blue': #007aff,
+  '_green': #47da6d,
+  // '_red': #ff5a5a,
+  '_orange': #ff9500,
+  //   '_purple': #5856d6,
+  '_purple': #c280ff,
+  '_grey': #8e8e93,
+);
+
+@each $key, $color in $colors {
+  .tag_text#{$key} {
+    color: $color;
+  }
+
+  .tag#{$key} {
+    background-color: rgba($color: $color, $alpha: 0.2);
+    color: $color;
+  }
+
+  .tag_back#{$key} {
+    background-color: $color;
+    color: #fff;
+  }
+}
+
+@mixin flex($dire: row) {
+  display: flex;
+  flex-direction: $dire;
+}
+
+@mixin text($size: 16px, $color: #5b6975, $wei: normal) {
+  font-size: $size;
+  font-family: PingFang SC;
+  font-weight: $wei;
+  color: $color;
+}
+
+// .el-input__inner {
+//   border-color: #dce2f4;
+//   height: 36px;
+//   line-height: 36px;
+// }
+
+// .el-input.is-active .el-input__inner,
+// .el-input__inner:focus {
+//   border-color: $primary;
+// }
+
+/* 手机屏幕<=768px; */
+/* 768px<=平板屏幕<=991px; */
+/* 992px<=中等屏幕<=1200px; */
+/* 大屏幕>=1200px; */
+
+// $pageWidth: 1920;
+// // 手机屏幕
+// @media (max-width: 768px) {
+//   $pageWidth: 768;
+// }
+
+// @function px2rem($px) {
+//   @warn $pageWidth;
+//   @return if($pageWidth > 1200, #{$px}px, #{calc($px / ($pageWidth / 10))}rem);
+// }

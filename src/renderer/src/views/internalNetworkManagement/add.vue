@@ -1,0 +1,355 @@
+<template>
+  <div>
+    <el-drawer
+      v-model="drawer"
+      :title="title + '子网'"
+      size="900px"
+      @closed="closeCallBack"
+      class="cloud-host-edit-drawer"
+    >
+      <div class="form-warp">
+        <span class="form-title required">名称</span>
+        <el-form-item>
+          <el-input v-model="serverData.name" placeholder="请输入名称" clearable></el-input>
+        </el-form-item>
+      </div>
+      <div class="form-warp">
+        <span class="form-title required">vpc</span>
+        <el-form-item>
+          <el-select v-model="serverData.vpcid" placeholder="请选择vpc" filterable clearable>
+            <template #header>
+              <el-button type="primary" v-if="!isCreate" size="small" @click="isCreate = true">创建VPC</el-button>
+              <div v-else class="create_box">
+                <div>
+                  <el-input v-model="currentAddVpc" label="cidr_block" placeholder="例:10.0.0.0/16" />
+                </div>
+                <div>
+                  <el-button @click="isCreate = false">取消</el-button>
+                  <el-button type="primary" @click="createVpc">确定</el-button>
+                </div>
+              </div>
+            </template>
+            <el-option
+              v-for="item in vpcList"
+              @click="getIpName(item)"
+              :key="item.id"
+              :label="item.vpc_name || item.id"
+              :value="item.id"
+            >
+              <div class="vpc-option">
+                <span>{{ item.vpc_name || item.id }}</span>
+                <span class="vpc-cidr">{{ item.cidr_block }}</span>
+              </div>
+            </el-option>
+          </el-select>
+        </el-form-item>
+      </div>
+      <div class="form-warp" v-if="serverData.vpcid">
+        <span class="form-title">预期可用IP数量</span>
+        <el-form-item>
+          <el-select v-model="ipCount" @change="getSubnets" placeholder="请选择预期可用IP数量">
+            <el-option :value="50" label="50" />
+            <el-option :value="254" label="254" />
+            <el-option :value="500" label="500" />
+            <el-option :value="1000" label="1000" />
+            <el-option :value="2000" label="2000" />
+          </el-select>
+        </el-form-item>
+      </div>
+      <div class="form-warp">
+        <span class="form-title required">子网网段</span>
+        <el-form-item>
+          <!-- <el-input v-model="serverData.cidr_block" placeholder="例:example: 10.0.0.0/24" /> -->
+          <el-select v-model="serverData.cidr_block" placeholder="请选择子网网段" filterable clearable>
+            <el-option v-for="item in subnetList" :key="item" :label="item.subnet" :value="item.subnet">
+              <div class="vpc-option">
+                <span>{{ item.subnet }}</span>
+              </div>
+            </el-option>
+          </el-select>
+        </el-form-item>
+      </div>
+      <div class="form-warp">
+        <span class="form-title">可用区</span>
+        <el-form-item>
+          <el-select v-model="serverData.availability_zone" placeholder="请选择可用区" filterable clearable>
+            <el-option v-for="item in availableList" :key="item.id" :label="item.name || item.id" :value="item.name">
+              <div class="vpc-option">
+                <span>{{ item.name }}</span>
+                <span class="vpc-cidr">{{ item.id }}</span>
+              </div>
+            </el-option>
+          </el-select>
+        </el-form-item>
+      </div>
+      <div class="form-warp">
+        <span class="form-title">标签类型</span>
+        <el-form-item>
+          <!-- <div class="tags-input-container">
+            <div v-for="(tag, index) in serverData.tags" :key="index" class="tag-pair">
+              <el-input v-model="tag.Key" placeholder="标签键" class="tag-input" />
+              <el-input v-model="tag.Value" placeholder="标签值" class="tag-input" />
+              <el-button type="danger" circle size="small" @click="removeTag(index)">
+                <el-icon><Delete /></el-icon>
+              </el-button>
+            </div>
+            <el-button type="primary" plain @click="addTag">添加标签</el-button>
+          </div> -->
+          <TagSelector style="width: 100%" v-model="serverData.tags" type="internalNetwork" />
+        </el-form-item>
+      </div>
+      <template #footer>
+        <el-button @click="drawer = false">取消</el-button>
+        <el-button type="primary" @click="handleConfirm">确定</el-button>
+      </template>
+    </el-drawer>
+  </div>
+</template>
+<script setup lang="ts">
+import { ref, watch } from 'vue';
+import { ElMessage } from 'element-plus';
+// import { Delete } from '@element-plus/icons-vue';
+import TagSelector from '@/components/TagSelector/index.vue';
+// import { createAwsAccount,  updateAwsAccount } from '@/api'
+import { internalNetwork } from '@/api/internal';
+import { recommendSubnets, recommendPrefix } from '@/utils/subnet';
+
+const drawer = ref(false);
+
+const title = ref('新建');
+
+const serverData = ref<any>({
+  name: '',
+  vpcid: '',
+  cidr_block: '',
+  availability_zone: '',
+  tags: [],
+});
+const closeCallBack = () => {
+  serverData.value.name = '';
+  serverData.value.vpcid = '';
+  serverData.value.cidr_block = '';
+  serverData.value.availability_zone = '';
+  serverData.value.tags = [];
+  ipCount.value = 0;
+};
+
+const currentAwsId = ref();
+// 开启弹框方法
+const open = async (row: any) => {
+  drawer.value = true;
+  currentAwsId.value = row.aws_account_id;
+};
+
+/**
+ * 检测数据完整性
+ * @returns {boolean} 数据是否完整
+ */
+const validateFormData = () => {
+  const requiredFields = [
+    { key: 'name', label: '名称' },
+    { key: 'vpcid', label: 'vpc' },
+    { key: 'cidr_block', label: '子网网段' },
+  ];
+
+  for (const field of requiredFields) {
+    const value = serverData.value[field.key];
+    if (!value || (Array.isArray(value) && value.length === 0)) {
+      ElMessage.warning(`请输入${field.label}`);
+      return false;
+    }
+  }
+  return true;
+};
+
+// 确认提交
+const handleConfirm = async () => {
+  try {
+    // 检测数据完整性
+    if (!validateFormData()) {
+      return;
+    }
+
+    const data = {
+      ...serverData.value,
+    };
+
+    await internalNetwork.createSubnet(currentAwsId.value, data);
+    ElMessage.success('创建成功');
+
+    emit('close');
+    drawer.value = false;
+  } catch (error) {
+    console.log(error);
+    ElMessage.error('创建失败');
+  }
+};
+// VPC列表数据
+const vpcList = ref<any[]>([]);
+// 获取VPC列表
+const getVpcList = async () => {
+  try {
+    const res = await internalNetwork.getVpcList(currentAwsId.value);
+    vpcList.value = res;
+  } catch (error) {
+    console.error('获取VPC列表失败:', error);
+    ElMessage.error('获取VPC列表失败');
+  }
+};
+const availableList = ref<any[]>([]);
+// 获取可用区列表
+const getAvailableList = async () => {
+  try {
+    const res = await internalNetwork.getAvailableList(currentAwsId.value);
+    availableList.value = res;
+  } catch (error) {
+    console.error('获取可用区列表失败:', error);
+    ElMessage.error('获取可用区列表失败');
+  }
+};
+// 创建新VPC
+const isCreate = ref(false);
+const currentAddVpc = ref('');
+
+const createVpc = async () => {
+  if (!currentAddVpc.value || !currentAddVpc.value.trim()) {
+    ElMessage.warning('请输入VPC');
+    return;
+  }
+  console.log(currentAddVpc.value.trim(), '555');
+  const data = {
+    cidr_block: currentAddVpc.value.trim(),
+  };
+
+  try {
+    const res = await internalNetwork.createVpc(currentAwsId.value, data);
+    serverData.value.vpcid = res.Vpc.VpcId;
+    isCreate.value = false;
+    currentAddVpc.value = '';
+    ElMessage.success('创建VPC列成功');
+    getVpcList();
+  } catch (error) {
+    console.error('创建VPC列失败:', error);
+    ElMessage.error('创建VPC列失败');
+  }
+};
+// 标签
+const addTag = () => {
+  serverData.value.tags.push({ Key: '', Value: '' });
+};
+const removeTag = (index: number) => {
+  serverData.value.tags.splice(index, 1);
+  // if (serverData.value.tags.length === 0) {
+  //   serverData.value.tags.push({ key: '', value: '' });
+  // }
+};
+
+// 获取ip名
+const currentIp = ref('');
+const getIpName = (item: any) => {
+  // console.log(item.cidr_block);
+  currentIp.value = item.cidr_block;
+};
+// 期望可用ip数
+const ipCount = ref(0);
+// 子网网段列表
+const subnetList = ref<any[]>([]);
+
+const getSubnets = async () => {
+  // console.log(currentIp.value, ipCount.value);
+  if (currentIp.value && ipCount.value) {
+    const prefix = recommendPrefix(currentIp.value, ipCount.value);
+    console.log(`推荐子网掩码: /${prefix}`);
+    // const existing: string[] | undefined = [];
+    const existing = await internalNetwork.getVpcSubList(currentAwsId.value, serverData.value.vpcid);
+    const res = recommendSubnets(existing, currentIp.value, prefix);
+    console.log(res.slice(0, 5));
+    subnetList.value = res.slice(0, 5);
+  }
+};
+
+const emit = defineEmits(['close']);
+defineExpose({
+  open,
+});
+watch(
+  () => currentAwsId.value,
+  newVal => {
+    if (newVal) {
+      getVpcList();
+      getAvailableList();
+    }
+  },
+  { immediate: true }
+);
+</script>
+
+<style lang="scss" scoped>
+:deep(.el-drawer__body) {
+  // border-top: 1px solid #dedede;
+}
+.vpc-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+
+  .vpc-cidr {
+    color: #909399;
+    font-size: 12px;
+  }
+}
+.form-warp {
+  margin-bottom: 40px;
+}
+
+.form-title {
+  display: inline-block;
+  margin-bottom: 20px;
+  height: 16px;
+  font-weight: 800;
+  font-size: 16px;
+  color: rgba(0, 0, 0, 0.8);
+  line-height: 16px;
+  margin-left: 10px;
+  position: relative;
+
+  &.required::before {
+    content: ' * ';
+    color: var(--el-color-danger);
+  }
+
+  &::after {
+    content: ' ';
+    height: 16px;
+    width: 3px;
+    background: var(--el-color-primary);
+    position: absolute;
+    top: 0;
+    left: -10px;
+  }
+}
+.create_box {
+  display: flex;
+  justify-content: space-between;
+}
+.tags-input-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  .tag-pair {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    .tag-input {
+      width: 200px;
+    }
+    .el-button {
+      flex-shrink: 0;
+    }
+  }
+  .el-button {
+    width: fit-content;
+  }
+}
+</style>
