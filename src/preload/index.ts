@@ -1,14 +1,11 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron';
 
 // 暴露受保护的方法给渲染进程
-console.log('Attempting to expose electronAPI...')
 try {
   contextBridge.exposeInMainWorld('electronAPI', {
     // 获取平台信息
     platform: process.platform,
 
-    // 检查是否在Electron环境中
-    isElectron: true,
 
     // 窗口控制
     minimize: () => ipcRenderer.send('window-minimize'),
@@ -19,124 +16,121 @@ try {
     closeCurrentWindow: () => ipcRenderer.send('close-current-window'),
 
     // 打开Shell窗口
-    openShellWindow: (options) => ipcRenderer.send('open-shell-window', options),
+    openShellWindow: options => ipcRenderer.send('open-shell-window', options),
 
     // 监听Shell窗口聚焦事件
-    onShellWindowFocused: (callback) => {
-      ipcRenderer.on('shell-window-focused', (event, data) => callback(data))
+    onShellWindowFocused: callback => {
+      ipcRenderer.on('shell-window-focused', (event, data) => callback(data));
     },
 
     // 移除Shell窗口聚焦事件监听
     removeShellWindowFocusedListener: () => {
-      ipcRenderer.removeAllListeners('shell-window-focused')
+      ipcRenderer.removeAllListeners('shell-window-focused');
     },
 
     // Shell窗口准备完毕通知主进程
-    notifyShellReady: (serverId) => {
-      ipcRenderer.send('shell-window-ready', serverId)
+    notifyShellReady: serverId => {
+      ipcRenderer.send('shell-window-ready', serverId);
     },
 
     // 监听来自主进程的命令
-    onReceiveCommand: (callback) => {
-      ipcRenderer.on('execute-command', (event, data) => callback(data))
+    onReceiveCommand: callback => {
+      ipcRenderer.on('execute-command', (event, data) => callback(data));
     },
 
     // 移除命令监听
     removeCommandListener: () => {
-      ipcRenderer.removeAllListeners('execute-command')
+      ipcRenderer.removeAllListeners('execute-command');
     },
 
     // 代理设置相关
-    setProxy: (config) => ipcRenderer.invoke('set-proxy', config),
+    setProxy: config => ipcRenderer.invoke('set-proxy', config),
     clearProxy: () => ipcRenderer.invoke('clear-proxy'),
-    testProxy: (config) => ipcRenderer.invoke('test-proxy', config),
+    testProxy: config => ipcRenderer.invoke('test-proxy', config),
 
     // 获取当前代理设置
     getProxySettings: () => ipcRenderer.invoke('get-proxy-settings'),
 
     // 应用更新相关
     checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
-    saveUpdateFile: (fileData, fileName) =>
-      ipcRenderer.invoke('save-update-file', fileData, fileName),
+    saveUpdateFile: (fileData, fileName) => ipcRenderer.invoke('save-update-file', fileData, fileName),
     restartApp: () => ipcRenderer.invoke('restart-app'),
     getVersion: () => ipcRenderer.invoke('get-version'),
 
     // AutoUpdater 相关方法（仅本地更新）
     installUpdate: () => ipcRenderer.invoke('install-update'),
-    setupLocalUpdate: (updateInfo) => ipcRenderer.invoke('download-and-setup-update', updateInfo),
-    processUpdatePackage: (zipFilePath, version) =>
-      ipcRenderer.invoke('process-update-package', zipFilePath, version),
+    setupLocalUpdate: updateInfo => ipcRenderer.invoke('download-and-setup-update', updateInfo),
+    processUpdatePackage: (zipFilePath, version) => ipcRenderer.invoke('process-update-package', zipFilePath, version),
 
     // 监听更新事件（本地更新）
-    onUpdateAvailable: (callback) => ipcRenderer.on('update-available', callback),
-    onUpdateNotAvailable: (callback) => ipcRenderer.on('update-not-available', callback),
-    onUpdateDownloaded: (callback) => ipcRenderer.on('update-downloaded', callback),
-    onUpdateError: (callback) => ipcRenderer.on('update-error', callback),
+    onUpdateAvailable: callback => ipcRenderer.on('update-available', callback),
+    onUpdateNotAvailable: callback => ipcRenderer.on('update-not-available', callback),
+    onUpdateDownloaded: callback => ipcRenderer.on('update-downloaded', callback),
+    onUpdateError: callback => ipcRenderer.on('update-error', callback),
 
     // 通知主进程命令执行结果
-    notifyCommandResult: (data) => {
-      ipcRenderer.send('command-execution-result', data)
+    notifyCommandResult: data => {
+      ipcRenderer.send('command-execution-result', data);
     },
 
     // 获取应用路径
     getAppPath: () => ipcRenderer.invoke('get-app-path'),
 
     // 打开外部链接
-    openExternal: (url) => ipcRenderer.invoke('open-external', url),
+    openExternal: url => ipcRenderer.invoke('open-external', url),
 
     // 打开初始化窗口
     openInitializationWindow: () => ipcRenderer.invoke('open-initialization-window'),
 
     // 初始化窗口相关API
-    selectFile: (options) => ipcRenderer.invoke('select-file', options),
+    selectFile: options => ipcRenderer.invoke('select-file', options),
     loadDefaultScript: () => ipcRenderer.invoke('load-default-script'),
     getDefaultAppPath: () => ipcRenderer.invoke('get-default-app-path'),
 
     // 执行服务器初始化
-    executeServerInitialization: (config) =>
-      ipcRenderer.invoke('execute-server-initialization', config),
+    executeServerInitialization: config => ipcRenderer.invoke('execute-server-initialization', config),
 
     // 停止服务器初始化
     stopServerInitialization: () => ipcRenderer.invoke('stop-server-initialization'),
 
     // 检查文件是否存在
-    checkFileExists: (filePath) => ipcRenderer.invoke('check-file-exists', filePath),
+    checkFileExists: filePath => ipcRenderer.invoke('check-file-exists', filePath),
 
     // 监听初始化日志
-    onInitializationLog: (callback) => {
-      ipcRenderer.on('initialization-log', (event, data) => callback(data))
+    onInitializationLog: callback => {
+      ipcRenderer.on('initialization-log', (event, data) => callback(data));
     },
 
     // 移除初始化日志监听
     removeInitializationLogListener: () => {
-      ipcRenderer.removeAllListeners('initialization-log')
+      ipcRenderer.removeAllListeners('initialization-log');
     },
 
     // 保存脚本文件
-    saveScriptFile: (options) => ipcRenderer.invoke('save-script-file', options),
+    saveScriptFile: options => ipcRenderer.invoke('save-script-file', options),
 
     // 终端连接相关API
-    connectTerminal: (config) => ipcRenderer.invoke('connect-terminal', config),
-    sendTerminalData: (data) => ipcRenderer.invoke('send-terminal-data', data),
+    connectTerminal: config => ipcRenderer.invoke('connect-terminal', config),
+    sendTerminalData: data => ipcRenderer.invoke('send-terminal-data', data),
     disconnectTerminal: () => ipcRenderer.invoke('disconnect-terminal'),
 
     // 监听终端数据
-    onTerminalData: (callback) => {
-      ipcRenderer.on('terminal-data', (event, data) => callback(data))
+    onTerminalData: callback => {
+      ipcRenderer.on('terminal-data', (event, data) => callback(data));
     },
 
     // 监听终端断开
-    onTerminalDisconnected: (callback) => {
-      ipcRenderer.on('terminal-disconnected', callback)
+    onTerminalDisconnected: callback => {
+      ipcRenderer.on('terminal-disconnected', callback);
     },
 
     // 移除终端事件监听
     removeTerminalListeners: () => {
-      ipcRenderer.removeAllListeners('terminal-data')
-      ipcRenderer.removeAllListeners('terminal-disconnected')
-    }
-  })
-  console.log('electronAPI exposed successfully')
+      ipcRenderer.removeAllListeners('terminal-data');
+      ipcRenderer.removeAllListeners('terminal-disconnected');
+    },
+  });
+  console.log('electronAPI exposed successfully');
 } catch (error) {
-  console.error('Failed to expose electronAPI:', error)
+  console.error('Failed to expose electronAPI:', error);
 }

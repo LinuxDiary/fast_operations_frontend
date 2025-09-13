@@ -1,12 +1,16 @@
 <template>
   <div class="page_client_config cloud-host-container">
-
     <div class="table_date host-list">
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
           <el-form-item label="服务名称">
-            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入服务名称" clearable
-              @keyup.enter="handleSearchClick"></el-input>
+            <el-input
+              style="width: 200px"
+              v-model="searchForm.name"
+              placeholder="请输入服务名称"
+              clearable
+              @keyup.enter="handleSearchClick"
+            ></el-input>
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="handleSearchClick">搜索</el-button>
@@ -26,13 +30,19 @@
               <div class="card-header">
                 <div class="card-flex">
                   <span class="card-title">
-                    <img src="@/assets/icon/integration/email.png" v-if="item.isc_type === 'email'">
-                    <img src="@/assets/icon/integration/message.png" v-if="item.isc_type === 'sms'">
-                    <img src="@/assets/icon/integration/link.png" v-if="item.isc_type === 'webhook'||item.isc_type === 'feishu_webhook'">
-                    <img src="@/assets/icon/integration/telegram.png" v-if="item.isc_type === 'telegram'">
+                    <img src="@/assets/icon/integration/email.png" v-if="item.isc_type === 'email'" />
+                    <img src="@/assets/icon/integration/message.png" v-if="item.isc_type === 'sms'" />
+                    <img
+                      src="@/assets/icon/integration/link.png"
+                      v-if="item.isc_type === 'webhook' || item.isc_type === 'feishu_webhook'"
+                    />
+                    <img src="@/assets/icon/integration/telegram.png" v-if="item.isc_type === 'telegram'" />
                   </span>
-                  <el-switch active-text="激活" v-model="item.isc_enabled"
-                    @change="(e: any) => handleSwitchChange(item, e)" />
+                  <el-switch
+                    active-text="激活"
+                    v-model="item.isc_enabled"
+                    @change="(e: any) => handleSwitchChange(item, e)"
+                  />
                 </div>
                 <div class="server-name">
                   <span>{{ item.isc_name }}</span>
@@ -63,67 +73,61 @@
     </div>
   </div>
   <editIntegration ref="editRef" @close="getCloseCallBack" />
-
 </template>
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
-import {
-  integration,
-} from '@/api';
-import editIntegration from './edit.vue'
-import { Edit } from '@element-plus/icons-vue'
+import { integration } from '@/api';
+import editIntegration from './edit.vue';
+import { Edit } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 const tableLoading = ref(false);
 const total = ref(0);
 const query = ref({
   page: 1,
-  size: 10
-})
-const editRef = ref()
+  size: 10,
+});
+const editRef = ref();
 const listData = ref<any>([]);
 const createIntegrationHandler = () => {
-  editRef.value.open()
-}
+  editRef.value.open();
+};
 const handleSwitchChange = async (item: any, e: any) => {
   // item.isc_enabled = e
   // item.isc_enabled = !item.isc_enabled
-  console.log(e, item)
+  console.log(e, item);
   try {
-    await integration.update(item)
-    ElMessage.success('操作成功')
-    getData()
-  } catch  {
-
-  }
-}
+    await integration.update(item);
+    ElMessage.success('操作成功');
+    getData();
+  } catch {}
+};
 const editIntegrationHandler = (item: any) => {
-  editRef.value.open(item)
-}
+  editRef.value.open(item);
+};
 //默认查询
 const getData = async () => {
   tableLoading.value = true;
   const params: any = {
-    ...searchForm
-  }
+    ...searchForm,
+  };
   Object.keys(params).forEach(key => {
     if (params[key] === '' || params[key]?.length === 0) {
-      delete params[key]
+      delete params[key];
     }
-  })
+  });
   await integration.getList(params).then(res => {
     listData.value = res.data;
-    total.value = res.total
-  })
+    total.value = res.total;
+  });
   tableLoading.value = false;
-}
+};
 // 创建项目回调
 const getCloseCallBack = () => {
-  getData()
+  getData();
 };
 
-
 onMounted(async () => {
-  getData()
+  getData();
 });
 
 const searchForm = reactive({
@@ -131,12 +135,12 @@ const searchForm = reactive({
   email: '',
   key: '',
   tags: [],
-  type: ''
-})
+  type: '',
+});
 const handleSearchClick = () => {
-  query.value.page = 1
-  getData()
-}
+  query.value.page = 1;
+  getData();
+};
 </script>
 <style lang="scss" scoped>
 .log-warp {
@@ -146,7 +150,7 @@ const handleSearchClick = () => {
   .log-box {
     height: 285px;
     overflow: auto;
-    background: #1e1e1e
+    background: #1e1e1e;
   }
 }
 
@@ -187,10 +191,10 @@ const handleSearchClick = () => {
 }
 
 .card-wrap {
-  background: #FFFFFF;
+  background: #ffffff;
   box-shadow: 0px 2px 16px 0px rgba(0, 0, 0, 0.06);
   border-radius: 4px 4px 4px 4px;
-  border: 1px solid #E5E5E5;
+  border: 1px solid #e5e5e5;
   padding: 20px;
   margin-bottom: 20px;
 
@@ -203,13 +207,12 @@ const handleSearchClick = () => {
   .card-flex {
     display: flex;
     justify-content: space-between;
-
   }
 
   .card-title {
     width: 30px;
     height: 30px;
-    background: #D9D9D9;
+    background: #d9d9d9;
     border-radius: 2px 2px 2px 2px;
     display: flex;
     align-items: center;
@@ -227,7 +230,7 @@ const handleSearchClick = () => {
   .server-desc {
     font-weight: 500;
     font-size: 14px;
-    color: rgba(0, 0, 0, .5)
+    color: rgba(0, 0, 0, 0.5);
   }
 
   .card-content {
@@ -268,7 +271,7 @@ const handleSearchClick = () => {
         cursor: pointer;
         align-items: center;
 
-        &>span {
+        & > span {
           margin-left: 4px;
         }
       }

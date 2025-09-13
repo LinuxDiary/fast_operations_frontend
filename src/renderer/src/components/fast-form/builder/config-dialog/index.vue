@@ -1,14 +1,18 @@
 <template>
-  <el-dialog v-model="visible" title="可视化配置" width="1200px" append-to-body :close-on-click-modal="false"
-    class="visual-config-dialog">
+  <el-dialog
+    v-model="visible"
+    title="可视化配置"
+    width="1200px"
+    append-to-body
+    :close-on-click-modal="false"
+    class="visual-config-dialog"
+  >
     <div class="visual-config-container">
       <div class="left-panel">
         <div class="fields-section">
           <div class="section-header">
             <h3>字段列表</h3>
-            <el-button type="primary" @click="addField" :icon="Plus">
-              添加字段
-            </el-button>
+            <el-button type="primary" @click="addField" :icon="Plus"> 添加字段 </el-button>
           </div>
           <div class="fields-list">
             <div v-if="fields.length === 0" class="empty-state">
@@ -21,12 +25,8 @@
                   <div class="field-type">{{ getFieldTypeDisplay(field) }}</div>
                 </div>
                 <div class="field-actions">
-                  <el-button size="small" @click="editField(index)" :icon="Edit">
-                    编辑
-                  </el-button>
-                  <el-button size="small" type="danger" @click="deleteField(index)" :icon="Delete">
-                    删除
-                  </el-button>
+                  <el-button size="small" @click="editField(index)" :icon="Edit"> 编辑 </el-button>
+                  <el-button size="small" type="danger" @click="deleteField(index)" :icon="Delete"> 删除 </el-button>
                 </div>
               </div>
             </div>
@@ -67,109 +67,105 @@
     </template>
 
     <!-- 字段编辑弹窗 -->
-    <FieldEditDialog
-      v-model="editDialogVisible"
-      @save="handleFieldSave"
-      ref="fieldEditDialogRef"
-    />
+    <FieldEditDialog v-model="editDialogVisible" @save="handleFieldSave" ref="fieldEditDialogRef" />
   </el-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { ElMessage } from 'element-plus'
-import { Plus, Edit, Delete, Close, Check } from '@element-plus/icons-vue'
-import FieldEditDialog from './FieldEditDialog.vue'
-import type { FieldConfig } from '../../utils/types'
-import { parseConfigString, generateConfigString, getFieldTypeDisplay } from '../../utils'
+import { ref, computed } from 'vue';
+import { ElMessage } from 'element-plus';
+import { Plus, Edit, Delete, Close, Check } from '@element-plus/icons-vue';
+import FieldEditDialog from './FieldEditDialog.vue';
+import type { FieldConfig } from '../../utils/types';
+import { parseConfigString, generateConfigString, getFieldTypeDisplay } from '../../utils';
 
 // 响应式数据
-const visible = ref(false)
-const editDialogVisible = ref(false)
-const fields = ref<FieldConfig[]>([])
-const fieldEditDialogRef = ref<InstanceType<typeof FieldEditDialog>>()
+const visible = ref(false);
+const editDialogVisible = ref(false);
+const fields = ref<FieldConfig[]>([]);
+const fieldEditDialogRef = ref<InstanceType<typeof FieldEditDialog>>();
 
 // 计算属性
 const previewText = computed(() => {
-  return generateConfigString(fields.value)
-})
+  return generateConfigString(fields.value);
+});
 
 // 方法
 const open = (config?: string) => {
-  visible.value = true
+  visible.value = true;
   if (config) {
-    fields.value = parseInitialConfig(config)
+    fields.value = parseInitialConfig(config);
   } else {
-    fields.value = []
+    fields.value = [];
   }
-}
+};
 
 const close = () => {
-  visible.value = false
-  fields.value = []
-}
+  visible.value = false;
+  fields.value = [];
+};
 
 const confirm = () => {
-  const config = generateConfigString(fields.value)
-  emit('close', config)
-  close()
-}
+  const config = generateConfigString(fields.value);
+  emit('close', config);
+  close();
+};
 
 // 解析初始配置
 const parseInitialConfig = (config: string): FieldConfig[] => {
   if (!config || config.trim() === '') {
-    return []
+    return [];
   }
 
   try {
-    return parseConfigString(config)
+    return parseConfigString(config);
   } catch (error) {
-    console.error('解析配置失败:', error)
-    ElMessage.error('配置格式错误，请检查配置字符串')
-    return []
+    console.error('解析配置失败:', error);
+    ElMessage.error('配置格式错误，请检查配置字符串');
+    return [];
   }
-}
+};
 
 // 添加字段
 const addField = () => {
-  editDialogVisible.value = true
-  fieldEditDialogRef.value?.open()
-}
+  editDialogVisible.value = true;
+  fieldEditDialogRef.value?.open();
+};
 
 // 编辑字段
 const editField = (index: number) => {
-  const field = fields.value[index]
-  editDialogVisible.value = true
-  fieldEditDialogRef.value?.open(field, index)
-}
+  const field = fields.value[index];
+  editDialogVisible.value = true;
+  fieldEditDialogRef.value?.open(field, index);
+};
 
 // 删除字段
 const deleteField = (index: number) => {
-  fields.value.splice(index, 1)
-}
+  fields.value.splice(index, 1);
+};
 
 // 处理字段保存
 const handleFieldSave = (fieldData: { field: FieldConfig; index: number }) => {
   if (fieldData.index >= 0) {
     // 编辑现有字段
-    fields.value[fieldData.index] = { ...fieldData.field }
+    fields.value[fieldData.index] = { ...fieldData.field };
   } else {
     // 添加新字段
-    fields.value.push({ ...fieldData.field })
+    fields.value.push({ ...fieldData.field });
   }
-}
+};
 
 // Emits
 interface Emits {
-  'close': [config?: string]
+  close: [config?: string];
 }
 
-const emit = defineEmits<Emits>()
+const emit = defineEmits<Emits>();
 
 // 暴露方法
 defineExpose({
-  open
-})
+  open,
+});
 </script>
 
 <style scoped>

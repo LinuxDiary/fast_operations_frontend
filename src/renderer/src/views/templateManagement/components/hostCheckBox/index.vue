@@ -7,22 +7,20 @@
           <div v-if="selectedHostList.length > 0" class="host-section">
             <div class="section-title">服务器 ({{ selectedHostList.length }})</div>
             <div class="host-list">
-                <div v-for="host in selectedHostList" :key="host.id" class="host-item">
-                  <el-tag>{{ host.name }}</el-tag>
-                </div>
+              <div v-for="host in selectedHostList" :key="host.id" class="host-item">
+                <el-tag>{{ host.name }}</el-tag>
               </div>
             </div>
-            <div v-if="selectedCloudHostList.length > 0" class="host-section">
-              <div class="section-title">云主机 ({{ selectedCloudHostList.length }})</div>
-              <div class="host-list">
-                <div v-for="host in selectedCloudHostList" :key="host.id" class="host-item">
-                  <el-tag>{{ host.name || host.instance_id }}</el-tag>
-                </div>
+          </div>
+          <div v-if="selectedCloudHostList.length > 0" class="host-section">
+            <div class="section-title">云主机 ({{ selectedCloudHostList.length }})</div>
+            <div class="host-list">
+              <div v-for="host in selectedCloudHostList" :key="host.id" class="host-item">
+                <el-tag>{{ host.name || host.instance_id }}</el-tag>
+              </div>
             </div>
           </div>
-          <div v-if="totalCount === 0" class="empty-tip">
-            暂无选择的主机
-          </div>
+          <div v-if="totalCount === 0" class="empty-tip">暂无选择的主机</div>
         </div>
       </template>
       <div class="display-icon" @click.stop="handleDisplayModeClick">
@@ -49,11 +47,9 @@
       <el-checkbox-group v-model="checkedHosts" @change="handleHostChange" v-if="hostCheckList.length > 0">
         <el-checkbox v-for="host in hostCheckList" :label="host.id" :key="host.id">{{ host.name }}</el-checkbox>
       </el-checkbox-group>
-      <div v-else class="empty-tip">
-        暂无选择的服务器
-      </div>
+      <div v-else class="empty-tip">暂无选择的服务器</div>
     </el-form-item>
-    <el-form-item label="云主机:"  prop="cloudHosts">
+    <el-form-item label="云主机:" prop="cloudHosts">
       <template #label>
         <div class="label-box">
           云主机
@@ -65,99 +61,98 @@
         </div>
       </template>
       <el-checkbox-group v-model="checkedCloudHosts" @change="handleCloudHostChange" v-if="CloudCheckList.length > 0">
-        <el-checkbox v-for="host in CloudCheckList" :label="host.id" :key="host.id">{{ host.name || host.instance_id
+        <el-checkbox v-for="host in CloudCheckList" :label="host.id" :key="host.id">{{
+          host.name || host.instance_id
         }}</el-checkbox>
       </el-checkbox-group>
-      <div v-else class="empty-tip">
-        暂无选择的云主机
-      </div>
+      <div v-else class="empty-tip">暂无选择的云主机</div>
     </el-form-item>
   </div>
 </template>
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { Monitor, Warning } from '@element-plus/icons-vue'
-import { useHostCacheStore } from '@/stores/hostCache'
+import { computed, onMounted, ref } from 'vue';
+import { Monitor, Warning } from '@element-plus/icons-vue';
+import { useHostCacheStore } from '@/stores/hostCache';
 
 const props = defineProps({
   hosts: {
     type: Array,
-    default: () => []
+    default: () => [],
   },
   cloudHosts: {
     type: Array,
-    default: () => []
+    default: () => [],
   },
   displayMode: {
     type: Boolean,
-    default: false
-  }
-})
+    default: false,
+  },
+});
 const checkedHosts = defineModel('checkedHosts', {
   type: Array,
-  default: () => []
-})
+  default: () => [],
+});
 const checkedCloudHosts = defineModel('checkedCloudHosts', {
   type: Array,
-  default: () => []
-})
+  default: () => [],
+});
 
 // 使用缓存store
-const hostCacheStore = useHostCacheStore()
-const hostList = ref<any[]>([])
-const CloudList = ref<any[]>([])
+const hostCacheStore = useHostCacheStore();
+const hostList = ref<any[]>([]);
+const CloudList = ref<any[]>([]);
 const hostCheckList = computed(() => {
   return hostList.value.filter((item: any) => {
-    return props.hosts.includes(item.id)
-  })
-})
+    return props.hosts.includes(item.id);
+  });
+});
 const CloudCheckList = computed(() => {
   return CloudList.value.filter((item: any) => {
-    return props.cloudHosts.includes(item.id)
-  })
-})
+    return props.cloudHosts.includes(item.id);
+  });
+});
 
 // 已选择的主机列表
 const selectedHostList = computed(() => {
   return hostList.value.filter((item: any) => {
-    return checkedHosts.value.includes(item.id)
-  })
-})
+    return checkedHosts.value.includes(item.id);
+  });
+});
 const selectedCloudHostList = computed(() => {
   return CloudList.value.filter((item: any) => {
-    return checkedCloudHosts.value.includes(item.id)
-  })
-})
+    return checkedCloudHosts.value.includes(item.id);
+  });
+});
 
 // 计算总数量
 const totalCount = computed(() => {
-  return selectedHostList.value.length + selectedCloudHostList.value.length
-})
+  return selectedHostList.value.length + selectedCloudHostList.value.length;
+});
 const getAllList = async () => {
   try {
-    const { hostList: hosts, cloudHostList: cloudHosts } = await hostCacheStore.getAllHostData()
-    hostList.value = hosts
-    CloudList.value = cloudHosts
+    const { hostList: hosts, cloudHostList: cloudHosts } = await hostCacheStore.getAllHostData();
+    hostList.value = hosts;
+    CloudList.value = cloudHosts;
   } catch (error) {
-    console.error('获取主机数据失败:', error)
+    console.error('获取主机数据失败:', error);
   }
-}
+};
 onMounted(() => {
-  getAllList()
-})
-const emit=defineEmits(['modeClick'])
-const handleDisplayModeClick=()=>{
-  emit('modeClick')
-}
+  getAllList();
+});
+const emit = defineEmits(['modeClick']);
+const handleDisplayModeClick = () => {
+  emit('modeClick');
+};
 // 处理服务器选择变化
 const handleHostChange = (val: string[]) => {
-  checkedHosts.value = val
-}
+  checkedHosts.value = val;
+};
 
 // 处理云主机选择变化
 const handleCloudHostChange = (val: string[]) => {
-  checkedCloudHosts.value = val
-}
+  checkedCloudHosts.value = val;
+};
 </script>
 <style scoped lang="scss">
 .label-box {

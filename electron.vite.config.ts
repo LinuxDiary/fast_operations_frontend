@@ -1,32 +1,48 @@
-import { resolve } from 'path'
-import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
-import vue from '@vitejs/plugin-vue'
+import { resolve } from 'path';
+import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
+import vue from '@vitejs/plugin-vue';
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()]
+    plugins: [externalizeDepsPlugin()],
   },
   preload: {
-    plugins: [externalizeDepsPlugin()]
+    plugins: [externalizeDepsPlugin()],
   },
   renderer: {
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer/src'),
-        '@': resolve('src/renderer/src')
-      }
+        '@': resolve('src/renderer/src'),
+      },
     },
     plugins: [vue()],
     server: {
-      port: 8089
+      port: 8089,
+      // 忽略源码映射相关的警告
+      hmr: {
+        overlay: {
+          warnings: false,
+          errors: error => {
+            // 过滤掉Monaco Editor的源码映射错误
+            if (
+              error.message?.includes('marked.umd.js.map') ||
+              (error.message?.includes('ENOENT') && error.message?.includes('.map'))
+            ) {
+              return false;
+            }
+            return true;
+          },
+        },
+      },
     },
     css: {
       preprocessorOptions: {
         scss: {
           // 定义全局的scss变量
-          additionalData: `@use "@/style/base.scss" as *;`
-        }
-      }
+          additionalData: `@use "@/style/base.scss" as *;`,
+        },
+      },
     },
     build: {
       outDir: 'dist',
@@ -55,41 +71,45 @@ export default defineConfig({
             // 终端相关
             terminal: ['vue-web-terminal', 'xterm', 'xterm-addon-fit', 'xterm-addon-web-links'],
             // 拖拽相关
-            draggable: ['vue-draggable-next', 'vue-draggable-plus', 'vue-smooth-dnd']
+            draggable: ['vue-draggable-next', 'vue-draggable-plus', 'vue-smooth-dnd'],
           },
           // 用于从入口点创建的块的打包输出格式
           entryFileNames: 'assets/js/[name]-[hash].js',
           // 用于命名代码拆分时创建的共享块的输出命名
           chunkFileNames: 'assets/js/[name]-[hash].js',
           // 用于输出静态资源的命名
-          assetFileNames: (assetInfo) => {
-            const info = assetInfo?.name?.split('.')
+          assetFileNames: assetInfo => {
+            const info = assetInfo?.name?.split('.');
             if (!info) {
-              return 'assets/[name]-[hash].[ext]'
+              return 'assets/[name]-[hash].[ext]';
             }
-            let extType = info[info.length - 1]
+            let extType = info[info.length - 1];
             if (/\.(mp4|webm|ogg|mp3|wav|flac|aac)(\?.*)?$/i.test(assetInfo?.name || '')) {
-              extType = 'media'
+              extType = 'media';
             } else if (/\.(png|jpe?g|gif|svg)(\?.*)?$/i.test(assetInfo?.name || '')) {
-              extType = 'img'
+              extType = 'img';
             } else if (/\.(woff2?|eot|ttf|otf)(\?.*)?$/i.test(assetInfo?.name || '')) {
-              extType = 'fonts'
+              extType = 'fonts';
             }
-            return `assets/${extType}/[name]-[hash].[ext]`
-          }
+            return `assets/${extType}/[name]-[hash].[ext]`;
+          },
         },
         onwarn(warning, warn) {
           // 忽略lottie-web的eval警告
           if (warning.code === 'EVAL' && warning.id?.includes('lottie-web')) {
-            return
+            return;
           }
           // 忽略Monaco Editor的source map警告
           if (warning.code === 'SOURCEMAP_ERROR' && warning.id?.includes('monaco-editor')) {
-            return
+            return;
           }
-          warn(warning)
-        }
-      }
+          // 忽略Monaco Editor的marked.umd.js.map缺失警告
+          if (warning.message?.includes('marked.umd.js.map')) {
+            return;
+          }
+          warn(warning);
+        },
+      },
     },
     // 依赖优化
     optimizeDeps: {
@@ -104,24 +124,22 @@ export default defineConfig({
         'socket.io-client',
         'xterm',
         'xterm-addon-fit',
-        'xterm-addon-web-links'
+        'xterm-addon-web-links',
       ],
       exclude: [
         // 排除大型依赖，避免预构建
         'monaco-editor',
         '@guolao/vue-monaco-editor',
-        'vue-web-terminal'
-      ]
+        'vue-web-terminal',
+      ],
+      // 忽略依赖扫描时的源码映射错误
+      esbuildOptions: {
+        logOverride: {
+          'this-is-undefined-in-esm': 'silent',
+        },
+      },
     },
     // 静态资源处理
-    assetsInclude: [
-      '**/*.png',
-      '**/*.jpg',
-      '**/*.jpeg',
-      '**/*.gif',
-      '**/*.svg',
-      '**/*.ico',
-      '**/*.webp'
-    ]
-  }
-})
+    assetsInclude: ['**/*.png', '**/*.jpg', '**/*.jpeg', '**/*.gif', '**/*.svg', '**/*.ico', '**/*.webp'],
+  },
+});

@@ -18,22 +18,14 @@
           clearable
           @input="handleSearchInput"
           @keyup.enter="handleSearchClick"
-          style="width: 200px;"
+          style="width: 200px"
         />
-        <el-button type="primary" @click="handleSearchClick" class="search-btn">
-          搜索
-        </el-button>
+        <el-button type="primary" @click="handleSearchClick" class="search-btn"> 搜索 </el-button>
       </div>
     </template>
 
     <!-- 模板选项 -->
-    <el-option
-      v-for="item in templateList"
-      :key="item.id"
-      :label="item.name"
-      :value="item.id"
-      class="template-option"
-    >
+    <el-option v-for="item in templateList" :key="item.id" :label="item.name" :value="item.id" class="template-option">
       <div class="option-content">
         <div class="option-main">
           <div class="template-wrap">
@@ -67,14 +59,9 @@
     <!-- 空状态 -->
     <template #empty>
       <div v-if="!loading" class="empty-state">
-        <el-empty
-          :description="localSearchKeyword ? '未找到匹配的模板' : '暂无模板数据'"
-          :image-size="80"
-        >
+        <el-empty :description="localSearchKeyword ? '未找到匹配的模板' : '暂无模板数据'" :image-size="80">
           <template v-if="!localSearchKeyword">
-            <el-button type="primary" size="small" @click="handleRefresh">
-              刷新数据
-            </el-button>
+            <el-button type="primary" size="small" @click="handleRefresh"> 刷新数据 </el-button>
           </template>
         </el-empty>
       </div>
@@ -93,155 +80,154 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { Loading } from '@element-plus/icons-vue'
-import { template } from '@/api'
-import { ElMessage } from 'element-plus'
-import { debounce } from 'lodash-es'
+import { onMounted, ref } from 'vue';
+import { Loading } from '@element-plus/icons-vue';
+import { template } from '@/api';
+import { ElMessage } from 'element-plus';
+import { debounce } from 'lodash-es';
 
 interface TemplateItem {
-  id: string
-  name: string
-  description?: string
-  status?: string
-  created_at?: string
-  script_count?: number
-  tags?: string[]
-  [key: string]: any
+  id: string;
+  name: string;
+  description?: string;
+  status?: string;
+  created_at?: string;
+  script_count?: number;
+  tags?: string[];
+  [key: string]: any;
 }
 
 interface Props {
-  placeholder?: string
-  disabled?: boolean
+  placeholder?: string;
+  disabled?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {
   placeholder: '请选择模板',
-  disabled: false
-})
+  disabled: false,
+});
 
 const value = defineModel<string>({
-  default: ''
-})
+  default: '',
+});
 
-const templateList = ref<TemplateItem[]>([])
-const loading = ref(false)
-const localSearchKeyword = ref('')
-const hasMore = ref(true)
-const total = ref(0)
+const templateList = ref<TemplateItem[]>([]);
+const loading = ref(false);
+const localSearchKeyword = ref('');
+const hasMore = ref(true);
+const total = ref(0);
 
 const pagination = ref({
   page: 1,
-  size: 20
-})
+  size: 20,
+});
 
 // 获取模板列表
 const getTemplateList = async (reset = false) => {
-  if (loading.value) return
+  if (loading.value) return;
 
   try {
-    loading.value = true
+    loading.value = true;
 
     if (reset) {
-      pagination.value.page = 1
+      pagination.value.page = 1;
     }
 
     const params: any = {
       page: pagination.value.page,
-      size: pagination.value.size
-    }
+      size: pagination.value.size,
+    };
 
     // 如果有搜索关键词，添加到请求参数中
     if (localSearchKeyword.value) {
-      params.name = localSearchKeyword.value
+      params.name = localSearchKeyword.value;
     }
 
-    const res = await template.getList(params)
+    const res = await template.getList(params);
 
     if (reset) {
-      templateList.value = res.data || []
+      templateList.value = res.data || [];
     } else {
-      templateList.value.push(...(res.data || []))
+      templateList.value.push(...(res.data || []));
     }
 
-    total.value = res.total || 0
-    hasMore.value = templateList.value.length < total.value
-
+    total.value = res.total || 0;
+    hasMore.value = templateList.value.length < total.value;
   } catch (error) {
-    console.error('获取模板列表失败:', error)
-    ElMessage.error('获取模板列表失败')
+    console.error('获取模板列表失败:', error);
+    ElMessage.error('获取模板列表失败');
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 // 处理搜索输入
 const handleSearchInput = debounce(() => {
-  getTemplateList(true)
-}, 300)
+  getTemplateList(true);
+}, 300);
 
 const handleSearchClick = () => {
-  getTemplateList(true)
-}
+  getTemplateList(true);
+};
 
 // 处理下拉框显示状态变化
 const handleVisibleChange = async (visible: boolean) => {
   if (visible && templateList.value.length === 0) {
-    await getTemplateList(true)
+    await getTemplateList(true);
   }
-}
+};
 
 // 处理滚动加载更多
 const handleScroll = (e: Event) => {
-  const target = e.target as HTMLElement
-  const { scrollTop, scrollHeight, clientHeight } = target
+  const target = e.target as HTMLElement;
+  const { scrollTop, scrollHeight, clientHeight } = target;
 
   if (scrollTop + clientHeight >= scrollHeight - 10 && hasMore.value && !loading.value) {
-    pagination.value.page++
-    getTemplateList(false)
+    pagination.value.page++;
+    getTemplateList(false);
   }
-}
+};
 
 // 处理选择变化
-const emit = defineEmits(['change'])
+const emit = defineEmits(['change']);
 const handleChange = (val: string) => {
-  const selectedTemplate = templateList.value.find(item => item.id === val)
-  emit('change', selectedTemplate)
-}
+  const selectedTemplate = templateList.value.find(item => item.id === val);
+  emit('change', selectedTemplate);
+};
 
 // 获取状态标签类型
 const getStatusTagType = (status: string) => {
   const statusMap: Record<string, string> = {
-    'active': 'success',
-    'inactive': 'danger',
-    'draft': 'warning'
-  }
-  return statusMap[status?.toLowerCase()] || 'info'
-}
+    active: 'success',
+    inactive: 'danger',
+    draft: 'warning',
+  };
+  return statusMap[status?.toLowerCase()] || 'info';
+};
 
 // 格式化日期
 const formatDate = (dateString: string) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return date.toLocaleDateString('zh-CN')
-}
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('zh-CN');
+};
 
 // 刷新数据
 const handleRefresh = async () => {
-  localSearchKeyword.value = ''
-  await getTemplateList(true)
-}
+  localSearchKeyword.value = '';
+  await getTemplateList(true);
+};
 
 // 组件挂载时初始化数据
 onMounted(async () => {
-  await getTemplateList(true)
-})
+  await getTemplateList(true);
+});
 
 // 暴露方法
 defineExpose({
   refresh: handleRefresh,
-  getTemplateList
-})
+  getTemplateList,
+});
 </script>
 
 <style scoped lang="scss">

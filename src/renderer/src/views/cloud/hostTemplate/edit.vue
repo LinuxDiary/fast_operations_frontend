@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
-import { ElMessage } from "element-plus";
-import { account, createCloudHost, hostTemplate } from '@/api'
-import { deepClone } from '@/utils'
-import SystemSelector from '@/views/cloud/host/components/SystemSelector.vue'
-import InstanceTypeSelector from '@/views/cloud/host/components/InstanceTypeSelector.vue'
+import { ref, onMounted } from 'vue';
+import { ElMessage } from 'element-plus';
+import { account, createCloudHost, hostTemplate } from '@/api';
+import { deepClone } from '@/utils';
+import SystemSelector from '@/views/cloud/host/components/SystemSelector.vue';
+import InstanceTypeSelector from '@/views/cloud/host/components/InstanceTypeSelector.vue';
 
 onMounted(() => {
-  getAwsAccountListDate()
-})
+  getAwsAccountListDate();
+});
 
 const drawer = ref(false);
 
@@ -18,19 +18,20 @@ const isEdit = ref(false);
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { max_count: 1 };
+  serverData.value = row
+    ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } }
+    : { max_count: 1 };
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
-
 };
 const accoundOpen = (row: any) => {
   drawer.value = true;
   serverData.value = row ? { ...deepClone(row), ...{ max_count: 1 } } : { max_count: 1 };
   isEdit.value = false;
   title.value = '修改';
-}
-const serverData = ref<any>()
-const selectedImageArchitecture = ref<string>('')
+};
+const serverData = ref<any>();
+const selectedImageArchitecture = ref<string>('');
 
 /**
  * 检测数据完整性
@@ -42,7 +43,7 @@ const validateFormData = () => {
     { key: 'image_id', label: '系统' },
     { key: 'instance_type', label: '实例类型' },
     // { key: 'security_group_ids', label: '策略安全组' },
-    { key: 'ssd_size', label: '磁盘大小' }
+    { key: 'ssd_size', label: '磁盘大小' },
   ];
 
   for (const field of requiredFields) {
@@ -60,21 +61,21 @@ const validateFormData = () => {
  */
 const handleSystemChange = (imageInfo: any) => {
   if (imageInfo && imageInfo.Architecture) {
-    selectedImageArchitecture.value = imageInfo.Architecture
+    selectedImageArchitecture.value = imageInfo.Architecture;
     // 清空当前选择的实例类型，因为架构可能不匹配
-    serverData.value.instance_type = null
+    serverData.value.instance_type = null;
   } else {
-    selectedImageArchitecture.value = ''
+    selectedImageArchitecture.value = '';
   }
-}
+};
 
-const awsAccountList = ref<any[]>([])
+const awsAccountList = ref<any[]>([]);
 const getAwsAccountListDate = async () => {
-  const res = await account.getList({ page: 1, size: 999, type: 'aws' })
-  awsAccountList.value = res.list
-}
+  const res = await account.getList({ page: 1, size: 999, type: 'aws' });
+  awsAccountList.value = res.list;
+};
 
-const createLoading = ref(false)
+const createLoading = ref(false);
 // 确认提交
 const handleConfirm = async () => {
   try {
@@ -82,33 +83,33 @@ const handleConfirm = async () => {
     if (!validateFormData()) {
       return;
     }
-    createLoading.value = true
+    createLoading.value = true;
     const data = {
       ...serverData.value,
       min_count: serverData.value.max_count || 1,
-    }
+    };
     if (serverData.value.id) {
-      await hostTemplate.update(data)
-      ElMessage.success("修改成功");
+      await hostTemplate.update(data);
+      ElMessage.success('修改成功');
     } else {
-      await hostTemplate.create(data)
-      ElMessage.success("创建成功");
+      await hostTemplate.create(data);
+      ElMessage.success('创建成功');
     }
-    emit('close')
+    emit('close');
     drawer.value = false;
   } catch (error) {
     console.log(error);
   } finally {
-    createLoading.value = false
+    createLoading.value = false;
   }
 };
 
 // 组件初始化时不需要额外的数据获取，各个组件会自行处理
 
-
-const emit = defineEmits(["close"]);
+const emit = defineEmits(['close']);
 defineExpose({
-  open, accoundOpen
+  open,
+  accoundOpen,
 });
 </script>
 
@@ -144,21 +145,27 @@ defineExpose({
       <div class="form-warp">
         <span class="form-title required">选择系统</span>
         <el-form-item label="系统：">
-          <SystemSelector v-model="serverData.image_id" :aws_account_id="serverData.aws_account_id"
-            @system-change="handleSystemChange" />
+          <SystemSelector
+            v-model="serverData.image_id"
+            :aws_account_id="serverData.aws_account_id"
+            @system-change="handleSystemChange"
+          />
         </el-form-item>
       </div>
       <div class="form-warp">
         <span class="form-title required">实例</span>
         <el-form-item label="实例：">
-          <InstanceTypeSelector v-model="serverData.instance_type" :aws_account_id="serverData.aws_account_id"
-            :architecture-filter="selectedImageArchitecture" />
+          <InstanceTypeSelector
+            v-model="serverData.instance_type"
+            :aws_account_id="serverData.aws_account_id"
+            :architecture-filter="selectedImageArchitecture"
+          />
         </el-form-item>
       </div>
       <div class="form-warp">
         <span class="form-title required">硬盘配置</span>
         <el-form-item label="大小：">
-          <el-input v-model="serverData.ssd_size" style="width: 200px;" step="1" min="1" max="100">
+          <el-input v-model="serverData.ssd_size" style="width: 200px" step="1" min="1" max="100">
             <template #append>
               <span>GB</span>
             </template>
@@ -196,11 +203,7 @@ defineExpose({
         <el-button type="primary" @click="handleConfirm" :loading="createLoading">确定</el-button>
       </template>
     </el-drawer>
-
-
-
   </div>
-
 </template>
 
 <style lang="scss" scoped>
@@ -211,8 +214,6 @@ defineExpose({
 .form-warp {
   margin-bottom: 40px;
 }
-
-
 
 .form-title {
   display: inline-block;

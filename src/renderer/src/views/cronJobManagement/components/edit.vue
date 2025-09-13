@@ -1,5 +1,10 @@
 <template>
-  <el-drawer v-model="drawer" :title="isEdit ? '编辑定时任务' : '创建定时任务'" size="100%" class="cron-job-edit-drawer">
+  <el-drawer
+    v-model="drawer"
+    :title="isEdit ? '编辑定时任务' : '创建定时任务'"
+    size="100%"
+    class="cron-job-edit-drawer"
+  >
     <el-row v-loading="editLoading">
       <el-col :span="12">
         <el-form :model="formData" :rules="formRules" ref="formRef" label-width="120px" class="cron-job-form">
@@ -63,14 +68,24 @@
           <el-row :gutter="20">
             <el-col :span="12">
               <el-form-item label="超时时间(秒)">
-                <el-input-number v-model="formData.timeout" :min="1" :max="3600" placeholder="超时时间"
-                  style="width: 100%" />
+                <el-input-number
+                  v-model="formData.timeout"
+                  :min="1"
+                  :max="3600"
+                  placeholder="超时时间"
+                  style="width: 100%"
+                />
               </el-form-item>
             </el-col>
             <el-col :span="12">
               <el-form-item label="重试次数">
-                <el-input-number v-model="formData.retry_count" :min="0" :max="10" placeholder="重试次数"
-                  style="width: 100%" />
+                <el-input-number
+                  v-model="formData.retry_count"
+                  :min="0"
+                  :max="10"
+                  placeholder="重试次数"
+                  style="width: 100%"
+                />
               </el-form-item>
             </el-col>
           </el-row>
@@ -98,21 +113,29 @@
             </el-row>
           </template> -->
           <el-form-item label="脚本" prop="script_list">
-            <div class="script-form ">
+            <div class="script-form">
               <el-button type="primary" @click="addScript">添加脚本</el-button>
-              <ScriptDraggable v-model:scriptList="scriptList" v-model:selectedIndex="selectedIndex"
-              @selectScript="(e) => selectScript(e)"
-              @handleScriptChange="(index, value) => handleScriptChange(index, value)"
-              @editScript="(e) => editScript( e)" @removeScript="(e) => removeScript( e)" />
+              <ScriptDraggable
+                v-model:scriptList="scriptList"
+                v-model:selectedIndex="selectedIndex"
+                @selectScript="e => selectScript(e)"
+                @handleScriptChange="(index, value) => handleScriptChange(index, value)"
+                @editScript="e => editScript(e)"
+                @removeScript="e => removeScript(e)"
+              />
             </div>
           </el-form-item>
         </el-form>
       </el-col>
       <el-col :span="12">
         <div class="scripts-container" ref="scriptsContainerRef" @scroll="handleScroll">
-          <div v-for="(script, index) in scriptList" :key="script.index_id || index"
-            :ref="el => setScriptRef(el, index)" class="script-detail-card"
-            :class="{ 'active': selectedIndex === index }">
+          <div
+            v-for="(script, index) in scriptList"
+            :key="script.index_id || index"
+            :ref="el => setScriptRef(el, index)"
+            class="script-detail-card"
+            :class="{ active: selectedIndex === index }"
+          >
             <div class="script-header">
               <h3>第{{ index + 1 }}步配置</h3>
               <el-tag v-if="script.script_name" type="success">{{ script.script_name }}</el-tag>
@@ -120,20 +143,28 @@
             </div>
             <el-form :model="script" label-width="80px" class="script-form">
               <el-form-item label="脚本名称">
-                <SelectScript style="width: 100%" v-model="script.script_id"
-                  @change="(value) => handleScriptChange(index, value)" placeholder="选择脚本" />
+                <SelectScript
+                  style="width: 100%"
+                  v-model="script.script_id"
+                  @change="value => handleScriptChange(index, value)"
+                  placeholder="选择脚本"
+                />
               </el-form-item>
               <el-form-item label="脚本类型" v-if="script.script_type">
                 {{ script.script_type }}
               </el-form-item>
               <el-form-item label="标签" v-if="script.tags && script.tags.length > 0">
-                <el-tag v-for="tag in script.tags" :key="tag" style="margin-right: 8px;">{{ tag }}</el-tag>
+                <el-tag v-for="tag in script.tags" :key="tag" style="margin-right: 8px">{{ tag }}</el-tag>
               </el-form-item>
               <el-form-item label="描述" v-if="script.description">
                 <div class="description-text">{{ script.description }}</div>
               </el-form-item>
               <el-form-item label="参数" v-if="script.form_str">
-                <anylysisScript :typeObj="TypeParser.parseType(script.form_str)" v-model="script.parameters"  style="width: 100%;"/>
+                <anylysisScript
+                  :typeObj="TypeParser.parseType(script.form_str)"
+                  v-model="script.parameters"
+                  style="width: 100%"
+                />
               </el-form-item>
             </el-form>
             <template v-if="!script.script_id">
@@ -219,28 +250,28 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, nextTick } from 'vue'
-import { ElMessage } from 'element-plus'
-import TagSelector from '@/components/TagSelector/index.vue'
+import { ref, reactive, nextTick } from 'vue';
+import { ElMessage } from 'element-plus';
+import TagSelector from '@/components/TagSelector/index.vue';
 // import selectScript from '@/components/selectScript/index.vue'
 // import selectHost from '@/components/selectHost/index.vue'
 // import selectTemplate from '@/components/selectTemplate/index.vue'
-import SelectScript from '@/components/selectScript/index.vue'
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue'
-import selectHost from '@/components/selectHost/index.vue'
-import { cronJob } from '@/api'
-import TypeParser from '@/components/fast-form/utils/analysis'
-import ScriptDraggable from '@/components/scriptDraggable/index.vue'
+import SelectScript from '@/components/selectScript/index.vue';
+import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
+import selectHost from '@/components/selectHost/index.vue';
+import { cronJob } from '@/api';
+import TypeParser from '@/components/fast-form/utils/analysis';
+import ScriptDraggable from '@/components/scriptDraggable/index.vue';
 
 // import { cronJob } from '@/api' // 需要添加相应的API
 
-const drawer = ref(false)
-const loading = ref(false)
-const isEdit = ref(false)
-const showCronHelper = ref(false)
-const formRef = ref()
+const drawer = ref(false);
+const loading = ref(false);
+const isEdit = ref(false);
+const showCronHelper = ref(false);
+const formRef = ref();
 
-const emit = defineEmits(['callback'])
+const emit = defineEmits(['callback']);
 
 // 表单数据
 const formData = reactive({
@@ -256,80 +287,71 @@ const formData = reactive({
   timeout: 0,
   retry_count: 3,
   notify_on_failure: true,
-  type: 'script'
-})
+  type: 'script',
+});
 
 // 表单验证规则
 const formRules = {
-  task_name: [
-    { required: true, message: '请输入任务名称', trigger: 'blur' }
-  ],
-  type: [
-    { required: true, message: '请选择任务类型', trigger: 'change' }
-  ],
-  schedule_config: [
-    { required: true, message: '请输入Cron表达式', trigger: 'blur' }
-  ],
-  status: [
-    { required: true, message: '请选择任务状态', trigger: 'change' }
-  ],
+  task_name: [{ required: true, message: '请输入任务名称', trigger: 'blur' }],
+  type: [{ required: true, message: '请选择任务类型', trigger: 'change' }],
+  schedule_config: [{ required: true, message: '请输入Cron表达式', trigger: 'blur' }],
+  status: [{ required: true, message: '请选择任务状态', trigger: 'change' }],
   script_id: [
     {
       validator: (rule: any, value: any, callback: any) => {
         if (formData.schedule_type === 'script' && !value) {
-          callback(new Error('请选择脚本'))
+          callback(new Error('请选择脚本'));
         } else {
-          callback()
+          callback();
         }
       },
-      trigger: 'change'
-    }
+      trigger: 'change',
+    },
   ],
   template_id: [
     {
       validator: (rule: any, value: any, callback: any) => {
         if (formData.schedule_type === 'template' && !value) {
-          callback(new Error('请选择模板'))
+          callback(new Error('请选择模板'));
         } else {
-          callback()
+          callback();
         }
       },
-      trigger: 'change'
-    }
+      trigger: 'change',
+    },
   ],
   api_url: [
     {
       validator: (rule: any, value: any, callback: any) => {
         if (formData.schedule_type === 'api' && !value) {
-          callback(new Error('请输入API地址'))
+          callback(new Error('请输入API地址'));
         } else {
-          callback()
+          callback();
         }
       },
-      trigger: 'blur'
-    }
-  ]
-}
-const editLoading=ref(false)
+      trigger: 'blur',
+    },
+  ],
+};
+const editLoading = ref(false);
 // 打开弹窗
 const open = async (row?: any) => {
-  drawer.value = true
-  isEdit.value = !!row
+  drawer.value = true;
+  isEdit.value = !!row;
 
   if (row) {
     // 编辑模式
     try {
-
-      editLoading.value=true
-      const res=await cronJob.detail(row.schedule_id)
+      editLoading.value = true;
+      const res = await cronJob.detail(row.schedule_id);
       Object.assign(formData, {
         ...res,
         tags: res.tags || [],
         host_ids: res.host_ids || [],
         timeout: res.timeout || 300,
         retry_count: res.retry_count || 3,
-        notify_on_failure: res.notify_on_failure !== false
-      })
+        notify_on_failure: res.notify_on_failure !== false,
+      });
       scriptList.value = res.scripts.map((script: any) => {
         return {
           // ...script,
@@ -341,13 +363,13 @@ const open = async (row?: any) => {
           script_type: script.scriptEntity.script_type,
           description: script.scriptEntity.description,
           tags: script.scriptEntity.tags,
-        }
-      })
-      console.log(scriptList.value, res.scripts)
+        };
+      });
+      console.log(scriptList.value, res.scripts);
     } catch (error) {
-      console.log(error)
-    } finally{
-      editLoading.value=false
+      console.log(error);
+    } finally {
+      editLoading.value = false;
     }
   } else {
     // 创建模式
@@ -364,24 +386,24 @@ const open = async (row?: any) => {
       host_ids: [],
       timeout: 300,
       retry_count: 3,
-      notify_on_failure: true
-    })
+      notify_on_failure: true,
+    });
     scriptList.value.push({
       script_id: '',
       form_str: '',
-      index_id: Math.random().toString(36).slice(2, 11)
-    })
+      index_id: Math.random().toString(36).slice(2, 11),
+    });
   }
-}
+};
 
 // 确认提交
 const handleConfirm = async () => {
   try {
-    const valid = await formRef.value?.validate()
+    const valid = await formRef.value?.validate();
     if (!valid) {
-      return
+      return;
     }
-    loading.value = true
+    loading.value = true;
 
     const submitData = {
       ...formData,
@@ -389,130 +411,127 @@ const handleConfirm = async () => {
         return {
           id: item.script_id,
           form_str: item.form_str,
-          params: item.parameters===""?{}:item.parameters
-        }
-      })
-    }
+          params: item.parameters === '' ? {} : item.parameters,
+        };
+      }),
+    };
 
     if (isEdit.value) {
-      await cronJob.update(submitData)
-      ElMessage.success('更新成功')
+      await cronJob.update(submitData);
+      ElMessage.success('更新成功');
     } else {
-
-      await cronJob.create(submitData)
-      ElMessage.success('创建成功')
+      await cronJob.create(submitData);
+      ElMessage.success('创建成功');
     }
 
-    drawer.value = false
-    emit('callback')
-
+    drawer.value = false;
+    emit('callback');
   } catch (error) {
-    console.error('提交失败:', error)
+    console.error('提交失败:', error);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
-
-const scriptList = ref<any>([])
-const selectedIndex = ref<number>(-1)
-const scriptsContainerRef = ref<HTMLElement>()
-const scriptRefs = ref<(HTMLElement | null)[]>([])
-const isScrolling = ref(false)
+const scriptList = ref<any>([]);
+const selectedIndex = ref<number>(-1);
+const scriptsContainerRef = ref<HTMLElement>();
+const scriptRefs = ref<(HTMLElement | null)[]>([]);
+const isScrolling = ref(false);
 
 const addScript = () => {
   scriptList.value.push({
     script_id: '',
     form_str: '',
-    index_id: Math.random().toString(36).slice(2, 11)
-  })
-}
+    index_id: Math.random().toString(36).slice(2, 11),
+  });
+};
 const selectScript = (index: number) => {
-  selectedIndex.value = index
-  scrollToScript(index)
-}
+  selectedIndex.value = index;
+  scrollToScript(index);
+};
 const removeScript = (index: number) => {
-  scriptList.value.splice(index, 1)
-}
+  scriptList.value.splice(index, 1);
+};
 const editScript = (index: number) => {
   // 编辑脚本逻辑，选中并滚动到对应脚本
-  selectScript(index)
-}
+  selectScript(index);
+};
 // 设置脚本元素ref
 const setScriptRef = (el: any, index: number) => {
   if (el) {
-    scriptRefs.value[index] = el
+    scriptRefs.value[index] = el;
   }
-}
+};
 // 滚动到指定脚本
 const scrollToScript = async (index: number) => {
-  if (!scriptsContainerRef.value || !scriptRefs.value[index]) return
+  if (!scriptsContainerRef.value || !scriptRefs.value[index]) return;
 
-  isScrolling.value = true
-  await nextTick()
+  isScrolling.value = true;
+  await nextTick();
 
-  const container = scriptsContainerRef.value
-  const targetElement = scriptRefs.value[index]
+  const container = scriptsContainerRef.value;
+  const targetElement = scriptRefs.value[index];
 
   if (targetElement) {
-    const containerHeight = container.clientHeight
-    const elementTop = targetElement.offsetTop
-    const elementHeight = targetElement.clientHeight
+    const containerHeight = container.clientHeight;
+    const elementTop = targetElement.offsetTop;
+    const elementHeight = targetElement.clientHeight;
 
-    const scrollTop = elementTop - (containerHeight - elementHeight) / 2
+    const scrollTop = elementTop - (containerHeight - elementHeight) / 2;
 
     container.scrollTo({
       top: Math.max(0, scrollTop),
-      behavior: 'smooth'
-    })
+      behavior: 'smooth',
+    });
 
     setTimeout(() => {
-      isScrolling.value = false
-    }, 500)
+      isScrolling.value = false;
+    }, 500);
   }
-}
+};
 const handleScriptChange = (index: number, value: any) => {
-  scriptList.value[index].form_str = value.form_str
-  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str))
-  scriptList.value[index].script_name = value.name
-  scriptList.value[index].script_id = value.id
-  scriptList.value[index].script_type = value.script_type
-  scriptList.value[index].description = value.description
-  scriptList.value[index].tags = value.tags
-}
+  scriptList.value[index].form_str = value.form_str;
+  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str));
+  scriptList.value[index].script_name = value.name;
+  scriptList.value[index].script_id = value.id;
+  scriptList.value[index].script_type = value.script_type;
+  scriptList.value[index].description = value.description;
+  scriptList.value[index].tags = value.tags;
+};
 const handleScroll = () => {
-  if (isScrolling.value || !scriptsContainerRef.value) return
+  if (isScrolling.value || !scriptsContainerRef.value) return;
 
-  const container = scriptsContainerRef.value
-  const containerTop = container.scrollTop
-  const containerHeight = container.clientHeight
-  const containerCenter = containerTop + containerHeight / 2
+  const container = scriptsContainerRef.value;
+  const containerTop = container.scrollTop;
+  const containerHeight = container.clientHeight;
+  const containerCenter = containerTop + containerHeight / 2;
 
-  let closestIndex = 0
-  let closestDistance = Infinity
+  let closestIndex = 0;
+  let closestDistance = Infinity;
 
   scriptRefs.value.forEach((el, index) => {
     if (el) {
-      const elementTop = el.offsetTop
-      const elementHeight = el.clientHeight
-      const elementCenter = elementTop + elementHeight / 2
-      const distance = Math.abs(elementCenter - containerCenter)
+      const elementTop = el.offsetTop;
+      const elementHeight = el.clientHeight;
+      const elementCenter = elementTop + elementHeight / 2;
+      const distance = Math.abs(elementCenter - containerCenter);
 
       if (distance < closestDistance) {
-        closestDistance = distance
-        closestIndex = index
+        closestDistance = distance;
+        closestIndex = index;
       }
     }
-  })
+  });
 
   if (closestIndex !== selectedIndex.value) {
-    selectedIndex.value = closestIndex
+    selectedIndex.value = closestIndex;
   }
-}
+};
 // 暴露方法
 defineExpose({
-  open
-})
+  open,
+});
 </script>
 
 <style scoped lang="scss">

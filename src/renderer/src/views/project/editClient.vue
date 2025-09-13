@@ -1,15 +1,23 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, nextTick } from "vue";
-import TypeParser from "@/utils/analysisType";
-import { deepClone } from "@/utils";
-import analysisComponent from "@/components/analysisComponent/index.vue";
-import { ElMessage, ElMessageBox } from "element-plus";
-import { Refresh } from "@element-plus/icons-vue";
-import { MdPreview } from "md-editor-v3";
-import { createProject, deleteProjectFile,  getProjectFileList, getServerList, getTemplateDetail, getTemplateList, updateProject } from "@/api/index";
-import CustomFieldRenderer from '@/components/CustomFieldRenderer/index.vue'
-import UploadDialog from "./UploadDialog.vue"
-import { useGuide } from '@/composables/useGuide'
+import { ref, onMounted, computed, nextTick } from 'vue';
+import TypeParser from '@/utils/analysisType';
+import { deepClone } from '@/utils';
+import analysisComponent from '@/components/analysisComponent/index.vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { Refresh } from '@element-plus/icons-vue';
+import { MdPreview } from 'md-editor-v3';
+import {
+  createProject,
+  deleteProjectFile,
+  getProjectFileList,
+  getServerList,
+  getTemplateDetail,
+  getTemplateList,
+  updateProject,
+} from '@/api/index';
+import CustomFieldRenderer from '@/components/CustomFieldRenderer/index.vue';
+import UploadDialog from './UploadDialog.vue';
+import { useGuide } from '@/composables/useGuide';
 
 let originData: any;
 const drawer = ref(false);
@@ -17,7 +25,7 @@ const projectData = ref<any>({}); // 配置数据
 const projectDataRef = ref(); // 表单实例
 
 // 指引相关
-const { projectCreateDrawerGuide } = useGuide()
+const { projectCreateDrawerGuide } = useGuide();
 
 const modelConfig = ref<any[]>([]); // 配置模板列表
 const clientTemplate = ref<any[]>([]); // 配置模板列表
@@ -28,56 +36,58 @@ const title = ref('修改');
 const projectDataRules = {
   model_id: {
     required: true,
-    message: "请选择模型配置",
+    message: '请选择模型配置',
   },
   template_id: {
     required: true,
-    message: "请选择配置模板",
+    message: '请选择配置模板',
   },
   user_id: {
     required: true,
-    message: "请输入用户名称",
+    message: '请输入用户名称',
   },
   name: {
     required: true,
-    message: "请输入配置名称",
+    message: '请输入配置名称',
   },
   desc: {
     required: true,
-    message: "请输入描述",
+    message: '请输入描述',
   },
   client_server_group_id: {
     required: true,
-    message: "请选择机房配置",
+    message: '请选择机房配置',
   },
   call_template_id: {
     required: true,
-    message: "请选择调用方式",
+    message: '请选择调用方式',
   },
 };
 
-const callList = ref<Array<{ label: string, value: number }>>([]);
-const followUpList = ref<Array<{ label: string, value: number }>>([]);
-const variableList = ref<Array<{ label: string, value: number }>>([]);
-const serverGroupList = ref<Array<{ label: string, value: number }>>([]);
+const callList = ref<Array<{ label: string; value: number }>>([]);
+const followUpList = ref<Array<{ label: string; value: number }>>([]);
+const variableList = ref<Array<{ label: string; value: number }>>([]);
+const serverGroupList = ref<Array<{ label: string; value: number }>>([]);
 const userFollowUpList = computed(() => {
-  const list = followUpList.value.filter((item: any) => item.users.includes(projectData.value.user_id))
-  return list.length > 0 ? [{ label: "无", value: 0 }, ...list] : []
+  const list = followUpList.value.filter((item: any) => item.users.includes(projectData.value.user_id));
+  return list.length > 0 ? [{ label: '无', value: 0 }, ...list] : [];
 });
 
 const userVariableList = computed(() => {
-  const list = variableList.value.filter((item: any) => item.user_id == projectData.value.user_id && item.model_id == projectData.value.model_id)
-  return list.length > 0 ? [{ label: "无", value: 0 }, ...list] : []
+  const list = variableList.value.filter(
+    (item: any) => item.user_id == projectData.value.user_id && item.model_id == projectData.value.model_id
+  );
+  return list.length > 0 ? [{ label: '无', value: 0 }, ...list] : [];
 });
 
 const userServerGroupList = computed(() => {
-  return serverGroupList.value.filter((item: any) => item.user_list.includes(projectData.value.user_id))
+  return serverGroupList.value.filter((item: any) => item.user_list.includes(projectData.value.user_id));
 });
 const userCallList = computed(() => {
-  return callList.value.filter((item: any) => item.user_list?.includes(projectData.value.user_id))
+  return callList.value.filter((item: any) => item.user_list?.includes(projectData.value.user_id));
 });
-const configString = ref('')
-const rendererData = ref()
+const configString = ref('');
+const rendererData = ref();
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
@@ -91,28 +101,28 @@ const open = async (row: any) => {
   // const serverGroupData = await getClientServerGroupList({ page: 1, pageSize: 9999999 });
   // serverGroupList.value = serverGroupData.list.map((item: any) => ({ ...item, label: item.name, value: item.id }));
   isEdit.value = !!row;
-  await getInit()
-  
+  await getInit();
+
   // 如果是创建新项目且未显示过指引，则启动指引
   if (!row && !localStorage.getItem('project_create_drawer_guide_visited')) {
     nextTick(() => {
       // setTimeout(() => {
-        projectCreateDrawerGuide()
-        localStorage.setItem('project_create_drawer_guide_visited', 'true')
+      projectCreateDrawerGuide();
+      localStorage.setItem('project_create_drawer_guide_visited', 'true');
       // }, 500)
-    })
+    });
   }
   if (row) {
-    const data = row.tpl_detail
+    const data = row.tpl_detail;
     // const res = await getTemplateDetail(row.template_id)
-    actionScript.value = data.actionDetails
-    projectData.value.action_groups = row.action_groups
-    getFileListData(row.id)
+    actionScript.value = data.actionDetails;
+    projectData.value.action_groups = row.action_groups;
+    getFileListData(row.id);
     configString.value = data.form_str;
-    projectData.value.template_id = data ? data.id : "";
+    projectData.value.template_id = data ? data.id : '';
     projectData.value.config_spec = data?.config_spec;
     config_template.value = data.form_str;
-    rendererData.value = row.config
+    rendererData.value = row.config;
 
     // if (!data) return;
     // typeObj.value = TypeParser.parseType(data.form_str);
@@ -122,13 +132,11 @@ const open = async (row: any) => {
     // projectData.value.call_template_id = userCallList.value.find((item: any) => item.value === row.call_template_id) ? row.call_template_id : "";
     // originData = deepClone(projectData.value);
   } else {
-
-    configString.value = ''
-    rendererData.value = {}
-
+    configString.value = '';
+    rendererData.value = {};
   }
 };
-const isEdit = ref(false)
+const isEdit = ref(false);
 
 async function updateProjectData() {
   let res: any = null;
@@ -171,19 +179,18 @@ const handleConfirm = async () => {
     // if (valid) {
     //   return
     // }
-    console.log(rendererData.value)
+    console.log(rendererData.value);
     const params = {
       ...projectData.value,
-      config: rendererData.value
-    }
+      config: rendererData.value,
+    };
     if (projectData.value.id) {
       await updateProject(params);
     } else {
-
-      await createProject(params)
+      await createProject(params);
     }
-    ElMessage.success("设置成功");
-    emit('close')
+    ElMessage.success('设置成功');
+    emit('close');
     drawer.value = false;
   } catch (error) {
     console.log(error);
@@ -191,14 +198,13 @@ const handleConfirm = async () => {
 };
 const addGroup = () => {
   if (!projectData.value.template_id) {
-    ElMessage.error('请先选择模板')
-    return
+    ElMessage.error('请先选择模板');
+    return;
   }
-  currentIndex.value = -1
-  groupForm.value = {}
+  currentIndex.value = -1;
+  groupForm.value = {};
   groupvisible.value = true;
-
-}
+};
 const getInit = async () => {
   // 获取基础数据
   const { data: templateData } = await getTemplateList({
@@ -207,43 +213,42 @@ const getInit = async () => {
   });
   clientTemplate.value = templateData;
 };
-const groupFormRef = ref()
+const groupFormRef = ref();
 const handlegroupConfirm = async () => {
-
-  const valid = await groupFormRef.value.validate((valid: any) => valid)
-  if (!valid) return
+  const valid = await groupFormRef.value.validate((valid: any) => valid);
+  if (!valid) return;
   if (currentIndex.value > -1) {
-    projectData.value.action_groups[currentIndex.value] = groupForm.value
+    projectData.value.action_groups[currentIndex.value] = groupForm.value;
     groupvisible.value = false;
 
-    return
+    return;
   }
   // groupList.value.push(groupForm.value)
-  projectData.value.action_groups.push(groupForm.value)
+  projectData.value.action_groups.push(groupForm.value);
   groupvisible.value = false;
-}
+};
 const typeChange = (obj: any): any => {
   switch (obj.type) {
-    case "array":
+    case 'array':
       return [typeChange(obj.elementType)];
-    case "object":
+    case 'object':
       let data: any = {};
       for (let i = 0; i < obj.fields.length; i++) {
         data[obj.fields[i].key] = typeChange(obj.fields[i].type);
       }
       return data;
     default:
-      return "";
+      return '';
   }
 };
-const actionScript = ref<any>([])
+const actionScript = ref<any>([]);
 //选择模板
 const selectClientConfig = async (e: any) => {
   // const data = clientTemplate.value.find((item: any) => item.id == e);
-  const res = await getTemplateDetail(e)
+  const res = await getTemplateDetail(e);
   // formData.value = deepClone(res)
-  actionScript.value = res.actionDetails
-  configString.value = res.form_str
+  actionScript.value = res.actionDetails;
+  configString.value = res.form_str;
   // console.log(configString.value)
   // projectData.value.config = typeChange(
   //   TypeParser.parseType(data.form_str)
@@ -254,28 +259,28 @@ const selectClientConfig = async (e: any) => {
 
 onMounted(() => {
   getInit();
-  getHostList()
+  getHostList();
 });
 
-const hostList = ref<any>([])
+const hostList = ref<any>([]);
 const getHostList = async () => {
   const res = await getServerList({ tags: [], all: false });
   hostList.value = res.list;
-}
-const bindHostList = computed(() => { 
-  return hostList.value.filter((filter:any) => {
-    return projectData.value.hosts?.find((item: any) => item === filter.id)
-  })
-})
+};
+const bindHostList = computed(() => {
+  return hostList.value.filter((filter: any) => {
+    return projectData.value.hosts?.find((item: any) => item === filter.id);
+  });
+});
 const bindActionScript = computed(() => {
-  return actionScript.value.filter((filter:any) => {
+  return actionScript.value.filter((filter: any) => {
     // 获取所有已选择的action_ids
-    const selectedActionIds = projectData.value.action_groups?.flatMap((item: any) => item.action_ids || []) || []
+    const selectedActionIds = projectData.value.action_groups?.flatMap((item: any) => item.action_ids || []) || [];
     // 排除已选择的项
-    return !selectedActionIds.includes(filter.id)
-  })
-})
-const emit = defineEmits(["close"]);
+    return !selectedActionIds.includes(filter.id);
+  });
+});
+const emit = defineEmits(['close']);
 defineExpose({
   open,
 });
@@ -283,31 +288,25 @@ const isTypeMatch = computed(() => {
   const validTypes = ['string', 'number', 'boolean', 'date', 'custom', 'object'];
   return validTypes.includes(typeObj.value.type);
 });
-const groupList = ref<any>([])
-const groupvisible = ref(false)
+const groupList = ref<any>([]);
+const groupvisible = ref(false);
 
-const groupForm = ref<any>({})
+const groupForm = ref<any>({});
 
 const groupFormRules = ref<any>({
-  name: [
-    { required: true, message: '请输入分组名称', trigger: 'blur' }
-  ],
-  action_ids: [
-    { required: true, message: '请选择指令', trigger: 'change' }
-  ]
-})
-const currentIndex = ref(-1)
+  name: [{ required: true, message: '请输入分组名称', trigger: 'blur' }],
+  action_ids: [{ required: true, message: '请选择指令', trigger: 'change' }],
+});
+const currentIndex = ref(-1);
 const handleEditGroup = (row: any, index: number) => {
   currentIndex.value = index;
-  groupForm.value = { ...row }
+  groupForm.value = { ...row };
   groupvisible.value = true;
-}
+};
 
 const handleDeleteGroup = (index: number) => {
-
-  projectData.value.action_groups.splice(index, 1)
-}
-
+  projectData.value.action_groups.splice(index, 1);
+};
 
 // 上传弹窗相关状态
 const uploadDialogVisible = ref(false);
@@ -321,12 +320,12 @@ const handleUploadSuccess = () => {
   uploadDialogVisible.value = false;
   // 可以在这里刷新列表或执行其他操作
   // getData();
-  getFileListData(projectData.value.id)
+  getFileListData(projectData.value.id);
 };
 const getFileListData = async (id: any) => {
-  const res = await getProjectFileList(id)
-  fileList.value = res
-}
+  const res = await getProjectFileList(id);
+  fileList.value = res;
+};
 /**
  * 上传失败回调
  * @param error - 错误信息
@@ -336,17 +335,17 @@ const handleUploadError = (error: any) => {
   ElMessage.error('文件上传失败');
 };
 
-const getIsDisable = (item:any) => {
-  let flage=false
+const getIsDisable = (item: any) => {
+  let flage = false;
   projectData.value.action_groups.forEach((item1: any) => {
     item1.action_ids?.forEach((item2: any) => {
       if (item2 === item.id) {
-        flage = true
+        flage = true;
       }
-    })
-  })
-  return flage
-}
+    });
+  });
+  return flage;
+};
 /**
  * 打开上传弹窗
  * @param id - 关联的模板ID
@@ -356,38 +355,48 @@ const uploadFile = () => {
   uploadDialogVisible.value = true;
 };
 
-const fileList = ref<any>([])
+const fileList = ref<any>([]);
 const handleDeleteFile = (row: any) => {
   ElMessageBox.confirm('确认删除吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
+    type: 'warning',
   }).then(async () => {
     try {
       const params = {
         id: projectData.value.id,
-        path: row.path
-      }
-      await deleteProjectFile(params)
-      fileList.value = fileList.value.filter((item: any) => item.path !== row.path)
-      ElMessage.success('删除成功')
+        path: row.path,
+      };
+      await deleteProjectFile(params);
+      fileList.value = fileList.value.filter((item: any) => item.path !== row.path);
+      ElMessage.success('删除成功');
     } catch (error) {
-      ElMessage.error('删除失败')
+      ElMessage.error('删除失败');
     }
-  })
-}
+  });
+};
 </script>
 
 <template>
   <div>
     <el-drawer v-model="drawer" title="设置" size="900px" class="create-project">
-      <el-form :model="projectData" ref="projectDataRef" :rules="projectDataRules" require-asterisk-position="right"
-        label-width="auto" label-align="right">
-        <el-row >
+      <el-form
+        :model="projectData"
+        ref="projectDataRef"
+        :rules="projectDataRules"
+        require-asterisk-position="right"
+        label-width="auto"
+        label-align="right"
+      >
+        <el-row>
           <el-col :lg="24">
             <el-form-item label="配置模板" prop="template_id" class="project-template-field">
-              <el-select v-model="projectData.template_id" placeholder="请选择配置模板" style="width: 20rem"
-                @change="selectClientConfig">
+              <el-select
+                v-model="projectData.template_id"
+                placeholder="请选择配置模板"
+                style="width: 20rem"
+                @change="selectClientConfig"
+              >
                 <el-option v-for="item in clientTemplate" :key="item.id" :label="item.name" :value="item.id" />
               </el-select>
             </el-form-item>
@@ -411,20 +420,21 @@ const handleDeleteFile = (row: any) => {
           </el-col>
           <el-col :span="24">
             <el-form-item label="分组" prop="hosts" class="project-groups-field">
-              <div style="margin-bottom: 10px;">
-
+              <div style="margin-bottom: 10px">
                 <el-button type="primary" size="small" @click="addGroup">新增分组</el-button>
               </div>
               <el-table :data="projectData.action_groups" border style="width: 100%">
                 <el-table-column label="分组名称" prop="name" />
                 <el-table-column label="服务器" prop="host_ids">
                   <template #default="{ row }">
-                    {{row.host_ids?.map((item: any) => hostList.find((i: any) => i.id == item)?.name).join(',')}}
+                    {{ row.host_ids?.map((item: any) => hostList.find((i: any) => i.id == item)?.name).join(',') }}
                   </template>
                 </el-table-column>
                 <el-table-column label="指令" prop="action_ids">
                   <template #default="{ row }">
-                    {{row.action_ids?.map((item: any) => actionScript.find((i: any) => i.id == item)?.name).join(',')}}
+                    {{
+                      row.action_ids?.map((item: any) => actionScript.find((i: any) => i.id == item)?.name).join(',')
+                    }}
                   </template>
                 </el-table-column>
                 <el-table-column label="操作" prop="">
@@ -438,20 +448,24 @@ const handleDeleteFile = (row: any) => {
           </el-col>
           <el-col :span="24">
             <el-form-item label="配置参数" class="config_box">
-              <div style="width: 100%;" :class="isTypeMatch ? 'is_config' : 'config'">
+              <div style="width: 100%" :class="isTypeMatch ? 'is_config' : 'config'">
                 <!-- <analysisComponent v-model="projectData.config" :typeObj="typeObj" /> -->
-                <CustomFieldRenderer ref="rendererRef" :config="configString" v-model="rendererData"
-                  :show-actions="false" :validate-on-change="true" />
+                <CustomFieldRenderer
+                  ref="rendererRef"
+                  :config="configString"
+                  v-model="rendererData"
+                  :show-actions="false"
+                  :validate-on-change="true"
+                />
               </div>
             </el-form-item>
           </el-col>
-          <el-col :span="24" v-if="isEdit" >
+          <el-col :span="24" v-if="isEdit">
             <el-form-item label="文件列表" class="config_box">
-              <div style="margin-bottom: 10px;">
-
+              <div style="margin-bottom: 10px">
                 <el-button size="small" type="primary" @click="uploadFile()">上传</el-button>
               </div>
-              <el-table :data="fileList" border style="width: 100%;">
+              <el-table :data="fileList" border style="width: 100%">
                 <el-table-column label="文件名" prop="name" />
                 <el-table-column label="path" prop="path" />
                 <el-table-column label="操作" prop="path">
@@ -461,11 +475,9 @@ const handleDeleteFile = (row: any) => {
                 </el-table-column>
               </el-table>
             </el-form-item>
-
           </el-col>
         </el-row>
       </el-form>
-
 
       <template #footer>
         <el-button @click="drawer = false">取消</el-button>
@@ -487,8 +499,7 @@ const handleDeleteFile = (row: any) => {
       </el-form-item>
       <el-form-item label="选择指令" prop="action_ids">
         <el-select v-model="groupForm.action_ids" placeholder="请选择关联指令" style="width: 20rem" multiple clearable>
-          <el-option v-for="item in actionScript" :key="item.id" :label="item.name" :value="item.id"
-            />
+          <el-option v-for="item in actionScript" :key="item.id" :label="item.name" :value="item.id" />
         </el-select>
       </el-form-item>
     </el-form>
@@ -498,8 +509,12 @@ const handleDeleteFile = (row: any) => {
     </template>
   </el-dialog>
   <!-- 上传弹窗 -->
-  <UploadDialog v-model="uploadDialogVisible" :related-id="currentUploadId" @success="handleUploadSuccess"
-    @error="handleUploadError" />
+  <UploadDialog
+    v-model="uploadDialogVisible"
+    :related-id="currentUploadId"
+    @success="handleUploadSuccess"
+    @error="handleUploadError"
+  />
 </template>
 
 <style lang="scss" scoped>
@@ -536,9 +551,9 @@ const handleDeleteFile = (row: any) => {
 }
 
 .config_box {
-
   // display: flex;
-  .is_config {}
+  .is_config {
+  }
 
   :deep(.el-form-item__content) {
     align-items: flex-start;

@@ -44,12 +44,7 @@
         <div class="detail">
           <el-form-item class="full-width">
             <div>账单描述</div>
-            <el-input
-              v-model="statementData.description"
-              type="textarea"
-              :rows="3"
-              placeholder="请输入账单描述"
-            />
+            <el-input v-model="statementData.description" type="textarea" :rows="3" placeholder="请输入账单描述" />
           </el-form-item>
         </div>
       </div>
@@ -80,16 +75,18 @@ const isEdit = ref(false);
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  statementData.value = row ? { ...deepClone(row) } : {
-    accountName: '',
-    accountId: '',
-    billMonth: '',
-    totalAmount: '',
-    serviceFee: '',
-    storageFee: '',
-    description: '',
-    status: false
-  };
+  statementData.value = row
+    ? { ...deepClone(row) }
+    : {
+        accountName: '',
+        accountId: '',
+        billMonth: '',
+        totalAmount: '',
+        serviceFee: '',
+        storageFee: '',
+        description: '',
+        status: false,
+      };
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '新增';
 };
@@ -115,24 +112,24 @@ const validateFormData = () => {
       return false;
     }
   }
-  
+
   // 验证金额格式
   const amountRegex = /^\d+(\.\d{1,2})?$/;
   if (statementData.value.totalAmount && !amountRegex.test(statementData.value.totalAmount)) {
     ElMessage.warning('总金额格式不正确');
     return false;
   }
-  
+
   if (statementData.value.serviceFee && !amountRegex.test(statementData.value.serviceFee)) {
     ElMessage.warning('服务费用格式不正确');
     return false;
   }
-  
+
   if (statementData.value.storageFee && !amountRegex.test(statementData.value.storageFee)) {
     ElMessage.warning('存储费用格式不正确');
     return false;
   }
-  
+
   return true;
 };
 
@@ -148,7 +145,7 @@ const handleConfirm = async () => {
       ...statementData.value,
       status: statementData.value.status ? '1' : '0',
     };
-    
+
     if (statementData.value.id) {
       // await updateAwsStatement(data)
       ElMessage.success('修改成功');
@@ -179,11 +176,11 @@ defineExpose({
   display: flex;
   gap: 20px;
   margin-bottom: 20px;
-  
+
   .half-width {
     flex: 1;
   }
-  
+
   .full-width {
     width: 100%;
   }

@@ -1,10 +1,20 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ref, onMounted, nextTick } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { deepClone, ElMessageBoxConfirm } from '@/utils';
 import { useGuide } from '@/composables/useGuide';
 import { useGuideStore } from '@/stores/guide';
-import { createDns, updateDns, getDnsDetail, getDomainDetail, getDomainRecords, createDnsRecord, deleteDnsRecord, updateDnsRecord, toggleDnsRecordStatus } from '@/api';
+import {
+  createDns,
+  updateDns,
+  getDnsDetail,
+  getDomainDetail,
+  getDomainRecords,
+  createDnsRecord,
+  deleteDnsRecord,
+  updateDnsRecord,
+  toggleDnsRecordStatus,
+} from '@/api';
 
 const drawer = ref(false);
 const title = ref('修改');
@@ -17,7 +27,7 @@ const dnsData = ref<any>({
   value: '',
   ttl: 300,
   priority: 10,
-  status: 'active'
+  status: 'active',
 });
 
 // 记录类型选项
@@ -28,7 +38,7 @@ const recordTypes = [
   { label: 'MX记录', value: 'MX', description: '邮件交换记录' },
   { label: 'TXT记录', value: 'TXT', description: '文本记录，常用于验证' },
   { label: 'NS记录', value: 'NS', description: '域名服务器记录' },
-  { label: 'PTR记录', value: 'PTR', description: '反向解析记录' }
+  { label: 'PTR记录', value: 'PTR', description: '反向解析记录' },
 ];
 
 // TTL选项
@@ -38,13 +48,13 @@ const ttlOptions = [
   { label: '30分钟 (1800秒)', value: 1800 },
   { label: '1小时 (3600秒)', value: 3600 },
   { label: '12小时 (43200秒)', value: 43200 },
-  { label: '1天 (86400秒)', value: 86400 }
+  { label: '1天 (86400秒)', value: 86400 },
 ];
 
 // 状态选项
 const statusOptions = [
   { label: '启用', value: 'active' },
-  { label: '禁用', value: 'inactive' }
+  { label: '禁用', value: 'inactive' },
 ];
 
 // 表单验证规则
@@ -54,27 +64,23 @@ const rules = {
     {
       pattern: /^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$/,
       message: '请输入有效的域名格式',
-      trigger: 'blur'
-    }
+      trigger: 'blur',
+    },
   ],
-  lx: [
-    { required: true, message: '请选择记录类型', trigger: 'change' }
-  ],
-  ip: [
-    { required: true, message: '请输入IPv4地址', trigger: 'blur' }
-  ],
+  lx: [{ required: true, message: '请选择记录类型', trigger: 'change' }],
+  ip: [{ required: true, message: '请输入IPv4地址', trigger: 'blur' }],
 };
-const domainRecords = ref<any>([])
-const filteredDomainRecords = ref<any>([])
-const recordLoading = ref<boolean>(false)
+const domainRecords = ref<any>([]);
+const filteredDomainRecords = ref<any>([]);
+const recordLoading = ref<boolean>(false);
 const getDomainRecordList = async () => {
-  recordLoading.value = true
-  const res = await getDomainRecords(dnsData.value.ym)
-  domainRecords.value = res.data
-  filteredDomainRecords.value = res.data
-  recordLoading.value = false
-}
-const isEdit = ref(false)
+  recordLoading.value = true;
+  const res = await getDomainRecords(dnsData.value.ym);
+  domainRecords.value = res.data;
+  filteredDomainRecords.value = res.data;
+  recordLoading.value = false;
+};
+const isEdit = ref(false);
 /**
  * 开启抽屉方法
  * @param row 编辑的域名解析记录
@@ -82,11 +88,11 @@ const isEdit = ref(false)
 const open = async (row: any) => {
   drawer.value = true;
 
-  isEdit.value = !!row
+  isEdit.value = !!row;
   if (row) {
     // 编辑模式
     dnsData.value = { ...deepClone(row) };
-    getDomainRecordList()
+    getDomainRecordList();
     title.value = '修改';
   } else {
     // 新建模式
@@ -96,18 +102,18 @@ const open = async (row: any) => {
       value: '',
       ttl: 300,
       priority: 10,
-      status: 'active'
+      status: 'active',
     };
     title.value = '创建';
   }
-  
+
   // 检查是否是第一次打开抽屉，如果是则启动指引
   const guideKey = 'dns_edit_drawer_guide_visited';
   if (!localStorage.getItem(guideKey)) {
     nextTick(() => {
       startDnsEditGuide();
       localStorage.setItem(guideKey, 'true');
-    })
+    });
   }
 };
 
@@ -140,18 +146,22 @@ const validateRecordValue = (type: string, value: string) => {
     case 'CNAME':
     case 'NS':
       // 域名格式验证
-      const domainRegex = /^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$/;
+      const domainRegex =
+        /^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$/;
       return domainRegex.test(value);
     case 'MX':
       // MX记录格式验证（优先级 域名）
-      const mxRegex = /^\d+\s+[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$/;
+      const mxRegex =
+        /^\d+\s+[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$/;
       return mxRegex.test(value);
     case 'TXT':
       // TXT记录可以是任意文本
       return value.length > 0;
     case 'PTR':
       // PTR记录域名格式验证
-      return /^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$/.test(value);
+      return /^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$/.test(
+        value
+      );
     default:
       return true;
   }
@@ -164,13 +174,13 @@ const validateRecordValue = (type: string, value: string) => {
  */
 const getValuePlaceholder = (type: string) => {
   const placeholders: Record<string, string> = {
-    'A': '请输入IPv4地址，如：192.168.1.1',
-    'AAAA': '请输入IPv6地址，如：2001:db8::1',
-    'CNAME': '请输入目标域名，如：www.example.com',
-    'MX': '请输入邮件服务器，如：10 mail.example.com',
-    'TXT': '请输入文本内容',
-    'NS': '请输入域名服务器，如：ns1.example.com',
-    'PTR': '请输入目标域名，如：www.example.com'
+    A: '请输入IPv4地址，如：192.168.1.1',
+    AAAA: '请输入IPv6地址，如：2001:db8::1',
+    CNAME: '请输入目标域名，如：www.example.com',
+    MX: '请输入邮件服务器，如：10 mail.example.com',
+    TXT: '请输入文本内容',
+    NS: '请输入域名服务器，如：ns1.example.com',
+    PTR: '请输入目标域名，如：www.example.com',
   };
   return placeholders[type] || '请输入记录值';
 };
@@ -186,98 +196,97 @@ const handleDelete = async (row: any) => {
   await ElMessageBox.confirm('确定要删除吗?', '删除提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
+    type: 'warning',
   });
-  const res = await deleteDnsRecord(dnsData.value.ym, row.id)
+  const res = await deleteDnsRecord(dnsData.value.ym, row.id);
   if (res.success) {
     ElMessage.success('删除成功');
     getDomainRecordList();
   } else {
     ElMessage.error(res.message);
   }
-
-}
-const isEditRecord = ref(false)
+};
+const isEditRecord = ref(false);
 const handleEditRecords = (row: any) => {
-  isEditRecord.value = true
-  console.log(row)
+  isEditRecord.value = true;
+  console.log(row);
   dnsFormData.value = { ...row, ip: row.jxz };
   showAddBox.value = true;
-}
+};
 /**
  * 启动DNS编辑指引
  */
 const startDnsEditGuide = () => {
   const { createDriver } = useGuide();
   const guideStore = useGuideStore();
-  
+
   // 检查全局指引开关
   if (!guideStore.getGuideEnabled()) {
     return;
   }
-  
+
   const driverObj = createDriver({
     steps: [
       {
         element: '.dns-edit-drawer',
         popover: {
           title: '欢迎使用域名解析编辑',
-          description: '这里是域名解析编辑界面，您可以配置域名的DNS解析记录，包括A记录、CNAME记录等各种解析类型。'
-        }
+          description: '这里是域名解析编辑界面，您可以配置域名的DNS解析记录，包括A记录、CNAME记录等各种解析类型。',
+        },
       },
       {
         element: '.dns-edit-drawer .form-warp:nth-child(1)',
         popover: {
           title: '域名配置',
-          description: '输入要配置DNS解析的域名，创建模式下可以输入新域名，编辑模式下域名不可修改。'
-        }
+          description: '输入要配置DNS解析的域名，创建模式下可以输入新域名，编辑模式下域名不可修改。',
+        },
       },
       {
         element: '.dns-edit-drawer .form-warp:nth-child(2) .form-flex .flex-left',
         popover: {
           title: '记录搜索',
-          description: '可以通过记录类型、名称或IP地址搜索现有的DNS记录，方便快速定位需要管理的记录。'
-        }
+          description: '可以通过记录类型、名称或IP地址搜索现有的DNS记录，方便快速定位需要管理的记录。',
+        },
       },
       {
         element: '.dns-edit-drawer .form-warp:nth-child(2) .form-flex .flex-right',
         popover: {
           title: '记录操作',
-          description: '提供搜索和添加记录功能，点击"添加记录"可以为域名创建新的DNS解析记录。'
-        }
+          description: '提供搜索和添加记录功能，点击"添加记录"可以为域名创建新的DNS解析记录。',
+        },
       },
       {
         element: '.dns-edit-drawer .form-warp:nth-child(2) .el-table',
         popover: {
           title: 'DNS记录列表',
-          description: '显示当前域名的所有DNS记录，包括记录类型、名称、IP地址和状态，支持编辑、删除和状态切换操作。'
-        }
+          description: '显示当前域名的所有DNS记录，包括记录类型、名称、IP地址和状态，支持编辑、删除和状态切换操作。',
+        },
       },
       {
         element: '.dns-edit-drawer .el-drawer__footer',
         popover: {
           title: '保存配置',
-          description: '确认所有DNS配置无误后，点击确定按钮保存域名解析设置。'
-        }
-      }
-    ]
+          description: '确认所有DNS配置无误后，点击确定按钮保存域名解析设置。',
+        },
+      },
+    ],
   });
-  
+
   driverObj.drive();
 };
 
-const emit = defineEmits(["close"]);
+const emit = defineEmits(['close']);
 defineExpose({
   open,
 });
-const showAddBox = ref(false)
+const showAddBox = ref(false);
 const handleAddButtonClick = () => {
-  dnsFormData.value = {}
-  isEditRecord.value = false
-  showAddBox.value = !showAddBox.value
-}
+  dnsFormData.value = {};
+  isEditRecord.value = false;
+  showAddBox.value = !showAddBox.value;
+};
 
-const dnsFormData = ref<any>({})
+const dnsFormData = ref<any>({});
 
 const handleAddConfirmClick = async () => {
   const valid = await formRef.value.validate((valid: any) => valid);
@@ -286,7 +295,7 @@ const handleAddConfirmClick = async () => {
     if (isEditRecord.value) {
       // TODO: 编辑记录
       const { data } = await updateDnsRecord(dnsData.value.ym, dnsFormData.value);
-      console.log(data)
+      console.log(data);
       if (data.message.includes('成功')) {
         ElMessage.success('修改记录成功');
         showAddBox.value = false;
@@ -294,7 +303,7 @@ const handleAddConfirmClick = async () => {
       } else {
         ElMessage.error(data.message);
       }
-      return
+      return;
     }
     const { data } = await createDnsRecord(dnsData.value.ym, dnsFormData.value);
     if (data.message.includes('成功')) {
@@ -304,9 +313,8 @@ const handleAddConfirmClick = async () => {
     } else {
       ElMessage.error(data.message);
     }
-  } catch (error) {
-  }
-}
+  } catch (error) {}
+};
 
 /**
  * 搜索DNS记录
@@ -337,16 +345,16 @@ const handleClearSearch = () => {
   filteredDomainRecords.value = domainRecords.value;
 };
 const handleSwitchChange = async (record: any) => {
-  console.log(record)
+  console.log(record);
   const { data } = await toggleDnsRecordStatus(dnsData.value.ym, record);
   if (data.message.includes('成功')) {
     ElMessage.success('修改记录状态成功');
     // getDomainRecordList();
   } else {
-    record.zt = record.enabled ? 1 : 0
+    record.zt = record.enabled ? 1 : 0;
     // ElMessage.error(data.message);
   }
-}
+};
 </script>
 
 <template>
@@ -364,8 +372,14 @@ const handleSwitchChange = async (record: any) => {
           <span class="form-title">管理{{ dnsData.ym }}的DNS</span>
           <div class="form-flex">
             <div class="flex-left">
-              <el-input v-model="dnsData.username" prefix-icon="Search" clearable placeholder="搜索类型、名称或IP"
-                @clear="handleClearSearch" @keyup.enter="handleSearch" />
+              <el-input
+                v-model="dnsData.username"
+                prefix-icon="Search"
+                clearable
+                placeholder="搜索类型、名称或IP"
+                @clear="handleClearSearch"
+                @keyup.enter="handleSearch"
+              />
             </div>
             <div class="flex-right">
               <el-button plain type="primary" @click="handleSearch">搜索</el-button>
@@ -375,7 +389,7 @@ const handleSwitchChange = async (record: any) => {
           <div class="flex-add-box" v-if="showAddBox">
             <el-form :model="dnsFormData" :rules="rules" ref="addFormRef" inline>
               <el-form-item label="类型" prop="lx">
-                <el-select v-model="dnsFormData.lx" placeholder="请选择记录类型" style="width: 120px;">
+                <el-select v-model="dnsFormData.lx" placeholder="请选择记录类型" style="width: 120px">
                   <el-option label="A" value="A" />
                   <el-option label="CNAME" value="CNAME" />
                   <el-option label="MX" value="MX" />
@@ -386,18 +400,20 @@ const handleSwitchChange = async (record: any) => {
                 </el-select>
               </el-form-item>
               <el-form-item label="名称" prop="name">
-                <el-input v-model="dnsFormData.zjt" placeholder="请输入名称" clearable style="width: 120px;" />
+                <el-input v-model="dnsFormData.zjt" placeholder="请输入名称" clearable style="width: 120px" />
               </el-form-item>
               <el-form-item label="IP：" prop="ip">
-                <el-input v-model="dnsFormData.ip" placeholder="请输入IP" clearable style="width: 120px;" />
+                <el-input v-model="dnsFormData.ip" placeholder="请输入IP" clearable style="width: 120px" />
               </el-form-item>
               <el-form-item label="" prop="value">
-                <el-button type="primary" size="mini" v-if="isEditRecord" @click="handleAddConfirmClick">修改</el-button>
+                <el-button type="primary" size="mini" v-if="isEditRecord" @click="handleAddConfirmClick"
+                  >修改</el-button
+                >
                 <el-button type="primary" size="mini" v-else @click="handleAddConfirmClick">添加</el-button>
               </el-form-item>
             </el-form>
           </div>
-          <div style="margin-top: 30px;">
+          <div style="margin-top: 30px">
             <el-table border stripe :data="filteredDomainRecords" v-loading="recordLoading">
               <el-table-column type="selection" />
               <el-table-column label="类型" prop="lx" />
@@ -405,7 +421,12 @@ const handleSwitchChange = async (record: any) => {
               <el-table-column label="ip" prop="jxz" />
               <el-table-column label="状态" prop="zt">
                 <template #default="scope">
-                  <el-switch v-model="scope.row.zt" :active-value="1" :inactive-value="0" @change="handleSwitchChange(scope.row)"></el-switch>
+                  <el-switch
+                    v-model="scope.row.zt"
+                    :active-value="1"
+                    :inactive-value="0"
+                    @change="handleSwitchChange(scope.row)"
+                  ></el-switch>
                 </template>
               </el-table-column>
               <el-table-column label="操作">
@@ -417,7 +438,6 @@ const handleSwitchChange = async (record: any) => {
             </el-table>
           </div>
         </div>
-
       </el-form>
 
       <template #footer>
@@ -448,12 +468,11 @@ const handleSwitchChange = async (record: any) => {
   gap: 20px;
 
   .flex-left {
-    flex: 1 // display: flex;
+    flex: 1; // display: flex;
   }
 
   .flex-right {
     width: 180px; // display: flex;
-
   }
 }
 

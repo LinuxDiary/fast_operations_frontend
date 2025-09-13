@@ -1,16 +1,25 @@
 <template>
   <div class="page_client_config cloud-host-container">
-
     <div class="table_date host-list">
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
           <el-form-item label="用户名">
-            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入用户名" clearable
-              @keyup.enter="handleSearchClick"></el-input>
+            <el-input
+              style="width: 200px"
+              v-model="searchForm.name"
+              placeholder="请输入用户名"
+              clearable
+              @keyup.enter="handleSearchClick"
+            ></el-input>
           </el-form-item>
           <el-form-item label="邮箱">
-            <el-input style="width: 200px" v-model="searchForm.email" placeholder="请输入邮箱" clearable
-              @keyup.enter="handleSearchClick"></el-input>
+            <el-input
+              style="width: 200px"
+              v-model="searchForm.email"
+              placeholder="请输入邮箱"
+              clearable
+              @keyup.enter="handleSearchClick"
+            ></el-input>
           </el-form-item>
           <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" type="account" />
@@ -23,10 +32,10 @@
       </div>
       <div class="create_btn host-actions">
         <div class="action-flex">
-
-          <el-button id="create-host-btn" type="primary" @click="createClientHandler"
-            style="text-align: right;">创建账号</el-button>
-          <el-radio-group v-model="searchForm.type" style="margin-left: 30px;" @change="handleSearchClick">
+          <el-button id="create-host-btn" type="primary" @click="createClientHandler" style="text-align: right"
+            >创建账号</el-button
+          >
+          <el-radio-group v-model="searchForm.type" style="margin-left: 30px" @change="handleSearchClick">
             <el-radio label="">全部</el-radio>
             <el-radio label="aws">aws</el-radio>
             <el-radio label="cloudflare">cloudflare</el-radio>
@@ -34,8 +43,15 @@
         </div>
       </div>
       <div>
-        <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
-          class="host-table" @cell-dblclick="updateClientConfigHandler">
+        <el-table
+          height="calc(100vh - 300px)"
+          :data="listData"
+          ref="tableRef"
+          row-key="id"
+          v-loading="tableLoading"
+          class="host-table"
+          @cell-dblclick="updateClientConfigHandler"
+        >
           <el-table-column prop="name" label="名称"></el-table-column>
           <el-table-column prop="type" label="账号类型"></el-table-column>
           <!-- <el-table-column prop="access_key_id" label="access_key_id"></el-table-column>-->
@@ -72,19 +88,34 @@
               <div class="host-operation-buttons">
                 <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
                 <el-button type="danger" plain size="small" @click="handleDeleteClick(row)">删除</el-button>
-                <el-button type="default" plain size="small" v-if="row.type === 'aws'"
-                  @click="handleSyncClick(row)">同步</el-button>
-                <el-button type="default" plain size="small" v-if="row.type === 'aws'"
-                  @click="handleCreateHostClick(row)">创建云主机</el-button>
+                <el-button type="default" plain size="small" v-if="row.type === 'aws'" @click="handleSyncClick(row)"
+                  >同步</el-button
+                >
+                <el-button
+                  type="default"
+                  plain
+                  size="small"
+                  v-if="row.type === 'aws'"
+                  @click="handleCreateHostClick(row)"
+                  >创建云主机</el-button
+                >
               </div>
             </template>
           </el-table-column>
         </el-table>
       </div>
       <!-- 分页器 -->
-      <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="query.page"
-        v-model:page-size="query.size" :total="total" background layout="->,total, sizes, prev, pager, next, jumper"
-        :page-sizes="[10, 20, 30, 50]" @change="getData" />
+      <el-pagination
+        class="host-pagination"
+        style="margin-top: 10px"
+        v-model:currentPage="query.page"
+        v-model:page-size="query.size"
+        :total="total"
+        background
+        layout="->,total, sizes, prev, pager, next, jumper"
+        :page-sizes="[10, 20, 30, 50]"
+        @change="getData"
+      />
     </div>
   </div>
   <editAccount ref="editAccountRef" @close="getCloseCallBack" />
@@ -104,168 +135,158 @@
 </template>
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
-import {
-  account,
-  syncAwsAccount,
-  updateCloudHost,
-} from '@/api';
-import createHost from '@/views/cloud/host/edit.vue'
-import editAccount from './edit.vue'
+import { account, syncAwsAccount, updateCloudHost } from '@/api';
+import createHost from '@/views/cloud/host/edit.vue';
+import editAccount from './edit.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
 const query = ref({
   page: 1,
-  size: 10
-})
-import TagSelector from '@/components/TagSelector/index.vue'
+  size: 10,
+});
+import TagSelector from '@/components/TagSelector/index.vue';
 import { useRouter } from 'vue-router';
-const editAccountRef = ref()
+const editAccountRef = ref();
 const listData = ref<any>([]);
-
 
 //默认查询
 const getData = async () => {
   tableLoading.value = true;
   const params: any = {
     ...query.value,
-    ...searchForm
-  }
+    ...searchForm,
+  };
   Object.keys(params).forEach(key => {
     if (params[key] === '' || params[key]?.length === 0) {
-      delete params[key]
+      delete params[key];
     }
-  })
+  });
   await account.getList(params).then(res => {
     listData.value = res.list;
-    total.value = res.total
-  })
+    total.value = res.total;
+  });
   tableLoading.value = false;
-}
+};
 //创建项目
 const createClientHandler = () => {
-  editAccountRef.value.open()
+  editAccountRef.value.open();
 };
 //修改项目主机
 const updateClientConfigHandler = (row: any) => {
-  editAccountRef.value.open(row)
+  editAccountRef.value.open(row);
 };
 const handleDeleteClick = (row: any) => {
   ElMessageBox.confirm('确定删除吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
-  }).then(async () => {
-    await account.delete(row)
-    getData()
-  }).catch(() => {
-    // 取消删除
-  });
-}
+    type: 'warning',
+  })
+    .then(async () => {
+      await account.delete(row);
+      getData();
+    })
+    .catch(() => {
+      // 取消删除
+    });
+};
 const handleSyncClick = async (row: any) => {
   try {
-
     tableLoading.value = true;
-    await syncAwsAccount(row.id)
-    ElMessage.success('同步成功')
-    getData()
+    await syncAwsAccount(row.id);
+    ElMessage.success('同步成功');
+    getData();
   } catch (error) {
-    console.error(error)
-    tableLoading.value = false
+    console.error(error);
+    tableLoading.value = false;
   }
-}
-const createHostRef = ref()
+};
+const createHostRef = ref();
 const handleCreateHostClick = (row: any) => {
   // console.log(row)
-  createHostRef.value.accoundOpen({ aws_account_id: row.id })
-}
+  createHostRef.value.accoundOpen({ aws_account_id: row.id });
+};
 // 创建项目回调
 const getCloseCallBack = () => {
-  getData()
+  getData();
 };
 
-
-
-
 onMounted(async () => {
-  getData()
+  getData();
 });
 
 const rules = {
-  ssh_user: [
-    { required: true, message: '请输入ssh_user', trigger: 'blur' }
-  ],
-}
-const serverData = ref<any>({})
-const editDialogVisible = ref(false)
-const router = useRouter()
+  ssh_user: [{ required: true, message: '请输入ssh_user', trigger: 'blur' }],
+};
+const serverData = ref<any>({});
+const editDialogVisible = ref(false);
+const router = useRouter();
 const createCloseCallBack = () => {
   ElMessageBox.confirm('创建完成，是否进入云主机页面查看', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'success'
-  }).then(() => {
-    router.push({ path: '/cloudHost' })
-  }).catch(() => {
-    // 取消创建
-  });
-}
+    type: 'success',
+  })
+    .then(() => {
+      router.push({ path: '/cloudHost' });
+    })
+    .catch(() => {
+      // 取消创建
+    });
+};
 const handleEditSubmit = async () => {
   const params = {
     ssh_user: serverData.value.ssh_user,
-    id: serverData.value.id
-  }
+    id: serverData.value.id,
+  };
   try {
-    await updateCloudHost(params)
-    editDialogVisible.value = false
-    getData()
-  } catch {
-
-  }
-
-}
+    await updateCloudHost(params);
+    editDialogVisible.value = false;
+    getData();
+  } catch {}
+};
 const searchForm = reactive({
   name: '',
   email: '',
   key: '',
   tags: [],
-  type: ''
-})
+  type: '',
+});
 const handleSearchClick = () => {
-  query.value.page = 1
-  getData()
-}
+  query.value.page = 1;
+  getData();
+};
 const handleResetClick = () => {
-  query.value.page = 1
-  searchForm.name = ''
-  searchForm.email = ''
-  searchForm.key = ''
-  searchForm.tags = []
-  searchForm.type = ''
-  getData()
-}
+  query.value.page = 1;
+  searchForm.name = '';
+  searchForm.email = '';
+  searchForm.key = '';
+  searchForm.tags = [];
+  searchForm.type = '';
+  getData();
+};
 
 // 解析附带信息JSON对象
 const parseExtraInfo = (extraInfo: any) => {
-  if (!extraInfo) return {}
+  if (!extraInfo) return {};
 
   try {
     // 如果是字符串，尝试解析为JSON
     if (typeof extraInfo === 'string') {
-      return JSON.parse(extraInfo)
+      return JSON.parse(extraInfo);
     }
     // 如果已经是对象，直接返回
     if (typeof extraInfo === 'object' && extraInfo !== null) {
-      return extraInfo
+      return extraInfo;
     }
-    return {}
+    return {};
   } catch (error) {
-    console.warn('解析附带信息失败:', error)
+    console.warn('解析附带信息失败:', error);
     // 如果解析失败，返回原始值作为单个键值对
-    return { '原始数据': extraInfo }
+    return { 原始数据: extraInfo };
   }
-}
+};
 </script>
 <style lang="scss" scoped>
 .log-warp {
@@ -275,7 +296,7 @@ const parseExtraInfo = (extraInfo: any) => {
   .log-box {
     height: 285px;
     overflow: auto;
-    background: #1e1e1e
+    background: #1e1e1e;
   }
 }
 
@@ -289,7 +310,7 @@ const parseExtraInfo = (extraInfo: any) => {
       margin-right: 20px;
       white-space: nowrap;
 
-      >span {
+      > span {
         line-height: 32px;
         margin-right: 5px;
         font-size: 14px;
@@ -303,9 +324,7 @@ const parseExtraInfo = (extraInfo: any) => {
       .el-input {
         width: 200px;
       }
-
     }
-
   }
 
   .table_date {
@@ -431,7 +450,7 @@ const parseExtraInfo = (extraInfo: any) => {
 }
 
 .extra-info-container {
-  .extra-info{
+  .extra-info {
     height: 50px;
     overflow: hidden;
     margin-right: 20px;

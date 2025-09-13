@@ -1,7 +1,6 @@
 <template>
   <!-- v-loading="isLoaded" -->
   <div style="height: 100%" v-loading="loading">
-
     <div class="resource_header">
       <el-row class="resource_query" :gutter="20">
         <el-col :span="8">
@@ -10,11 +9,8 @@
               <el-breadcrumb-item @click="handlePath">
                 <img style="height: 16px" :src="resource_home" alt="" />
               </el-breadcrumb-item>
-              <el-breadcrumb-item
-                v-for="(path, index) in currentPath"
-                :key="index"
-                style="font-size: 16px; line-height: 20px"
-              >
+              <el-breadcrumb-item v-for="(path, index) in currentPath" :key="index"
+                style="font-size: 16px; line-height: 20px">
                 <span @click="handlePathClick(index)">{{ path }}</span>
               </el-breadcrumb-item>
             </el-breadcrumb>
@@ -43,13 +39,8 @@
         </el-col>
         <el-col style="text-align: right" v-if="isSelect">
           <div class="table-toolbar">
-            <el-button
-              :type="selectedCount == imgList?.datalist.length ? 'primary' : ''"
-              :icon="Select"
-              size="small"
-              circle
-              @click="toggleSelect"
-            />
+            <el-button :type="selectedCount == imgList?.datalist.length ? 'primary' : ''" :icon="Select" size="small"
+              circle @click="toggleSelect" />
             <span> 全选 </span>
             <span class="selected-count" style="margin-left: 8px">已选中{{ selectedCount }}项 </span>
           </div>
@@ -75,22 +66,13 @@
     <div class="masonry_img_list">
       <div class="resource_list_box" @dragover.prevent>
         <div class="resource_list_box_item" v-for="item in imgList?.datalist" :key="item">
-          <el-card
-            shadow="hover"
-            :class="isSelect ? (item.isSelect ? 'select_box_select' : 'select_box') : ''"
-            :key="item.Key"
-            :body-style="{ padding: '10px' }"
-          >
+          <el-card shadow="hover" :class="isSelect ? (item.isSelect ? 'select_box_select' : 'select_box') : ''"
+            :key="item.Key" :body-style="{ padding: '10px' }">
             <div @click="selectItem(item)">
               <div class="card-top">
                 <div class="card-top-sel">
-                  <el-button
-                    v-if="isSelect"
-                    :type="item.isSelect ? 'primary' : ''"
-                    :icon="Select"
-                    size="small"
-                    circle
-                  />
+                  <el-button v-if="isSelect" :type="item.isSelect ? 'primary' : ''" :icon="Select" size="small"
+                    circle />
                 </div>
                 <div>
                   <el-dropdown>
@@ -127,21 +109,14 @@
 
               <div v-if="item.rs_type == 'image'">
                 <div style="position: relative">
-                  <el-image
-                    :key="item.rs_id"
-                    :preview-src-list="[item.src]"
-                    :src="item.src"
-                    class="image"
-                    @error="imgload"
-                    @load="imgload"
-                    style="width: 220px; height: 220px"
-                    fit="fill"
-                  />
+                  <el-image :key="item.rs_id" :preview-src-list="[item.src]" :src="item.src" class="image"
+                    @error="imgload" @load="imgload" style="width: 220px; height: 220px" fit="fill" />
                   <!-- 下载进度显示 -->
                   <div v-if="downloadProgress[item.rs_id]?.visible" class="download-progress-overlay">
                     <div class="download-info">
                       <div class="progress-text">
-                        {{ formatFileSize(downloadProgress[item.rs_id].loaded) }} / {{ formatFileSize(downloadProgress[item.rs_id].total) }}
+                        {{ formatFileSize(downloadProgress[item.rs_id].loaded) }} /
+                        {{ formatFileSize(downloadProgress[item.rs_id].total) }}
                         <span v-if="downloadProgress[item.rs_id].speed > 0">
                           ({{ formatFileSize(downloadProgress[item.rs_id].speed) }}/s)
                         </span>
@@ -158,20 +133,15 @@
               <div v-else-if="item.rs_type == 'directory'" @dblclick="slsectfile(item)">
                 <!-- :src="item.rs_type == 'directory' ? fileImg_1 : fileImg_2" -->
                 <div style="position: relative">
-                  <el-image
-                    :key="item.rs_id"
-                    :preview-src-list="[item.src]"
-                    :src="getFileTypeIcon(item.rs_type)"
-                    class="image"
-                    @error="imgload"
-                    @load="imgload"
-                    style="width: 220px; height: 220px; pointer-events: none; user-select: none"
-                  />
+                  <el-image :key="item.rs_id" :preview-src-list="[item.src]" :src="getFileTypeIcon(item.rs_type)"
+                    class="image" @error="imgload" @load="imgload"
+                    style="width: 220px; height: 220px; pointer-events: none; user-select: none" />
                   <!-- 下载进度显示 -->
                   <div v-if="downloadProgress[item.rs_id]?.visible" class="download-progress-overlay">
                     <div class="download-info">
                       <div class="progress-text">
-                        {{ formatFileSize(downloadProgress[item.rs_id].loaded) }} / {{ formatFileSize(downloadProgress[item.rs_id].total) }}
+                        {{ formatFileSize(downloadProgress[item.rs_id].loaded) }} /
+                        {{ formatFileSize(downloadProgress[item.rs_id].total) }}
                         <span v-if="downloadProgress[item.rs_id].speed > 0">
                           ({{ formatFileSize(downloadProgress[item.rs_id].speed) }}/s)
                         </span>
@@ -189,21 +159,18 @@
               </div>
               <div v-else>
                 <div style="position: relative">
-                  <el-image
-                    :key="item.rs_id"
-                    :preview-src-list="[item.src]"
-                    :src="getFileTypeIcon(item.rs_type)"
-                    class="image"
-                    @error="imgload"
-                    @load="imgload"
-                    style="width: 220px; height: 220px; pointer-events: none; user-select: none"
-                  />
+                  <el-image :key="item.rs_id" :preview-src-list="[item.src]" :src="getFileTypeIcon(item.rs_type)"
+                    class="image" @error="imgload" @load="imgload"
+                    style="width: 220px; height: 220px; pointer-events: none; user-select: none" />
                   <!-- 下载进度显示 -->
                   <div v-if="downloadProgress[item.rs_id]?.visible" class="download-progress-overlay">
                     <div class="download-info">
                       <div class="progress-text">
-                        {{ formatFileSize(downloadProgress[item.rs_id].loaded) }} / {{ formatFileSize(downloadProgress[item.rs_id].total) }}
-                        <span v-if="downloadProgress[item.rs_id].speed > 0"> ({{ formatFileSize(downloadProgress[item.rs_id].speed) }}/s) </span>
+                        {{ formatFileSize(downloadProgress[item.rs_id].loaded) }} /
+                        {{ formatFileSize(downloadProgress[item.rs_id].total) }}
+                        <span v-if="downloadProgress[item.rs_id].speed > 0">
+                          ({{ formatFileSize(downloadProgress[item.rs_id].speed) }}/s)
+                        </span>
                       </div>
                       <el-progress :percentage="downloadProgress[item.rs_id].progress" :show-text="false" />
                     </div>
@@ -223,12 +190,13 @@
   <!-- 上传文件 -->
   <!-- <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" /> -->
   <!-- 流式上传文件 -->
-  <StreamUploadDialog ref="streamUploadDialogRef" @submit="importCodeSubmit" @cancel="handleUploadCancel" :onProgress="handleUploadProgress" />
+  <StreamUploadDialog ref="streamUploadDialogRef" @submit="importCodeSubmit" @cancel="handleUploadCancel"
+    :onProgress="handleUploadProgress" />
 
   <AddResource ref="editAccountRef" @close="getCloseCallBack"></AddResource>
 </template>
 <script lang="ts" setup>
-import { ref, reactive, onMounted, computed, watch, nextTick, defineProps } from 'vue';
+import { ref, reactive, onMounted, computed, watch, nextTick } from 'vue';
 import Masonry from 'masonry-layout';
 import { Select } from '@element-plus/icons-vue';
 import { ElMessageBox, ElMessage } from 'element-plus';
@@ -290,14 +258,19 @@ const query = reactive({
 });
 
 // 下载进度相关状态 - 改为基于文件ID的映射
-const downloadProgress = ref<Record<string, {
-  visible: boolean;
-  fileName: string;
-  progress: number;
-  loaded: number;
-  total: number;
-  speed: number;
-}>>({});
+const downloadProgress = ref<
+  Record<
+    string,
+    {
+      visible: boolean;
+      fileName: string;
+      progress: number;
+      loaded: number;
+      total: number;
+      speed: number;
+    }
+  >
+>({});
 
 // 路径
 const currentPath = ref<string[]>([]);
@@ -708,7 +681,7 @@ const uploadFileWithProgress = async (
     const xhr = new XMLHttpRequest();
 
     // 监听上传进度
-    xhr.upload.addEventListener('progress', (event) => {
+    xhr.upload.addEventListener('progress', event => {
       if (event.lengthComputable && onProgress) {
         const currentTime = Date.now();
         const timeDiff = currentTime - lastTime;
@@ -786,7 +759,7 @@ const uploadFormDataWithProgress = async (
     const xhr = new XMLHttpRequest();
 
     // 监听上传进度
-    xhr.upload.addEventListener('progress', (event) => {
+    xhr.upload.addEventListener('progress', event => {
       if (event.lengthComputable && onProgress) {
         const currentTime = Date.now();
         const timeDiff = currentTime - lastTime;
@@ -1028,6 +1001,7 @@ watch(
       text-align: center;
       padding-bottom: 15px;
     }
+
     .card-top {
       display: flex;
       justify-content: space-between;
@@ -1037,12 +1011,15 @@ watch(
     }
   }
 }
+
 .search-box {
   display: flex;
   justify-content: space-between;
+
   &-title {
     line-height: 32px;
   }
+
   &-inp {
     margin: 0 15px;
   }

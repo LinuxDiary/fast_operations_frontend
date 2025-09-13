@@ -1,22 +1,42 @@
 <template>
   <div class="security-group-selector">
-    <el-select v-model="selectedValue" placeholder="请选择策略安全组" :loading="loading" @visible-change="handleVisibleChange"
-      @scroll="handleScroll" class="security-group-select" @change="handleChange" multiple collapse-tags collapse-tags-tooltip
-      :max-collapse-tags="3" clearable>
+    <el-select
+      v-model="selectedValue"
+      placeholder="请选择策略安全组"
+      :loading="loading"
+      @visible-change="handleVisibleChange"
+      @scroll="handleScroll"
+      class="security-group-select"
+      @change="handleChange"
+      multiple
+      collapse-tags
+      collapse-tags-tooltip
+      :max-collapse-tags="3"
+      clearable
+    >
       <!-- 搜索输入框 -->
       <template #header>
         <div class="search-header">
-          <el-input v-model="localSearchKeyword" placeholder="搜索安全组名称或ID" clearable @input="handleSearchInput"
-            @keyup.enter="handleSearchClick" style="width: 200px;" />
-          <el-button type="primary" @click="handleSearchClick" class="search-btn">
-            搜索
-          </el-button>
+          <el-input
+            v-model="localSearchKeyword"
+            placeholder="搜索安全组名称或ID"
+            clearable
+            @input="handleSearchInput"
+            @keyup.enter="handleSearchClick"
+            style="width: 200px"
+          />
+          <el-button type="primary" @click="handleSearchClick" class="search-btn"> 搜索 </el-button>
         </div>
       </template>
 
       <!-- 安全组选项 -->
-      <el-option v-for="item in securityGroupsList" :key="item.id" :label="item.group_name || item.name || item.group_id" :value="item.id"
-        class="security-group-option">
+      <el-option
+        v-for="item in securityGroupsList"
+        :key="item.id"
+        :label="item.group_name || item.name || item.group_id"
+        :value="item.id"
+        class="security-group-option"
+      >
         <div class="option-content">
           <div class="option-main">
             <div class="security-group-wrap">
@@ -54,9 +74,7 @@
         <div v-if="!loading" class="empty-state">
           <el-empty :description="localSearchKeyword ? '未找到匹配的安全组' : '暂无安全组数据'" :image-size="80">
             <template v-if="!localSearchKeyword">
-              <el-button type="primary" size="small" @click="handleRefresh">
-                刷新数据
-              </el-button>
+              <el-button type="primary" size="small" @click="handleRefresh"> 刷新数据 </el-button>
             </template>
           </el-empty>
         </div>
@@ -76,166 +94,168 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, watch } from 'vue'
-import { Loading } from '@element-plus/icons-vue'
-import { security } from '@/api'
-import { ElMessage } from 'element-plus'
-import { debounce } from 'lodash-es'
+import { ref, onMounted, computed, watch } from 'vue';
+import { Loading } from '@element-plus/icons-vue';
+import { security } from '@/api';
+import { ElMessage } from 'element-plus';
+import { debounce } from 'lodash-es';
 
 interface SecurityGroupItem {
-  id: string
-  group_id?: string
-  group_name?: string
-  name?: string
-  vpc_id?: string
-  status?: string
-  tags?: string[]
-  description?: string
-  [key: string]: any
+  id: string;
+  group_id?: string;
+  group_name?: string;
+  name?: string;
+  vpc_id?: string;
+  status?: string;
+  tags?: string[];
+  description?: string;
+  [key: string]: any;
 }
 
 // 定义props和emits
 interface Props {
-  modelValue?: any[]
-  aws_account_id?: string
-  placeholder?: string
-  disabled?: boolean
+  modelValue?: any[];
+  aws_account_id?: string;
+  placeholder?: string;
+  disabled?: boolean;
 }
 
 interface Emits {
-  (e: 'update:modelValue', value: any[]): void
-  (e: 'change', value: any[]): void
+  (e: 'update:modelValue', value: any[]): void;
+  (e: 'change', value: any[]): void;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: () => [],
   placeholder: '请选择策略安全组',
-  disabled: false
-})
+  disabled: false,
+});
 
-const emit = defineEmits<Emits>()
+const emit = defineEmits<Emits>();
 
 // 响应式数据
-const securityGroupsList = ref<SecurityGroupItem[]>([])
-const loading = ref(false)
-const localSearchKeyword = ref('')
-const hasMore = ref(true)
-const total = ref(0)
+const securityGroupsList = ref<SecurityGroupItem[]>([]);
+const loading = ref(false);
+const localSearchKeyword = ref('');
+const hasMore = ref(true);
+const total = ref(0);
 
 const pagination = ref({
   page: 1,
-  size: 20
-})
+  size: 20,
+});
 
 // 计算属性实现v-model
 const selectedValue = computed({
   get: () => props.modelValue,
-  set: (value: any[]) => emit('update:modelValue', value)
-})
+  set: (value: any[]) => emit('update:modelValue', value),
+});
 
 // 监听aws_account_id变化
-watch(() => props.aws_account_id, () => {
-  if (props.aws_account_id) {
-    getSecurityGroupsList(true)
-  } else {
-    securityGroupsList.value = []
+watch(
+  () => props.aws_account_id,
+  () => {
+    if (props.aws_account_id) {
+      getSecurityGroupsList(true);
+    } else {
+      securityGroupsList.value = [];
+    }
   }
-})
+);
 
 /**
  * 获取安全组列表
  */
 const getSecurityGroupsList = async (reset = false) => {
-  if (loading.value || !props.aws_account_id) return
+  if (loading.value || !props.aws_account_id) return;
 
   try {
-    loading.value = true
+    loading.value = true;
 
     if (reset) {
-      pagination.value.page = 1
+      pagination.value.page = 1;
     }
 
     const params: any = {
       aws_account_id: props.aws_account_id,
       page: pagination.value.page,
-      size: pagination.value.size
-    }
+      size: pagination.value.size,
+    };
 
     // 如果有搜索关键词，添加到请求参数中
     if (localSearchKeyword.value) {
-      params.keyword = localSearchKeyword.value
+      params.keyword = localSearchKeyword.value;
     }
 
-    const res = await security.getList(params)
+    const res = await security.getList(params);
 
     if (reset) {
-      securityGroupsList.value = res.list || []
+      securityGroupsList.value = res.list || [];
     } else {
-      securityGroupsList.value.push(...(res.list || []))
+      securityGroupsList.value.push(...(res.list || []));
     }
 
-    total.value = res.total || 0
-    hasMore.value = securityGroupsList.value.length < total.value
-
+    total.value = res.total || 0;
+    hasMore.value = securityGroupsList.value.length < total.value;
   } catch (error) {
-    console.error('获取安全组列表失败:', error)
-    ElMessage.error('获取安全组列表失败')
+    console.error('获取安全组列表失败:', error);
+    ElMessage.error('获取安全组列表失败');
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 // 处理搜索输入
 const handleSearchInput = debounce(() => {
-  getSecurityGroupsList(true)
-}, 300)
+  getSecurityGroupsList(true);
+}, 300);
 
 const handleSearchClick = () => {
-  getSecurityGroupsList(true)
-}
+  getSecurityGroupsList(true);
+};
 
 // 处理下拉框显示状态变化
 const handleVisibleChange = async (visible: boolean) => {
   if (visible && securityGroupsList.value.length === 0 && props.aws_account_id) {
-    await getSecurityGroupsList(true)
+    await getSecurityGroupsList(true);
   }
-}
+};
 
 // 处理滚动加载更多
 const handleScroll = (e: Event) => {
-  const target = e.target as HTMLElement
-  const { scrollTop, scrollHeight, clientHeight } = target
+  const target = e.target as HTMLElement;
+  const { scrollTop, scrollHeight, clientHeight } = target;
 
   if (scrollTop + clientHeight >= scrollHeight - 10 && hasMore.value && !loading.value) {
-    pagination.value.page++
-    getSecurityGroupsList(false)
+    pagination.value.page++;
+    getSecurityGroupsList(false);
   }
-}
+};
 
 // 处理选择变化
 const handleChange = (val: string[]) => {
-  const selectedGroups = securityGroupsList.value.filter(item => val.includes(item.id))
-  emit('change', selectedGroups)
-}
+  const selectedGroups = securityGroupsList.value.filter(item => val.includes(item.id));
+  emit('change', selectedGroups);
+};
 
 // 刷新数据
 const handleRefresh = async () => {
-  localSearchKeyword.value = ''
-  await getSecurityGroupsList(true)
-}
+  localSearchKeyword.value = '';
+  await getSecurityGroupsList(true);
+};
 
 // 组件挂载时获取数据
 onMounted(() => {
   if (props.aws_account_id) {
-    getSecurityGroupsList(true)
+    getSecurityGroupsList(true);
   }
-})
+});
 
 // 暴露方法
 defineExpose({
   refresh: handleRefresh,
-  getSecurityGroupsList
-})
+  getSecurityGroupsList,
+});
 </script>
 
 <style scoped lang="scss">
@@ -274,31 +294,31 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   margin-bottom: 4px;
-  
+
   .security-group-wrap {
     width: 100%;
     line-height: 14px;
-    
+
     .security-group-name {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-size: 16px;
-      
+
       .option-name {
         font-weight: 500;
         font-size: 16px;
         color: #303133;
       }
     }
-    
+
     .security-group-info {
       margin: 2px 0;
       display: flex;
       align-items: center;
       gap: 8px;
-      
+
       .security-group-desc {
         font-size: 12px;
         color: #666;

@@ -8,12 +8,20 @@
     item-key="index_id"
   >
     <div class="script-item" v-for="(item, index) in scriptList" :key="item.index_id || index">
-      <div class="script-item-content" :class="{ 'selected': selectedIndex === index ,'task':item.task_id}"
-        @click="emit('selectScript', index)">
-        <img :src="index === selectedIndex ? moveIconActive : moveIcon" class="move-icon" alt="">
+      <div
+        class="script-item-content"
+        :class="{ selected: selectedIndex === index, task: item.task_id }"
+        @click="emit('selectScript', index)"
+      >
+        <img :src="index === selectedIndex ? moveIconActive : moveIcon" class="move-icon" alt="" />
         <span class="step-number">第{{ index + 1 }}步</span>
-        <SelectScript class="script-select" v-model="item.script_id" style="width: 200px"
-          @change="(value) => emit('handleScriptChange', index, value)" placeholder="选择脚本" />
+        <SelectScript
+          class="script-select"
+          v-model="item.script_id"
+          style="width: 200px"
+          @change="value => emit('handleScriptChange', index, value)"
+          placeholder="选择脚本"
+        />
         <div class="action-buttons">
           <el-button type="primary" size="small" @click="emit('editScript', index)" text>编辑</el-button>
           <el-button type="danger" size="small" @click="emit('removeScript', index)" text>删除</el-button>
@@ -24,28 +32,27 @@
 </template>
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus';
-import moveIcon from '@/assets/icon/move/move.png'
-import moveIconActive from '@/assets/icon/move/move-active.png'
-import SelectScript from '@/components/selectScript/index.vue'
+import moveIcon from '@/assets/icon/move/move.png';
+import moveIconActive from '@/assets/icon/move/move-active.png';
+import SelectScript from '@/components/selectScript/index.vue';
 import { nextTick } from 'vue';
-
 
 const handleModelUpdate = async (newValue: any[]) => {
   // 确保数据同步更新
   // scriptList.value = newValue、
-  await nextTick()
+  await nextTick();
   // 触发父组件的changeIndex事件
-  emit('changeIndex', { newValue })
-}
-const emit = defineEmits(['selectScript', 'handleScriptChange', 'editScript', 'removeScript', 'changeIndex'])
-const scriptList=defineModel('scriptList',{
+  emit('changeIndex', { newValue });
+};
+const emit = defineEmits(['selectScript', 'handleScriptChange', 'editScript', 'removeScript', 'changeIndex']);
+const scriptList = defineModel('scriptList', {
   type: Array,
-  default: () => [] as any[]
-})
-const selectedIndex =defineModel('selectedIndex',{
+  default: () => [] as any[],
+});
+const selectedIndex = defineModel('selectedIndex', {
   type: Number,
-  default: -1
-})
+  default: -1,
+});
 </script>
 
 <style scoped lang="scss">
@@ -63,7 +70,7 @@ const selectedIndex =defineModel('selectedIndex',{
     transition: all 0.2s ease;
     cursor: pointer;
     &.task {
-      background: rgba(255, 193, 7, 0.1)!important;
+      background: rgba(255, 193, 7, 0.1) !important;
       // border-color: #ffc107;
       // color:#ffc107;
     }

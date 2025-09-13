@@ -240,90 +240,98 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { Plus, Delete } from '@element-plus/icons-vue'
-import type { FieldConfig } from '../../utils/types'
+import { ref, watch } from 'vue';
+import { Plus, Delete } from '@element-plus/icons-vue';
+import type { FieldConfig } from '../../utils/types';
 
 // Props
 interface Props {
-  modelValue: FieldConfig
+  modelValue: FieldConfig;
 }
 
 // Emits
 interface Emits {
-  'update:modelValue': [value: FieldConfig]
+  'update:modelValue': [value: FieldConfig];
 }
 
-const props = defineProps<Props>()
-const emit = defineEmits<Emits>()
+const props = defineProps<Props>();
+const emit = defineEmits<Emits>();
 
 // 响应式数据
-const fieldConfig = ref<FieldConfig>({ ...props.modelValue })
+const fieldConfig = ref<FieldConfig>({ ...props.modelValue });
 
 // 监听器
-watch(() => props.modelValue, (newValue) => {
-  if (JSON.stringify(newValue) !== JSON.stringify(fieldConfig.value)) {
-    fieldConfig.value = { ...newValue }
-  }
-}, { deep: true })
+watch(
+  () => props.modelValue,
+  newValue => {
+    if (JSON.stringify(newValue) !== JSON.stringify(fieldConfig.value)) {
+      fieldConfig.value = { ...newValue };
+    }
+  },
+  { deep: true }
+);
 
-watch(fieldConfig, (newValue) => {
-  if (JSON.stringify(newValue) !== JSON.stringify(props.modelValue)) {
-    emit('update:modelValue', { ...newValue })
-  }
-}, { deep: true })
+watch(
+  fieldConfig,
+  newValue => {
+    if (JSON.stringify(newValue) !== JSON.stringify(props.modelValue)) {
+      emit('update:modelValue', { ...newValue });
+    }
+  },
+  { deep: true }
+);
 
 // 方法
 const onTypeChange = () => {
   // 当类型改变时，初始化相关属性
   if (fieldConfig.value.type === 'object') {
     if (!fieldConfig.value.objectProps) {
-      fieldConfig.value.objectProps = []
+      fieldConfig.value.objectProps = [];
     }
   } else if (fieldConfig.value.type === 'array') {
     if (!fieldConfig.value.arrayItemType) {
-      fieldConfig.value.arrayItemType = 'string'
+      fieldConfig.value.arrayItemType = 'string';
     }
     if (!fieldConfig.value.objectProps) {
-      fieldConfig.value.objectProps = []
+      fieldConfig.value.objectProps = [];
     }
   } else if (['select', 'multiSelect', 'radio', 'checkbox'].includes(fieldConfig.value.type)) {
     if (!fieldConfig.value.options) {
-      fieldConfig.value.options = []
+      fieldConfig.value.options = [];
     }
   }
-}
+};
 
 const addOption = () => {
   if (!fieldConfig.value.options) {
-    fieldConfig.value.options = []
+    fieldConfig.value.options = [];
   }
-  fieldConfig.value.options.push({ label: '', value: '' })
-}
+  fieldConfig.value.options.push({ label: '', value: '' });
+};
 
 const removeOption = (index: number) => {
   if (fieldConfig.value.options) {
-    fieldConfig.value.options.splice(index, 1)
+    fieldConfig.value.options.splice(index, 1);
   }
-}
+};
 
 const addObjectProperty = () => {
   if (!fieldConfig.value.objectProps) {
-    fieldConfig.value.objectProps = []
+    fieldConfig.value.objectProps = [];
   }
   fieldConfig.value.objectProps.push({
     key: '',
     type: 'string',
     label: '',
-    required: false
-  })
-}
+    required: false,
+  });
+};
 
 const removeObjectProperty = (index: number) => {
   if (fieldConfig.value.objectProps) {
-    fieldConfig.value.objectProps.splice(index, 1)
+    fieldConfig.value.objectProps.splice(index, 1);
   }
-}
+};
 </script>
 
 <style scoped>

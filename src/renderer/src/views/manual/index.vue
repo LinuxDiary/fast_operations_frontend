@@ -7,17 +7,11 @@
             <h3>{{ file.title }}说明</h3>
             <div class="pdf-controls">
               <el-button-group>
-                <el-button @click="zoomOut" icon="ZoomOut" :disabled="scale <= 0.5">
-                  缩小
-                </el-button>
-                <el-button @click="resetZoom">
-                  {{ Math.round(scale * 100) }}%
-                </el-button>
-                <el-button @click="zoomIn" icon="ZoomIn" :disabled="scale >= 3">
-                  放大
-                </el-button>
+                <el-button @click="zoomOut" icon="ZoomOut" :disabled="scale <= 0.5"> 缩小 </el-button>
+                <el-button @click="resetZoom"> {{ Math.round(scale * 100) }}% </el-button>
+                <el-button @click="zoomIn" icon="ZoomIn" :disabled="scale >= 3"> 放大 </el-button>
               </el-button-group>
-              <el-button type="primary" @click="downloadPdf(file)" icon="Download" style="margin-left: 10px;">
+              <el-button type="primary" @click="downloadPdf(file)" icon="Download" style="margin-left: 10px">
                 下载PDF
               </el-button>
             </div>
@@ -38,8 +32,15 @@
             <div v-else-if="pdf && pages && pages > 0" class="pdf-content">
               <div class="pdf-wrapper" ref="pdfWrapper">
                 <div v-for="pageNum in pages" :key="pageNum" class="pdf-page-container">
-                  <VuePDF v-if="!isLoading && !loadError" :pdf="pdf" :page="pageNum" :scale="scale" text-layer
-                    annotation-layer class="pdf-page" />
+                  <VuePDF
+                    v-if="!isLoading && !loadError"
+                    :pdf="pdf"
+                    :page="pageNum"
+                    :scale="scale"
+                    text-layer
+                    annotation-layer
+                    class="pdf-page"
+                  />
                   <div class="page-number">第 {{ pageNum }} 页</div>
                 </div>
               </div>
@@ -49,7 +50,7 @@
                 <WarningFilled />
               </el-icon>
               <span>PDF文件加载失败，请稍后重试</span>
-              <el-button type="primary" @click="downloadPdf(currentPdfFile)" style="margin-top: 10px;">
+              <el-button type="primary" @click="downloadPdf(currentPdfFile)" style="margin-top: 10px">
                 直接下载
               </el-button>
             </div>
@@ -67,15 +68,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
-import { VuePDF, usePDF } from '@tato30/vue-pdf'
-import { Loading, WarningFilled } from '@element-plus/icons-vue'
-import '@tato30/vue-pdf/style.css'
+import { ref, computed, watch, onMounted } from 'vue';
+import { VuePDF, usePDF } from '@tato30/vue-pdf';
+import { Loading, WarningFilled } from '@element-plus/icons-vue';
+import '@tato30/vue-pdf/style.css';
 
 /**
  * 当前激活的标签页
  */
-const activeTab = ref('project')
+const activeTab = ref('project');
 
 /**
  * 获取PDF文件URL
@@ -83,8 +84,8 @@ const activeTab = ref('project')
  * @returns PDF文件的完整URL
  */
 const getPdfUrl = (fileName: string): string => {
-  return new URL(`../../assets/pdf/${fileName}`, import.meta.url).href
-}
+  return new URL(`../../assets/pdf/${fileName}`, import.meta.url).href;
+};
 
 /**
  * PDF文件配置
@@ -94,34 +95,34 @@ const pdfFiles = [
     key: 'project',
     title: '项目使用',
     filename: '项目的使用.pdf',
-    path: getPdfUrl('项目的使用.pdf')
+    path: getPdfUrl('项目的使用.pdf'),
   },
   {
     key: 'template',
     title: '模板使用',
     filename: '模板的使用.pdf',
-    path: getPdfUrl('模板的使用.pdf')
+    path: getPdfUrl('模板的使用.pdf'),
   },
   {
     key: 'server',
     title: '服务器连接管理',
     filename: '服务器连接管理使用.pdf',
-    path: getPdfUrl('服务器连接管理使用.pdf')
-  }
-]
+    path: getPdfUrl('服务器连接管理使用.pdf'),
+  },
+];
 
 /**
  * 获取当前激活的PDF文件
  */
 const currentPdfFile = computed(() => {
-  return pdfFiles.find(file => file.key === activeTab.value)
-})
+  return pdfFiles.find(file => file.key === activeTab.value);
+});
 
 /**
  * PDF加载状态
  */
-const isLoading = ref(true)
-const loadError = ref(false)
+const isLoading = ref(true);
+const loadError = ref(false);
 
 /**
  * 使用PDF.js加载当前PDF文件
@@ -130,79 +131,83 @@ const { pdf, pages } = usePDF(
   computed(() => currentPdfFile.value?.path || ''),
   {
     onProgress: (progressData: any) => {
-      if (progressData.loaded = progressData.total) {
-        console.log('PDF加载成功')
-        isLoading.value = false
-        loadError.value = false
+      if ((progressData.loaded = progressData.total)) {
+        console.log('PDF加载成功');
+        isLoading.value = false;
+        loadError.value = false;
       }
     },
     onError: (error: any) => {
-      console.error('PDF加载错误:', error)
-      loadError.value = true
-      isLoading.value = false
-    }
+      console.error('PDF加载错误:', error);
+      loadError.value = true;
+      isLoading.value = false;
+    },
   }
-)
+);
 
 /**
  * 监听PDF加载状态
  */
-watch([pdf, pages], ([newPdf, newPages]) => {
-  if (newPdf && newPages && newPages > 0) {
-    isLoading.value = false
-    loadError.value = false
-  }
-}, { immediate: true })
+watch(
+  [pdf, pages],
+  ([newPdf, newPages]) => {
+    if (newPdf && newPages && newPages > 0) {
+      isLoading.value = false;
+      loadError.value = false;
+    }
+  },
+  { immediate: true }
+);
 
 /**
  * 缩放比例
  */
-const scale = ref(2)
+const scale = ref(2);
 
 /**
  * 放大
  */
 const zoomIn = () => {
   if (scale.value < 3) {
-    scale.value += 0.2
+    scale.value += 0.2;
   }
-}
+};
 
 /**
  * 缩小
  */
 const zoomOut = () => {
   if (scale.value > 0.5) {
-    scale.value -= 0.2
+    scale.value -= 0.2;
   }
-}
+};
 
 /**
  * 重置缩放
  */
 const resetZoom = () => {
-  scale.value = 1.2
-}
+  scale.value = 1.2;
+};
 
 /**
  * 下载PDF文件
  * @param file PDF文件配置对象
  */
 const downloadPdf = (file: any) => {
-  const link = document.createElement('a')
-  link.href = file.path
-  link.download = file.filename
-  link.click()
-}
+  const link = document.createElement('a');
+  link.href = file.path;
+  link.download = file.filename;
+  link.click();
+};
 
 /**
  * 切换标签页时重置状态
  */
 const handleTabChange = () => {
-  scale.value = 2
-  isLoading.value = true
-  loadError.value = false
-}
+  scale.value = 2;
+  isLoading.value = true;
+  loadError.value = false;
+};
 
 // /**
 //  * 监听当前PDF文件变化
@@ -218,9 +223,9 @@ const handleTabChange = () => {
  * 组件挂载时初始化
  */
 onMounted(() => {
-  isLoading.value = true
-  loadError.value = false
-})
+  isLoading.value = true;
+  loadError.value = false;
+});
 </script>
 
 <style scoped>
@@ -228,7 +233,7 @@ onMounted(() => {
   /* padding: 20px; */
   background-color: #f5f5f5;
   /* min-height: 100vh; */
-  height:100%
+  height: 100%;
 }
 
 .manual-tabs {
@@ -356,23 +361,23 @@ onMounted(() => {
   .manual-container {
     padding: 10px;
   }
-  
+
   .pdf-header {
     flex-direction: column;
     gap: 15px;
     text-align: center;
   }
-  
+
   .pdf-controls {
     flex-direction: column;
     width: 100%;
   }
-  
+
   .pdf-navigation {
     flex-direction: column;
     gap: 10px;
   }
-  
+
   /* .pdf-viewer,
   .pdf-loading,
   .pdf-error,
@@ -386,6 +391,4 @@ onMounted(() => {
   margin: 0;
   background-color: #f5f7fa;
 }
-
-
 </style>

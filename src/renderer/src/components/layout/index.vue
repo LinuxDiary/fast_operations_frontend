@@ -15,46 +15,44 @@
 </template>
 
 <script setup lang="ts">
-import { watch } from 'vue'
-import { useRoute } from 'vue-router'
-import CustomMenu from '@/components/menu/index.vue'
-import Header from '@/components/header/index.vue'
-import { useGuide } from '@/composables/useGuide'
+import { watch } from 'vue';
+import { useRoute } from 'vue-router';
+import CustomMenu from '@/components/menu/index.vue';
+import Header from '@/components/header/index.vue';
+import { useGuide } from '@/composables/useGuide';
 import router from '@/router';
 import { useUserStore } from '@/stores/user';
 
 // 初始化任务日志WebSocket连接
-import { useTaskLogStore } from '@/stores/tasklog'
-import socketInitializer from '@/utils/socketInit'
-const taskLogStore = useTaskLogStore()
-taskLogStore.initSocket()
-const store = useUserStore()
+import { useTaskLogStore } from '@/stores/tasklog';
+import socketInitializer from '@/utils/socketInit';
+const taskLogStore = useTaskLogStore();
+taskLogStore.initSocket();
+const store = useUserStore();
 if (!store.token) {
-  router.push('/login')
+  router.push('/login');
 }
 
-const route = useRoute()
-const { checkAndStartGuide } = useGuide()
+const route = useRoute();
+const { checkAndStartGuide } = useGuide();
 // 延迟初始化Socket，确保应用完全启动
 setTimeout(() => {
   socketInitializer.initializeAll().catch(error => {
-    console.error('Socket初始化失败:', error)
-  })
-}, 1000)
+    console.error('Socket初始化失败:', error);
+  });
+}, 1000);
 /**
  * 监听路由变化，自动启动对应页面的指引
  */
 watch(
   () => route.name,
-  (newRouteName) => {
+  newRouteName => {
     if (newRouteName && typeof newRouteName === 'string') {
-      checkAndStartGuide(newRouteName)
+      checkAndStartGuide(newRouteName);
     }
   },
   { immediate: true }
-)
-
-
+);
 </script>
 
 <style scoped lang="scss">
@@ -62,7 +60,7 @@ watch(
   height: 100vh;
   // display: flex;
   // flex-direction: column;
-  background: #F6F9FA;
+  background: #f6f9fa;
 
   :deep(.el-container) {
     flex: 1;
@@ -81,7 +79,7 @@ watch(
   }
 
   .aside {
-    background-color: #35404F;
+    background-color: #35404f;
     transition: width 0.3s;
     overflow-x: hidden;
     height: 100%;
@@ -93,7 +91,6 @@ watch(
   }
 
   .main-container {
-
     // background: #F6F9FA;
     // background-color: #f0f2f5;
     border-radius: 8px;

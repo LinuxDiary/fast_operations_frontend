@@ -40,54 +40,58 @@
             <ObjectPropertiesEditor v-model="prop.objectProps!" />
           </div>
         </div>
-
-
       </div>
     </div>
     <div class="add-property">
-      <el-button type="primary" @click="addProperty" :icon="Plus">
-        添加属性
-      </el-button>
+      <el-button type="primary" @click="addProperty" :icon="Plus"> 添加属性 </el-button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { Plus, Delete } from '@element-plus/icons-vue'
-import type { FieldConfig } from '../../utils/types'
+import { ref, watch } from 'vue';
+import { Plus, Delete } from '@element-plus/icons-vue';
+import type { FieldConfig } from '../../utils/types';
 
 // Props
 interface Props {
-  modelValue: FieldConfig[]
+  modelValue: FieldConfig[];
 }
 
 // Emits
 interface Emits {
-  'update:modelValue': [value: FieldConfig[]]
+  'update:modelValue': [value: FieldConfig[]];
 }
 
-const props = defineProps<Props>()
-const emit = defineEmits<Emits>()
+const props = defineProps<Props>();
+const emit = defineEmits<Emits>();
 
 // 响应式数据
-const properties = ref<FieldConfig[]>([...(props.modelValue || [])])
+const properties = ref<FieldConfig[]>([...(props.modelValue || [])]);
 
 // 监听器
-watch(() => props.modelValue, (newValue) => {
-  // 避免循环更新：只有当值真正不同时才更新
-  const safeNewValue = newValue || []
-  if (JSON.stringify(safeNewValue) !== JSON.stringify(properties.value)) {
-    properties.value = [...safeNewValue]
-  }
-}, { deep: true })
+watch(
+  () => props.modelValue,
+  newValue => {
+    // 避免循环更新：只有当值真正不同时才更新
+    const safeNewValue = newValue || [];
+    if (JSON.stringify(safeNewValue) !== JSON.stringify(properties.value)) {
+      properties.value = [...safeNewValue];
+    }
+  },
+  { deep: true }
+);
 
-watch(properties, (newValue) => {
-  // 避免循环更新：只有当值真正不同时才发射事件
-  if (JSON.stringify(newValue) !== JSON.stringify(props.modelValue)) {
-    emit('update:modelValue', [...newValue])
-  }
-}, { deep: true })
+watch(
+  properties,
+  newValue => {
+    // 避免循环更新：只有当值真正不同时才发射事件
+    if (JSON.stringify(newValue) !== JSON.stringify(props.modelValue)) {
+      emit('update:modelValue', [...newValue]);
+    }
+  },
+  { deep: true }
+);
 
 // 方法
 const addProperty = () => {
@@ -95,35 +99,35 @@ const addProperty = () => {
     key: '',
     type: 'string',
     label: '',
-    required: false
-  })
-}
+    required: false,
+  });
+};
 
 const removeProperty = (index: number) => {
-  properties.value.splice(index, 1)
-}
+  properties.value.splice(index, 1);
+};
 
 const onTypeChange = (prop: FieldConfig, newType: string) => {
-  prop.type = newType
+  prop.type = newType;
 
   // 当类型改变时，初始化相关属性
   if (newType === 'object') {
     if (!prop.objectProps) {
-      prop.objectProps = []
+      prop.objectProps = [];
     }
   } else if (newType === 'array') {
     if (!prop.arrayItemType) {
-      prop.arrayItemType = 'string'
+      prop.arrayItemType = 'string';
     }
     if (!prop.objectProps) {
-      prop.objectProps = []
+      prop.objectProps = [];
     }
   } else {
     // 清理不需要的属性
-    delete prop.objectProps
-    delete prop.arrayItemType
+    delete prop.objectProps;
+    delete prop.arrayItemType;
   }
-}
+};
 </script>
 
 <style scoped>
@@ -181,8 +185,6 @@ const onTypeChange = (prop: FieldConfig, newType: string) => {
     background-color: #ffffff;
     border-radius: 4px;
   }
-
-
 
   .property-item:last-child {
     margin-bottom: 0;

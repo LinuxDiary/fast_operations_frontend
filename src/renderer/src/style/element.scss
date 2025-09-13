@@ -1,4 +1,4 @@
-@use 'element-plus/theme-chalk/src/index.scss' as *;
+@use "element-plus/theme-chalk/src/index.scss" as *;
 
 // 菜单栏
 // .el-menu-item.is-active {
@@ -40,7 +40,6 @@
   // .el-drawer__body {
   //   padding-top: 10px;
   // }
-
 }
 // 抽屉
 .yx_drawer {
@@ -51,7 +50,6 @@
     text-align: center;
   }
 }
-
 
 // 分页器
 // .el-pager li.is-active,
@@ -82,6 +80,6 @@
   flex: 1;
 }
 
-.el-menu{
+.el-menu {
   border-right: none;
 }

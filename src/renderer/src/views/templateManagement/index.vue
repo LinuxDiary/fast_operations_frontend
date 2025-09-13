@@ -4,8 +4,13 @@
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
           <el-form-item label="名称">
-            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable
-              @keyup.enter="handleSearchClick"></el-input>
+            <el-input
+              style="width: 200px"
+              v-model="searchForm.name"
+              placeholder="请输入名称"
+              clearable
+              @keyup.enter="handleSearchClick"
+            ></el-input>
           </el-form-item>
           <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" type="template" />
@@ -17,14 +22,20 @@
         </el-form>
       </div>
       <div class="create_btn template-actions">
-        <el-button id="add-template-btn" type="primary" @click="editTempHandler"
-          style="text-align: right;">添加模板</el-button>
-        <el-button id="import-template-btn" type="" @click="handleImport" plain
-          style="text-align: right;">导入</el-button>
+        <el-button id="add-template-btn" type="primary" @click="editTempHandler" style="text-align: right"
+          >添加模板</el-button
+        >
+        <el-button id="import-template-btn" type="" @click="handleImport" plain style="text-align: right"
+          >导入</el-button
+        >
       </div>
-      <div style="height: calc(100vh - 300px);overflow: auto;">
-        <el-table :data="clientConfigTemplateData" v-loading="loading" class="template-table"
-          @cell-dblclick="updateClientConfigHandler">
+      <div style="height: calc(100vh - 300px); overflow: auto">
+        <el-table
+          :data="clientConfigTemplateData"
+          v-loading="loading"
+          class="template-table"
+          @cell-dblclick="updateClientConfigHandler"
+        >
           <el-table-column prop="id" label="id"></el-table-column>
           <el-table-column prop="name" label="模板名称"></el-table-column>
           <el-table-column prop="version" label="版本"></el-table-column>
@@ -33,7 +44,7 @@
           <el-table-column label="标签">
             <template #default="{ row }">
               <div>
-                <el-tag v-for="tag in row.tags" :key="tag" style="margin: 2px;">
+                <el-tag v-for="tag in row.tags" :key="tag" style="margin: 2px">
                   {{ tag }}
                 </el-tag>
               </div>
@@ -53,14 +64,19 @@
           </el-table-column>
         </el-table>
       </div>
-
     </div>
-
   </div>
   <!-- 分页器 -->
-  <el-pagination class="template-pagination" style="margin-top: 10px;" v-model:currentPage="query.page"
-    v-model:page-size="query.size" :total="total" background layout="->,total, sizes, prev, pager, next, jumper"
-    @change="getData" />
+  <el-pagination
+    class="template-pagination"
+    style="margin-top: 10px"
+    v-model:currentPage="query.page"
+    v-model:page-size="query.size"
+    :total="total"
+    background
+    layout="->,total, sizes, prev, pager, next, jumper"
+    @change="getData"
+  />
   <!-- 添加模板 -->
   <editTemplate ref="editTemplateRef" @callback="getCloseCallBack" />
   <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
@@ -69,28 +85,31 @@
 import { ref, onMounted, reactive } from 'vue';
 import editTemplate from './editTemplate.vue';
 import { importTemplate, cloneTemplate, template } from '@/api';
-import { ElMessage, ElMessageBox } from "element-plus";
-import importCodeDialog from '@/components/importCodeDialog/index.vue'
-import { SourceType, useDownloadStore } from '@/stores/download'
+import { ElMessage, ElMessageBox } from 'element-plus';
+import importCodeDialog from '@/components/importCodeDialog/index.vue';
+import { SourceType, useDownloadStore } from '@/stores/download';
 
 const downloadStore = useDownloadStore(); // 下载管理
 const query = ref({
   page: 1,
   size: 20,
-})
+});
 
 const total = ref(0);
 const editTemplateRef = ref();
 const clientConfigTemplateData = ref<any[]>([]);
-const loading = ref(false)
+const loading = ref(false);
 const getData = () => {
-  loading.value = true
-  template.getList({...query.value, ...searchForm}).then(res => {
-    clientConfigTemplateData.value = res.data;
-    total.value = res.total;
-  }).finally(() => {
-    loading.value = false
-  })
+  loading.value = true;
+  template
+    .getList({ ...query.value, ...searchForm })
+    .then(res => {
+      clientConfigTemplateData.value = res.data;
+      total.value = res.total;
+    })
+    .finally(() => {
+      loading.value = false;
+    });
   // getClientTemplate(query.value).then(res => {
   //   clientConfigTemplateData.value = res.list;
   //   total.value = res.total;
@@ -101,24 +120,21 @@ const editTempHandler = () => {
   console.log('createClientHandler');
   // 新增项目模板按钮方法
   editTemplateRef.value.open();
-}
+};
 
 //修改配置
 const updateClientConfigHandler = (row: any) => {
   console.log('updateClientConfigHandler', row);
   editTemplateRef.value.open(row);
-
 };
 
 // 创建回调
 const getCloseCallBack = () => {
-  getData()
+  getData();
 };
 onMounted(() => {
-  getData()
+  getData();
 });
-
-
 
 const handleDelete = async (id: string) => {
   try {
@@ -126,11 +142,10 @@ const handleDelete = async (id: string) => {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'warning',
-    })
+    });
     await template.delete(id);
     getData();
-  } catch {
-  }
+  } catch {}
 };
 
 /**
@@ -155,53 +170,53 @@ const handleExport = async (item: any) => {
     console.error('导出模板失败:', error);
     ElMessage.error('导出模板失败');
   }
-}
+};
 
 const handleCloneClick = (row: any) => {
   ElMessageBox.confirm('确认克隆该模板吗？', '克隆模板', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
-  }).then(async () => {
-    // 克隆逻辑
-    const res = await cloneTemplate(row.id);
-    if (res) {
-      ElMessage.success('模板克隆成功');
-      getData();
-    } else {
-      // ElMessage.error('模板克隆失败');
-    }
-  }).catch(() => {
-    // 用户取消操作
-  });
-}
-const importCodeDialogRef = ref()
+  })
+    .then(async () => {
+      // 克隆逻辑
+      const res = await cloneTemplate(row.id);
+      if (res) {
+        ElMessage.success('模板克隆成功');
+        getData();
+      } else {
+        // ElMessage.error('模板克隆失败');
+      }
+    })
+    .catch(() => {
+      // 用户取消操作
+    });
+};
+const importCodeDialogRef = ref();
 const importCodeSubmit = async (formData: FormData) => {
-  await importTemplate(formData)
-  importCodeDialogRef.value.close()
-  getData()
-
-}
+  await importTemplate(formData);
+  importCodeDialogRef.value.close();
+  getData();
+};
 const handleImport = () => {
-  importCodeDialogRef.value.open()
-
-}
+  importCodeDialogRef.value.open();
+};
 const searchForm = reactive({
   name: '',
   description: '',
-  tags: []
-})
+  tags: [],
+});
 const handleSearchClick = () => {
-  query.value.page = 1
-  getData()
-}
+  query.value.page = 1;
+  getData();
+};
 const handleResetClick = () => {
-  query.value.page = 1
-  searchForm.name = ''
-  searchForm.description = ''
-  searchForm.tags = []
-  getData()
-}
+  query.value.page = 1;
+  searchForm.name = '';
+  searchForm.description = '';
+  searchForm.tags = [];
+  getData();
+};
 </script>
 <style lang="scss">
 .page_client_config {

@@ -1,20 +1,16 @@
-
-import { createApp } from 'vue'
-import { createPinia } from 'pinia'
-import ElementPlus from 'element-plus'
-import 'element-plus/dist/index.css'
-import 'animate.css'
-import './style/index.scss'
-import './style/hotReload.scss'
-import './style/electron.scss'
-import App from './App.vue'
-import "md-editor-v3/lib/style.css";
-import router from './router'
-import { createTerminal } from 'vue-web-terminal'
-import {
-    install as VueMonacoEditorPlugin,
-    loader,
-} from '@guolao/vue-monaco-editor';
+import { createApp } from 'vue';
+import { createPinia } from 'pinia';
+import ElementPlus from 'element-plus';
+import 'element-plus/dist/index.css';
+import 'animate.css';
+import './style/index.scss';
+import './style/hotReload.scss';
+import './style/electron.scss';
+import App from './App.vue';
+import 'md-editor-v3/lib/style.css';
+import router from './router';
+import { createTerminal } from 'vue-web-terminal';
+import { install as VueMonacoEditorPlugin, loader } from '@guolao/vue-monaco-editor';
 import * as monaco from 'monaco-editor';
 import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
@@ -23,78 +19,75 @@ import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
 import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 
 self.MonacoEnvironment = {
-    getWorker(_: any, label: string) {
-        if (label === 'json') {
-            return new jsonWorker();
-        }
-        if (label === 'css' || label === 'scss' || label === 'less') {
-            return new cssWorker();
-        }
-        if (label === 'html' || label === 'handlebars' || label === 'razor') {
-            return new htmlWorker();
-        }
-        if (label === 'typescript' || label === 'javascript') {
-            return new tsWorker();
-        }
-        return new editorWorker();
-    },
+  getWorker(_: any, label: string) {
+    if (label === 'json') {
+      return new jsonWorker();
+    }
+    if (label === 'css' || label === 'scss' || label === 'less') {
+      return new cssWorker();
+    }
+    if (label === 'html' || label === 'handlebars' || label === 'razor') {
+      return new htmlWorker();
+    }
+    if (label === 'typescript' || label === 'javascript') {
+      return new tsWorker();
+    }
+    return new editorWorker();
+  },
 };
-import TagSelector from '@/components/TagSelector/index.vue'
-
+import TagSelector from '@/components/TagSelector/index.vue';
 
 monaco.languages.typescript.typescriptDefaults.setEagerModelSync(true);
 
 loader.config({ monaco });
-const app = createApp(App)
-app.component('TagSelector', TagSelector)
-import piniaPluginPersistence from 'pinia-plugin-persistedstate'
+const app = createApp(App);
+app.component('TagSelector', TagSelector);
+import piniaPluginPersistence from 'pinia-plugin-persistedstate';
 
 app.use(VueMonacoEditorPlugin);
-const pinia = createPinia()
-pinia.use(piniaPluginPersistence)
-app.use(createPinia())
-import * as ElementPlusIconsVue from '@element-plus/icons-vue'
+const pinia = createPinia();
+pinia.use(piniaPluginPersistence);
+app.use(createPinia());
+import * as ElementPlusIconsVue from '@element-plus/icons-vue';
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
-  app.component(key, component)
+  app.component(key, component);
 }
-app.use(pinia)
-app.use(router).use(ElementPlus).use(createTerminal())
+app.use(pinia);
+app.use(router).use(ElementPlus).use(createTerminal());
 
 // 初始化路由配置
-import { useRoutesStore } from '@/stores/routes'
-const routesStore = useRoutesStore()
-routesStore.initRoutes()
+import { useRoutesStore } from '@/stores/routes';
+const routesStore = useRoutesStore();
+routesStore.initRoutes();
 
 // 添加全局快捷键监听
-document.addEventListener('keydown', (event) => {
+document.addEventListener('keydown', event => {
   // Ctrl+Q 快捷键
   if (event.ctrlKey && event.key === 'q') {
-    event.preventDefault()
-    console.log(`%c🚀 前端构建时间: ${__BUILD_TIME__}`, 'color: #409eff; font-size: 14px; font-weight: bold;')
-    console.log(`%c📦 当前版本已更新`, 'color: #67c23a; font-size: 12px;')
+    event.preventDefault();
+    console.log(`%c🚀 前端构建时间: ${__BUILD_TIME__}`, 'color: #409eff; font-size: 14px; font-weight: bold;');
+    console.log(`%c📦 当前版本已更新`, 'color: #67c23a; font-size: 12px;');
   }
-})
+});
 
-app.mount('#app')
+app.mount('#app');
 
 // 检测运行环境
 if (typeof window !== 'undefined') {
   // 添加全局环境标识
-  console.log('__IS_ELECTRON__', window.__IS_ELECTRON__)
-  window.__IS_ELECTRON__ = !!(window as any).electronAPI
-  console.log('__IS_ELECTRON__', window.__IS_ELECTRON__)
+  console.log('__IS_ELECTRON__', window.__IS_ELECTRON__);
+  window.__IS_ELECTRON__ = !!(window as any).electronAPI;
+  console.log('__IS_ELECTRON__', window.__IS_ELECTRON__);
   // 在Electron环境中添加特殊处理
   if (window.__IS_ELECTRON__) {
-    console.log('🖥️ 运行在Electron桌面环境')
+    console.log('🖥️ 运行在Electron桌面环境');
 
     // 禁用右键菜单（可选）
     // document.addEventListener('contextmenu', (e) => e.preventDefault())
 
     // 添加Electron特有的样式类
-    document.body.classList.add('electron-app')
+    document.body.classList.add('electron-app');
   } else {
-    console.log('🌐 运行在Web浏览器环境')
+    console.log('🌐 运行在Web浏览器环境');
   }
 }
-
-

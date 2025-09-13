@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
-import { ElMessage } from "element-plus";
-import { integration } from '@/api'
-import customFieldBuilder from "@/components/fast-form/builder/index.vue"
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue'
-import TypeParser from '@/components/fast-form/utils/analysis'
-import { deepClone } from "@/utils";
+import { ref, watch } from 'vue';
+import { ElMessage } from 'element-plus';
+import { integration } from '@/api';
+import customFieldBuilder from '@/components/fast-form/builder/index.vue';
+import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
+import TypeParser from '@/components/fast-form/utils/analysis';
+import { deepClone } from '@/utils';
 const drawer = ref(false);
 
 const title = ref('修改');
@@ -15,22 +15,20 @@ const isEdit = ref(false);
 const open = async (row: any) => {
   drawer.value = true;
   if (row) {
-    serverData.value = deepClone(row)
+    serverData.value = deepClone(row);
   } else {
     serverData.value = { isc_type: 'webhook', isc_enabled: true, isc_config_form: '' };
   }
 
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
-
 };
 const serverData = ref<any>({
   isc_config_form: '',
-})
+});
 
 // 用于强制重新渲染anylysisScript组件的key
-const analysisScriptKey = ref(0)
-
+const analysisScriptKey = ref(0);
 
 /**
  * 检测数据完整性
@@ -45,7 +43,6 @@ const validateFormData = () => {
     // { key: 'isc_config', label: '配置参数' },
   ];
 
-
   // 校验通用字段
   for (const field of commonFields) {
     const value = serverData.value[field.key];
@@ -55,16 +52,18 @@ const validateFormData = () => {
     }
   }
 
-
   return true;
 };
-watch(() => serverData.value.isc_config_form, (newVal, oldVal) => {
-  if (newVal !== oldVal && !isEdit.value) {
-    serverData.value.isc_config = TypeParser.typeChange(TypeParser.parseType(newVal))
-    analysisScriptKey.value++
-  }
-},
-  { deep: true })
+watch(
+  () => serverData.value.isc_config_form,
+  (newVal, oldVal) => {
+    if (newVal !== oldVal && !isEdit.value) {
+      serverData.value.isc_config = TypeParser.typeChange(TypeParser.parseType(newVal));
+      analysisScriptKey.value++;
+    }
+  },
+  { deep: true }
+);
 // 确认提交
 const handleConfirm = async () => {
   try {
@@ -75,24 +74,22 @@ const handleConfirm = async () => {
 
     const data = {
       ...serverData.value,
-    }
+    };
     if (isEdit.value) {
-      await integration.update(data)
-      ElMessage.success("修改成功");
+      await integration.update(data);
+      ElMessage.success('修改成功');
     } else {
-      await integration.create(data)
-      ElMessage.success("创建成功");
+      await integration.create(data);
+      ElMessage.success('创建成功');
     }
-    emit('close')
+    emit('close');
     drawer.value = false;
   } catch (error) {
     console.log(error);
   }
 };
 
-
-
-const emit = defineEmits(["close"]);
+const emit = defineEmits(['close']);
 defineExpose({
   open,
 });
@@ -101,7 +98,6 @@ defineExpose({
 <template>
   <div>
     <el-drawer v-model="drawer" :title="title + '账号'" size="900px" class="cloud-host-edit-drawer">
-
       <div class="form-warp">
         <span class="form-title required">名称</span>
         <el-form-item>
@@ -129,9 +125,13 @@ defineExpose({
         <span class="form-title">配置参数</span>
         <el-form-item>
           <!-- <customFieldBuilder v-model="serverData.isc_config_form" /> -->
-          <anylysisScript v-if="serverData.isc_config_form" style="width: 100%;" :key="analysisScriptKey"
-            :typeObj="TypeParser.parseType(serverData.isc_config_form)" v-model="serverData.isc_config" />
-
+          <anylysisScript
+            v-if="serverData.isc_config_form"
+            style="width: 100%"
+            :key="analysisScriptKey"
+            :typeObj="TypeParser.parseType(serverData.isc_config_form)"
+            v-model="serverData.isc_config"
+          />
         </el-form-item>
       </div>
       <div class="form-warp">
@@ -143,8 +143,14 @@ defineExpose({
       <div class="form-warp">
         <span class="form-title">描述</span>
         <el-form-item>
-          <el-input type="textarea" v-model="serverData.isc_description" placeholder="请输入描述" :disabled="isEdit" rows="4"
-            :resize="false" />
+          <el-input
+            type="textarea"
+            v-model="serverData.isc_description"
+            placeholder="请输入描述"
+            :disabled="isEdit"
+            rows="4"
+            :resize="false"
+          />
         </el-form-item>
       </div>
       <template #footer>
@@ -152,11 +158,7 @@ defineExpose({
         <el-button type="primary" @click="handleConfirm">确定</el-button>
       </template>
     </el-drawer>
-
-
-
   </div>
-
 </template>
 
 <style lang="scss" scoped>
@@ -168,8 +170,6 @@ defineExpose({
 .form-warp {
   margin-bottom: 40px;
 }
-
-
 
 .form-title {
   display: inline-block;

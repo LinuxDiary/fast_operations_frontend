@@ -1,12 +1,16 @@
 <template>
   <div class="page_client_config cloud-host-container">
-
     <div class="table_date host-list">
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
           <el-form-item label="名称">
-            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable
-              @keyup.enter="handleSearchClick"></el-input>
+            <el-input
+              style="width: 200px"
+              v-model="searchForm.name"
+              placeholder="请输入名称"
+              clearable
+              @keyup.enter="handleSearchClick"
+            ></el-input>
           </el-form-item>
           <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" type="cloudHost" />
@@ -22,15 +26,23 @@
         </el-form>
       </div>
       <div class="create_btn host-actions">
-        <el-button id="create-host-btn" type="primary" @click="createClientHandler"
-          style="text-align: right;">创建开机模板</el-button>
+        <el-button id="create-host-btn" type="primary" @click="createClientHandler" style="text-align: right"
+          >创建开机模板</el-button
+        >
       </div>
       <div>
-        <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
-          class="host-table" @cell-dblclick="updateClientConfigHandler">
+        <el-table
+          height="calc(100vh - 300px)"
+          :data="listData"
+          ref="tableRef"
+          row-key="id"
+          v-loading="tableLoading"
+          class="host-table"
+          @cell-dblclick="updateClientConfigHandler"
+        >
           <el-table-column prop="id" label="ID" width="180">
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
+              <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
                 {{ row.id }}
               </el-tag>
             </template>
@@ -57,9 +69,17 @@
         </el-table>
       </div>
       <!-- 分页器 -->
-      <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="query.page"
-        v-model:page-size="query.size" :total="total" background layout="->,total, sizes, prev, pager, next, jumper"
-        :page-sizes="[10, 20, 30, 50]" @change="getData" />
+      <el-pagination
+        class="host-pagination"
+        style="margin-top: 10px"
+        v-model:currentPage="query.page"
+        v-model:page-size="query.size"
+        :total="total"
+        background
+        layout="->,total, sizes, prev, pager, next, jumper"
+        :page-sizes="[10, 20, 30, 50]"
+        @change="getData"
+      />
     </div>
   </div>
   <editHost ref="editHostRef" @close="getCloseCallBack" />
@@ -74,82 +94,63 @@
       <el-button type="primary" @click="handleEditSubmit">确定</el-button>
     </template>
   </el-dialog>
-
-
 </template>
 <script setup lang="ts">
 import { ref, onMounted, nextTick, reactive } from 'vue';
-import {
-  account,
-  hostTemplate,
-  updateCloudHost,
-} from '@/api';
-import TagSelector from '@/components/TagSelector/index.vue'
-import EasyTime from '@/components/tooltipEasyTime/index.vue'
-import editHost from './edit.vue'
+import { account, hostTemplate, updateCloudHost } from '@/api';
+import TagSelector from '@/components/TagSelector/index.vue';
+import EasyTime from '@/components/tooltipEasyTime/index.vue';
+import editHost from './edit.vue';
 import { ElMessage } from 'element-plus';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
 const query = ref({
   page: 1,
-  size: 10
-})
-const editHostRef = ref()
+  size: 10,
+});
+const editHostRef = ref();
 const listData = ref<any>([]);
-
 
 //默认查询
 const getData = () => {
-  getList()
+  getList();
 };
 const getList = async () => {
   tableLoading.value = true;
   await hostTemplate.getList({ ...query.value, ...searchForm }).then(res => {
     listData.value = res.list;
-    total.value = res.total
-  })
+    total.value = res.total;
+  });
   tableLoading.value = false;
-}
+};
 //创建项目
 const createClientHandler = () => {
-  editHostRef.value.open()
+  editHostRef.value.open();
 };
 //修改项目主机
 const updateClientConfigHandler = (row: any) => {
-  editHostRef.value.open(row)
+  editHostRef.value.open(row);
   // serverData.value = row
   // editDialogVisible.value = true
-
-
 };
 const deleteClientConfigHandler = async (row: any) => {
   try {
     // await terminateServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id })
-    await hostTemplate.delete(row.id)
-    ElMessage.success('删除成功')
+    await hostTemplate.delete(row.id);
+    ElMessage.success('删除成功');
     getData();
-  } catch {
-  }
-}
+  } catch {}
+};
 
 // 创建项目回调
 const getCloseCallBack = () => {
-  getData()
+  getData();
 };
 
-
-
-
 onMounted(async () => {
-  getData()
+  getData();
 });
-
-
-
-
-
-
 
 /**
  * 复制实例ID到剪贴板
@@ -157,78 +158,73 @@ onMounted(async () => {
  */
 const handleCopyInstanceId = async (instanceId: string) => {
   try {
-    await navigator.clipboard.writeText(instanceId)
-    ElMessage.success('复制到剪贴板')
+    await navigator.clipboard.writeText(instanceId);
+    ElMessage.success('复制到剪贴板');
   } catch {
     // 降级方案：使用传统的复制方法
-    const textArea = document.createElement('textarea')
-    textArea.value = instanceId
-    document.body.appendChild(textArea)
-    textArea.select()
+    const textArea = document.createElement('textarea');
+    textArea.value = instanceId;
+    document.body.appendChild(textArea);
+    textArea.select();
     try {
-      document.execCommand('copy')
-      ElMessage.success('复制到剪贴板')
+      document.execCommand('copy');
+      ElMessage.success('复制到剪贴板');
     } catch (fallbackError) {
-      ElMessage.error('复制失败，请手动复制')
-      console.error('复制失败:', fallbackError)
+      ElMessage.error('复制失败，请手动复制');
+      console.error('复制失败:', fallbackError);
     } finally {
-      document.body.removeChild(textArea)
+      document.body.removeChild(textArea);
     }
   }
-}
+};
 
 const rules = {
-  ssh_user: [
-    { required: true, message: '请输入ssh_user', trigger: 'blur' }
-  ],
-}
-const serverData = ref<any>({})
-const editDialogVisible = ref(false)
+  ssh_user: [{ required: true, message: '请输入ssh_user', trigger: 'blur' }],
+};
+const serverData = ref<any>({});
+const editDialogVisible = ref(false);
 
 const handleEditSubmit = async () => {
   const params = {
     ssh_user: serverData.value.ssh_user,
-    id: serverData.value.id
-  }
+    id: serverData.value.id,
+  };
   try {
-    await updateCloudHost(params)
-    editDialogVisible.value = false
-    getData()
-  } catch {
-
-  }
-
-}
+    await updateCloudHost(params);
+    editDialogVisible.value = false;
+    getData();
+  } catch {}
+};
 const searchForm = reactive({
   name: '',
   email: '',
   mark: '',
   key: '',
   tags: [],
-  ip: ''
-})
+  ip: '',
+});
 const handleSearchClick = () => {
-  query.value.page = 1
-  getData()
-}
+  query.value.page = 1;
+  getData();
+};
 const handleResetClick = () => {
-  query.value.page = 1
-  searchForm.name = ''
-  searchForm.email = ''
-  searchForm.mark = ''
-  searchForm.key = ''
-  searchForm.tags = []
-  searchForm.ip = ''
-  getData()
-}
-const accountList = ref<any>([])
-const filteredAccountList = ref<any>([])
+  query.value.page = 1;
+  searchForm.name = '';
+  searchForm.email = '';
+  searchForm.mark = '';
+  searchForm.key = '';
+  searchForm.tags = [];
+  searchForm.ip = '';
+  getData();
+};
+const accountList = ref<any>([]);
+const filteredAccountList = ref<any>([]);
 const getAccountList = async () => {
-  const res = await account.getList({ page: 1, page_size: 999, type: 'aws' })
-  accountList.value = res.list
-  filteredAccountList.value = res.list
-}
-getAccountList()
+  const res = await account.getList({ page: 1, page_size: 999, type: 'aws' });
+  accountList.value = res.list;
+  filteredAccountList.value = res.list;
+};
+getAccountList();
 </script>
 <style lang="scss" scoped>
 .log-warp {
@@ -238,7 +234,7 @@ getAccountList()
   .log-box {
     height: 285px;
     overflow: auto;
-    background: #1e1e1e
+    background: #1e1e1e;
   }
 }
 
@@ -252,7 +248,7 @@ getAccountList()
       margin-right: 20px;
       white-space: nowrap;
 
-      >span {
+      > span {
         line-height: 32px;
         margin-right: 5px;
         font-size: 14px;
@@ -266,9 +262,7 @@ getAccountList()
       .el-input {
         width: 200px;
       }
-
     }
-
   }
 
   .table_date {

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { ElMessage } from "element-plus";
-import { account } from '@/api'
-import { deepClone } from '@/utils'
-import TagSelector from "@/components/TagSelector/index.vue";
+import { ref } from 'vue';
+import { ElMessage } from 'element-plus';
+import { account } from '@/api';
+import { deepClone } from '@/utils';
+import TagSelector from '@/components/TagSelector/index.vue';
 
 const drawer = ref(false);
 
@@ -13,12 +13,13 @@ const isEdit = ref(false);
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } } : { type: 'aws', extra_info: {} };
+  serverData.value = row
+    ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } }
+    : { type: 'aws', extra_info: {} };
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
-
 };
-const serverData = ref<any>()
+const serverData = ref<any>();
 
 /**
  * 检测数据完整性
@@ -26,9 +27,7 @@ const serverData = ref<any>()
  */
 const validateFormData = () => {
   // 通用必填字段
-  const commonFields = [
-    { key: 'name', label: '名称' },
-  ];
+  const commonFields = [{ key: 'name', label: '名称' }];
 
   // 根据账号类型定义不同的必填字段
   let typeSpecificFields: any = [];
@@ -83,24 +82,22 @@ const handleConfirm = async () => {
     const data = {
       ...serverData.value,
       min_count: serverData.value.max_count || 1,
-    }
+    };
     if (serverData.value.id) {
-      await account.update(data)
-      ElMessage.success("修改成功");
+      await account.update(data);
+      ElMessage.success('修改成功');
     } else {
-      await account.create(data)
-      ElMessage.success("创建成功");
+      await account.create(data);
+      ElMessage.success('创建成功');
     }
-    emit('close')
+    emit('close');
     drawer.value = false;
   } catch (error) {
     console.log(error);
   }
 };
 
-
-
-const emit = defineEmits(["close"]);
+const emit = defineEmits(['close']);
 defineExpose({
   open,
 });
@@ -137,14 +134,21 @@ defineExpose({
         <div class="form-warp">
           <span class="form-title required">access_key_id</span>
           <el-form-item>
-            <el-input :disabled="isEdit" v-model="serverData.extra_info.access_key_id" placeholder="请输入access_key_id" />
+            <el-input
+              :disabled="isEdit"
+              v-model="serverData.extra_info.access_key_id"
+              placeholder="请输入access_key_id"
+            />
           </el-form-item>
         </div>
         <div class="form-warp" v-if="!isEdit">
           <span class="form-title required">secret_access_key</span>
           <el-form-item>
-            <el-input :disabled="isEdit" v-model="serverData.extra_info.secret_access_key"
-              placeholder="请输入secret_access_key" />
+            <el-input
+              :disabled="isEdit"
+              v-model="serverData.extra_info.secret_access_key"
+              placeholder="请输入secret_access_key"
+            />
           </el-form-item>
         </div>
       </template>
@@ -179,11 +183,7 @@ defineExpose({
         <el-button type="primary" @click="handleConfirm">确定</el-button>
       </template>
     </el-drawer>
-
-
-
   </div>
-
 </template>
 
 <style lang="scss" scoped>
@@ -194,8 +194,6 @@ defineExpose({
 .form-warp {
   margin-bottom: 40px;
 }
-
-
 
 .form-title {
   display: inline-block;

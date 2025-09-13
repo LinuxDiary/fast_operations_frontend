@@ -1,4 +1,59 @@
-singleQuote: true
-semi: false
-printWidth: 100
-trailingComma: none
+# Prettier 代码格式化配置文件
+
+# 基础配置
+printWidth: 120 # 每行最大字符数
+tabWidth: 2 # 缩进空格数
+useTabs: false # 使用空格而不是制表符
+semi: false # 语句末尾添加分号
+singleQuote: true # 使用单引号而不是双引号
+quoteProps: as-needed # 对象属性引号：仅在需要时添加
+trailingComma: es5 # 尾随逗号：ES5兼容模式
+bracketSpacing: true # 对象字面量的大括号间添加空格
+bracketSameLine: false # 多行HTML元素的>放在下一行
+arrowParens: avoid # 箭头函数参数括号：仅在必要时添加
+endOfLine: lf # 行尾序列：使用LF
+htmlWhitespaceSensitivity: css # HTML空白敏感性：CSS规则
+vueIndentScriptAndStyle: false # Vue文件中不缩进<script>和<style>标签
+proseWrap: preserve # 散文换行：保持原样
+embeddedLanguageFormatting: auto # 嵌入式语言格式化：自动
+
+# 文件类型特定配置
+overrides:
+  # JSON文件配置
+  - files: ["*.json", "*.jsonc"]
+    options:
+      printWidth: 120 # JSON文件每行最大字符数
+      tabWidth: 2 # JSON文件缩进空格数
+
+  # Markdown文件配置
+  - files: "*.md"
+    options:
+      printWidth: 80 # Markdown文件每行最大字符数
+      proseWrap: always # Markdown散文换行：总是换行
+      tabWidth: 2 # Markdown文件缩进空格数
+
+  # YAML文件配置
+  - files: ["*.yml", "*.yaml"]
+    options:
+      tabWidth: 2 # YAML文件缩进空格数
+      singleQuote: false # YAML文件使用双引号
+
+  # CSS/SCSS/Less文件配置
+  - files: ["*.css", "*.scss", "*.less"]
+    options:
+      singleQuote: false # 样式文件使用双引号
+      tabWidth: 2 # 样式文件缩进空格数
+
+  # TypeScript/JavaScript文件配置
+  - files: ["*.ts", "*.tsx", "*.js", "*.jsx"]
+    options:
+      semi: true # TS/JS文件语句末尾添加分号
+      singleQuote: true # TS/JS文件使用单引号
+      trailingComma: es5 # TS/JS文件尾随逗号ES5模式
+
+  # Vue文件配置
+  - files: "*.vue"
+    options:
+      singleQuote: true # Vue文件使用单引号
+      semi: true # Vue文件语句末尾添加分号
+      vueIndentScriptAndStyle: false # Vue文件不缩进script和style标签

@@ -32,13 +32,19 @@
             <span v-else>-</span>
           </el-descriptions-item>
           <el-descriptions-item label="上次执行时间">
-            <tooltipEasyTime v-if="jobData.last_execution_time" :time="jobData.last_execution_time"
-              format="YYYY-MM-DD HH:mm:ss" />
+            <tooltipEasyTime
+              v-if="jobData.last_execution_time"
+              :time="jobData.last_execution_time"
+              format="YYYY-MM-DD HH:mm:ss"
+            />
             <span v-else>-</span>
           </el-descriptions-item>
           <el-descriptions-item label="下次执行时间">
-            <tooltipEasyTime v-if="jobData.next_execution_time" :time="jobData.next_execution_time"
-              format="YYYY-MM-DD HH:mm:ss" />
+            <tooltipEasyTime
+              v-if="jobData.next_execution_time"
+              :time="jobData.next_execution_time"
+              format="YYYY-MM-DD HH:mm:ss"
+            />
             <span v-else>-</span>
           </el-descriptions-item>
         </el-descriptions>
@@ -62,7 +68,7 @@
           <span class="card-title">执行服务器</span>
         </template>
         <div class="host-list" v-if="jobData.host_ids?.length">
-          <SelectHost v-model="jobData.host_ids" disabled/>
+          <SelectHost v-model="jobData.host_ids" disabled />
         </div>
         <span v-else class="text-muted">未配置执行服务器</span>
       </el-card>
@@ -121,20 +127,14 @@
         </template>
 
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="超时时间">
-            {{ jobData.timeout || 300 }}秒
-          </el-descriptions-item>
-          <el-descriptions-item label="重试次数">
-            {{ jobData.retry_count || 0 }}次
-          </el-descriptions-item>
+          <el-descriptions-item label="超时时间"> {{ jobData.timeout || 300 }}秒 </el-descriptions-item>
+          <el-descriptions-item label="重试次数"> {{ jobData.retry_count || 0 }}次 </el-descriptions-item>
           <el-descriptions-item label="失败通知">
             <el-tag :type="jobData.notify_on_failure ? 'success' : 'info'" size="small">
               {{ jobData.notify_on_failure ? '开启' : '关闭' }}
             </el-tag>
           </el-descriptions-item>
-          <el-descriptions-item label="执行次数">
-            {{ jobData.execution_count || 0 }}次
-          </el-descriptions-item>
+          <el-descriptions-item label="执行次数"> {{ jobData.execution_count || 0 }}次 </el-descriptions-item>
         </el-descriptions>
       </el-card>
 
@@ -161,9 +161,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="duration" label="执行时长" width="100">
-            <template #default="{ row }">
-              {{ row.duration }}秒
-            </template>
+            <template #default="{ row }"> {{ row.duration }}秒 </template>
           </el-table-column>
           <el-table-column prop="message" label="执行结果" show-overflow-tooltip>
             <template #default="{ row }">
@@ -181,48 +179,47 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
-import tooltipEasyTime from '@/components/tooltipEasyTime/index.vue'
-import { cronJob } from '@/api'
+import { ref, reactive } from 'vue';
+import tooltipEasyTime from '@/components/tooltipEasyTime/index.vue';
+import { cronJob } from '@/api';
 // import { cronJob } from '@/api' // 需要添加相应的API
-import SelectHost from '@/components/selectHost/index.vue'
+import SelectHost from '@/components/selectHost/index.vue';
 
-const drawer = ref(false)
-const historyLoading = ref(false)
-const jobData = ref<any>(null)
-const executionHistory = ref<any[]>([])
+const drawer = ref(false);
+const historyLoading = ref(false);
+const jobData = ref<any>(null);
+const executionHistory = ref<any[]>([]);
 
 // 打开详情弹窗
 const open = async (row: any) => {
-  drawer.value = true
-  const res = await cronJob.detail(row.schedule_id)
-  jobData.value = { ...res }
+  drawer.value = true;
+  const res = await cronJob.detail(row.schedule_id);
+  jobData.value = { ...res };
 
   // 获取执行历史
   // await getExecutionHistory(row.schedule_id)
-}
+};
 
 // 获取执行历史
 const getExecutionHistory = async (jobId: string) => {
   try {
-    historyLoading.value = true
-    const res = await cronJob.detail(jobId)
-    executionHistory.value = res || []
-
+    historyLoading.value = true;
+    const res = await cronJob.detail(jobId);
+    executionHistory.value = res || [];
   } catch (error) {
-    console.error('获取执行历史失败:', error)
-    executionHistory.value = []
+    console.error('获取执行历史失败:', error);
+    executionHistory.value = [];
   } finally {
-    historyLoading.value = false
+    historyLoading.value = false;
   }
-}
+};
 
 // 刷新执行历史
 const refreshHistory = () => {
   if (jobData.value?.id) {
-    getExecutionHistory(jobData.value.id)
+    getExecutionHistory(jobData.value.id);
   }
-}
+};
 
 // 获取任务类型标签类型
 const getTypeTagType = (type: string) => {
@@ -230,10 +227,10 @@ const getTypeTagType = (type: string) => {
     cron: 'primary',
     script: 'primary',
     template: 'success',
-    api: 'warning'
-  }
-  return typeMap[type] || 'info'
-}
+    api: 'warning',
+  };
+  return typeMap[type] || 'info';
+};
 
 // 获取任务类型标签文本
 const getTypeLabel = (type: string) => {
@@ -241,10 +238,10 @@ const getTypeLabel = (type: string) => {
     cron: '定时任务',
     script: '脚本任务',
     template: '模板任务',
-    api: 'API任务'
-  }
-  return labelMap[type] || type
-}
+    api: 'API任务',
+  };
+  return labelMap[type] || type;
+};
 
 // 获取状态标签类型
 const getStatusTagType = (status: string) => {
@@ -253,10 +250,10 @@ const getStatusTagType = (status: string) => {
     disabled: 'info',
     running: 'warning',
     completed: 'success',
-    failed: 'danger'
-  }
-  return statusMap[status] || 'info'
-}
+    failed: 'danger',
+  };
+  return statusMap[status] || 'info';
+};
 
 // 获取状态标签文本
 const getStatusLabel = (status: string) => {
@@ -265,25 +262,25 @@ const getStatusLabel = (status: string) => {
     disabled: '禁用',
     running: '运行中',
     completed: '已完成',
-    failed: '失败'
-  }
-  return labelMap[status] || status
-}
+    failed: '失败',
+  };
+  return labelMap[status] || status;
+};
 
 // 格式化JSON
 const formatJson = (jsonStr: string) => {
   try {
-    const obj = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr
-    return JSON.stringify(obj, null, 2)
+    const obj = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+    return JSON.stringify(obj, null, 2);
   } catch {
-    return jsonStr
+    return jsonStr;
   }
-}
+};
 
 // 暴露方法
 defineExpose({
-  open
-})
+  open,
+});
 </script>
 
 <style scoped lang="scss">

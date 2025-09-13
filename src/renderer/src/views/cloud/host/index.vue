@@ -1,6 +1,5 @@
 <template>
   <div class="page_client_config cloud-host-container">
-
     <div class="table_date host-list">
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
@@ -8,22 +7,42 @@
             <SelectAccount v-model="searchForm.aws_name" @change="handleAccountChange" />
           </el-form-item>
           <el-form-item label="名称">
-            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable
-              @keyup.enter="handleSearchClick"></el-input>
+            <el-input
+              style="width: 200px"
+              v-model="searchForm.name"
+              placeholder="请输入名称"
+              clearable
+              @keyup.enter="handleSearchClick"
+            ></el-input>
           </el-form-item>
           <el-form-item label="邮箱">
-            <el-input style="width: 200px" clearable v-model="searchForm.email" placeholder="请输入邮箱"
-              @keyup.enter="handleSearchClick"></el-input>
+            <el-input
+              style="width: 200px"
+              clearable
+              v-model="searchForm.email"
+              placeholder="请输入邮箱"
+              @keyup.enter="handleSearchClick"
+            ></el-input>
           </el-form-item>
           <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" type="cloudHost" />
           </el-form-item>
           <el-form-item label="IP">
-            <el-input style="width: 200px" v-model="searchForm.ip" placeholder="请输入IP" clearable
-              @keyup.enter="handleSearchClick"></el-input>
+            <el-input
+              style="width: 200px"
+              v-model="searchForm.ip"
+              placeholder="请输入IP"
+              clearable
+              @keyup.enter="handleSearchClick"
+            ></el-input>
           </el-form-item>
           <el-form-item label="状态">
-            <el-select style="width: 200px" v-model="searchForm.state" placeholder="请选择状态" @change="handleSearchClick">
+            <el-select
+              style="width: 200px"
+              v-model="searchForm.state"
+              placeholder="请选择状态"
+              @change="handleSearchClick"
+            >
               <el-option label="全部" value="" />
               <el-option label="运行中" value="running" />
               <el-option label="已停止" value="stopped" />
@@ -58,14 +77,25 @@
         <el-button type="primary" @click="handleSearch">搜索</el-button> -->
       </div>
       <div class="create_btn host-actions">
-        <el-button id="create-host-btn" type="primary" @click="createClientHandler"
-          style="text-align: right;">创建云主机</el-button>
-        <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand"
-          :disabled="selectedServers.length === 0">
+        <el-button id="create-host-btn" type="primary" @click="createClientHandler" style="text-align: right"
+          >创建云主机</el-button
+        >
+        <el-button
+          id="batch-command-btn"
+          type="default"
+          plain
+          @click="handleBatchCommand"
+          :disabled="selectedServers.length === 0"
+        >
           批量发送命令 ({{ selectedServers.length }})
         </el-button>
-        <el-button id="batch-task-btn" type="default" plain @click="handleBatchTask"
-          :disabled="selectedServers.length === 0">
+        <el-button
+          id="batch-task-btn"
+          type="default"
+          plain
+          @click="handleBatchTask"
+          :disabled="selectedServers.length === 0"
+        >
           批量执行任务 ({{ selectedServers.length }})
         </el-button>
         <el-button type="default" plain @click="handleBatchMap" :disabled="selectedServers.length === 0">
@@ -91,9 +121,17 @@
         </el-button>
       </div>
       <div>
-        <el-table height="calc(100vh - 380px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
-          class="host-table" @selection-change="handleSelectionChange" @expand-change="handleExpandChange"
-          @sort-change="handleSortChange">
+        <el-table
+          height="calc(100vh - 380px)"
+          :data="listData"
+          ref="tableRef"
+          row-key="id"
+          v-loading="tableLoading"
+          class="host-table"
+          @selection-change="handleSelectionChange"
+          @expand-change="handleExpandChange"
+          @sort-change="handleSortChange"
+        >
           <el-table-column type="selection" width="55"></el-table-column>
           <!-- <el-table-column type="expand" width="120" label="终端">
             <template #default="{ row }">
@@ -104,8 +142,12 @@
           </el-table-column> -->
           <el-table-column prop="instance_id" label="ID" width="180" sortable="custom">
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance_id)"
-                title="点击复制实例ID">
+              <el-tag
+                style="cursor: pointer"
+                size="small"
+                @click="handleCopyInstanceId(row.instance_id)"
+                title="点击复制实例ID"
+              >
                 {{ row.instance_id }}
               </el-tag>
             </template>
@@ -117,11 +159,15 @@
                 <el-tag :type="getInstanceStatusType(row.instance.State.Name)" size="small" v-if="row.active">
                   {{ getInstanceStatusText(row.instance.State.Name) }}
                 </el-tag>
-                <el-tag type="danger" size="small" v-else>
-                  已终止
-                </el-tag>
+                <el-tag type="danger" size="small" v-else> 已终止 </el-tag>
               </el-tooltip>
-              <el-button @click="handleRefreshClick(row)" icon="refresh" circle size="small" :loading="row.loading"></el-button>
+              <el-button
+                @click="handleRefreshClick(row)"
+                icon="refresh"
+                circle
+                size="small"
+                :loading="row.loading"
+              ></el-button>
             </template>
           </el-table-column>
           <el-table-column prop="ssh_user" label="ssh_user" sortable="custom" width="120"></el-table-column>
@@ -149,38 +195,82 @@
           </el-table-column> -->
           <el-table-column label="标签">
             <template #default="{ row }">
-                <el-tag v-for="tag in row.tags" :key="tag">
-                  {{ tag }}
-                </el-tag>
+              <el-tag v-for="tag in row.tags" :key="tag">
+                {{ tag }}
+              </el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="instance.InstanceType" label="实例" sortable="custom"></el-table-column>
-          <el-table-column prop="instance.PublicDnsName" label="公有IPv4 DNS" show-overflow-tooltip width="180"
-            sortable="custom">
+          <el-table-column
+            prop="instance.PublicDnsName"
+            label="公有IPv4 DNS"
+            show-overflow-tooltip
+            width="180"
+            sortable="custom"
+          >
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicDnsName)"
-                title="点击复制ID" type="primary">{{ row.instance.PublicDnsName || '-' }}</el-tag>
+              <el-tag
+                style="cursor: pointer"
+                size="small"
+                @click="handleCopyInstanceId(row.instance.PublicDnsName)"
+                title="点击复制ID"
+                type="primary"
+                >{{ row.instance.PublicDnsName || '-' }}</el-tag
+              >
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PublicIpAddress" label="公有IPv4 地址" width="140" show-overflow-tooltip
-            sortable="custom">
+          <el-table-column
+            prop="instance.PublicIpAddress"
+            label="公有IPv4 地址"
+            width="140"
+            show-overflow-tooltip
+            sortable="custom"
+          >
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
-                title="点击复制ID" type="primary">{{ row.instance.PublicIpAddress || '-' }}</el-tag>
+              <el-tag
+                style="cursor: pointer"
+                size="small"
+                @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
+                title="点击复制ID"
+                type="primary"
+                >{{ row.instance.PublicIpAddress || '-' }}</el-tag
+              >
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PrivateDnsName" label="私有IPv4 DNS" width="180" show-overflow-tooltip
-            sortable="custom">
+          <el-table-column
+            prop="instance.PrivateDnsName"
+            label="私有IPv4 DNS"
+            width="180"
+            show-overflow-tooltip
+            sortable="custom"
+          >
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateDnsName)"
-                title="点击复制ID" type="primary">{{ row.instance.PrivateDnsName || '-' }}</el-tag>
+              <el-tag
+                style="cursor: pointer"
+                size="small"
+                @click="handleCopyInstanceId(row.instance.PrivateDnsName)"
+                title="点击复制ID"
+                type="primary"
+                >{{ row.instance.PrivateDnsName || '-' }}</el-tag
+              >
             </template>
           </el-table-column>
-          <el-table-column prop="instance.PrivateIpAddress" label="私有IPv4 地址" width="140" show-overflow-tooltip
-            sortable="custom">
+          <el-table-column
+            prop="instance.PrivateIpAddress"
+            label="私有IPv4 地址"
+            width="140"
+            show-overflow-tooltip
+            sortable="custom"
+          >
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.instance.PrivateIpAddress)"
-                title="点击复制ID" type="primary">{{ row.instance.PrivateIpAddress || '-' }}</el-tag>
+              <el-tag
+                style="cursor: pointer"
+                size="small"
+                @click="handleCopyInstanceId(row.instance.PrivateIpAddress)"
+                title="点击复制ID"
+                type="primary"
+                >{{ row.instance.PrivateIpAddress || '-' }}</el-tag
+              >
             </template>
           </el-table-column>
           <el-table-column prop="instance.KeyName" label="密钥名称" sortable="custom" width="110"></el-table-column>
@@ -194,11 +284,22 @@
             <template #default="{ row }">
               <div class="host-operation-buttons">
                 <template v-if="row.instance.State.Code !== 48">
-                  <el-button type="success" plain size="small"
+                  <el-button
+                    type="success"
+                    plain
+                    size="small"
                     v-if="row.instance.State.Code === 80"
-                    @click="handleStartClick(row)">启动</el-button>
-                  <el-button type="danger" plain size="small" v-else-if="row.instance.State.Code === 16"
-                    @click="handleStopClick(row)">关闭</el-button>
+                    @click="handleStartClick(row)"
+                    >启动</el-button
+                  >
+                  <el-button
+                    type="danger"
+                    plain
+                    size="small"
+                    v-else-if="row.instance.State.Code === 16"
+                    @click="handleStopClick(row)"
+                    >关闭</el-button
+                  >
                   <el-dropdown @click="updateClientConfigHandler(row)" split-button type="primary" size="small">
                     配置
                     <template #dropdown>
@@ -221,14 +322,25 @@
       </div>
       <!-- 分页器 -->
     </div>
-    <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="query.page"
-      v-model:page-size="query.size" :total="total" background layout="->,total, sizes, prev, pager, next, jumper"
-      :page-sizes="[10, 20, 30, 50]" @change="getData" />
+    <el-pagination
+      class="host-pagination"
+      style="margin-top: 10px"
+      v-model:currentPage="query.page"
+      v-model:page-size="query.size"
+      :total="total"
+      background
+      layout="->,total, sizes, prev, pager, next, jumper"
+      :page-sizes="[10, 20, 30, 50]"
+      @change="getData"
+    />
   </div>
   <editHost ref="editHostRef" @close="getCloseCallBack" />
   <Shell ref="shellRef" />
-  <BatchCommandDialog v-model="commandDialogVisible" :selected-servers="selectedServers"
-    @send-command="handleSendCommand" />
+  <BatchCommandDialog
+    v-model="commandDialogVisible"
+    :selected-servers="selectedServers"
+    @send-command="handleSendCommand"
+  />
   <el-dialog v-model="editDialogVisible" title="修改主机信息" width="500px">
     <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
       <el-form-item label="名称" prop="name">
@@ -267,8 +379,12 @@
   <el-dialog v-model="securityVisible" title="编辑安全组" width="600px">
     <el-form>
       <el-form-item label="安全组">
-        <selectSecurityGroup style="width: 80%;" v-model="securityData.security_groups"
-          :account-id="securityData.account_id" :vpcId="securityData.instance.VpcId" />
+        <selectSecurityGroup
+          style="width: 80%"
+          v-model="securityData.security_groups"
+          :account-id="securityData.account_id"
+          :vpcId="securityData.instance.VpcId"
+        />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -278,9 +394,9 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
-import hostConfig from './config.vue'
+import hostConfig from './config.vue';
 import { ref, onMounted, nextTick, reactive } from 'vue';
-import selectSecurityGroup from '@/components/selectSecurityGroup/index.vue'
+import selectSecurityGroup from '@/components/selectSecurityGroup/index.vue';
 import {
   ec2instance,
   mapToServer,
@@ -290,26 +406,26 @@ import {
   terminateServer,
   updateCloudHost,
 } from '@/api';
-import TagSelector from '@/components/TagSelector/index.vue'
-import EasyTime from '@/components/tooltipEasyTime/index.vue'
-import SelectAccount from '@/components/selectAccount/index.vue'
-import editHost from './edit.vue'
-import Shell from './components/shell.vue'
-import BatchCommandDialog from './components/BatchCommandDialog.vue'
+import TagSelector from '@/components/TagSelector/index.vue';
+import EasyTime from '@/components/tooltipEasyTime/index.vue';
+import SelectAccount from '@/components/selectAccount/index.vue';
+import editHost from './edit.vue';
+import Shell from './components/shell.vue';
+import BatchCommandDialog from './components/BatchCommandDialog.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import selectTask from '@/components/selectTask/index.vue'
+import selectTask from '@/components/selectTask/index.vue';
 import { searchParams } from '@/utils';
-import { createCloudHostShellManager, type ServerInfo, type BatchCommandData } from '@/utils/shellManager'
+import { createCloudHostShellManager, type ServerInfo, type BatchCommandData } from '@/utils/shellManager';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
 const query = ref({
   page: 1,
   size: 10,
-  sort: [] as any
-})
-const editHostRef = ref()
-const shellRef = ref<any>(null)
+  sort: [] as any,
+});
+const editHostRef = ref();
+const shellRef = ref<any>(null);
 const listData = ref<any>([]);
 
 // 管理tableShell组件的动态ref
@@ -319,214 +435,203 @@ const commandDialogVisible = ref(false);
 
 //默认查询
 const getData = () => {
-  getList()
+  getList();
 };
 const getList = async () => {
   tableLoading.value = true;
-  const params = searchParams({ ...query.value, ...searchForm })
+  const params = searchParams({ ...query.value, ...searchForm });
   await ec2instance.getList(params).then(res => {
     listData.value = res.list;
-    total.value = res.total
-  })
+    total.value = res.total;
+  });
   tableLoading.value = false;
-}
+};
 //创建项目
 const createClientHandler = () => {
-  editHostRef.value.open()
+  editHostRef.value.open();
 };
-const hostConfigRef = ref()
+const hostConfigRef = ref();
 //修改项目主机
 const updateClientConfigHandler = (row: any) => {
   // editHostRef.value.open(row)
-  hostConfigRef.value.open(row)
+  hostConfigRef.value.open(row);
   // serverData.value = row
   // editDialogVisible.value = true
-
-
 };
 
 const updateClientSSH = async (row: any) => {
-  serverData.value = row
-  editDialogVisible.value = true
-}
+  serverData.value = row;
+  editDialogVisible.value = true;
+};
 const handleBatchMap = async () => {
   // selectedServers.value
   await ElMessageBox.confirm('确定映射选中的主机吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
-  })
+    type: 'warning',
+  });
   try {
-    const ids = selectedServers.value.map(item => item.id)
-    tableLoading.value = true
-    await mapToServer({ ids })
-    ElMessage.success('映射成功')
-    getData()
-    tableLoading.value = false
+    const ids = selectedServers.value.map(item => item.id);
+    tableLoading.value = true;
+    await mapToServer({ ids });
+    ElMessage.success('映射成功');
+    getData();
+    tableLoading.value = false;
   } catch {
     // ElMessage.error('映射失败')
-    tableLoading.value = false
+    tableLoading.value = false;
   }
-}
+};
 const handleDelete = async (row: any) => {
   try {
     await ElMessageBox.confirm('确定终止选中的主机吗？', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'warning'
-    })
-    await terminateServer({ instanceIds: [row.instance_id], aws_account_id: row.account_id })
-    ElMessage.success('删除成功')
+      type: 'warning',
+    });
+    await terminateServer({ instanceIds: [row.instance_id], aws_account_id: row.account_id });
+    ElMessage.success('删除成功');
     getData();
-  } catch {
-  }
+  } catch {}
 };
 // 创建项目回调
 const getCloseCallBack = () => {
-  getData()
+  getData();
 };
 
 const handleBatchStart = async () => {
   await ElMessageBox.confirm('确定启动选中的主机吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
-  })
+    type: 'warning',
+  });
   try {
-    const ids = selectedServers.value.map(item => item.instance_id)
-    tableLoading.value = true
-    await startServer({ instanceIds: ids })
-    ElMessage.success('启动成功')
-    getData()
-    tableLoading.value = false
+    const ids = selectedServers.value.map(item => item.instance_id);
+    tableLoading.value = true;
+    await startServer({ instanceIds: ids });
+    ElMessage.success('启动成功');
+    getData();
+    tableLoading.value = false;
   } catch {
     // ElMessage.error('映射失败')
-    tableLoading.value = false
+    tableLoading.value = false;
   }
-}
+};
 
 const handleBatchStop = async () => {
   await ElMessageBox.confirm('确定停止选中的主机吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
-  })
+    type: 'warning',
+  });
   try {
-    const ids = selectedServers.value.map(item => item.instance_id)
-    tableLoading.value = true
-    await stopServer({ instanceIds: ids })
-    ElMessage.success('停止成功')
-    getData()
-    tableLoading.value = false
+    const ids = selectedServers.value.map(item => item.instance_id);
+    tableLoading.value = true;
+    await stopServer({ instanceIds: ids });
+    ElMessage.success('停止成功');
+    getData();
+    tableLoading.value = false;
   } catch {
     // ElMessage.error('映射失败')
-    tableLoading.value = false
+    tableLoading.value = false;
   }
-}
+};
 
 const handleBatchRestart = async () => {
   await ElMessageBox.confirm('确定重启选中的主机吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
-  })
+    type: 'warning',
+  });
   try {
-    const ids = selectedServers.value.map(item => item.instance_id)
-    tableLoading.value = true
-    await restartServer({ instanceIds: ids })
-    ElMessage.success('重启成功')
-    getData()
-    tableLoading.value = false
+    const ids = selectedServers.value.map(item => item.instance_id);
+    tableLoading.value = true;
+    await restartServer({ instanceIds: ids });
+    ElMessage.success('重启成功');
+    getData();
+    tableLoading.value = false;
   } catch {
     // ElMessage.error('映射失败')
-    tableLoading.value = false
+    tableLoading.value = false;
   }
-}
+};
 
 const handleBatchTerminate = async () => {
   await ElMessageBox.confirm('确定终止选中的主机吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
-  })
+    type: 'warning',
+  });
   try {
-    const ids = selectedServers.value.map(item => item.instance_id)
-    tableLoading.value = true
-    await terminateServer({ instanceIds: ids })
-    ElMessage.success('终止成功')
-    getData()
-    tableLoading.value = false
+    const ids = selectedServers.value.map(item => item.instance_id);
+    tableLoading.value = true;
+    await terminateServer({ instanceIds: ids });
+    ElMessage.success('终止成功');
+    getData();
+    tableLoading.value = false;
   } catch {
     // ElMessage.error('映射失败')
-    tableLoading.value = false
+    tableLoading.value = false;
   }
-}
+};
 const handleStartClick = async (row: any) => {
   try {
     await startServer({ instanceIds: [row.instance_id] });
     ElMessage.success('命令发送成功');
     getData();
-  } catch {
-  }
+  } catch {}
 };
 const handleStopClick = async (row: any) => {
   try {
     await stopServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id });
     ElMessage.success('命令发送成功');
     getData();
-  } catch {
-  }
+  } catch {}
 };
 const handleRestartClick = async (row: any) => {
   try {
     await restartServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id });
     ElMessage.success('命令发送成功');
     getData();
-  } catch {
-  }
+  } catch {}
 };
 
 const handleRefreshClick = async (row: any) => {
   try {
-    row.loading = true
+    row.loading = true;
     const res = await ec2instance.instanceDetail({ instanceId: row.instance_id });
     ElMessage.success('刷新成功');
-    row.instance = res
+    row.instance = res;
     // getData();
   } catch {
-
   } finally {
-    row.loading = false
+    row.loading = false;
   }
-}
+};
 const handleSaveTemplate = async (row: any) => {
   ElMessageBox.prompt('请输入模板名称', '保存模板', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    inputValue: row.name
-  }).then(async (templateName) => {
-    await ec2instance.toTemplate({ id: row.id, name: templateName.value })
-    ElMessage.success('保存成功')
-  })
-}
+    inputValue: row.name,
+  }).then(async templateName => {
+    await ec2instance.toTemplate({ id: row.id, name: templateName.value });
+    ElMessage.success('保存成功');
+  });
+};
 onMounted(async () => {
-  getData()
+  getData();
 });
 
 // 创建云主机Shell管理器
-const shellManager = createCloudHostShellManager()
+const shellManager = createCloudHostShellManager();
 
 const handleShell = (row: any) => {
   // 传递完整的row数据，包含ssh_user等信息
   console.log('云主机页面传递的row数据:', row);
-  
+
   // 使用shell管理器处理，传递完整的row数据
-  shellManager.handleShell(row)
-}
-
-
-
-
+  shellManager.handleShell(row);
+};
 
 /**
  * 获取指定服务器的tableShell组件实例
@@ -570,18 +675,18 @@ const handleSelectionChange = (selection: any[]) => {
 const handleSecurityGroupsChange = async (row: any) => {
   try {
     if (row.has_22) {
-      await ec2instance.enableSsh({ instanceIds: [row.id] })
-      ElMessage.success('开启成功')
+      await ec2instance.enableSsh({ instanceIds: [row.id] });
+      ElMessage.success('开启成功');
     } else {
-      await ec2instance.disableSsh({ instanceIds: [row.id] })
-      ElMessage.success('关闭成功')
+      await ec2instance.disableSsh({ instanceIds: [row.id] });
+      ElMessage.success('关闭成功');
     }
   } catch (error) {
-    console.log(error)
+    console.log(error);
   } finally {
-    getList()
+    getList();
   }
-}
+};
 /**
  * 打开批量命令弹窗
  */
@@ -592,17 +697,17 @@ const handleBatchCommand = () => {
   }
   commandDialogVisible.value = true;
 };
-const taskDialogVisible = ref(false)
+const taskDialogVisible = ref(false);
 const handleBatchTask = () => {
   if (selectedServers.value.length === 0) {
     ElMessage.warning('请先选择要执行任务的云主机');
     return;
   }
   taskDialogVisible.value = true;
-}
+};
 const taskData = ref({
-  task_id: ''
-})
+  task_id: '',
+});
 const handleTaskSubmit = async () => {
   if (!taskData.value.task_id) {
     ElMessage.warning('请选择任务');
@@ -611,18 +716,18 @@ const handleTaskSubmit = async () => {
   try {
     await ec2instance.runTask({
       instanceIds: selectedServers.value.map(item => item.id),
-      taskId: taskData.value.task_id
-    })
-    ElMessage.success('任务执行成功')
-    taskDialogVisible.value = false
+      taskId: taskData.value.task_id,
+    });
+    ElMessage.success('任务执行成功');
+    taskDialogVisible.value = false;
   } catch {
     // ElMessage.error('任务执行失败')
   }
-}
+};
 const handleAccountClick = (item: any) => {
-  searchForm.aws_name = item.account_name
-  handleSearchClick()
-}
+  searchForm.aws_name = item.account_name;
+  handleSearchClick();
+};
 /**
  * 获取实例状态对应的标签类型
  * @param status 实例状态
@@ -630,17 +735,17 @@ const handleAccountClick = (item: any) => {
  */
 const getInstanceStatusType = (status: string) => {
   const statusMap: Record<string, string> = {
-    'running': 'success',
-    'stopped': 'info',
-    'stopping': 'warning',
-    'pending': 'warning',
+    running: 'success',
+    stopped: 'info',
+    stopping: 'warning',
+    pending: 'warning',
     'shutting-down': 'warning',
-    'terminated': 'danger',
-    'terminating': 'danger',
-    'rebooting': 'warning'
-  }
-  return statusMap[status] || 'info'
-}
+    terminated: 'danger',
+    terminating: 'danger',
+    rebooting: 'warning',
+  };
+  return statusMap[status] || 'info';
+};
 
 /**
  * 获取实例状态对应的显示文本
@@ -649,41 +754,37 @@ const getInstanceStatusType = (status: string) => {
  */
 const getInstanceStatusText = (status: string) => {
   const statusMap: Record<string, string> = {
-    'running': '运行中',
-    'stopped': '已停止',
-    'stopping': '停止中',
-    'pending': '启动中',
+    running: '运行中',
+    stopped: '已停止',
+    stopping: '停止中',
+    pending: '启动中',
     'shutting-down': '关闭中',
-    'terminated': '已终止',
-    'terminating': '终止中',
-    'rebooting': '重启中'
-  }
-  return statusMap[status] || status
-}
+    terminated: '已终止',
+    terminating: '终止中',
+    rebooting: '重启中',
+  };
+  return statusMap[status] || status;
+};
 
 /**
  * 发送命令到选中的云主机
  * @param data 包含服务器列表和命令内容的对象
  */
-const handleSendCommand = async (data: { servers: any[], command: string }) => {
+const handleSendCommand = async (data: { servers: any[]; command: string }) => {
   // 转换为标准的BatchCommandData格式
   const batchCommandData: BatchCommandData = {
     servers: data.servers.map(server => ({
       id: server.id,
       name: server.name,
       instance_id: server.instance_id,
-      instance: server.instance
+      instance: server.instance,
     })),
-    command: data.command
-  }
+    command: data.command,
+  };
 
   // 使用shell管理器处理批量命令
-  await shellManager.handleSendCommand(batchCommandData)
-}
-
-
-
-
+  await shellManager.handleSendCommand(batchCommandData);
+};
 
 /**
  * 复制实例ID到剪贴板
@@ -691,33 +792,31 @@ const handleSendCommand = async (data: { servers: any[], command: string }) => {
  */
 const handleCopyInstanceId = async (instanceId: string) => {
   try {
-    await navigator.clipboard.writeText(instanceId)
-    ElMessage.success('复制到剪贴板')
+    await navigator.clipboard.writeText(instanceId);
+    ElMessage.success('复制到剪贴板');
   } catch {
     // 降级方案：使用传统的复制方法
-    const textArea = document.createElement('textarea')
-    textArea.value = instanceId
-    document.body.appendChild(textArea)
-    textArea.select()
+    const textArea = document.createElement('textarea');
+    textArea.value = instanceId;
+    document.body.appendChild(textArea);
+    textArea.select();
     try {
-      document.execCommand('copy')
-      ElMessage.success('复制到剪贴板')
+      document.execCommand('copy');
+      ElMessage.success('复制到剪贴板');
     } catch (fallbackError) {
-      ElMessage.error('复制失败，请手动复制')
-      console.error('复制失败:', fallbackError)
+      ElMessage.error('复制失败，请手动复制');
+      console.error('复制失败:', fallbackError);
     } finally {
-      document.body.removeChild(textArea)
+      document.body.removeChild(textArea);
     }
   }
-}
+};
 
 const rules = {
-  ssh_user: [
-    { required: true, message: '请输入ssh_user', trigger: 'blur' }
-  ],
-}
-const serverData = ref<any>({})
-const editDialogVisible = ref(false)
+  ssh_user: [{ required: true, message: '请输入ssh_user', trigger: 'blur' }],
+};
+const serverData = ref<any>({});
+const editDialogVisible = ref(false);
 
 const handleEditSubmit = async () => {
   const params = {
@@ -725,16 +824,13 @@ const handleEditSubmit = async () => {
     id: serverData.value.id,
     name: serverData.value.name,
     tags: serverData.value.tags,
-  }
+  };
   try {
-    await updateCloudHost(params)
-    editDialogVisible.value = false
-    getData()
-  } catch {
-
-  }
-
-}
+    await updateCloudHost(params);
+    editDialogVisible.value = false;
+    getData();
+  } catch {}
+};
 const searchForm = reactive({
   aws_name: '',
   name: '',
@@ -743,120 +839,117 @@ const searchForm = reactive({
   key: '',
   tags: [],
   ip: '',
-  state: ''
-})
+  state: '',
+});
 const handleSearchClick = () => {
-  query.value.page = 1
-  getData()
-}
+  query.value.page = 1;
+  getData();
+};
 const handleResetClick = () => {
-  query.value.page = 1
-  searchForm.aws_name = ''
-  searchForm.name = ''
-  searchForm.email = ''
-  searchForm.mark = ''
-  searchForm.key = ''
-  searchForm.tags = []
-  searchForm.ip = ''
-  searchForm.state = ''
-  getData()
-}
+  query.value.page = 1;
+  searchForm.aws_name = '';
+  searchForm.name = '';
+  searchForm.email = '';
+  searchForm.mark = '';
+  searchForm.key = '';
+  searchForm.tags = [];
+  searchForm.ip = '';
+  searchForm.state = '';
+  getData();
+};
 
 // 处理排序变化
 const handleSortChange = ({ prop, order }: any) => {
   if (order) {
-    query.value.sort = [{
-      key: prop.replace('instance.', ''),
-      sort: order === 'ascending' ? 'ASC' : 'DESC'
-    }]
+    query.value.sort = [
+      {
+        key: prop.replace('instance.', ''),
+        sort: order === 'ascending' ? 'ASC' : 'DESC',
+      },
+    ];
   } else {
-    query.value.sort = []
+    query.value.sort = [];
   }
-  query.value.page = 1
-  getData()
-}
+  query.value.page = 1;
+  getData();
+};
 
 // 处理账号选择变化
 const handleAccountChange = (selectedAccount: any) => {
   if (selectedAccount) {
-    console.log('选中的账号:', selectedAccount)
+    console.log('选中的账号:', selectedAccount);
     // 可以在这里处理账号选择后的逻辑
-    handleSearchClick()
+    handleSearchClick();
   }
-}
+};
 
 const handleBatchSecurityGroup = async (row: any) => {
   try {
-
     if (row) {
       await ElMessageBox.confirm('确定开启安全门吗？', '提示', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
-        type: 'warning'
-      })
-      await ec2instance.enableSsh({ instanceIds: [row.id] })
-      ElMessage.success('开启成功')
+        type: 'warning',
+      });
+      await ec2instance.enableSsh({ instanceIds: [row.id] });
+      ElMessage.success('开启成功');
     } else {
       await ElMessageBox.confirm('确定批量开启安全门吗？', '提示', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
-        type: 'warning'
-      })
-      await ec2instance.enableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) })
-      ElMessage.success('开启成功')
+        type: 'warning',
+      });
+      await ec2instance.enableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
+      ElMessage.success('开启成功');
     }
   } catch {
-
   } finally {
-    getData()
+    getData();
   }
-
-}
+};
 const handleBatchSecurityGroupClose = async (row: any) => {
   try {
     if (row) {
       await ElMessageBox.confirm('确定关闭安全门吗？', '提示', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
-        type: 'warning'
-      })
-      await ec2instance.disableSsh({ instanceIds: [row.id] })
-      ElMessage.success('关闭成功')
+        type: 'warning',
+      });
+      await ec2instance.disableSsh({ instanceIds: [row.id] });
+      ElMessage.success('关闭成功');
     } else {
       await ElMessageBox.confirm('确定批量关闭安全门吗？', '提示', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
-        type: 'warning'
-      })
-      await ec2instance.disableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) })
-      ElMessage.success('关闭成功')
+        type: 'warning',
+      });
+      await ec2instance.disableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
+      ElMessage.success('关闭成功');
     }
   } catch {
-
   } finally {
-    getData()
+    getData();
   }
-}
+};
 
-const securityVisible = ref(false)
-const securityData = ref<any>({})
+const securityVisible = ref(false);
+const securityData = ref<any>({});
 const editSecurityGroups = (row: any) => {
-  securityVisible.value = true
-  securityData.value = row
-}
+  securityVisible.value = true;
+  securityData.value = row;
+};
 
 const handleSecuritySubmit = async () => {
   const params = {
     instanceId: securityData.value.id,
-    securityGroupIds: securityData.value.security_groups
-  }
+    securityGroupIds: securityData.value.security_groups,
+  };
   try {
-    await ec2instance.modifySecurityGroups(params)
-    ElMessage.success('修改成功')
-    securityVisible.value = false
-  } catch {
-  }
-}
+    await ec2instance.modifySecurityGroups(params);
+    ElMessage.success('修改成功');
+    securityVisible.value = false;
+  } catch {}
+};
 </script>
 <style lang="scss" scoped>
 .log-warp {
@@ -866,7 +959,7 @@ const handleSecuritySubmit = async () => {
   .log-box {
     height: 285px;
     overflow: auto;
-    background: #1e1e1e
+    background: #1e1e1e;
   }
 }
 
@@ -880,7 +973,7 @@ const handleSecuritySubmit = async () => {
       margin-right: 20px;
       white-space: nowrap;
 
-      >span {
+      > span {
         line-height: 32px;
         margin-right: 5px;
         font-size: 14px;
@@ -894,9 +987,7 @@ const handleSecuritySubmit = async () => {
       .el-input {
         width: 200px;
       }
-
     }
-
   }
 
   display: flex;

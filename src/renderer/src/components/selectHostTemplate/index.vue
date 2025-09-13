@@ -1,21 +1,40 @@
 <template>
-  <el-select v-model="value" placeholder="请选择模板" :loading="loading" @visible-change="handleVisibleChange"
-    @scroll="handleScroll" class="template-select" @change="handleChange" style="width: 200px;" :disabled="disabled" clearable>
+  <el-select
+    v-model="value"
+    placeholder="请选择模板"
+    :loading="loading"
+    @visible-change="handleVisibleChange"
+    @scroll="handleScroll"
+    class="template-select"
+    @change="handleChange"
+    style="width: 200px"
+    :disabled="disabled"
+    clearable
+  >
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">
-        <el-input v-model="localSearchKeyword" placeholder="搜索模板" clearable @input="handleSearchInput"
-          @keyup.enter="handleSearchClick" style="width: 250px;" />
-        <TagSelector v-model="tags" type="template" style="width: 250px;" @click.stop/>
-        <el-button type="primary" @click="handleSearchClick" class="search-btn">
-          搜索
-        </el-button>
+        <el-input
+          v-model="localSearchKeyword"
+          placeholder="搜索模板"
+          clearable
+          @input="handleSearchInput"
+          @keyup.enter="handleSearchClick"
+          style="width: 250px"
+        />
+        <TagSelector v-model="tags" type="template" style="width: 250px" @click.stop />
+        <el-button type="primary" @click="handleSearchClick" class="search-btn"> 搜索 </el-button>
       </div>
     </template>
 
     <!-- 模板选项 -->
-    <el-option v-for="item in templateList" :key="item.id" :label="item.name || item.template_name" :value="item.id"
-      class="template-option">
+    <el-option
+      v-for="item in templateList"
+      :key="item.id"
+      :label="item.name || item.template_name"
+      :value="item.id"
+      class="template-option"
+    >
       <div class="option-content">
         <div class="option-main">
           <div class="template-wrap">
@@ -36,12 +55,7 @@
               </el-tooltip>
             </div>
             <div class="template-info">
-              <el-tag
-                v-if="item.status"
-                size="small"
-                :type="getStatusTagType(item.status)"
-                class="template-status"
-              >
+              <el-tag v-if="item.status" size="small" :type="getStatusTagType(item.status)" class="template-status">
                 {{ item.status }}
               </el-tag>
               <span v-if="item.type" class="template-desc">{{ item.type }}</span>
@@ -60,9 +74,7 @@
       <div v-if="!loading" class="empty-state">
         <el-empty :description="localSearchKeyword ? '未找到匹配的模板' : '暂无模板数据'" :image-size="80">
           <template v-if="!localSearchKeyword">
-            <el-button type="primary" size="small" @click="handleRefresh">
-              刷新数据
-            </el-button>
+            <el-button type="primary" size="small" @click="handleRefresh"> 刷新数据 </el-button>
           </template>
         </el-empty>
       </div>
@@ -81,158 +93,155 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { Loading } from '@element-plus/icons-vue'
-import { hostTemplate } from '@/api'
-import { ElMessage } from 'element-plus'
-import { debounce } from 'lodash-es'
-import TagSelector from '@/components/TagSelector/index.vue'
+import { onMounted, ref } from 'vue';
+import { Loading } from '@element-plus/icons-vue';
+import { hostTemplate } from '@/api';
+import { ElMessage } from 'element-plus';
+import { debounce } from 'lodash-es';
+import TagSelector from '@/components/TagSelector/index.vue';
 
 interface TemplateItem {
-  id: string
-  name?: string
-  template_name?: string
-  type?: string
-  version?: string
-  status?: string
-  tags?: string[]
-  description?: string
-  [key: string]: any
+  id: string;
+  name?: string;
+  template_name?: string;
+  type?: string;
+  version?: string;
+  status?: string;
+  tags?: string[];
+  description?: string;
+  [key: string]: any;
 }
 
 interface Props {
-  placeholder?: string
-  disabled?: boolean
+  placeholder?: string;
+  disabled?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {
   placeholder: '请选择模板',
-  disabled: false
-})
+  disabled: false,
+});
 
 const value = defineModel<string>({
-  default: ''
-})
-const tags = ref<string[]>([])
-const templateList = ref<TemplateItem[]>([])
-const loading = ref(false)
-const localSearchKeyword = ref('')
-const hasMore = ref(true)
-const total = ref(0)
+  default: '',
+});
+const tags = ref<string[]>([]);
+const templateList = ref<TemplateItem[]>([]);
+const loading = ref(false);
+const localSearchKeyword = ref('');
+const hasMore = ref(true);
+const total = ref(0);
 
 const pagination = ref({
   page: 1,
-  size: 20
-})
-
-
+  size: 20,
+});
 
 // 获取模板列表
 const getTemplateList = async (reset = false) => {
-  if (loading.value) return
+  if (loading.value) return;
 
   try {
-    loading.value = true
+    loading.value = true;
 
     if (reset) {
-      pagination.value.page = 1
+      pagination.value.page = 1;
     }
 
     const params: any = {
       page: pagination.value.page,
       size: pagination.value.size,
-      tags: tags.value
-    }
+      tags: tags.value,
+    };
 
     // 如果有搜索关键词，添加到请求参数中
     if (localSearchKeyword.value) {
-      params.name = localSearchKeyword.value
+      params.name = localSearchKeyword.value;
     }
 
-    const res = await hostTemplate.getList(params)
+    const res = await hostTemplate.getList(params);
 
     if (reset) {
-      templateList.value = res.list || []
+      templateList.value = res.list || [];
     } else {
-      templateList.value.push(...(res.list || []))
+      templateList.value.push(...(res.list || []));
     }
 
-    total.value = res.total || 0
-    hasMore.value = templateList.value.length < total.value
-
+    total.value = res.total || 0;
+    hasMore.value = templateList.value.length < total.value;
   } catch (error) {
-    console.error('获取模板列表失败:', error)
-    ElMessage.error('获取模板列表失败')
+    console.error('获取模板列表失败:', error);
+    ElMessage.error('获取模板列表失败');
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 // 处理搜索输入
 const handleSearchInput = debounce(() => {
-  getTemplateList(true)
-}, 300)
+  getTemplateList(true);
+}, 300);
 
 const handleSearchClick = () => {
-  getTemplateList(true)
-}
+  getTemplateList(true);
+};
 
 // 处理下拉框显示状态变化
 const handleVisibleChange = async (visible: boolean) => {
   if (visible && templateList.value.length === 0) {
-    await getTemplateList(true)
+    await getTemplateList(true);
   }
-}
+};
 
 // 处理滚动加载更多
 const handleScroll = (e: Event) => {
-  const target = e.target as HTMLElement
-  const { scrollTop, scrollHeight, clientHeight } = target
+  const target = e.target as HTMLElement;
+  const { scrollTop, scrollHeight, clientHeight } = target;
 
   if (scrollTop + clientHeight >= scrollHeight - 10 && hasMore.value && !loading.value) {
-    pagination.value.page++
-    getTemplateList(false)
+    pagination.value.page++;
+    getTemplateList(false);
   }
-}
+};
 
 // 处理选择变化
-const emit = defineEmits(['change'])
+const emit = defineEmits(['change']);
 const handleChange = (val: string) => {
-  if(val){
-    const selectedTemplate = templateList.value.find(item => item.id === val)
-    emit('change', selectedTemplate)
-  }else{
-    emit('change', undefined)
+  if (val) {
+    const selectedTemplate = templateList.value.find(item => item.id === val);
+    emit('change', selectedTemplate);
+  } else {
+    emit('change', undefined);
   }
-}
+};
 
 // 获取状态标签类型
 const getStatusTagType = (status: string) => {
   const statusMap: Record<string, string> = {
-    'active': 'success',
-    'inactive': 'danger',
-    'pending': 'warning',
-    'draft': 'info'
-  }
-  return statusMap[status?.toLowerCase()] || 'info'
-}
+    active: 'success',
+    inactive: 'danger',
+    pending: 'warning',
+    draft: 'info',
+  };
+  return statusMap[status?.toLowerCase()] || 'info';
+};
 
 // 刷新数据
 const handleRefresh = async () => {
-  localSearchKeyword.value = ''
-  await getTemplateList(true)
-}
+  localSearchKeyword.value = '';
+  await getTemplateList(true);
+};
 
 // 组件挂载时初始化数据
 onMounted(async () => {
-  await getTemplateList(true)
-})
+  await getTemplateList(true);
+});
 
 // 暴露方法
 defineExpose({
   refresh: handleRefresh,
-  getTemplateList
-})
+  getTemplateList,
+});
 </script>
 
 <style scoped lang="scss">

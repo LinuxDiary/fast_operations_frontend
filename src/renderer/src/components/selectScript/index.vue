@@ -1,20 +1,38 @@
 <template>
-  <el-select v-model="value" placeholder="请选择脚本" :loading="scriptStore.loading" @visible-change="handleVisibleChange"
-    @scroll="handleScroll" class="script-select" @change="handleChange" clearable>
+  <el-select
+    v-model="value"
+    placeholder="请选择脚本"
+    :loading="scriptStore.loading"
+    @visible-change="handleVisibleChange"
+    @scroll="handleScroll"
+    class="script-select"
+    @change="handleChange"
+    clearable
+  >
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">
-        <el-input v-model="localSearchKeyword" placeholder="搜索脚本名称或备注" clearable @input="handleSearchInput"
-          @keyup.enter="handleSearchClick" style="width: 200px;">
+        <el-input
+          v-model="localSearchKeyword"
+          placeholder="搜索脚本名称或备注"
+          clearable
+          @input="handleSearchInput"
+          @keyup.enter="handleSearchClick"
+          style="width: 200px"
+        >
         </el-input>
-        <el-button type="primary" @click="handleSearchClick" class="search-btn">
-          搜索
-        </el-button>
+        <el-button type="primary" @click="handleSearchClick" class="search-btn"> 搜索 </el-button>
       </div>
     </template>
 
     <!-- 脚本选项 -->
-    <el-option v-for="item in scriptStore.scriptList" :key="item.id" :label="item.name" :value="item.id" class="script-option">
+    <el-option
+      v-for="item in scriptStore.scriptList"
+      :key="item.id"
+      :label="item.name"
+      :value="item.id"
+      class="script-option"
+    >
       <div class="option-content">
         <div class="option-main">
           <continue class="script-warp">
@@ -32,7 +50,6 @@
                   {{ item.tags[0] }}
                 </el-tag>
               </el-tooltip>
-
             </div>
 
             <div class="script-type">
@@ -50,21 +67,19 @@
     <!-- 空状态 -->
     <template #empty>
       <div v-if="!scriptStore.loading" class="empty-state">
-        <el-empty
-          :description="localSearchKeyword ? '未找到匹配的脚本' : '暂无脚本数据'"
-          :image-size="80"
-        >
+        <el-empty :description="localSearchKeyword ? '未找到匹配的脚本' : '暂无脚本数据'" :image-size="80">
           <template v-if="!localSearchKeyword">
-            <el-button type="primary" size="small" @click="handleRefresh">
-              刷新数据
-            </el-button>
+            <el-button type="primary" size="small" @click="handleRefresh"> 刷新数据 </el-button>
           </template>
         </el-empty>
       </div>
     </template>
 
     <!-- 加载更多提示 -->
-    <template #footer  v-if="scriptStore.loading && scriptStore.scriptList.length > 0 && scriptStore.pagination.page > 1">
+    <template
+      #footer
+      v-if="scriptStore.loading && scriptStore.scriptList.length > 0 && scriptStore.pagination.page > 1"
+    >
       <div class="loading-more">
         <el-icon class="is-loading">
           <Loading />
@@ -76,95 +91,94 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
-import { Loading } from '@element-plus/icons-vue'
-import { useScriptStore } from '@/stores/script'
+import { onMounted, ref, computed } from 'vue';
+import { Loading } from '@element-plus/icons-vue';
+import { useScriptStore } from '@/stores/script';
 
 interface Props {
-  placeholder?: string
-  disabled?: boolean
+  placeholder?: string;
+  disabled?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {
   placeholder: '请选择脚本',
-  disabled: false
-})
+  disabled: false,
+});
 
 const value = defineModel<string>({
-  default: ''
-})
+  default: '',
+});
 
 // 使用脚本store
-const scriptStore = useScriptStore()
-const localSearchKeyword = ref('')
-const REFRESH_INTERVAL = 5 * 1000 // 5秒刷新间隔
+const scriptStore = useScriptStore();
+const localSearchKeyword = ref('');
+const REFRESH_INTERVAL = 5 * 1000; // 5秒刷新间隔
 
 // 处理搜索输入
 const handleSearchInput = () => {
-  scriptStore.searchScripts(localSearchKeyword.value)
-}
+  scriptStore.searchScripts(localSearchKeyword.value);
+};
 
 const handleSearchClick = () => {
-  scriptStore.searchScripts(localSearchKeyword.value)
-}
+  scriptStore.searchScripts(localSearchKeyword.value);
+};
 
 // 处理下拉框显示状态变化
 const handleVisibleChange = async (visible: boolean) => {
   if (visible) {
     // 每次都检查时间间隔，决定是读取本地数据还是从接口获取
-    const now = Date.now()
-    const timeDiff = now - scriptStore.lastRequestTime
-    const shouldRefresh = timeDiff > REFRESH_INTERVAL
+    const now = Date.now();
+    const timeDiff = now - scriptStore.lastRequestTime;
+    const shouldRefresh = timeDiff > REFRESH_INTERVAL;
     if (shouldRefresh) {
-      await scriptStore.refreshData()
-      scriptStore.lastRequestTime = now
+      await scriptStore.refreshData();
+      scriptStore.lastRequestTime = now;
     } else {
-      await scriptStore.initializeData()
+      await scriptStore.initializeData();
     }
   }
-}
+};
 
 // 处理滚动加载更多
 const handleScroll = (e: Event) => {
-  const target = e.target as HTMLElement
-  const { scrollTop, scrollHeight, clientHeight } = target
+  const target = e.target as HTMLElement;
+  const { scrollTop, scrollHeight, clientHeight } = target;
 
   if (scrollTop + clientHeight >= scrollHeight - 10 && scriptStore.hasMore && !scriptStore.loading) {
-    scriptStore.loadMore()
+    scriptStore.loadMore();
   }
-}
+};
 
 // 处理选择变化
-const emit = defineEmits(['change'])
+const emit = defineEmits(['change']);
 const handleChange = (val: string) => {
-  const find = scriptStore.findScriptById(val)
-  emit('change', find)
-}
+  const find = scriptStore.findScriptById(val);
+  emit('change', find);
+};
 
 // 刷新数据
 const handleRefresh = async () => {
-  localSearchKeyword.value = ''
-  await scriptStore.refreshData()
-}
+  localSearchKeyword.value = '';
+  await scriptStore.refreshData();
+};
 
 // 组件挂载时初始化数据
 onMounted(async () => {
-  const now = Date.now()
-  const timeDiff = now - scriptStore.lastRequestTime
-  const shouldRefresh = timeDiff > REFRESH_INTERVAL
-
+  const now = Date.now();
+  const timeDiff = now - scriptStore.lastRequestTime;
+  const shouldRefresh = timeDiff > REFRESH_INTERVAL;
 
   if (shouldRefresh) {
-    await scriptStore.refreshData()
-    scriptStore.lastRequestTime = now
+    await scriptStore.refreshData();
+    scriptStore.lastRequestTime = now;
   } else {
-    await scriptStore.initializeData()
+    await scriptStore.initializeData();
     // 如果是第一次初始化且lastRequestTime为0，也要更新时间戳
     if (scriptStore.lastRequestTime === 0) {
-      scriptStore.lastRequestTime = now
+      scriptStore.lastRequestTime = now;
     }
   }
-})
+});
 </script>
 
 <style scoped lang="scss">
@@ -203,18 +217,18 @@ onMounted(async () => {
     // display: flex;
     // align-items: center;
     line-height: 14px;
-    .script-name{
+    .script-name {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-size: 16px;
     }
-    .script-desc{
+    .script-desc {
       font-size: 12px;
       color: #666;
     }
-    .script-type{
+    .script-type {
       margin: 2px 0;
     }
   }

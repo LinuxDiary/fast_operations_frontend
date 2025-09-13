@@ -1,20 +1,29 @@
 <template>
   <div class="page_client_config">
-
     <div class="table_date">
       <!-- <div style="display: flex;justify-content: space-between;"> -->
       <div class="host-search">
         <el-form :inline="true" :model="query" class="demo-form-inline">
-          <el-form-item label="" prop=" all" style="margin-right: 30px;">
+          <el-form-item label="" prop=" all" style="margin-right: 30px">
             <el-checkbox v-model="query.all" @change="getData">全部匹配</el-checkbox>
           </el-form-item>
           <el-form-item label="标签" prop="tag">
-            <TagSelector width="200px" v-model="query.tags" placeholder="请选择或输入新标签" @change="handleTagChange"
-              type="server" />
+            <TagSelector
+              width="200px"
+              v-model="query.tags"
+              placeholder="请选择或输入新标签"
+              @change="handleTagChange"
+              type="server"
+            />
           </el-form-item>
           <el-form-item label="名称">
-            <el-input style="width: 200px" v-model="query.name" placeholder="请输入名称" clearable
-              @keyup.enter="handleSearchClick"></el-input>
+            <el-input
+              style="width: 200px"
+              v-model="query.name"
+              placeholder="请输入名称"
+              clearable
+              @keyup.enter="handleSearchClick"
+            ></el-input>
           </el-form-item>
           <el-form-item>
             <el-button type="default" @click="handleResetClick">重置</el-button>
@@ -23,31 +32,54 @@
         </el-form>
       </div>
       <div class="create_btn server-actions">
-        <el-button id="create-server-btn" type="primary" @click="createClientHandler"
-          style="text-align: right;">创建服务器</el-button>
+        <el-button id="create-server-btn" type="primary" @click="createClientHandler" style="text-align: right"
+          >创建服务器</el-button
+        >
         <div class="left_buttons server-batch-actions">
-          <el-button id="batch-command-btn" type="default" plain @click="handleBatchCommand"
-            :disabled="selectedServers.length === 0">批量发送命令</el-button>
-          <el-button id="batch-command-btn" type="default" plain @click="handleBatchTask"
-            :disabled="selectedServers.length === 0">批量执行任务</el-button>
-          <el-button id="batch-file-btn" type="default" plain @click="handleBatchFile"
-            :disabled="selectedServers.length === 0">批量发送文件</el-button>
-          <span v-if="selectedServers.length > 0" class="selected_count">已选择 {{ selectedServers.length }} 台服务器</span>
+          <el-button
+            id="batch-command-btn"
+            type="default"
+            plain
+            @click="handleBatchCommand"
+            :disabled="selectedServers.length === 0"
+            >批量发送命令</el-button
+          >
+          <el-button
+            id="batch-command-btn"
+            type="default"
+            plain
+            @click="handleBatchTask"
+            :disabled="selectedServers.length === 0"
+            >批量执行任务</el-button
+          >
+          <el-button
+            id="batch-file-btn"
+            type="default"
+            plain
+            @click="handleBatchFile"
+            :disabled="selectedServers.length === 0"
+            >批量发送文件</el-button
+          >
+          <span v-if="selectedServers.length > 0" class="selected_count"
+            >已选择 {{ selectedServers.length }} 台服务器</span
+          >
         </div>
       </div>
-      <div class="server-filters" style="display: flex;">
-
-      </div>
+      <div class="server-filters" style="display: flex"></div>
 
       <!-- </div> -->
-      <div style="height: calc(100vh - 250px);overflow: auto;">
-
-
-        <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="server-table"
-          @selection-change="handleSelectionChange" @expand-change="handleExpandChange"
-          @cell-dblclick="updateClientConfigHandler">
-          <el-table-column type="selection" width="55">
-          </el-table-column>
+      <div style="height: calc(100vh - 250px); overflow: auto">
+        <el-table
+          :data="listData"
+          ref="tableRef"
+          row-key="id"
+          v-loading="tableLoading"
+          class="server-table"
+          @selection-change="handleSelectionChange"
+          @expand-change="handleExpandChange"
+          @cell-dblclick="updateClientConfigHandler"
+        >
+          <el-table-column type="selection" width="55"> </el-table-column>
           <!-- <el-table-column type="expand" width="120" label="终端">
             <template #default="{ row }">
               <div style="height: 300px;">
@@ -110,8 +142,11 @@
     </template>
   </el-dialog>
   <!-- 批量发送命令弹窗 -->
-  <BatchCommandDialog v-model="commandDialogVisible" :selected-servers="selectedServers"
-    @send-command="handleSendCommand" />
+  <BatchCommandDialog
+    v-model="commandDialogVisible"
+    :selected-servers="selectedServers"
+    @send-command="handleSendCommand"
+  />
   <!-- 创建项目 -->
   <editClient ref="editClientConfigRef" @close="getCloseCallBack" />
   <batchUploadFileDialog v-model="uploadDialogVisible" :related-id="selectedServers" @success="handleUploadSuccess" />
@@ -130,31 +165,23 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
-import Shell from './components/shell.vue'
-import BatchCommandDialog from './components/BatchCommandDialog.vue'
-import TagSelector from '@/components/TagSelector/index.vue'
+import Shell from './components/shell.vue';
+import BatchCommandDialog from './components/BatchCommandDialog.vue';
+import TagSelector from '@/components/TagSelector/index.vue';
 import { ref, onMounted, nextTick } from 'vue';
 import batchUploadFileDialog from './components/BatchUploadFileDialog.vue';
 import editClient from './editClient.vue';
-import selectTask from '@/components/selectTask/index.vue'
-import { createServerShellManager, type ServerInfo, type BatchCommandData } from '@/utils/shellManager'
+import selectTask from '@/components/selectTask/index.vue';
+import { createServerShellManager, type ServerInfo, type BatchCommandData } from '@/utils/shellManager';
 
 const handleUploadSuccess = () => {
-  uploadDialogVisible.value = false
-  getData()
-}
-import {
-  cloneServer,
-  deleteServer,
-  getProjectList,
-  getServerList,
-  host,
-  updateServer
-} from '@/api';
+  uploadDialogVisible.value = false;
+  getData();
+};
+import { cloneServer, deleteServer, getProjectList, getServerList, host, updateServer } from '@/api';
 import { ElMessage, ElMessageBox } from 'element-plus';
 
 import tableShell from './components/tableShell.vue';
-
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -208,41 +235,40 @@ const handleExpandChange = (row: any, expandedRows: any[]) => {
 const query = ref({
   tags: [],
   name: '',
-  all: false
-})
+  all: false,
+});
 const editClientConfigRef = ref();
 
 const listData = ref<any>([]);
 
 //默认查询
 const getData = () => {
-  getList()
+  getList();
 };
-const configList = ref<any>([])
+const configList = ref<any>([]);
 const getConfigData = async () => {
-  const res = await getProjectList({ page: 1, size: 999 })
-  configList.value = res.data
-}
+  const res = await getProjectList({ page: 1, size: 999 });
+  configList.value = res.data;
+};
 const getList = async () => {
   tableLoading.value = true;
   await getServerList({ ...query.value }).then(res => {
     listData.value = res.list;
-  })
+  });
   tableLoading.value = false;
-}
-const uploadDialogVisible = ref(false)
+};
+const uploadDialogVisible = ref(false);
 //创建项目
 const createClientHandler = () => {
-  editClientConfigRef.value.open()
+  editClientConfigRef.value.open();
 };
 //修改项目服务器
 const updateClientConfigHandler = (row: any) => {
-  editClientConfigRef.value.open(row)
-
+  editClientConfigRef.value.open(row);
 };
 // 创建项目回调
 const getCloseCallBack = () => {
-  getData()
+  getData();
 };
 const handleDelete = async (key: string) => {
   ElMessageBox.confirm('确认删除该服务器吗？', '删除服务器', {
@@ -250,62 +276,62 @@ const handleDelete = async (key: string) => {
     cancelButtonText: '取消',
     type: 'warning',
   }).then(async () => {
-    await host.delete(key)
+    await host.delete(key);
     getData();
   });
 };
 // 多选相关状态
-const selectedServers = ref<any[]>([])
-const commandDialogVisible = ref(false)
+const selectedServers = ref<any[]>([]);
+const commandDialogVisible = ref(false);
 
 // 标签相关状态
-const tabDilogVisible = ref(false)
-const tags = ref<string[]>([])
-const tagFormRef = ref()
+const tabDilogVisible = ref(false);
+const tags = ref<string[]>([]);
+const tagFormRef = ref();
 
 const handleCloneClick = (row: any) => {
   ElMessageBox.confirm('确认克隆该服务器吗？', '克隆服务器', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
-  }).then(async () => {
-    // 克隆逻辑
-    const res = await cloneServer(row.id);
-    if (res) {
-      ElMessage.success('服务器克隆成功');
-      getData();
-    } else {
-      // ElMessage.error('项目克隆失败');
-    }
-  }).catch(() => {
-    // 用户取消操作
-  });
-}
+  })
+    .then(async () => {
+      // 克隆逻辑
+      const res = await cloneServer(row.id);
+      if (res) {
+        ElMessage.success('服务器克隆成功');
+        getData();
+      } else {
+        // ElMessage.error('项目克隆失败');
+      }
+    })
+    .catch(() => {
+      // 用户取消操作
+    });
+};
 // 获取可用标签列表（按最近使用排序）
 /**
  * 处理标签变化事件
  * @param values 选中的标签值数组
  */
 const handleTagChange = (values: string[]) => {
-  console.log('标签已更改:', values)
+  console.log('标签已更改:', values);
   nextTick(() => {
-    console.log(query.value)
-    getData()
-  })
-
-}
+    console.log(query.value);
+    getData();
+  });
+};
 const handleSearchClick = () => {
-
-  getData()
-}
+  getData();
+};
 const handleResetClick = () => {
   query.value = {
     tags: [],
     name: '',
-    all: false
-  }
-  getData()
-}
+    all: false,
+  };
+  getData();
+};
 /**
  * 保存标签
  */
@@ -317,46 +343,46 @@ const handleSaveTag = async () => {
   if (currentServer.value) {
     await updateServer({
       id: currentServer.value.id,
-      tags: tags.value
-    })
+      tags: tags.value,
+    });
   }
   // 这里可以调用API保存标签到服务器
-  console.log('保存标签:', tags.value)
-  ElMessage.success('标签保存成功')
-  tabDilogVisible.value = false
-  tags.value = []
-  getData()
-}
+  console.log('保存标签:', tags.value);
+  ElMessage.success('标签保存成功');
+  tabDilogVisible.value = false;
+  tags.value = [];
+  getData();
+};
 
 /**
  * 处理表格多选变化
  * @param selection 选中的行数据
  */
 const handleSelectionChange = (selection: any[]) => {
-  selectedServers.value = selection
-}
+  selectedServers.value = selection;
+};
 
 /**
  * 打开批量发送命令弹窗
  */
 const handleBatchCommand = () => {
   if (selectedServers.value.length === 0) {
-    ElMessage.warning('请先选择要发送命令的服务器')
-    return
+    ElMessage.warning('请先选择要发送命令的服务器');
+    return;
   }
-  commandDialogVisible.value = true
-}
+  commandDialogVisible.value = true;
+};
 const handleBatchTask = () => {
   if (selectedServers.value.length === 0) {
-    ElMessage.warning('请先选择要执行任务的服务器')
-    return
+    ElMessage.warning('请先选择要执行任务的服务器');
+    return;
   }
-  taskDialogVisible.value = true
-}
-const taskDialogVisible = ref(false)
+  taskDialogVisible.value = true;
+};
+const taskDialogVisible = ref(false);
 const taskData = ref({
-  task_id: ''
-})
+  task_id: '',
+});
 const handleTaskSubmit = async () => {
   if (!taskData.value.task_id) {
     ElMessage.warning('请选择任务');
@@ -365,50 +391,45 @@ const handleTaskSubmit = async () => {
   try {
     const res = await host.runTask({
       hostIds: selectedServers.value.map(item => item.id),
-      taskId: taskData.value.task_id
-    })
-    ElMessage.success('任务执行成功')
-    taskDialogVisible.value = false
+      taskId: taskData.value.task_id,
+    });
+    ElMessage.success('任务执行成功');
+    taskDialogVisible.value = false;
   } catch (error) {
     // ElMessage.error('任务执行失败')
   }
-}
+};
 /**
  * 发送命令到选中的服务器
  * @param data 包含服务器列表和命令内容的对象
  */
-const handleSendCommand = async (data: { servers: any[], command: string }) => {
+const handleSendCommand = async (data: { servers: any[]; command: string }) => {
   // 转换为标准的BatchCommandData格式
   const batchCommandData: BatchCommandData = {
     servers: data.servers.map(server => ({
       id: server.id,
       name: server.name,
       ip: server.ip,
-      sshport: server.sshport
+      sshport: server.sshport,
     })),
-    command: data.command
-  }
+    command: data.command,
+  };
 
   // 使用shell管理器处理批量命令
-  await shellManager.handleSendCommand(batchCommandData)
-}
-
-
-
-
+  await shellManager.handleSendCommand(batchCommandData);
+};
 
 onMounted(async () => {
-  getData()
-  getConfigData()
+  getData();
+  getConfigData();
 });
 
-
-const shellRef = ref<any>(null)
+const shellRef = ref<any>(null);
 // 创建服务器Shell管理器
-const shellManager = createServerShellManager()
+const shellManager = createServerShellManager();
 // 用于管理多个shell tab的状态
-const shellTabs = ref<Array<{id: string, name: string, host: string, port: string, active: boolean}>>([])
-const activeShellTab = ref<string>('')
+const shellTabs = ref<Array<{ id: string; name: string; host: string; port: string; active: boolean }>>([]);
+const activeShellTab = ref<string>('');
 
 const handleShell = (row: any) => {
   // 转换为标准的ServerInfo格式
@@ -416,31 +437,27 @@ const handleShell = (row: any) => {
     id: row.id,
     name: row.name,
     ip: row.ip,
-    sshport: row.sshport
-  }
+    sshport: row.sshport,
+  };
 
   // 使用shell管理器处理
-  shellManager.handleShell(serverInfo)
-}
+  shellManager.handleShell(serverInfo);
+};
 
-
-
-
-const currentServer = ref<any>('')
+const currentServer = ref<any>('');
 const handleTag = (row: any) => {
-  currentServer.value = row
-  tags.value = row.tags
-  tabDilogVisible.value = true
-}
-
+  currentServer.value = row;
+  tags.value = row.tags;
+  tabDilogVisible.value = true;
+};
 
 const handleBatchFile = async () => {
   if (selectedServers.value.length === 0) {
-    ElMessage.error('请选择服务器')
-    return
+    ElMessage.error('请选择服务器');
+    return;
   }
-  uploadDialogVisible.value = true
-}
+  uploadDialogVisible.value = true;
+};
 </script>
 <style lang="scss" scoped>
 .log-warp {
@@ -450,7 +467,7 @@ const handleBatchFile = async () => {
   .log-box {
     height: 285px;
     overflow: auto;
-    background: #1e1e1e
+    background: #1e1e1e;
   }
 }
 
@@ -464,7 +481,7 @@ const handleBatchFile = async () => {
       margin-right: 20px;
       white-space: nowrap;
 
-      >span {
+      > span {
         line-height: 32px;
         margin-right: 5px;
         font-size: 14px;
@@ -478,9 +495,7 @@ const handleBatchFile = async () => {
       .el-input {
         width: 200px;
       }
-
     }
-
   }
 
   .table_date {

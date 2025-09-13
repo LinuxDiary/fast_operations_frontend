@@ -5,8 +5,13 @@
       <div class="cron-job-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
           <el-form-item label="任务名称">
-            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入任务名称" clearable
-              @keyup.enter="handleSearchClick" />
+            <el-input
+              style="width: 200px"
+              v-model="searchForm.name"
+              placeholder="请输入任务名称"
+              clearable
+              @keyup.enter="handleSearchClick"
+            />
           </el-form-item>
           <el-form-item label="任务类型">
             <el-select style="width: 150px" v-model="searchForm.type" placeholder="请选择任务类型" clearable>
@@ -23,7 +28,6 @@
               <el-option label="失败" value="failed" />
               <el-option label="禁用" value="disabled" />
             </el-select>
-
           </el-form-item>
           <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" type="cronJob" />
@@ -37,15 +41,22 @@
 
       <!-- 操作按钮区域 -->
       <div class="create_btn cron-job-actions">
-        <el-button id="create-cron-job-btn" type="primary" @click="createCronJobHandler" style="text-align: right;">
+        <el-button id="create-cron-job-btn" type="primary" @click="createCronJobHandler" style="text-align: right">
           创建定时任务
         </el-button>
       </div>
 
       <!-- 任务列表 -->
       <div>
-        <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
-          class="cron-job-table"  @cell-dblclick="viewCronJobHandler">
+        <el-table
+          height="calc(100vh - 300px)"
+          :data="listData"
+          ref="tableRef"
+          row-key="id"
+          v-loading="tableLoading"
+          class="cron-job-table"
+          @cell-dblclick="viewCronJobHandler"
+        >
           <el-table-column prop="task_name" label="任务名称" width="200" show-overflow-tooltip>
             <template #default="{ row }">
               <span class="job-name">{{ row.task_name }}</span>
@@ -63,8 +74,7 @@
               <el-tag size="small" type="info">{{ row.schedule_config }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="type" label="任务类型">
-          </el-table-column>
+          <el-table-column prop="type" label="任务类型"> </el-table-column>
           <el-table-column prop="status" label="任务状态">
             <template #default="{ row }">
               <StatusIndicator :status="row.status" />
@@ -89,7 +99,6 @@
             </template>
           </el-table-column>
           <el-table-column prop="tags" label="状态">
-
             <template #default="{ row }">
               <el-switch v-model="row.enabled" @change="handleStatusChange(row)" />
             </template>
@@ -111,15 +120,9 @@
           <el-table-column label="操作" width="240" fixed="right">
             <template #default="{ row }">
               <div class="action-buttons">
-                <el-button type="danger" plain size="small" @click="deleteCronJobHandler(row)">
-                  删除
-                </el-button>
-                <el-button type="primary" plain size="small" @click="updateCronJobHandler(row)">
-                  修改
-                </el-button>
-                <el-button plain size="small" @click="viewCronJobHandler(row)">
-                  详情
-                </el-button>
+                <el-button type="danger" plain size="small" @click="deleteCronJobHandler(row)"> 删除 </el-button>
+                <el-button type="primary" plain size="small" @click="updateCronJobHandler(row)"> 修改 </el-button>
+                <el-button plain size="small" @click="viewCronJobHandler(row)"> 详情 </el-button>
               </div>
             </template>
           </el-table-column>
@@ -128,9 +131,15 @@
 
       <!-- 分页 -->
       <div class="pagination-container">
-        <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.pageSize"
-          :page-sizes="[10, 20, 50, 100]" :total="pagination.total" layout="->, total, sizes, prev, pager, next, jumper"
-          @size-change="handleSizeChange" @current-change="handleCurrentChange" />
+        <el-pagination
+          v-model:current-page="pagination.page"
+          v-model:page-size="pagination.pageSize"
+          :page-sizes="[10, 20, 50, 100]"
+          :total="pagination.total"
+          layout="->, total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
       </div>
     </div>
 
@@ -141,73 +150,72 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import TagSelector from '@/components/TagSelector/index.vue'
-import tooltipEasyTime from '@/components/tooltipEasyTime/index.vue'
-import StatusIndicator from '@/components/StatusIndicator/index.vue'
-import CronJobEdit from './components/edit.vue'
-import CronJobDetail from './components/detail.vue'
-import { cronJob } from '@/api'
+import { ref, onMounted, reactive } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import TagSelector from '@/components/TagSelector/index.vue';
+import tooltipEasyTime from '@/components/tooltipEasyTime/index.vue';
+import StatusIndicator from '@/components/StatusIndicator/index.vue';
+import CronJobEdit from './components/edit.vue';
+import CronJobDetail from './components/detail.vue';
+import { cronJob } from '@/api';
 
 // 搜索表单
 const searchForm = reactive({
   name: '',
   type: '',
   status: '',
-  tags: []
-})
+  tags: [],
+});
 
 // 分页信息
 const pagination = reactive({
   page: 1,
   pageSize: 20,
-  total: 0
-})
+  total: 0,
+});
 
 // 表格数据
-const listData = ref<any[]>([])
-const tableLoading = ref(false)
-const tableRef = ref()
+const listData = ref<any[]>([]);
+const tableLoading = ref(false);
+const tableRef = ref();
 
 // 组件引用
-const cronJobEditRef = ref()
-const cronJobDetailRef = ref()
+const cronJobEditRef = ref();
+const cronJobDetailRef = ref();
 
 // 获取定时任务列表
 const getCronJobList = async () => {
   try {
-    tableLoading.value = true
+    tableLoading.value = true;
 
     const params = {
       page: pagination.page,
       pageSize: pagination.pageSize,
-      ...searchForm
-    }
+      ...searchForm,
+    };
     Object.keys(params).forEach(key => {
       if (params[key as keyof typeof params] === '') {
-        delete params[key as keyof typeof params]
+        delete params[key as keyof typeof params];
       }
-    })
+    });
     // 模拟数据，实际应该调用API
-    const res = await cronJob.getList(params)
+    const res = await cronJob.getList(params);
 
-    listData.value = res.data || []
-    pagination.total = res.total || 0
-
+    listData.value = res.data || [];
+    pagination.total = res.total || 0;
   } catch (error) {
-    console.error('获取定时任务列表失败:', error)
-    ElMessage.error('获取定时任务列表失败')
+    console.error('获取定时任务列表失败:', error);
+    ElMessage.error('获取定时任务列表失败');
   } finally {
-    tableLoading.value = false
+    tableLoading.value = false;
   }
-}
+};
 
 // 搜索
 const handleSearchClick = () => {
-  pagination.page = 1
-  getCronJobList()
-}
+  pagination.page = 1;
+  getCronJobList();
+};
 
 // 重置搜索
 const handleResetClick = () => {
@@ -215,95 +223,93 @@ const handleResetClick = () => {
     name: '',
     type: '',
     status: '',
-    tags: []
-  })
-  pagination.page = 1
-  getCronJobList()
-}
+    tags: [],
+  });
+  pagination.page = 1;
+  getCronJobList();
+};
 
 // 分页处理
 const handleSizeChange = (val: number) => {
-  pagination.pageSize = val
-  pagination.page = 1
-  getCronJobList()
-}
+  pagination.pageSize = val;
+  pagination.page = 1;
+  getCronJobList();
+};
 const handleStatusChange = async (row: any) => {
   try {
     if (row.enabled) {
-      await cronJob.enable(row.schedule_id,)
+      await cronJob.enable(row.schedule_id);
     } else {
-      await cronJob.disable(row.schedule_id,)
+      await cronJob.disable(row.schedule_id);
     }
-    ElMessage.success('状态更新成功')
-    getCronJobList()
+    ElMessage.success('状态更新成功');
+    getCronJobList();
   } catch (error) {
-    console.error('状态更新失败:', error)
+    console.error('状态更新失败:', error);
     // ElMessage.error('状态更新失败')
   }
-}
+};
 const handleCurrentChange = (val: number) => {
-  pagination.page = val
-  getCronJobList()
-}
+  pagination.page = val;
+  getCronJobList();
+};
 
 // 创建定时任务
 const createCronJobHandler = () => {
-  cronJobEditRef.value?.open()
-}
+  cronJobEditRef.value?.open();
+};
 
 // 编辑定时任务
 const updateCronJobHandler = (row: any) => {
-  cronJobEditRef.value?.open(row)
-}
+  cronJobEditRef.value?.open(row);
+};
 
 // 查看详情
 const viewCronJobHandler = (row: any) => {
-  cronJobDetailRef.value?.open(row)
-}
+  cronJobDetailRef.value?.open(row);
+};
 
 // 删除定时任务
 const deleteCronJobHandler = (row: any) => {
-  ElMessageBox.confirm(
-    `确定要删除定时任务 "${row.task_name}" 吗？`,
-    '删除确认',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    }
-  ).then(async () => {
-    try {
-      await cronJob.delete(row.schedule_id)
-      ElMessage.success('删除成功')
-      getCronJobList()
-    } catch (error) {
-      console.error('删除失败:', error)
-      ElMessage.error('删除失败')
-    }
-  }).catch(() => {
-    // 用户取消删除
+  ElMessageBox.confirm(`确定要删除定时任务 "${row.task_name}" 吗？`, '删除确认', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
   })
-}
+    .then(async () => {
+      try {
+        await cronJob.delete(row.schedule_id);
+        ElMessage.success('删除成功');
+        getCronJobList();
+      } catch (error) {
+        console.error('删除失败:', error);
+        ElMessage.error('删除失败');
+      }
+    })
+    .catch(() => {
+      // 用户取消删除
+    });
+};
 
 // 获取任务类型标签类型
 const getTypeTagType = (type: string) => {
   const typeMap: Record<string, string> = {
     script: 'primary',
     template: 'success',
-    api: 'warning'
-  }
-  return typeMap[type] || 'info'
-}
+    api: 'warning',
+  };
+  return typeMap[type] || 'info';
+};
 
 // 获取任务类型标签文本
 const getTypeLabel = (type: string) => {
   const labelMap: Record<string, string> = {
     script: '脚本任务',
     template: '模板任务',
-    api: 'API任务'
-  }
-  return labelMap[type] || type
-}
+    api: 'API任务',
+  };
+  return labelMap[type] || type;
+};
 
 // 获取状态标签类型
 const getStatusTagType = (status: string) => {
@@ -312,20 +318,19 @@ const getStatusTagType = (status: string) => {
     running: 'warning',
     success: 'success',
     failed: 'danger',
-    disabled: 'info'
-  }
-  return statusMap[status] || 'info'
-}
+    disabled: 'info',
+  };
+  return statusMap[status] || 'info';
+};
 
 // 组件挂载时获取数据
 onMounted(() => {
-  getCronJobList()
-})
+  getCronJobList();
+});
 </script>
 
 <style scoped lang="scss">
 .cron-job-container {
-
   .cron-job-search {
     // background: #fff;
     // padding: 20px;
@@ -390,6 +395,4 @@ onMounted(() => {
   margin-right: 16px;
   margin-bottom: 16px;
 }
-
-
 </style>

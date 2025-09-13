@@ -1,21 +1,38 @@
 <template>
   <div class="subnet-selector">
-    <el-select v-model="selectedValue" placeholder="请选择子网" :loading="loading" @visible-change="handleVisibleChange"
-      @scroll="handleScroll" class="subnet-select" @change="handleChange" clearable>
+    <el-select
+      v-model="selectedValue"
+      placeholder="请选择子网"
+      :loading="loading"
+      @visible-change="handleVisibleChange"
+      @scroll="handleScroll"
+      class="subnet-select"
+      @change="handleChange"
+      clearable
+    >
       <!-- 搜索输入框 -->
       <template #header>
         <div class="search-header">
-          <el-input v-model="localSearchKeyword" placeholder="搜索子网名称或ID" clearable @input="handleSearchInput"
-            @keyup.enter="handleSearchClick" style="width: 200px;" />
-          <el-button type="primary" @click="handleSearchClick" class="search-btn">
-            搜索
-          </el-button>
+          <el-input
+            v-model="localSearchKeyword"
+            placeholder="搜索子网名称或ID"
+            clearable
+            @input="handleSearchInput"
+            @keyup.enter="handleSearchClick"
+            style="width: 200px"
+          />
+          <el-button type="primary" @click="handleSearchClick" class="search-btn"> 搜索 </el-button>
         </div>
       </template>
 
       <!-- 子网选项 -->
-      <el-option v-for="item in subnetsList" :key="item.id" :label="item.name || item.subnet_id || item.id" :value="item.id"
-        class="subnet-option">
+      <el-option
+        v-for="item in subnetsList"
+        :key="item.id"
+        :label="item.name || item.subnet_id || item.id"
+        :value="item.id"
+        class="subnet-option"
+      >
         <div class="option-content">
           <div class="option-main">
             <div class="subnet-wrap">
@@ -41,9 +58,7 @@
         <div v-if="!loading" class="empty-state">
           <el-empty :description="localSearchKeyword ? '未找到匹配的子网' : '暂无子网数据'" :image-size="80">
             <template v-if="!localSearchKeyword">
-              <el-button type="primary" size="small" @click="handleRefresh">
-                刷新数据
-              </el-button>
+              <el-button type="primary" size="small" @click="handleRefresh"> 刷新数据 </el-button>
             </template>
           </el-empty>
         </div>
@@ -63,166 +78,168 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, watch } from 'vue'
-import { Loading } from '@element-plus/icons-vue'
-import { internalNetwork } from '@/api/internal'
-import { ElMessage } from 'element-plus'
-import { debounce } from 'lodash-es'
+import { ref, onMounted, computed, watch } from 'vue';
+import { Loading } from '@element-plus/icons-vue';
+import { internalNetwork } from '@/api/internal';
+import { ElMessage } from 'element-plus';
+import { debounce } from 'lodash-es';
 
 interface SubnetItem {
-  id: string
-  subnet_id?: string
-  name?: string
-  cidr_block?: string
-  availability_zone?: string
-  state?: string
-  description?: string
-  [key: string]: any
+  id: string;
+  subnet_id?: string;
+  name?: string;
+  cidr_block?: string;
+  availability_zone?: string;
+  state?: string;
+  description?: string;
+  [key: string]: any;
 }
 
 // 定义props和emits
 interface Props {
-  modelValue?: any
-  aws_account_id?: string
-  placeholder?: string
-  disabled?: boolean
+  modelValue?: any;
+  aws_account_id?: string;
+  placeholder?: string;
+  disabled?: boolean;
 }
 
 interface Emits {
-  (e: 'update:modelValue', value: any): void
-  (e: 'change', value: any): void
+  (e: 'update:modelValue', value: any): void;
+  (e: 'change', value: any): void;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: null,
   placeholder: '请选择子网',
-  disabled: false
-})
+  disabled: false,
+});
 
-const emit = defineEmits<Emits>()
+const emit = defineEmits<Emits>();
 
 // 响应式数据
-const subnetsList = ref<SubnetItem[]>([])
-const loading = ref(false)
-const localSearchKeyword = ref('')
-const hasMore = ref(true)
-const total = ref(0)
+const subnetsList = ref<SubnetItem[]>([]);
+const loading = ref(false);
+const localSearchKeyword = ref('');
+const hasMore = ref(true);
+const total = ref(0);
 
 const pagination = ref({
   page: 1,
-  size: 20
-})
+  size: 20,
+});
 
 // 计算属性实现v-model
 const selectedValue = computed({
   get: () => props.modelValue,
-  set: (value: any) => emit('update:modelValue', value)
-})
+  set: (value: any) => emit('update:modelValue', value),
+});
 
 // 监听aws_account_id变化
-watch(() => props.aws_account_id, () => {
-  if (props.aws_account_id) {
-    getSubnetsList(true)
-  } else {
-    subnetsList.value = []
+watch(
+  () => props.aws_account_id,
+  () => {
+    if (props.aws_account_id) {
+      getSubnetsList(true);
+    } else {
+      subnetsList.value = [];
+    }
   }
-})
+);
 
 /**
  * 获取子网列表
  */
 const getSubnetsList = async (reset = false) => {
-  if (loading.value || !props.aws_account_id) return
+  if (loading.value || !props.aws_account_id) return;
 
   try {
-    loading.value = true
+    loading.value = true;
 
     if (reset) {
-      pagination.value.page = 1
+      pagination.value.page = 1;
     }
 
     const params: any = {
       aws_account_id: props.aws_account_id,
       page: pagination.value.page,
       size: pagination.value.size,
-      active:true
-    }
+      active: true,
+    };
 
     // 如果有搜索关键词，添加到请求参数中
     if (localSearchKeyword.value) {
-      params.keyword = localSearchKeyword.value
+      params.keyword = localSearchKeyword.value;
     }
 
-    const res = await internalNetwork.getSubnetList(params)
+    const res = await internalNetwork.getSubnetList(params);
 
     if (reset) {
-      subnetsList.value = res.list || []
+      subnetsList.value = res.list || [];
     } else {
-      subnetsList.value.push(...(res.list || []))
+      subnetsList.value.push(...(res.list || []));
     }
 
-    total.value = res.total || 0
-    hasMore.value = subnetsList.value.length < total.value
-
+    total.value = res.total || 0;
+    hasMore.value = subnetsList.value.length < total.value;
   } catch (error) {
-    console.error('获取子网列表失败:', error)
-    ElMessage.error('获取子网列表失败')
+    console.error('获取子网列表失败:', error);
+    ElMessage.error('获取子网列表失败');
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 // 处理搜索输入
 const handleSearchInput = debounce(() => {
-  getSubnetsList(true)
-}, 300)
+  getSubnetsList(true);
+}, 300);
 
 const handleSearchClick = () => {
-  getSubnetsList(true)
-}
+  getSubnetsList(true);
+};
 
 // 处理下拉框显示状态变化
 const handleVisibleChange = async (visible: boolean) => {
   if (visible && subnetsList.value.length === 0 && props.aws_account_id) {
-    await getSubnetsList(true)
+    await getSubnetsList(true);
   }
-}
+};
 
 // 处理滚动加载更多
 const handleScroll = (e: Event) => {
-  const target = e.target as HTMLElement
-  const { scrollTop, scrollHeight, clientHeight } = target
+  const target = e.target as HTMLElement;
+  const { scrollTop, scrollHeight, clientHeight } = target;
 
   if (scrollTop + clientHeight >= scrollHeight - 10 && hasMore.value && !loading.value) {
-    pagination.value.page++
-    getSubnetsList(false)
+    pagination.value.page++;
+    getSubnetsList(false);
   }
-}
+};
 
 // 处理选择变化
 const handleChange = (val: string) => {
-  const selectedSubnet = subnetsList.value.find(item => item.id === val)
-  emit('change', selectedSubnet)
-}
+  const selectedSubnet = subnetsList.value.find(item => item.id === val);
+  emit('change', selectedSubnet);
+};
 
 // 刷新数据
 const handleRefresh = async () => {
-  localSearchKeyword.value = ''
-  await getSubnetsList(true)
-}
+  localSearchKeyword.value = '';
+  await getSubnetsList(true);
+};
 
 // 组件挂载时获取数据
 onMounted(() => {
   if (props.aws_account_id) {
-    getSubnetsList(true)
+    getSubnetsList(true);
   }
-})
+});
 
 // 暴露方法
 defineExpose({
   refresh: handleRefresh,
-  getSubnetsList
-})
+  getSubnetsList,
+});
 </script>
 
 <style scoped lang="scss">

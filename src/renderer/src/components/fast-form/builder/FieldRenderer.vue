@@ -35,144 +35,143 @@
 </template>
 
 <script setup lang="ts">
-import { computed, withDefaults, type CSSProperties } from 'vue'
-import { Edit, Delete } from '@element-plus/icons-vue'
-import type { FieldConfig } from '../utils/types'
-import AnalysisComponent from '../renderer/analysis/index.vue'
-import TypeParser from '../utils/analysis'
+import { computed, type CSSProperties } from 'vue';
+import { Edit, Delete } from '@element-plus/icons-vue';
+import type { FieldConfig } from '../utils/types';
+import AnalysisComponent from '../renderer/analysis/index.vue';
+import TypeParser from '../utils/analysis';
 
 // Props
 interface Props {
-  fields: FieldConfig[]
-  modelValue?: any
-  disabled?: boolean
-  showActions?: boolean
+  fields: FieldConfig[];
+  modelValue?: any;
+  disabled?: boolean;
+  showActions?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  showActions: true
-})
+  showActions: true,
+});
 
 // Emits
 interface Emits {
-  'update:modelValue': [value: any]
-  'edit': [index: number]
-  'delete': [index: number]
+  'update:modelValue': [value: any];
+  edit: [index: number];
+  delete: [index: number];
 }
 
-const emit = defineEmits<Emits>()
+const emit = defineEmits<Emits>();
 
 // 响应式数据
 const model = computed({
   get: () => props.modelValue || {},
-  set: (value) => emit('update:modelValue', value)
-})
+  set: value => emit('update:modelValue', value),
+});
 
 const getFieldLabel = (field: FieldConfig) => {
   if (field.type === 'custom' && field.customParams?.label) {
-    return field.customParams.label + ':'
+    return field.customParams.label + ':';
   }
 
-  const baseLabel = field.label || field.key
+  const baseLabel = field.label || field.key;
 
   if (baseLabel) {
-    return baseLabel + ':'
+    return baseLabel + ':';
   }
 
-  return ''
-}
+  return '';
+};
 
 const getFieldRequired = (field: FieldConfig) => {
   if (field.type === 'custom' && field.customParams?.required !== undefined) {
-    return field.customParams.required
+    return field.customParams.required;
   }
-  return field.required
-}
+  return field.required;
+};
 
 const getFieldDescription = (field: FieldConfig) => {
   if (field.type === 'custom' && field.customParams?.description) {
-    return field.customParams.description
+    return field.customParams.description;
   }
-  return field.description
-}
+  return field.description;
+};
 
 const getFieldValue = (field: FieldConfig) => {
-  if (!field.key) return field.customParams?.default
+  if (!field.key) return field.customParams?.default;
 
-  const currentValue = model.value[field.key]
+  const currentValue = model.value[field.key];
   if (currentValue !== undefined) {
-    return currentValue
+    return currentValue;
   }
 
   // 为数组字段提供默认初始数据
   if (field.type === 'array') {
-    const typeObj = getArrayTypeObj(field)
-    const defaultArray = typeChangeForBuilder(typeObj)
+    const typeObj = getArrayTypeObj(field);
+    const defaultArray = typeChangeForBuilder(typeObj);
     // 自动设置默认值到模型中
     if (field.key) {
-      setFieldValue(field, defaultArray)
+      setFieldValue(field, defaultArray);
     } else {
       // 对于没有 key 的字段（单个字段情况），直接使用默认值
-      field.customParams = field.customParams || {}
-      field.customParams.default = defaultArray
+      field.customParams = field.customParams || {};
+      field.customParams.default = defaultArray;
     }
-    return defaultArray
+    return defaultArray;
   }
-
 
   // 为对象字段提供默认初始数据
   if (field.type === 'object') {
-    const typeObj = getObjectTypeObj(field)
-    const defaultObject = typeChangeForBuilder(typeObj)
+    const typeObj = getObjectTypeObj(field);
+    const defaultObject = typeChangeForBuilder(typeObj);
     // 自动设置默认值到模型中
     if (field.key) {
-      setFieldValue(field, defaultObject)
+      setFieldValue(field, defaultObject);
     } else {
       // 对于没有 key 的字段（单个字段情况），直接使用默认值
-      field.customParams = field.customParams || {}
-      field.customParams.default = defaultObject
+      field.customParams = field.customParams || {};
+      field.customParams.default = defaultObject;
     }
-    return defaultObject
+    return defaultObject;
   }
 
   // 为表单字段提供默认初始数据
   if (field.type === 'form') {
-    const typeObj = getFormTypeObj(field)
-    const defaultObject = typeChangeForBuilder(typeObj)
+    const typeObj = getFormTypeObj(field);
+    const defaultObject = typeChangeForBuilder(typeObj);
     // 自动设置默认值到模型中
     if (field.key) {
-      setFieldValue(field, defaultObject)
+      setFieldValue(field, defaultObject);
     } else {
       // 对于没有 key 的字段（单个字段情况），直接使用默认值
-      field.customParams = field.customParams || {}
-      field.customParams.default = defaultObject
+      field.customParams = field.customParams || {};
+      field.customParams.default = defaultObject;
     }
-    return defaultObject
+    return defaultObject;
   }
 
-  return field.customParams?.default
-}
+  return field.customParams?.default;
+};
 
 const setFieldValue = (field: FieldConfig, value: any) => {
-  if (!field.key) return
-  const newModel = { ...model.value }
-  newModel[field.key] = value
-  model.value = newModel
-}
+  if (!field.key) return;
+  const newModel = { ...model.value };
+  newModel[field.key] = value;
+  model.value = newModel;
+};
 
 const getFieldStyle = (field: FieldConfig): CSSProperties => {
   if (typeof field.style === 'string') {
-    const styles: CSSProperties = {}
+    const styles: CSSProperties = {};
     field.style.split(';').forEach(rule => {
-      const [property, value] = rule.split(':').map(s => s.trim())
+      const [property, value] = rule.split(':').map(s => s.trim());
       if (property && value) {
-        styles[property as any] = value
+        styles[property as any] = value;
       }
-    })
-    return styles
+    });
+    return styles;
   }
-  return field.style || {}
-}
+  return field.style || {};
+};
 
 const convertPropertiesToFields = (properties: any[]): FieldConfig[] => {
   return properties.map(prop => ({
@@ -202,38 +201,38 @@ const convertPropertiesToFields = (properties: any[]): FieldConfig[] => {
       showAlpha: false,
       allowHalf: false,
       showInput: false,
-      properties: []
-    }
-  }))
-}
+      properties: [],
+    },
+  }));
+};
 
 const getObjectPropertyValue = (field: FieldConfig, propKey: string) => {
-  const fieldValue = getFieldValue(field)
-  return fieldValue && typeof fieldValue === 'object' ? fieldValue[propKey] : undefined
-}
+  const fieldValue = getFieldValue(field);
+  return fieldValue && typeof fieldValue === 'object' ? fieldValue[propKey] : undefined;
+};
 
 const setObjectPropertyValue = (field: FieldConfig, propKey: string, value: any) => {
-  const currentValue = getFieldValue(field) || {}
-  const newValue = { ...currentValue, [propKey]: value }
-  setFieldValue(field, newValue)
-}
+  const currentValue = getFieldValue(field) || {};
+  const newValue = { ...currentValue, [propKey]: value };
+  setFieldValue(field, newValue);
+};
 
 const getArrayValue = (field: FieldConfig) => {
-  const value = getFieldValue(field)
-  return Array.isArray(value) ? value : []
-}
+  const value = getFieldValue(field);
+  return Array.isArray(value) ? value : [];
+};
 
 const addArrayItem = (field: FieldConfig) => {
-  const currentArray = getArrayValue(field)
-  const newArray = [...currentArray, '']
-  setFieldValue(field, newArray)
-}
+  const currentArray = getArrayValue(field);
+  const newArray = [...currentArray, ''];
+  setFieldValue(field, newArray);
+};
 
 const removeArrayItem = (field: FieldConfig, index: number) => {
-  const currentArray = getArrayValue(field)
-  const newArray = currentArray.filter((_, i) => i !== index)
-  setFieldValue(field, newArray)
-}
+  const currentArray = getArrayValue(field);
+  const newArray = currentArray.filter((_, i) => i !== index);
+  setFieldValue(field, newArray);
+};
 
 const getArrayTypeObj = (field: FieldConfig) => {
   if (field.arrayItemType === 'object' && field.objectProps) {
@@ -243,29 +242,30 @@ const getArrayTypeObj = (field: FieldConfig) => {
         type: 'object',
         fields: field.objectProps.map(prop => ({
           key: prop.key,
-          type: { type: prop.type }
-        }))
-      }
-    }
+          type: { type: prop.type },
+        })),
+      },
+    };
   }
 
   return {
     type: 'array',
     elementType: {
-      type: field.arrayItemType || 'string'
-    }
-  }
-}
+      type: field.arrayItemType || 'string',
+    },
+  };
+};
 
 const getObjectTypeObj = (field: FieldConfig) => {
   return {
     type: 'object',
-    fields: field.objectProps?.map(prop => ({
-      key: prop.key,
-      type: getTypeObjForProperty(prop)
-    })) || []
-  }
-}
+    fields:
+      field.objectProps?.map(prop => ({
+        key: prop.key,
+        type: getTypeObjForProperty(prop),
+      })) || [],
+  };
+};
 
 const getTypeObjForProperty = (prop: any): any => {
   if (prop.type === 'object' && prop.objectProps) {
@@ -274,112 +274,113 @@ const getTypeObjForProperty = (prop: any): any => {
       type: 'object',
       fields: prop.objectProps.map((nestedProp: any) => ({
         key: nestedProp.key,
-        type: getTypeObjForProperty(nestedProp)
-      }))
-    }
+        type: getTypeObjForProperty(nestedProp),
+      })),
+    };
   } else if (prop.type === 'array' && prop.arrayItemType) {
     // 处理数组类型
     return {
       type: 'array',
-      elementType: prop.arrayItemType === 'object' && prop.objectProps
-        ? {
-            type: 'object',
-            fields: prop.objectProps.map((nestedProp: any) => ({
-              key: nestedProp.key,
-              type: getTypeObjForProperty(nestedProp)
-            }))
-          }
-        : { type: prop.arrayItemType || 'string' }
-    }
+      elementType:
+        prop.arrayItemType === 'object' && prop.objectProps
+          ? {
+              type: 'object',
+              fields: prop.objectProps.map((nestedProp: any) => ({
+                key: nestedProp.key,
+                type: getTypeObjForProperty(nestedProp),
+              })),
+            }
+          : { type: prop.arrayItemType || 'string' },
+    };
   } else {
     // 基础类型
-    return { type: prop.type }
+    return { type: prop.type };
   }
-}
+};
 
 const getDefaultArrayItem = (field: FieldConfig) => {
-  const itemType = field.arrayItemType || 'string'
+  const itemType = field.arrayItemType || 'string';
 
   switch (itemType) {
     case 'string':
-      return ''
+      return '';
     case 'number':
-      return 0
+      return 0;
     case 'boolean':
-      return false
+      return false;
     case 'object':
       if (field.objectProps) {
-        const obj: any = {}
+        const obj: any = {};
         field.objectProps.forEach(prop => {
           switch (prop.type) {
             case 'string':
-              obj[prop.key] = ''
-              break
+              obj[prop.key] = '';
+              break;
             case 'number':
-              obj[prop.key] = 0
-              break
+              obj[prop.key] = 0;
+              break;
             case 'boolean':
-              obj[prop.key] = false
-              break
+              obj[prop.key] = false;
+              break;
             default:
-              obj[prop.key] = ''
+              obj[prop.key] = '';
           }
-        })
-        return obj
+        });
+        return obj;
       }
-      return {}
+      return {};
     default:
-      return ''
-    }
+      return '';
   }
-
+};
 
 // 使用与渲染器相同的 typeChange 逻辑
 const typeChangeForBuilder = (obj: any): any => {
   if (!obj || typeof obj !== 'object') {
-    return ''
+    return '';
   }
 
   switch (obj.type) {
-    case "array":
-      return obj.elementType ? [typeChangeForBuilder(obj.elementType)] : []
-    case "object":
-      const data: any = {}
+    case 'array':
+      return obj.elementType ? [typeChangeForBuilder(obj.elementType)] : [];
+    case 'object':
+      const data: any = {};
       if (obj.fields && Array.isArray(obj.fields)) {
         for (let i = 0; i < obj.fields.length; i++) {
-          const field = obj.fields[i]
+          const field = obj.fields[i];
           if (field && field.key && field.type) {
-            data[field.key] = typeChangeForBuilder(field.type)
+            data[field.key] = typeChangeForBuilder(field.type);
           }
         }
       }
-      return data
-    case "string":
-      return ""
-    case "number":
-      return 0
-    case "boolean":
-      return false
+      return data;
+    case 'string':
+      return '';
+    case 'number':
+      return 0;
+    case 'boolean':
+      return false;
     default:
-      return ""
+      return '';
   }
-}
+};
 
 const getFormTypeObj = (field: FieldConfig) => {
   return {
     type: 'object',
-    fields: field.objectProps?.map(prop => ({
-      key: prop.key,
-      type: getTypeObjForProperty(prop)
-    })) || []
-  }
-}
+    fields:
+      field.objectProps?.map(prop => ({
+        key: prop.key,
+        type: getTypeObjForProperty(prop),
+      })) || [],
+  };
+};
 
 // 将基础字段转换为 AnalysisComponent 的 typeObj 格式
 const getFieldTypeObj = (field: FieldConfig) => {
   // 处理自定义配置格式，使用 TypeParser 统一解析
   if (typeof field.config === 'string' && field.config.startsWith('<') && field.config.endsWith('>')) {
-    return TypeParser.parseType(field.config)
+    return TypeParser.parseType(field.config);
   }
 
   // 处理直接的对象配置格式 <{"type":"object","properties":[...]}>
@@ -388,57 +389,57 @@ const getFieldTypeObj = (field: FieldConfig) => {
       type: 'object',
       fields: field.properties.map(prop => ({
         key: prop.key,
-        type: getCustomTypeObjForProperty(prop)
-      }))
-    }
+        type: getCustomTypeObjForProperty(prop),
+      })),
+    };
   }
 
   // 处理自定义字段
   if (field.type === 'custom') {
     if (field.customParams?.type === 'object') {
-      return getCustomObjectTypeObj(field)
+      return getCustomObjectTypeObj(field);
     } else if (field.customParams?.type === 'form') {
-      return getCustomFormTypeObj(field)
+      return getCustomFormTypeObj(field);
     } else {
-      return { type: field.customParams?.type || 'string' }
+      return { type: field.customParams?.type || 'string' };
     }
   }
 
   // 处理基础字段类型
   switch (field.type) {
     case 'object':
-      return getObjectTypeObj(field)
+      return getObjectTypeObj(field);
     case 'array':
-      return getArrayTypeObj(field)
+      return getArrayTypeObj(field);
     default:
-      return { type: field.type }
+      return { type: field.type };
   }
-}
+};
 
 // 自定义字段的类型对象转换函数
 const getCustomObjectTypeObj = (field: FieldConfig) => {
   // 处理直接的对象配置格式 <{"type":"object","properties":[...]}>
-  const properties = field.customParams?.properties || field.properties || []
+  const properties = field.customParams?.properties || field.properties || [];
   return {
     type: 'object',
     fields: properties.map(prop => ({
       key: prop.key,
-      type: getCustomTypeObjForProperty(prop)
-    }))
-  }
-}
+      type: getCustomTypeObjForProperty(prop),
+    })),
+  };
+};
 
 const getCustomFormTypeObj = (field: FieldConfig) => {
   // 处理直接的对象配置格式 <{"type":"form","properties":[...]}>
-  const properties = field.customParams?.properties || field.properties || []
+  const properties = field.customParams?.properties || field.properties || [];
   return {
     type: 'object',
     fields: properties.map(prop => ({
       key: prop.key,
-      type: getCustomTypeObjForProperty(prop)
-    }))
-  }
-}
+      type: getCustomTypeObjForProperty(prop),
+    })),
+  };
+};
 
 // 递归处理自定义字段属性的类型转换
 const getCustomTypeObjForProperty = (prop: any): any => {
@@ -447,17 +448,17 @@ const getCustomTypeObjForProperty = (prop: any): any => {
       type: 'object',
       fields: prop.properties.map((nestedProp: any) => ({
         key: nestedProp.key,
-        type: getCustomTypeObjForProperty(nestedProp)
-      }))
-    }
+        type: getCustomTypeObjForProperty(nestedProp),
+      })),
+    };
   } else if (prop.type === 'form' && prop.properties && prop.properties.length > 0) {
     return {
       type: 'object',
       fields: prop.properties.map((nestedProp: any) => ({
         key: nestedProp.key,
-        type: getCustomTypeObjForProperty(nestedProp)
-      }))
-    }
+        type: getCustomTypeObjForProperty(nestedProp),
+      })),
+    };
   } else if (prop.type === 'array') {
     if (prop.arrayItemType === 'object' && prop.properties && prop.properties.length > 0) {
       return {
@@ -466,10 +467,10 @@ const getCustomTypeObjForProperty = (prop: any): any => {
           type: 'object',
           fields: prop.properties.map((nestedProp: any) => ({
             key: nestedProp.key,
-            type: getCustomTypeObjForProperty(nestedProp)
-          }))
-        }
-      }
+            type: getCustomTypeObjForProperty(nestedProp),
+          })),
+        },
+      };
     } else if (prop.arrayItemType === 'form' && prop.properties && prop.properties.length > 0) {
       return {
         type: 'array',
@@ -477,20 +478,20 @@ const getCustomTypeObjForProperty = (prop: any): any => {
           type: 'object',
           fields: prop.properties.map((nestedProp: any) => ({
             key: nestedProp.key,
-            type: getCustomTypeObjForProperty(nestedProp)
-          }))
-        }
-      }
+            type: getCustomTypeObjForProperty(nestedProp),
+          })),
+        },
+      };
     } else {
       return {
         type: 'array',
-        elementType: { type: prop.arrayItemType || 'string' }
-      }
+        elementType: { type: prop.arrayItemType || 'string' },
+      };
     }
   } else {
-    return { type: prop.type || 'string' }
+    return { type: prop.type || 'string' };
   }
-}
+};
 
 // getDefaultArrayItem 函数已被 typeChangeForBuilder 替代
 </script>

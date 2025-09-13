@@ -101,7 +101,7 @@ const handleSearch = async () => {
     // const response = await getAwsStatements(queryForm);
     // tableData.value = response.data.list;
     // total.value = response.data.total;
-    
+
     // 模拟数据
     tableData.value = [
       {
@@ -111,7 +111,7 @@ const handleSearch = async () => {
         billMonth: '2024-01',
         totalAmount: '1,234.56',
         status: '1',
-        createTime: '2024-01-15 10:30:00'
+        createTime: '2024-01-15 10:30:00',
       },
       {
         id: 2,
@@ -120,8 +120,8 @@ const handleSearch = async () => {
         billMonth: '2024-01',
         totalAmount: '567.89',
         status: '0',
-        createTime: '2024-01-15 11:00:00'
-      }
+        createTime: '2024-01-15 11:00:00',
+      },
     ];
     total.value = 2;
   } catch (error) {
@@ -198,20 +198,20 @@ onMounted(() => {
 <style scoped lang="scss">
 .aws-statement {
   padding: 20px;
-  
+
   .search-form {
     margin-bottom: 20px;
   }
-  
+
   .table-toolbar {
     margin-bottom: 20px;
   }
-  
+
   .amount {
     font-weight: bold;
     color: #409eff;
   }
-  
+
   :deep(.el-pagination) {
     margin-top: 20px;
     justify-content: flex-end;

@@ -11,37 +11,62 @@
           <!-- 字段输入控件 -->
           <div class="value-input">
             <!-- 单选框组件 -->
-            <el-radio-group v-if="field.type === 'radio'" v-model="fieldValues[field.key]" v-bind="getFieldProps(field)"
-              :disabled="disabled">
+            <el-radio-group
+              v-if="field.type === 'radio'"
+              v-model="fieldValues[field.key]"
+              v-bind="getFieldProps(field)"
+              :disabled="disabled"
+            >
               <el-radio v-for="option in field.options || []" :key="option.value" :value="option.value">
                 {{ option.label }}
               </el-radio>
             </el-radio-group>
 
             <!-- 复选框组件 -->
-            <el-checkbox-group v-else-if="field.type === 'checkbox'" v-model="fieldValues[field.key]"
-              v-bind="getFieldProps(field)" :disabled="disabled">
+            <el-checkbox-group
+              v-else-if="field.type === 'checkbox'"
+              v-model="fieldValues[field.key]"
+              v-bind="getFieldProps(field)"
+              :disabled="disabled"
+            >
               <el-checkbox v-for="option in field.options || []" :key="option.value" :value="option.value">
                 {{ option.label }}
               </el-checkbox>
             </el-checkbox-group>
 
             <!-- 选择器组件 -->
-            <el-select v-else-if="['select', 'multiSelect'].includes(field.type)" v-model="fieldValues[field.key]"
-              v-bind="getFieldProps(field)" :disabled="disabled">
-              <el-option v-for="option in field.options || []" :key="option.value" :label="option.label"
-                :value="option.value" />
+            <el-select
+              v-else-if="['select', 'multiSelect'].includes(field.type)"
+              v-model="fieldValues[field.key]"
+              v-bind="getFieldProps(field)"
+              :disabled="disabled"
+            >
+              <el-option
+                v-for="option in field.options || []"
+                :key="option.value"
+                :label="option.label"
+                :value="option.value"
+              />
             </el-select>
 
             <!-- 数组类型组件 -->
             <div v-else-if="field.type === 'array'" class="array-field">
-              <CustomFieldBuilder v-model="fieldValues[field.key]" :disabled="disabled"
-                :show-validation="showValidation" :show-config="false" />
+              <CustomFieldBuilder
+                v-model="fieldValues[field.key]"
+                :disabled="disabled"
+                :show-validation="showValidation"
+                :show-config="false"
+              />
             </div>
 
             <!-- 其他组件 -->
-            <component v-else :is="getFieldComponent(field.type)" v-model="fieldValues[field.key]"
-              v-bind="getFieldProps(field)" :disabled="disabled" />
+            <component
+              v-else
+              :is="getFieldComponent(field.type)"
+              v-model="fieldValues[field.key]"
+              v-bind="getFieldProps(field)"
+              :disabled="disabled"
+            />
           </div>
 
           <!-- 设置按钮 -->
@@ -69,19 +94,21 @@
 
     <!-- 添加字段按钮 -->
     <div class="add-field">
-      <el-button type="primary" @click="addField">
-        添加字段
-      </el-button>
+      <el-button type="primary" @click="addField"> 添加字段 </el-button>
     </div>
 
     <!-- 配置输入框 -->
     <div v-if="showConfig" class="config-input">
       <el-form-item label="配置JSON:">
-        <el-input v-model="configJsonString" type="textarea" :rows="10" placeholder="请输入字段配置的JSON格式数据"
-          @input="onConfigJsonChange" />
+        <el-input
+          v-model="configJsonString"
+          type="textarea"
+          :rows="10"
+          placeholder="请输入字段配置的JSON格式数据"
+          @input="onConfigJsonChange"
+        />
       </el-form-item>
     </div>
-
   </div>
   <!-- 字段配置弹窗 -->
   <el-dialog v-model="configDialogVisible" title="字段配置" width="600px" @close="closeFieldConfig" append-to-body>
@@ -106,7 +133,12 @@
         </el-form-item>
 
         <el-form-item label="字段描述">
-          <el-input v-model="currentField.description" type="textarea" :rows="2" placeholder="字段的描述信息，显示在输入框下方" />
+          <el-input
+            v-model="currentField.description"
+            type="textarea"
+            :rows="2"
+            placeholder="字段的描述信息，显示在输入框下方"
+          />
         </el-form-item>
 
         <el-form-item label="是否必填">
@@ -125,9 +157,7 @@
               <el-input v-model="option.value" placeholder="选项值" />
               <el-button size="small" type="danger" :icon="Delete" @click="removeOption(idx)" />
             </div>
-            <el-button size="small" @click="addOption">
-              添加选项
-            </el-button>
+            <el-button size="small" @click="addOption"> 添加选项 </el-button>
           </div>
         </el-form-item>
 
@@ -169,68 +199,68 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, nextTick, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Setting, Delete } from '@element-plus/icons-vue'
+import { ref, reactive, computed, nextTick, watch } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { Setting, Delete } from '@element-plus/icons-vue';
 defineOptions({
-  name: 'CustomFieldBuilder'
-})
+  name: 'CustomFieldBuilder',
+});
 /**
  * 字段配置接口
  */
 interface FieldConfig {
-  id: string
-  type: string
-  key: string
-  label?: string
-  placeholder?: string
-  description?: string
-  required?: boolean
-  disabled?: boolean
-  options?: Array<{ label: string; value: any }>
-  min?: number
-  max?: number
-  step?: number
-  rows?: number
-  valueFormat?: string
-  format?: string
-  defaultValue?: any
-  [key: string]: any
+  id: string;
+  type: string;
+  key: string;
+  label?: string;
+  placeholder?: string;
+  description?: string;
+  required?: boolean;
+  disabled?: boolean;
+  options?: Array<{ label: string; value: any }>;
+  min?: number;
+  max?: number;
+  step?: number;
+  rows?: number;
+  valueFormat?: string;
+  format?: string;
+  defaultValue?: any;
+  [key: string]: any;
 }
 
 /**
  * 组件属性
  */
 interface Props {
-  modelValue?: FieldConfig[]
-  disabled?: boolean
-  showValidation?: boolean
-  showConfig?: boolean
+  modelValue?: FieldConfig[];
+  disabled?: boolean;
+  showValidation?: boolean;
+  showConfig?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   disabled: false,
   showValidation: false,
-  showConfig: true
-})
+  showConfig: true,
+});
 
 const emit = defineEmits<{
-  'update:modelValue': [value: FieldConfig[]]
-}>()
+  'update:modelValue': [value: FieldConfig[]];
+}>();
 
 // 字段列表
-const fields = ref<FieldConfig[]>([])
+const fields = ref<FieldConfig[]>([]);
 
 // 字段值
-const fieldValues = ref<Record<string, any>>({})
+const fieldValues = ref<Record<string, any>>({});
 
 // 字段配置弹窗
-const configDialogVisible = ref(false)
-const currentField = ref<FieldConfig | null>(null)
-const currentFieldIndex = ref(-1)
+const configDialogVisible = ref(false);
+const currentField = ref<FieldConfig | null>(null);
+const currentFieldIndex = ref(-1);
 
 // 配置JSON字符串
-const configJsonString = ref('')
+const configJsonString = ref('');
 
 // 字段类型选项
 const fieldTypes = [
@@ -250,8 +280,8 @@ const fieldTypes = [
   { label: '评分', value: 'rate' },
   { label: '滑块', value: 'slider' },
   { label: '颜色选择', value: 'color' },
-  { label: '数组字段', value: 'array' }
-]
+  { label: '数组字段', value: 'array' },
+];
 
 /**
  * 获取字段组件
@@ -273,10 +303,10 @@ const getFieldComponent = (type: string) => {
     time: 'el-time-picker',
     rate: 'el-rate',
     slider: 'el-slider',
-    color: 'el-color-picker'
-  }
-  return componentMap[type] || 'el-input'
-}
+    color: 'el-color-picker',
+  };
+  return componentMap[type] || 'el-input';
+};
 
 /**
  * 获取字段属性
@@ -284,51 +314,51 @@ const getFieldComponent = (type: string) => {
 const getFieldProps = (field: FieldConfig) => {
   const baseProps: any = {
     placeholder: field.placeholder,
-    disabled: field.disabled
-  }
+    disabled: field.disabled,
+  };
 
   switch (field.type) {
     case 'textarea':
-      return { ...baseProps, type: 'textarea', rows: field.rows || 4 }
+      return { ...baseProps, type: 'textarea', rows: field.rows || 4 };
     case 'password':
-      return { ...baseProps, type: 'password', showPassword: true }
+      return { ...baseProps, type: 'password', showPassword: true };
     case 'number':
-      return { ...baseProps, min: field.min, max: field.max, step: field.step }
+      return { ...baseProps, min: field.min, max: field.max, step: field.step };
     case 'select':
     case 'multiSelect':
       return {
         ...baseProps,
         multiple: field.type === 'multiSelect',
-        clearable: true
-      }
+        clearable: true,
+      };
     case 'date':
-      return { ...baseProps, type: 'date', valueFormat: field.valueFormat, format: field.format }
+      return { ...baseProps, type: 'date', valueFormat: field.valueFormat, format: field.format };
     case 'datetime':
-      return { ...baseProps, type: 'datetime', valueFormat: field.valueFormat }
+      return { ...baseProps, type: 'datetime', valueFormat: field.valueFormat };
     case 'daterange':
-      return { ...baseProps, type: 'daterange', valueFormat: field.valueFormat }
+      return { ...baseProps, type: 'daterange', valueFormat: field.valueFormat };
     case 'time':
-      return { ...baseProps, valueFormat: 'HH:mm:ss' }
+      return { ...baseProps, valueFormat: 'HH:mm:ss' };
     case 'slider':
-      return { ...baseProps, min: field.min || 0, max: field.max || 100, step: field.step || 1 }
+      return { ...baseProps, min: field.min || 0, max: field.max || 100, step: field.step || 1 };
     default:
-      return baseProps
+      return baseProps;
   }
-}
+};
 
 /**
  * 判断是否为选择器类型
  */
 const isSelectType = (type: string) => {
-  return ['select', 'multiSelect', 'radio', 'checkbox'].includes(type)
-}
+  return ['select', 'multiSelect', 'radio', 'checkbox'].includes(type);
+};
 
 /**
  * 判断是否为日期类型
  */
 const isDateType = (type: string) => {
-  return ['date', 'datetime', 'daterange', 'time'].includes(type)
-}
+  return ['date', 'datetime', 'daterange', 'time'].includes(type);
+};
 
 /**
  * 添加字段
@@ -336,17 +366,17 @@ const isDateType = (type: string) => {
 const addField = () => {
   // 生成不重复的key
   const generateUniqueKey = () => {
-    const existingKeys = fields.value.map(field => field.key)
-    let counter = 1
-    let newKey = `field_${counter}`
+    const existingKeys = fields.value.map(field => field.key);
+    let counter = 1;
+    let newKey = `field_${counter}`;
 
     while (existingKeys.includes(newKey)) {
-      counter++
-      newKey = `field_${counter}`
+      counter++;
+      newKey = `field_${counter}`;
     }
 
-    return newKey
-  }
+    return newKey;
+  };
 
   const newField: FieldConfig = {
     id: `field_${Date.now()}`,
@@ -355,12 +385,12 @@ const addField = () => {
     label: '',
     placeholder: '请输入',
     required: false,
-    disabled: false
-  }
+    disabled: false,
+  };
 
-  fields.value.push(newField)
-  fieldValues.value[newField.key] = getDefaultValue(newField.type)
-}
+  fields.value.push(newField);
+  fieldValues.value[newField.key] = getDefaultValue(newField.type);
+};
 
 /**
  * 获取字段类型的默认值
@@ -368,97 +398,95 @@ const addField = () => {
 const getDefaultValue = (type: string) => {
   switch (type) {
     case 'number':
-      return 0
+      return 0;
     case 'switch':
-      return false
+      return false;
     case 'multiSelect':
     case 'checkbox':
-      return []
+      return [];
     case 'rate':
-      return 0
+      return 0;
     case 'slider':
-      return 0
+      return 0;
     case 'array':
-      return []
+      return [];
     default:
-      return ''
+      return '';
   }
-}
+};
 
 /**
  * 删除字段
  */
 const removeField = (index: number) => {
-  const field = fields.value[index]
+  const field = fields.value[index];
   if (field) {
-    delete fieldValues.value[field.key]
-    fields.value.splice(index, 1)
+    delete fieldValues.value[field.key];
+    fields.value.splice(index, 1);
   }
-}
-
-
+};
 
 /**
  * 更新字段Label
  */
 const updateFieldLabel = (index: number, newLabel: string) => {
-  const field = fields.value[index]
-  const oldLabel = field.label
+  const field = fields.value[index];
+  const oldLabel = field.label;
 
   // 更新字段配置中的key
-  field.label = newLabel
+  field.label = newLabel;
 
   // 如果有旧的值，需要迁移到新的key
   if (oldLabel && fieldValues.value[oldLabel] !== undefined) {
-    fieldValues.value[newLabel] = fieldValues.value[oldLabel]
-    delete fieldValues.value[oldLabel]
+    fieldValues.value[newLabel] = fieldValues.value[oldLabel];
+    delete fieldValues.value[oldLabel];
   }
-}
+};
 
 /**
  * 打开字段配置
  */
 const openFieldConfig = (index: number) => {
-  currentFieldIndex.value = index
-  currentField.value = JSON.parse(JSON.stringify(fields.value[index]))
+  currentFieldIndex.value = index;
+  currentField.value = JSON.parse(JSON.stringify(fields.value[index]));
 
   // 确保选择器类型有options数组
   if (isSelectType(currentField.value!.type) && !currentField.value!.options) {
-    currentField.value!.options = [{ label: '选项1', value: 'option1' }]
+    currentField.value!.options = [{ label: '选项1', value: 'option1' }];
   }
 
-  configDialogVisible.value = true
-}
+  configDialogVisible.value = true;
+};
 
 /**
  * 关闭字段配置
  */
 const closeFieldConfig = () => {
-  configDialogVisible.value = false
-  currentField.value = null
-  currentFieldIndex.value = -1
-}
+  configDialogVisible.value = false;
+  currentField.value = null;
+  currentFieldIndex.value = -1;
+};
 
 /**
  * 保存字段配置
  */
 const saveFieldConfig = () => {
   if (currentField.value && currentFieldIndex.value >= 0) {
-    const oldKey = fields.value[currentFieldIndex.value].key
-    const newKey = currentField.value.key
+    const oldKey = fields.value[currentFieldIndex.value].key;
+    const newKey = currentField.value.key;
 
     // 如果key发生变化，需要更新fieldValues
     if (oldKey !== newKey) {
-      const oldValue = fieldValues.value[oldKey]
-      delete fieldValues.value[oldKey]
-      fieldValues.value[newKey] = oldValue || getDefaultValue(currentField.value.type)
+      const oldValue = fieldValues.value[oldKey];
+      delete fieldValues.value[oldKey];
+      fieldValues.value[newKey] = oldValue || getDefaultValue(currentField.value.type);
     }
 
-    fields.value[currentFieldIndex.value] = { ...currentField.value }
-    closeFieldConfig()
-    ElMessage.success('字段配置已保存')
+    fields.value[currentFieldIndex.value] = { ...currentField.value };
+    closeFieldConfig();
+    ElMessage.success('字段配置已保存');
   }
-}
+};
 
 /**
  * 字段类型变化处理
@@ -466,35 +494,35 @@ const saveFieldConfig = () => {
 const onTypeChange = () => {
   if (currentField.value) {
     // 重置类型相关的配置
-    delete currentField.value.options
-    delete currentField.value.min
-    delete currentField.value.max
-    delete currentField.value.step
-    delete currentField.value.rows
-    delete currentField.value.valueFormat
-    delete currentField.value.format
+    delete currentField.value.options;
+    delete currentField.value.min;
+    delete currentField.value.max;
+    delete currentField.value.step;
+    delete currentField.value.rows;
+    delete currentField.value.valueFormat;
+    delete currentField.value.format;
 
     // 根据新类型设置默认配置
     if (isSelectType(currentField.value.type)) {
-      currentField.value.options = [{ label: '选项1', value: 'option1' }]
+      currentField.value.options = [{ label: '选项1', value: 'option1' }];
     }
 
     if (currentField.value.type === 'number') {
-      currentField.value.min = 0
-      currentField.value.max = 100
-      currentField.value.step = 1
+      currentField.value.min = 0;
+      currentField.value.max = 100;
+      currentField.value.step = 1;
     }
 
     if (currentField.value.type === 'textarea') {
-      currentField.value.rows = 4
+      currentField.value.rows = 4;
     }
 
     if (isDateType(currentField.value.type)) {
-      currentField.value.valueFormat = 'YYYY-MM-DD'
-      currentField.value.format = 'YYYY-MM-DD'
+      currentField.value.valueFormat = 'YYYY-MM-DD';
+      currentField.value.format = 'YYYY-MM-DD';
     }
   }
-}
+};
 
 /**
  * 添加选项
@@ -503,19 +531,19 @@ const addOption = () => {
   if (currentField.value && currentField.value.options) {
     currentField.value.options.push({
       label: `选项${currentField.value.options.length + 1}`,
-      value: `option${currentField.value.options.length + 1}`
-    })
+      value: `option${currentField.value.options.length + 1}`,
+    });
   }
-}
+};
 
 /**
  * 删除选项
  */
 const removeOption = (index: number) => {
   if (currentField.value && currentField.value.options && currentField.value.options.length > 1) {
-    currentField.value.options.splice(index, 1)
+    currentField.value.options.splice(index, 1);
   }
-}
+};
 
 /**
  * 清空所有
@@ -523,100 +551,106 @@ const removeOption = (index: number) => {
 const clearAll = async () => {
   try {
     await ElMessageBox.confirm('确定要清空所有字段吗？', '确认', {
-      type: 'warning'
-    })
+      type: 'warning',
+    });
 
-    fields.value = []
-    fieldValues.value = {}
-    ElMessage.success('已清空所有字段')
+    fields.value = [];
+    fieldValues.value = {};
+    ElMessage.success('已清空所有字段');
   } catch {
     // 用户取消
   }
-}
+};
 
 /**
  * 监听字段变化，直接输出字段数组
  */
 watch(
   fields,
-  (newFields) => {
-    emit('update:modelValue', [...newFields])
+  newFields => {
+    emit('update:modelValue', [...newFields]);
   },
   { deep: true }
-)
+);
 
 /**
  * 监听外部modelValue变化，更新内部字段配置
  */
 watch(
   () => props.modelValue,
-  (newValue) => {
-    console.log('构建器字段发生变化', newValue)
+  newValue => {
+    console.log('构建器字段发生变化', newValue);
     if (newValue && Array.isArray(newValue)) {
       // 避免递归更新，比较字段数组是否真正发生变化
-      const hasChanged = newValue.length !== fields.value.length ||
+      const hasChanged =
+        newValue.length !== fields.value.length ||
         newValue.some((field, index) => {
-          const currentField = fields.value[index]
-          return !currentField || JSON.stringify(field) !== JSON.stringify(currentField)
-        })
+          const currentField = fields.value[index];
+          return !currentField || JSON.stringify(field) !== JSON.stringify(currentField);
+        });
 
       if (hasChanged) {
-        fields.value = [...newValue]
+        fields.value = [...newValue];
         // 根据字段配置初始化字段值
-        const newFieldValues: Record<string, any> = {}
+        const newFieldValues: Record<string, any> = {};
         newValue.forEach(field => {
           // 对于array类型字段，需要特殊处理defaultValue
           if (field.type === 'array' && field.defaultValue && Array.isArray(field.defaultValue)) {
             // 如果defaultValue是字段配置数组（包含type、key等字段配置属性），则初始化为空数组，避免递归问题
-            if (field.defaultValue.length > 0 && typeof field.defaultValue[0] === 'object' &&
-                field.defaultValue[0].hasOwnProperty('type') && field.defaultValue[0].hasOwnProperty('key')) {
-              newFieldValues[field.key] = []
+            if (
+              field.defaultValue.length > 0 &&
+              typeof field.defaultValue[0] === 'object' &&
+              field.defaultValue[0].hasOwnProperty('type') &&
+              field.defaultValue[0].hasOwnProperty('key')
+            ) {
+              newFieldValues[field.key] = [];
             } else {
-              newFieldValues[field.key] = field.defaultValue
+              newFieldValues[field.key] = field.defaultValue;
             }
           } else {
             // 优先使用字段的defaultValue，否则使用类型默认值
-            newFieldValues[field.key] = field.defaultValue !== undefined ? field.defaultValue : getDefaultValue(field.type)
+            newFieldValues[field.key] =
+              field.defaultValue !== undefined ? field.defaultValue : getDefaultValue(field.type);
           }
-        })
-        fieldValues.value = newFieldValues
+        });
+        fieldValues.value = newFieldValues;
         // 同步更新配置JSON字符串
-        updateConfigJsonString()
+        updateConfigJsonString();
       }
     } else {
-      fields.value = []
-      addField()
+      fields.value = [];
+      addField();
     }
   },
   { immediate: true, deep: true }
-)
+);
 
 /**
  * 监听字段值变化，将输入的值保存为字段的默认值
  */
 watch(
   fieldValues,
-  (newValues) => {
+  newValues => {
     // 将当前输入的值同步到字段配置的defaultValue中
     fields.value.forEach(field => {
       if (newValues[field.key] !== undefined) {
-        field.defaultValue = newValues[field.key]
+        field.defaultValue = newValues[field.key];
       }
-    })
+    });
   },
   { deep: true }
-)
+);
 
 /**
  * 更新配置JSON字符串
  */
 const updateConfigJsonString = () => {
   try {
-    configJsonString.value = JSON.stringify(fields.value, null, 2)
+    configJsonString.value = JSON.stringify(fields.value, null, 2);
   } catch (error) {
-    console.error('序列化配置失败:', error)
+    console.error('序列化配置失败:', error);
   }
-}
+};
 
 /**
  * 处理配置JSON输入变化
@@ -624,48 +658,47 @@ const updateConfigJsonString = () => {
 const onConfigJsonChange = (value: string) => {
   try {
     if (!value.trim()) {
-      return
+      return;
     }
 
-    const parsedConfig = JSON.parse(value)
+    const parsedConfig = JSON.parse(value);
 
     if (Array.isArray(parsedConfig)) {
       // 验证配置格式
-      const isValidConfig = parsedConfig.every(field =>
-        field && typeof field === 'object' && field.key && field.type
-      )
+      const isValidConfig = parsedConfig.every(field => field && typeof field === 'object' && field.key && field.type);
 
       if (isValidConfig) {
-        fields.value = [...parsedConfig]
+        fields.value = [...parsedConfig];
 
         // 根据新配置初始化字段值
-        const newFieldValues: Record<string, any> = {}
+        const newFieldValues: Record<string, any> = {};
         parsedConfig.forEach(field => {
-          newFieldValues[field.key] = field.defaultValue !== undefined ? field.defaultValue : getDefaultValue(field.type)
-        })
-        fieldValues.value = newFieldValues
+          newFieldValues[field.key] =
+            field.defaultValue !== undefined ? field.defaultValue : getDefaultValue(field.type);
+        });
+        fieldValues.value = newFieldValues;
 
-        ElMessage.success('配置已更新')
+        ElMessage.success('配置已更新');
       } else {
-        ElMessage.error('配置格式不正确，请检查字段是否包含必要的key和type属性')
+        ElMessage.error('配置格式不正确，请检查字段是否包含必要的key和type属性');
       }
     } else {
-      ElMessage.error('配置必须是数组格式')
+      ElMessage.error('配置必须是数组格式');
     }
   } catch (error) {
     // JSON解析错误时不显示错误信息，允许用户继续编辑
-    console.warn('JSON解析失败:', error)
+    console.warn('JSON解析失败:', error);
   }
-}
+};
 
 // 监听字段变化，同步更新配置JSON字符串
 watch(
   fields,
   () => {
-    updateConfigJsonString()
+    updateConfigJsonString();
   },
   { deep: true, immediate: true }
-)
+);
 
 /**
  * 从JSON字符串或普通字符串生成字段配置
@@ -674,23 +707,23 @@ watch(
 const generateConfigFromString = (input: string) => {
   try {
     // 尝试解析为JSON
-    const parsedData = JSON.parse(input)
+    const parsedData = JSON.parse(input);
 
     if (typeof parsedData === 'object' && parsedData !== null) {
       // 如果是对象，将key作为label生成字段配置
       const newFields: FieldConfig[] = Object.keys(parsedData).map((key, index) => {
-        const value = parsedData[key]
-        let fieldType = 'string'
+        const value = parsedData[key];
+        let fieldType = 'string';
 
         // 根据值的类型推断字段类型
         if (typeof value === 'number') {
-          fieldType = 'number'
+          fieldType = 'number';
         } else if (typeof value === 'boolean') {
-          fieldType = 'switch'
+          fieldType = 'switch';
         } else if (Array.isArray(value)) {
-          fieldType = 'select'
+          fieldType = 'select';
         } else if (typeof value === 'string' && value.length > 50) {
-          fieldType = 'textarea'
+          fieldType = 'textarea';
         }
 
         const fieldConfig: FieldConfig = {
@@ -700,43 +733,43 @@ const generateConfigFromString = (input: string) => {
           type: fieldType,
           placeholder: `请输入${key}`,
           required: false,
-          defaultValue: value
-        }
+          defaultValue: value,
+        };
 
         // 如果是数组类型，生成选项
         if (Array.isArray(value)) {
           fieldConfig.options = value.map((item, idx) => ({
             label: String(item),
-            value: String(item)
-          }))
+            value: String(item),
+          }));
         }
 
-        return fieldConfig
-      })
+        return fieldConfig;
+      });
 
       // 更新字段配置
-      fields.value = newFields
+      fields.value = newFields;
 
       // 初始化字段值
-      const newFieldValues: Record<string, any> = {}
+      const newFieldValues: Record<string, any> = {};
       newFields.forEach(field => {
-        newFieldValues[field.key] = field.defaultValue !== undefined ? field.defaultValue : getDefaultValue(field.type)
-      })
-      fieldValues.value = newFieldValues
+        newFieldValues[field.key] = field.defaultValue !== undefined ? field.defaultValue : getDefaultValue(field.type);
+      });
+      fieldValues.value = newFieldValues;
 
-      ElMessage.success(`成功生成${newFields.length}个字段配置`)
-      return newFields
+      ElMessage.success(`成功生成${newFields.length}个字段配置`);
+      return newFields;
     } else {
-      throw new Error('解析的数据不是对象格式')
+      throw new Error('解析的数据不是对象格式');
     }
   } catch (error) {
     // 如果JSON解析失败，当作普通字符串处理
-    console.warn('JSON解析失败，当作普通字符串处理:', error)
+    console.warn('JSON解析失败，当作普通字符串处理:', error);
 
     // 将字符串按行分割，每行作为一个字段
-    const lines = input.split('\n').filter(line => line.trim())
+    const lines = input.split('\n').filter(line => line.trim());
     const newFields: FieldConfig[] = lines.map((line, index) => {
-      const trimmedLine = line.trim()
+      const trimmedLine = line.trim();
       return {
         id: `field_${Date.now()}_${index}`,
         key: `field_${index + 1}`,
@@ -744,38 +777,38 @@ const generateConfigFromString = (input: string) => {
         type: 'string',
         placeholder: `请输入${trimmedLine}`,
         required: false,
-        defaultValue: ''
-      }
-    })
+        defaultValue: '',
+      };
+    });
 
     if (newFields.length > 0) {
       // 更新字段配置
-      fields.value = newFields
+      fields.value = newFields;
 
       // 初始化字段值
-      const newFieldValues: Record<string, any> = {}
+      const newFieldValues: Record<string, any> = {};
       newFields.forEach(field => {
-        newFieldValues[field.key] = getDefaultValue(field.type)
-      })
-      fieldValues.value = newFieldValues
+        newFieldValues[field.key] = getDefaultValue(field.type);
+      });
+      fieldValues.value = newFieldValues;
 
-      ElMessage.success(`成功生成${newFields.length}个字段配置`)
-      return newFields
+      ElMessage.success(`成功生成${newFields.length}个字段配置`);
+      return newFields;
     } else {
-      ElMessage.error('输入内容为空或格式不正确')
-      return []
+      ElMessage.error('输入内容为空或格式不正确');
+      return [];
     }
   }
-}
+};
 
 // 对外暴露方法
 defineExpose({
-  generateConfigFromString
-})
+  generateConfigFromString,
+});
 
 // 如果没有外部配置传入且显示配置面板，初始化一个默认字段
 if ((!props.modelValue || props.modelValue.length === 0) && props.showConfig) {
-  addField()
+  addField();
 }
 </script>
 
@@ -824,8 +857,6 @@ if ((!props.modelValue || props.modelValue.length === 0) && props.showConfig) {
   padding: 12px;
   background-color: #fafafa;
 }
-
-
 
 .field-description {
   margin-top: 4px;

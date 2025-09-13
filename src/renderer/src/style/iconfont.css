@@ -1,17 +1,14 @@
 @font-face {
-  font-family: 'yuxiangfont'; /* Project id 3964847 */
-  src: url('https://at.alicdn.com/t/c/font_3964847_wamxk9tpzp.woff2?t=1691563139510')
-      format('woff2'),
-    url('https://at.alicdn.com/t/c/font_3964847_wamxk9tpzp.woff?t=1691563139510')
-      format('woff'),
-    url('https://at.alicdn.com/t/c/font_3964847_wamxk9tpzp.ttf?t=1691563139510')
-      format('truetype'),
-    url('https://at.alicdn.com/t/c/font_3964847_wamxk9tpzp.svg?t=1691563139510#yuxiangfont')
-      format('svg');
+  font-family: "yuxiangfont"; /* Project id 3964847 */
+  src:
+    url("https://at.alicdn.com/t/c/font_3964847_wamxk9tpzp.woff2?t=1691563139510") format("woff2"),
+    url("https://at.alicdn.com/t/c/font_3964847_wamxk9tpzp.woff?t=1691563139510") format("woff"),
+    url("https://at.alicdn.com/t/c/font_3964847_wamxk9tpzp.ttf?t=1691563139510") format("truetype"),
+    url("https://at.alicdn.com/t/c/font_3964847_wamxk9tpzp.svg?t=1691563139510#yuxiangfont") format("svg");
 }
 
 .yuxiangfont {
-  font-family: 'yuxiangfont' !important;
+  font-family: "yuxiangfont" !important;
   font-size: 16px;
   font-style: normal;
   -webkit-font-smoothing: antialiased;
@@ -19,209 +16,209 @@
 }
 
 .yuxiang-zhinengjiadian:before {
-  content: '\e60c';
+  content: "\e60c";
 }
 
 .yuxiang-dulichufang:before {
-  content: '\e62e';
+  content: "\e62e";
 }
 
 .yuxiang-anfangjiankong:before {
-  content: '\e600';
+  content: "\e600";
 }
 
 .yuxiang-gonggongchufang:before {
-  content: '\e60d';
+  content: "\e60d";
 }
 
 .yuxiang-fanmaiji:before {
-  content: '\e6dd';
+  content: "\e6dd";
 }
 
 .yuxiang-qiantai:before {
-  content: '\e665';
+  content: "\e665";
 }
 
 .yuxiang-dianti:before {
-  content: '\e6e4';
+  content: "\e6e4";
 }
 
 .yuxiang-kuaidigui:before {
-  content: '\e62f';
+  content: "\e62f";
 }
 
 .yuxiang-xiuxiqu:before {
-  content: '\e6f4';
+  content: "\e6f4";
 }
 
 .yuxiang-tingchewei:before {
-  content: '\e729';
+  content: "\e729";
 }
 
 .yuxiang-chuangdian:before {
-  content: '\e605';
+  content: "\e605";
 }
 
 .yuxiang-jianshenfang:before {
-  content: '\e673';
+  content: "\e673";
 }
 
 .yuxiang-yangtai:before {
-  content: '\e675';
+  content: "\e675";
 }
 
 .yuxiang-wifi:before {
-  content: '\e676';
+  content: "\e676";
 }
 
 .yuxiang-kuandai:before {
-  content: '\e677';
+  content: "\e677";
 }
 
 .yuxiang-youyanji:before {
-  content: '\e678';
+  content: "\e678";
 }
 
 .yuxiang-diancilu:before {
-  content: '\e679';
+  content: "\e679";
 }
 
 .yuxiang-ranqizao:before {
-  content: '\e67a';
+  content: "\e67a";
 }
 
 .yuxiang-zhinengmensuo:before {
-  content: '\e67b';
+  content: "\e67b";
 }
 
 .yuxiang-nuanqi:before {
-  content: '\e67d';
+  content: "\e67d";
 }
 
 .yuxiang-kongtiao:before {
-  content: '\e67e';
+  content: "\e67e";
 }
 
 .yuxiang-reshuiqi:before {
-  content: '\e67f';
+  content: "\e67f";
 }
 
 .yuxiang-huikequ:before {
-  content: '\e622';
+  content: "\e622";
 }
 
 .yuxiang-zhuoqiu:before {
-  content: '\e640';
+  content: "\e640";
 }
 
 .yuxiang-duliketing:before {
-  content: '\e6d2';
+  content: "\e6d2";
 }
 
 .yuxiang-huodongqu:before {
-  content: '\e750';
+  content: "\e750";
 }
 
 .yuxiang-guanyingqu:before {
-  content: '\e751';
+  content: "\e751";
 }
 
 .yuxiang-bangongzhuo:before {
-  content: '\e8b2';
+  content: "\e8b2";
 }
 
 .yuxiang-bingxiang:before {
-  content: '\e8b4';
+  content: "\e8b4";
 }
 
 .yuxiang-canzhuo:before {
-  content: '\e8b5';
+  content: "\e8b5";
 }
 
 .yuxiang-shuangrenchuang:before {
-  content: '\e8b8';
+  content: "\e8b8";
 }
 
 .yuxiang-chuangtougui:before {
-  content: '\e8b9';
+  content: "\e8b9";
 }
 
 .yuxiang-dianreshuihu:before {
-  content: '\e8ba';
+  content: "\e8ba";
 }
 
 .yuxiang-danrenchuang:before {
-  content: '\e8bb';
+  content: "\e8bb";
 }
 
 .yuxiang-dianshi:before {
-  content: '\e8bc';
+  content: "\e8bc";
 }
 
 .yuxiang-shoufashi:before {
-  content: '\e8bd';
+  content: "\e8bd";
 }
 
 .yuxiang-gongzuozhuo:before {
-  content: '\e8be';
+  content: "\e8be";
 }
 
 .yuxiang-duliweishengjian:before {
-  content: '\e8bf';
+  content: "\e8bf";
 }
 
 .yuxiang-yinshuiji:before {
-  content: '\e8c0';
+  content: "\e8c0";
 }
 
 .yuxiang-tingyuan:before {
-  content: '\e8c1';
+  content: "\e8c1";
 }
 
 .yuxiang-shafa:before {
-  content: '\e8c2';
+  content: "\e8c2";
 }
 
 .yuxiang-taideng:before {
-  content: '\e8c5';
+  content: "\e8c5";
 }
 
 .yuxiang-weibolu:before {
-  content: '\e8c7';
+  content: "\e8c7";
 }
 
 .yuxiang-xiyiji:before {
-  content: '\e8c8';
+  content: "\e8c8";
 }
 
 .yuxiang-yigui:before {
-  content: '\e8c9';
+  content: "\e8c9";
 }
 
 .yuxiang-yizi:before {
-  content: '\e8ca';
+  content: "\e8ca";
 }
 
 .yuxiang-chugui:before {
-  content: '\e719';
+  content: "\e719";
 }
 
 .yuxiang-menjin:before {
-  content: '\e747';
+  content: "\e747";
 }
 
 .yuxiang-yueduqu:before {
-  content: '\e602';
+  content: "\e602";
 }
 
 .yuxiang-anquanjiankong:before {
-  content: '\e625';
+  content: "\e625";
 }
 
 .yuxiang-liangshaiqu:before {
-  content: '\e639';
+  content: "\e639";
 }
 
 .yuxiang-tingchechang:before {
-  content: '\e672';
+  content: "\e672";
 }

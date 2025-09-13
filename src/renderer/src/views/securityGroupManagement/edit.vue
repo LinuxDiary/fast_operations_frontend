@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
-import { ElMessage } from "element-plus";
-import { account, project, security } from '@/api'
-import TagSelector from "@/components/TagSelector/index.vue";
-import { internalNetwork } from "@/api/internal";
+import { onMounted, ref, watch } from 'vue';
+import { ElMessage } from 'element-plus';
+import { account, project, security } from '@/api';
+import TagSelector from '@/components/TagSelector/index.vue';
+import { internalNetwork } from '@/api/internal';
 
 const drawer = ref(false);
 
@@ -14,22 +14,22 @@ const isEdit = ref(false);
 const open = async (row: any) => {
   drawer.value = true;
   serverData.value = {
-  aws_account_id: '',
-  vpc_id: '',
-  name: '',
-  description: '',
-  rules: [],
-  type: '1'
-}
+    aws_account_id: '',
+    vpc_id: '',
+    name: '',
+    description: '',
+    rules: [],
+    type: '1',
+  };
   if (row) {
-    loading.value = true
+    loading.value = true;
     try {
-      const res = await security.detail(row.id)
-      let rules = []
+      const res = await security.detail(row.id);
+      let rules = [];
       if (res.group.IpPermissions && res.group.IpPermissions.length > 0) {
         rules = res.group.IpPermissions.map((permission: any) => {
           // 获取第一个IP范围的信息（如果存在）
-          const firstIpRange = permission.IpRanges && permission.IpRanges.length > 0 ? permission.IpRanges[0] : {}
+          const firstIpRange = permission.IpRanges && permission.IpRanges.length > 0 ? permission.IpRanges[0] : {};
 
           return {
             fromPort: permission.FromPort || 0,
@@ -37,16 +37,14 @@ const open = async (row: any) => {
             protocol: permission.IpProtocol === '-1' ? '-1' : permission.IpProtocol || 'tcp',
             oldCidr: firstIpRange.CidrIp || '0.0.0.0/0',
             newCidr: firstIpRange.CidrIp || '0.0.0.0/0',
-            description: firstIpRange.Description || ''
-          }
-        })
+            description: firstIpRange.Description || '',
+          };
+        });
       }
-      serverData.value = { ...res, rules: rules, vpc_id: res.group.VpcId }
-
+      serverData.value = { ...res, rules: rules, vpc_id: res.group.VpcId };
     } catch {
-
     } finally {
-      loading.value = false
+      loading.value = false;
     }
   } else {
     serverData.value = {
@@ -54,12 +52,11 @@ const open = async (row: any) => {
       vpc_id: '',
       name: '',
       description: '',
-      rules: []
+      rules: [],
     };
   }
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
-
 };
 const serverData = ref<any>({
   aws_account_id: '',
@@ -67,16 +64,15 @@ const serverData = ref<any>({
   name: '',
   description: '',
   rules: [],
-  type: '1'
-})
+  type: '1',
+});
 
-
-const projectList = ref<any>([])
+const projectList = ref<any>([]);
 const getProjectList = async () => {
-  const res = await project.getList({ page: 1, size: 999 })
-  projectList.value = res.data
-}
-getProjectList()
+  const res = await project.getList({ page: 1, size: 999 });
+  projectList.value = res.data;
+};
+getProjectList();
 /**
  * 检测数据完整性
  * @returns {boolean} 数据是否完整
@@ -91,9 +87,7 @@ const validateFormData = () => {
     { key: 'description', label: '输入描述' },
   ];
 
-  const typeSpecificFields = [
-    { key: 'aws_account_id', label: '用户' },
-  ];
+  const typeSpecificFields = [{ key: 'aws_account_id', label: '用户' }];
 
   // 校验通用字段
   for (const field of commonFields) {
@@ -110,7 +104,6 @@ const validateFormData = () => {
     if (isEdit.value && (field.key === 'access_key_id' || field.key === 'secret_access_key' || field.key === 'cfid')) {
       continue;
     }
-
   }
 
   return true;
@@ -123,52 +116,55 @@ const handleConfirm = async () => {
     if (!validateFormData()) {
       return;
     }
-    loading.value = true
+    loading.value = true;
     const data = {
       ...serverData.value,
-    }
+    };
     if (serverData.value.id) {
-      await security.update(data)
-      await security.updateRule({ group_id: data.group_id, aws_account_id: data.aws_account_id, rules: data.rules })
-      ElMessage.success("修改成功");
+      await security.update(data);
+      await security.updateRule({ group_id: data.group_id, aws_account_id: data.aws_account_id, rules: data.rules });
+      ElMessage.success('修改成功');
     } else {
-      await security.create(data)
-      ElMessage.success("创建成功");
+      await security.create(data);
+      ElMessage.success('创建成功');
     }
-    emit('close')
+    emit('close');
     drawer.value = false;
   } catch (error) {
     console.log(error);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 };
-const awsAccountList = ref<any[]>([])
+const awsAccountList = ref<any[]>([]);
 const getAwsAccountListDate = async () => {
-  const res = await account.getList({ page: 1, size: 999, type: 'aws' })
-  awsAccountList.value = res.list
-}
+  const res = await account.getList({ page: 1, size: 999, type: 'aws' });
+  awsAccountList.value = res.list;
+};
 
-const vpcList = ref<any[]>([])
+const vpcList = ref<any[]>([]);
 const getVpcListDate = async (id: string) => {
-  const res = await internalNetwork.getVpcList(id)
-  vpcList.value = res
-}
+  const res = await internalNetwork.getVpcList(id);
+  vpcList.value = res;
+};
 onMounted(() => {
-  getAwsAccountListDate()
-})
-watch(() => serverData.value.aws_account_id, async (id) => {
-  if (id) {
-    await getVpcListDate(id)
+  getAwsAccountListDate();
+});
+watch(
+  () => serverData.value.aws_account_id,
+  async id => {
+    if (id) {
+      await getVpcListDate(id);
+    }
   }
-})
+);
 
 // 删除安全组规则
 const removeSecurityGroupRule = (index: number) => {
   if (serverData.value.rules.length > 1) {
-    serverData.value.rules.splice(index, 1)
+    serverData.value.rules.splice(index, 1);
   }
-}
+};
 // 新增安全组规则
 const addSecurityGroupRule = () => {
   serverData.value.rules.push({
@@ -177,11 +173,11 @@ const addSecurityGroupRule = () => {
     protocol: 'tcp',
     oldCidr: '0.0.0.0/0',
     newCidr: '0.0.0.0/0',
-    description: ''
-  })
-}
-const emit = defineEmits(["close"]);
-const loading = ref(false)
+    description: '',
+  });
+};
+const emit = defineEmits(['close']);
+const loading = ref(false);
 defineExpose({
   open,
 });
@@ -191,7 +187,6 @@ defineExpose({
   <div>
     <el-drawer v-model="drawer" :title="title + '安全组'" size="900px" class="cloud-host-edit-drawer">
       <div v-loading="loading">
-
         <div class="form-warp">
           <span class="form-title required">名称</span>
           <el-form-item>
@@ -201,7 +196,7 @@ defineExpose({
         <div class="form-warp">
           <span class="form-title required">类型</span>
           <el-form-item>
-            <el-radio-group v-model="serverData.type" style="margin-left: 10px;">
+            <el-radio-group v-model="serverData.type" style="margin-left: 10px">
               <el-radio label="1">公有</el-radio>
               <el-radio label="2">项目公有</el-radio>
               <el-radio label="3">私有</el-radio>
@@ -234,31 +229,48 @@ defineExpose({
         </div>
         <div class="form-warp">
           <span class="form-title required">规则</span>
-          <el-button style="margin-left: 10px;" type="primary" icon="Plus"
-            @click="addSecurityGroupRule">新增规则</el-button>
+          <el-button style="margin-left: 10px" type="primary" icon="Plus" @click="addSecurityGroupRule"
+            >新增规则</el-button
+          >
           <el-form-item>
             <div class="security-group-content">
               <template v-for="(item, index) in serverData.rules" :key="index">
                 <div class="security-rule-card">
                   <div class="rule-header">
                     <span class="rule-title">规则 {{ index + 1 }}</span>
-                    <el-button type="danger" size="small" icon="Delete" circle @click="removeSecurityGroupRule(index)"
-                      :disabled="serverData.rules.length <= 1" />
+                    <el-button
+                      type="danger"
+                      size="small"
+                      icon="Delete"
+                      circle
+                      @click="removeSecurityGroupRule(index)"
+                      :disabled="serverData.rules.length <= 1"
+                    />
                   </div>
 
                   <el-form :model="item" :rules="serverData.rules" ref="formRef" label-width="100px" class="rule-form">
                     <el-row :gutter="20">
                       <el-col :span="8">
                         <el-form-item label="fromPort" prop="fromPort">
-                          <el-input-number v-model="item.fromPort" :min="0" :max="65535" placeholder="fromPort"
-                            style="width: 100%" />
+                          <el-input-number
+                            v-model="item.fromPort"
+                            :min="0"
+                            :max="65535"
+                            placeholder="fromPort"
+                            style="width: 100%"
+                          />
                         </el-form-item>
                       </el-col>
 
                       <el-col :span="8">
                         <el-form-item label="toPort" prop="toPort">
-                          <el-input-number v-model="item.toPort" :min="0" :max="65535" placeholder="toPort"
-                            style="width: 100%" />
+                          <el-input-number
+                            v-model="item.toPort"
+                            :min="0"
+                            :max="65535"
+                            placeholder="toPort"
+                            style="width: 100%"
+                          />
                         </el-form-item>
                       </el-col>
 
@@ -289,8 +301,15 @@ defineExpose({
                     </el-row>
 
                     <el-form-item label="描述" prop="description">
-                      <el-input v-model="item.description" type="textarea" :rows="2" :disabled="isEdit" placeholder="请输入规则描述信息"
-                        maxlength="200" show-word-limit />
+                      <el-input
+                        v-model="item.description"
+                        type="textarea"
+                        :rows="2"
+                        :disabled="isEdit"
+                        placeholder="请输入规则描述信息"
+                        maxlength="200"
+                        show-word-limit
+                      />
                     </el-form-item>
                   </el-form>
                 </div>
@@ -314,7 +333,7 @@ defineExpose({
         <div class="form-warp">
           <span class="form-title">标签</span>
           <el-form-item>
-            <TagSelector v-model="serverData.tags" style="width: 100%;" type="securityGroup" />
+            <TagSelector v-model="serverData.tags" style="width: 100%" type="securityGroup" />
           </el-form-item>
         </div>
       </div>
@@ -324,11 +343,7 @@ defineExpose({
         <el-button type="primary" @click="handleConfirm">确定</el-button>
       </template>
     </el-drawer>
-
-
-
   </div>
-
 </template>
 
 <style lang="scss" scoped>
@@ -339,8 +354,6 @@ defineExpose({
 .form-warp {
   margin-bottom: 40px;
 }
-
-
 
 .form-title {
   display: inline-block;

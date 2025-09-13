@@ -1,6 +1,12 @@
 <template>
-  <el-dialog v-model="visible" title="类型解析" width="1000px" append-to-body :close-on-click-modal="false"
-    class="analysis-dialog">
+  <el-dialog
+    v-model="visible"
+    title="类型解析"
+    width="1000px"
+    append-to-body
+    :close-on-click-modal="false"
+    class="analysis-dialog"
+  >
     <div class="analysis-container">
       <div class="left-panel">
         <div class="input-section">
@@ -9,8 +15,13 @@
             <el-button size="small" @click="clearInput">清空</el-button>
           </div>
           <div class="input-content">
-            <el-input v-model="inputData" type="textarea" :rows="15" placeholder="请输入JSON数据或其他格式数据"
-              class="input-textarea" />
+            <el-input
+              v-model="inputData"
+              type="textarea"
+              :rows="15"
+              placeholder="请输入JSON数据或其他格式数据"
+              class="input-textarea"
+            />
           </div>
         </div>
       </div>
@@ -20,12 +31,8 @@
           <div class="section-header">
             <h3>解析结果</h3>
             <div class="header-actions">
-              <el-button size="small" @click="analyzeData" type="primary" :loading="analyzing">
-                解析
-              </el-button>
-              <el-button size="small" @click="copyResult" :disabled="!analysisResult">
-                复制
-              </el-button>
+              <el-button size="small" @click="analyzeData" type="primary" :loading="analyzing"> 解析 </el-button>
+              <el-button size="small" @click="copyResult" :disabled="!analysisResult"> 复制 </el-button>
             </div>
           </div>
           <div class="output-content">
@@ -75,132 +82,132 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { ElMessage } from 'element-plus'
-import { Close, Check } from '@element-plus/icons-vue'
-import AnalysisComponent from '../../renderer/analysis/index.vue'
-import { analyzeDataType } from '../../utils/analysis'
+import { ref, computed } from 'vue';
+import { ElMessage } from 'element-plus';
+import { Close, Check } from '@element-plus/icons-vue';
+import AnalysisComponent from '../../renderer/analysis/index.vue';
+import { analyzeDataType } from '../../utils/analysis';
 
 // 响应式数据
-const visible = ref(false)
-const inputData = ref('')
-const analysisResult = ref('')
-const analyzing = ref(false)
-const previewData = ref<any>({})
-const parsedType = ref<any>({})
+const visible = ref(false);
+const inputData = ref('');
+const analysisResult = ref('');
+const analyzing = ref(false);
+const previewData = ref<any>({});
+const parsedType = ref<any>({});
 
 // 方法
 const open = () => {
-  visible.value = true
-  inputData.value = ''
-  analysisResult.value = ''
-  previewData.value = {}
-  parsedType.value = {}
-}
+  visible.value = true;
+  inputData.value = '';
+  analysisResult.value = '';
+  previewData.value = {};
+  parsedType.value = {};
+};
 
 const close = () => {
-  visible.value = false
-  inputData.value = ''
-  analysisResult.value = ''
-  previewData.value = {}
-  parsedType.value = {}
-}
+  visible.value = false;
+  inputData.value = '';
+  analysisResult.value = '';
+  previewData.value = {};
+  parsedType.value = {};
+};
 
 const confirm = () => {
   if (analysisResult.value) {
-    emit('close', analysisResult.value)
-    close()
+    emit('close', analysisResult.value);
+    close();
   }
-}
+};
 
 const clearInput = () => {
-  inputData.value = ''
-}
+  inputData.value = '';
+};
 
 const copyResult = async () => {
   if (analysisResult.value) {
     try {
       // 优先使用现代 Clipboard API
       if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(analysisResult.value)
-        ElMessage.success('复制成功')
+        await navigator.clipboard.writeText(analysisResult.value);
+        ElMessage.success('复制成功');
       } else {
         // 降级方案：使用传统方法
-        fallbackCopyTextToClipboard(analysisResult.value)
+        fallbackCopyTextToClipboard(analysisResult.value);
       }
     } catch (error) {
       // 如果现代 API 失败，尝试降级方案
       try {
-        fallbackCopyTextToClipboard(analysisResult.value)
+        fallbackCopyTextToClipboard(analysisResult.value);
       } catch (fallbackError) {
-        ElMessage.error('复制失败，请手动复制')
+        ElMessage.error('复制失败，请手动复制');
       }
     }
   }
-}
+};
 
 // 降级复制方案
 const fallbackCopyTextToClipboard = (text: string) => {
-  const textArea = document.createElement('textarea')
-  textArea.value = text
+  const textArea = document.createElement('textarea');
+  textArea.value = text;
 
   // 避免滚动到底部
-  textArea.style.top = '0'
-  textArea.style.left = '0'
-  textArea.style.position = 'fixed'
-  textArea.style.opacity = '0'
+  textArea.style.top = '0';
+  textArea.style.left = '0';
+  textArea.style.position = 'fixed';
+  textArea.style.opacity = '0';
 
-  document.body.appendChild(textArea)
-  textArea.focus()
-  textArea.select()
+  document.body.appendChild(textArea);
+  textArea.focus();
+  textArea.select();
 
   try {
-    const successful = document.execCommand('copy')
+    const successful = document.execCommand('copy');
     if (successful) {
-      ElMessage.success('复制成功')
+      ElMessage.success('复制成功');
     } else {
-      throw new Error('execCommand failed')
+      throw new Error('execCommand failed');
     }
   } catch (err) {
-    throw new Error('Fallback copy failed')
+    throw new Error('Fallback copy failed');
   } finally {
-    document.body.removeChild(textArea)
+    document.body.removeChild(textArea);
   }
-}
+};
 
 const analyzeData = () => {
   if (!inputData.value.trim()) {
-    ElMessage.warning('请输入要解析的数据')
-    return
+    ElMessage.warning('请输入要解析的数据');
+    return;
   }
 
-  analyzing.value = true
+  analyzing.value = true;
 
   try {
-    const result = analyzeDataType(inputData.value)
-    analysisResult.value = result.configString
-    parsedType.value = result.typeObj
-    previewData.value = result.sampleData
-    ElMessage.success('解析成功')
+    const result = analyzeDataType(inputData.value);
+    analysisResult.value = result.configString;
+    parsedType.value = result.typeObj;
+    previewData.value = result.sampleData;
+    ElMessage.success('解析成功');
   } catch (error) {
-    console.error('解析失败:', error)
-    ElMessage.error('解析失败，请检查输入数据格式')
+    console.error('解析失败:', error);
+    ElMessage.error('解析失败，请检查输入数据格式');
   } finally {
-    analyzing.value = false
+    analyzing.value = false;
   }
-}
+};
 
 // Emits
 interface Emits {
-  'close': [config?: string]
+  close: [config?: string];
 }
 
-const emit = defineEmits<Emits>()
+const emit = defineEmits<Emits>();
 
 // 暴露方法
 defineExpose({
-  open
-})
+  open,
+});
 </script>
 
 <style scoped>

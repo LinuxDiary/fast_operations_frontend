@@ -1,6 +1,5 @@
 <template>
-  <el-drawer v-model="visible" title="表单预览" size="800px" direction="rtl"
-    class="preview-drawer">
+  <el-drawer v-model="visible" title="表单预览" size="800px" direction="rtl" class="preview-drawer">
     <div class="preview-container">
       <div class="preview-content">
         <div v-if="!configString" class="empty-state">
@@ -8,11 +7,7 @@
         </div>
         <div v-else class="form-preview">
           <div class="preview-form">
-            <AnalysisComponent
-              v-model="formData"
-              :typeObj="typeObj"
-              :disabled="false"
-            />
+            <AnalysisComponent v-model="formData" :typeObj="typeObj" :disabled="false" />
           </div>
         </div>
       </div>
@@ -43,73 +38,71 @@
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick } from 'vue'
-import { Close } from '@element-plus/icons-vue'
-import AnalysisComponent from '../../renderer/analysis/index.vue'
-import TypeParser from '../../utils/analysis'
+import { ref, nextTick } from 'vue';
+import { Close } from '@element-plus/icons-vue';
+import AnalysisComponent from '../../renderer/analysis/index.vue';
+import TypeParser from '../../utils/analysis';
 
 // 响应式数据
-const visible = ref(false)
-const configString = ref('')
-const formData = ref<any>({})
-const typeObj = ref<any>({})
-
-
+const visible = ref(false);
+const configString = ref('');
+const formData = ref<any>({});
+const typeObj = ref<any>({});
 
 // 方法
 const open = async (config?: string) => {
   // 先重置所有数据，确保没有缓存
-  configString.value = ''
-  typeObj.value = {}
-  formData.value = {}
+  configString.value = '';
+  typeObj.value = {};
+  formData.value = {};
 
   // 显示弹窗
-  visible.value = true
-  await nextTick()
-    configString.value = config || ''
+  visible.value = true;
+  await nextTick();
+  configString.value = config || '';
 
-    if (config && config.trim()) {
-      try {
-        const parsedTypeObj = TypeParser.parseType(config)
-        const initialFormData = TypeParser.typeChange(parsedTypeObj)
-        typeObj.value = parsedTypeObj
-        formData.value = initialFormData
-      } catch (error) {
-        console.error('解析配置失败:', error)
-        typeObj.value = {}
-        formData.value = {}
-      }
-    } else {
-      typeObj.value = {}
-      formData.value = {}
+  if (config && config.trim()) {
+    try {
+      const parsedTypeObj = TypeParser.parseType(config);
+      const initialFormData = TypeParser.typeChange(parsedTypeObj);
+      typeObj.value = parsedTypeObj;
+      formData.value = initialFormData;
+    } catch (error) {
+      console.error('解析配置失败:', error);
+      typeObj.value = {};
+      formData.value = {};
     }
-}
+  } else {
+    typeObj.value = {};
+    formData.value = {};
+  }
+};
 
 const close = () => {
-  visible.value = false
+  visible.value = false;
   // 立即重置数据，避免下次打开时显示旧数据
-  configString.value = ''
-  typeObj.value = {}
-  formData.value = {}
-}
+  configString.value = '';
+  typeObj.value = {};
+  formData.value = {};
+};
 
 const clearFormData = () => {
   if (configString.value) {
     try {
-      const parsedTypeObj = TypeParser.parseType(configString.value)
-      formData.value = TypeParser.typeChange(parsedTypeObj)
+      const parsedTypeObj = TypeParser.parseType(configString.value);
+      formData.value = TypeParser.typeChange(parsedTypeObj);
     } catch (error) {
-      formData.value = {}
+      formData.value = {};
     }
   } else {
-    formData.value = {}
+    formData.value = {};
   }
-}
+};
 
 // 暴露方法
 defineExpose({
-  open
-})
+  open,
+});
 </script>
 
 <style scoped>

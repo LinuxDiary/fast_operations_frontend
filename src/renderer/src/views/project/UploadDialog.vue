@@ -1,12 +1,19 @@
 <template>
   <el-dialog v-model="dialogVisible" title="文件上传" width="600px" :before-close="handleClose">
     <div class="upload-container">
-      <el-upload ref="uploadRef" class="upload-demo" drag :on-success="handleSuccess" :on-error="handleError"
-        :on-progress="handleProgress" :http-request="handleHttpRequest" multiple :auto-upload="false">
+      <el-upload
+        ref="uploadRef"
+        class="upload-demo"
+        drag
+        :on-success="handleSuccess"
+        :on-error="handleError"
+        :on-progress="handleProgress"
+        :http-request="handleHttpRequest"
+        multiple
+        :auto-upload="false"
+      >
         <el-icon class="el-icon--upload"><upload-filled /></el-icon>
-        <div class="el-upload__text">
-          将文件拖拽到此处，或<em>点击上传</em>
-        </div>
+        <div class="el-upload__text">将文件拖拽到此处，或<em>点击上传</em></div>
         <template #tip>
           <div class="el-upload__tip">
             <!-- 单个文件大小不超过 {{ maxSize }}MB -->
@@ -24,29 +31,27 @@
     <template #footer>
       <span class="dialog-footer">
         <el-button @click="handleClose">取消</el-button>
-        <el-button type="primary" @click="handleConfirm" :loading="uploading">
-          确认上传
-        </el-button>
+        <el-button type="primary" @click="handleConfirm" :loading="uploading"> 确认上传 </el-button>
       </span>
     </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { UploadFilled } from '@element-plus/icons-vue'
-import type { UploadProps, UploadUserFile, UploadFile, UploadRawFile, UploadRequestOptions } from 'element-plus'
-import { uploadProjectFile, uploadTemplateList } from '@/api'
+import { ref, computed, watch } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { UploadFilled } from '@element-plus/icons-vue';
+import type { UploadProps, UploadUserFile, UploadFile, UploadRawFile, UploadRequestOptions } from 'element-plus';
+import { uploadProjectFile, uploadTemplateList } from '@/api';
 
 /**
  * 上传弹窗组件的属性接口
  */
 interface Props {
   /** 弹窗显示状态 */
-  modelValue: boolean
+  modelValue: boolean;
   /** 关联的ID */
-  relatedId?: string
+  relatedId?: string;
 }
 
 /**
@@ -54,11 +59,11 @@ interface Props {
  */
 interface Emits {
   /** 更新弹窗显示状态 */
-  (e: 'update:modelValue', value: boolean): void
+  (e: 'update:modelValue', value: boolean): void;
   /** 上传成功回调 */
-  (e: 'success'): void
+  (e: 'success'): void;
   /** 上传失败回调 */
-  (e: 'error', error: any): void
+  (e: 'error', error: any): void;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -68,128 +73,122 @@ const props = withDefaults(defineProps<Props>(), {
   limit: 5,
   maxSize: 10,
   acceptTypes: () => ['jpg', 'jpeg', 'png', 'pdf', 'doc', 'docx', 'xls', 'xlsx'],
-  relatedId: ''
-})
+  relatedId: '',
+});
 
-const emit = defineEmits<Emits>()
+const emit = defineEmits<Emits>();
 
 // 弹窗显示状态
 const dialogVisible = computed({
   get: () => props.modelValue,
-  set: (value) => emit('update:modelValue', value)
-})
+  set: value => emit('update:modelValue', value),
+});
 
 // 上传组件引用
-const uploadRef = ref()
+const uploadRef = ref();
 
 // 文件列表
-const fileList = ref<UploadUserFile[]>([])
+const fileList = ref<UploadUserFile[]>([]);
 
 // 上传状态
-const uploading = ref(false)
-const uploadProgress = ref(0)
-const progressStatus = ref<'success' | 'exception' | 'warning' | ''>('')
-const progressText = ref('')
+const uploading = ref(false);
+const uploadProgress = ref(0);
+const progressStatus = ref<'success' | 'exception' | 'warning' | ''>('');
+const progressText = ref('');
 
 /**
  * 上传成功处理
  */
 const handleSuccess: UploadProps['onSuccess'] = (response, uploadFile, uploadFiles) => {
-  console.log('上传成功:11111', response)
-
-}
+  console.log('上传成功:11111', response);
+};
 
 /**
  * 上传失败处理
  */
 const handleError: UploadProps['onError'] = (error, uploadFile, uploadFiles) => {
-  console.error('上传失败:', error)
-  ElMessage.error('文件上传失败，请重试')
-  progressStatus.value = 'exception'
-  progressText.value = '上传失败'
-  uploading.value = false
-  uploadProgress.value = 0
+  console.error('上传失败:', error);
+  ElMessage.error('文件上传失败，请重试');
+  progressStatus.value = 'exception';
+  progressText.value = '上传失败';
+  uploading.value = false;
+  uploadProgress.value = 0;
 
-  emit('error', error)
-}
+  emit('error', error);
+};
 
 /**
  * 上传进度处理
  */
 const handleProgress: UploadProps['onProgress'] = (evt, uploadFile, uploadFiles) => {
-  uploading.value = true
-  uploadProgress.value = Math.round(evt.percent || 0)
-  progressText.value = `正在上传... ${uploadProgress.value}%`
-}
+  uploading.value = true;
+  uploadProgress.value = Math.round(evt.percent || 0);
+  progressText.value = `正在上传... ${uploadProgress.value}%`;
+};
 
 /**
  * 关闭弹窗处理
  */
 const handleClose = () => {
   if (uploading.value) {
-    ElMessageBox.confirm(
-      '正在上传文件，确定要关闭吗？',
-      '提示',
-      {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      }
-    ).then(() => {
-      dialogVisible.value = false
-      resetUpload()
-    })
+    ElMessageBox.confirm('正在上传文件，确定要关闭吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    }).then(() => {
+      dialogVisible.value = false;
+      resetUpload();
+    });
   } else {
-    dialogVisible.value = false
-    resetUpload()
+    dialogVisible.value = false;
+    resetUpload();
   }
-}
+};
 
 /**
  * 确认上传处理
  */
 const handleConfirm = () => {
-
   // 手动触发上传
-  uploadRef.value?.submit()
-}
+  uploadRef.value?.submit();
+};
 const handleHttpRequest = async (options: UploadRequestOptions) => {
   try {
-    await uploadProjectFile(props.relatedId, options.file as File)
-    ElMessage.success('文件上传成功')
-    progressStatus.value = 'success'
-    progressText.value = '上传完成'
+    await uploadProjectFile(props.relatedId, options.file as File);
+    ElMessage.success('文件上传成功');
+    progressStatus.value = 'success';
+    progressText.value = '上传完成';
 
     // 延迟关闭进度条
     setTimeout(() => {
-      uploading.value = false
-      uploadProgress.value = 0
-    }, 1000)
-    emit('success')
+      uploading.value = false;
+      uploadProgress.value = 0;
+    }, 1000);
+    emit('success');
   } catch (error) {
-    uploadRef.value.clearFiles()
+    uploadRef.value.clearFiles();
     // emit('error', error)
     // ElMessage.error('文件上传失败，请重试')
   }
-}
+};
 /**
  * 重置上传状态
  */
 const resetUpload = () => {
-  fileList.value = []
-  uploading.value = false
-  uploadProgress.value = 0
-  progressStatus.value = ''
-  progressText.value = ''
-  uploadRef.value?.clearFiles()
-}
+  fileList.value = [];
+  uploading.value = false;
+  uploadProgress.value = 0;
+  progressStatus.value = '';
+  progressText.value = '';
+  uploadRef.value?.clearFiles();
+};
 
 // 监听弹窗关闭，重置状态
-watch(dialogVisible, (newVal) => {
+watch(dialogVisible, newVal => {
   if (!newVal) {
-    resetUpload()
+    resetUpload();
   }
-})
+});
 </script>
 
 <style lang="scss" scoped>

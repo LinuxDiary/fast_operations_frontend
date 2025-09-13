@@ -1,20 +1,20 @@
-@use './element.scss' as *;
+@use "./element.scss" as *;
 
 // 引入指引样式
-@use './guide.scss' as *;
+@use "./guide.scss" as *;
 
 @font-face {
-  font-family: 'PingFang-Heavy';
-  src: url('@/assets/fonts/PingFang-Heavy.woff2');
+  font-family: "PingFang-Heavy";
+  src: url("@/assets/fonts/PingFang-Heavy.woff2");
   font-display: swap;
 }
 @font-face {
-  font-family: 'PingFang';
-  src: url('@/assets/fonts/PingFang.woff2');
+  font-family: "PingFang";
+  src: url("@/assets/fonts/PingFang.woff2");
   font-display: swap;
 }
 
-html[data-vxe-ui-theme='light'] {
+html[data-vxe-ui-theme="light"] {
   --vxe-ui-font-primary-color: #03bf8a;
   --vxe-ui-font-primary-lighten-color: #03bf8a;
   --vxe-ui-font-primary-darken-color: #03bf8a;
@@ -324,14 +324,13 @@ div {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
   }
 }
-.el-drawer__header{
+.el-drawer__header {
   font-size: 18px;
   color: rgba(0, 0, 0, 0.8);
   font-weight: 600;
   margin-bottom: 0;
   padding-bottom: 20px;
   border-bottom: 1px solid #dedede;
-
 }
 // el-table 全局样式覆盖 - 边框和表头背景色
 .el-table {
@@ -342,7 +341,7 @@ div {
   .el-table__header-wrapper {
     .el-table__header {
       th {
-        background-color: #F9F9F9 !important;
+        background-color: #f9f9f9 !important;
       }
     }
   }
@@ -393,9 +392,7 @@ div {
     }
   }
 }
-.el-tag{
+.el-tag {
   margin-right: 5px;
   margin-bottom: 5px;
 }
-
-

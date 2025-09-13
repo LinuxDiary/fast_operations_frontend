@@ -1,26 +1,52 @@
 <template>
-  <el-select v-model="value" placeholder="请选择云主机" :loading="loading" @visible-change="handleVisibleChange"
-    @scroll="handleScroll" class="cloud-host-select" @change="handleChange" multiple collapse-tags collapse-tags-tooltip
-    :max-collapse-tags="3" style="width: 200px;" clearable>
+  <el-select
+    v-model="value"
+    placeholder="请选择云主机"
+    :loading="loading"
+    @visible-change="handleVisibleChange"
+    @scroll="handleScroll"
+    class="cloud-host-select"
+    @change="handleChange"
+    multiple
+    collapse-tags
+    collapse-tags-tooltip
+    :max-collapse-tags="3"
+    style="width: 200px"
+    clearable
+  >
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">
-        <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange"
-          :disabled="cloudHostList.length === 0" @click.stop>
+        <el-checkbox
+          v-model="isAllSelected"
+          :indeterminate="isIndeterminate"
+          @change="handleSelectAllChange"
+          :disabled="cloudHostList.length === 0"
+          @click.stop
+        >
           全选
         </el-checkbox>
-        <el-input v-model="localSearchKeyword" placeholder="搜索云主机" clearable @input="handleSearchInput"
-          @keyup.enter="handleSearchClick" style="width: 250px;" />
-        <TagSelector v-model="tags" type="cloudHost" style="width: 250px;" @click.stop/>
-        <el-button type="primary" @click="handleSearchClick" class="search-btn">
-          搜索
-        </el-button>
+        <el-input
+          v-model="localSearchKeyword"
+          placeholder="搜索云主机"
+          clearable
+          @input="handleSearchInput"
+          @keyup.enter="handleSearchClick"
+          style="width: 250px"
+        />
+        <TagSelector v-model="tags" type="cloudHost" style="width: 250px" @click.stop />
+        <el-button type="primary" @click="handleSearchClick" class="search-btn"> 搜索 </el-button>
       </div>
     </template>
 
     <!-- 云主机选项 -->
-    <el-option v-for="item in cloudHostList" :key="item.id" :label="item.name || item.instance_id" :value="item.id"
-      class="cloud-host-option">
+    <el-option
+      v-for="item in cloudHostList"
+      :key="item.id"
+      :label="item.name || item.instance_id"
+      :value="item.id"
+      class="cloud-host-option"
+    >
       <div class="option-content">
         <div class="option-main">
           <div class="host-wrap">
@@ -41,15 +67,10 @@
               </el-tooltip>
             </div>
             <div class="host-info">
-              <el-tag
-                v-if="item.status"
-                size="small"
-                :type="getStatusTagType(item.status)"
-                class="host-status"
-              >
+              <el-tag v-if="item.status" size="small" :type="getStatusTagType(item.status)" class="host-status">
                 {{ getStatusText(item.status) }}
               </el-tag>
-              <span  class="host-desc">{{ item.instance.PublicIpAddress || '-'}}</span>
+              <span class="host-desc">{{ item.instance.PublicIpAddress || '-' }}</span>
             </div>
           </div>
         </div>
@@ -64,9 +85,7 @@
       <div v-if="!loading" class="empty-state">
         <el-empty :description="localSearchKeyword ? '未找到匹配的云主机' : '暂无云主机数据'" :image-size="80">
           <template v-if="!localSearchKeyword">
-            <el-button type="primary" size="small" @click="handleRefresh">
-              刷新数据
-            </el-button>
+            <el-button type="primary" size="small" @click="handleRefresh"> 刷新数据 </el-button>
           </template>
         </el-empty>
       </div>
@@ -85,203 +104,200 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
-import { Loading } from '@element-plus/icons-vue'
-import { ec2instance } from '@/api'
-import { ElMessage } from 'element-plus'
-import { debounce } from 'lodash-es'
-import TagSelector from '@/components/TagSelector/index.vue'
+import { onMounted, ref, computed } from 'vue';
+import { Loading } from '@element-plus/icons-vue';
+import { ec2instance } from '@/api';
+import { ElMessage } from 'element-plus';
+import { debounce } from 'lodash-es';
+import TagSelector from '@/components/TagSelector/index.vue';
 
 interface CloudHostItem {
-  instance_id: string
-  name?: string
-  status?: string
-  instance_type?: string
-  public_ip?: string
-  private_ip?: string
-  availability_zone?: string
-  tags?: string[]
-  description?: string
-  account_id?: string
-  [key: string]: any
+  instance_id: string;
+  name?: string;
+  status?: string;
+  instance_type?: string;
+  public_ip?: string;
+  private_ip?: string;
+  availability_zone?: string;
+  tags?: string[];
+  description?: string;
+  account_id?: string;
+  [key: string]: any;
 }
 
 interface Props {
-  placeholder?: string
-  disabled?: boolean
+  placeholder?: string;
+  disabled?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {
   placeholder: '请选择云主机',
-  disabled: false
-})
+  disabled: false,
+});
 
 const value = defineModel<string[]>({
-  default: () => []
-})
+  default: () => [],
+});
 
-const tags = ref<string[]>([])
-const cloudHostList = ref<CloudHostItem[]>([])
-const loading = ref(false)
-const localSearchKeyword = ref('')
-const hasMore = ref(true)
-const total = ref(0)
+const tags = ref<string[]>([]);
+const cloudHostList = ref<CloudHostItem[]>([]);
+const loading = ref(false);
+const localSearchKeyword = ref('');
+const hasMore = ref(true);
+const total = ref(0);
 
 const pagination = ref({
   page: 1,
-  size: 20
-})
+  size: 20,
+});
 
 // 全选相关计算属性
 const isAllSelected = computed({
   get: () => {
-    if (cloudHostList.value.length === 0) return false
-    return cloudHostList.value.every(host => value.value.includes(host.id))
+    if (cloudHostList.value.length === 0) return false;
+    return cloudHostList.value.every(host => value.value.includes(host.id));
   },
   set: (val: boolean) => {
     if (val) {
       // 全选：选中所有当前页的云主机
-      value.value = cloudHostList.value.map(host => host.id)
+      value.value = cloudHostList.value.map(host => host.id);
     } else {
       // 取消全选：清空选中的云主机
-      value.value = []
+      value.value = [];
     }
-  }
-})
+  },
+});
 
 // 半选状态
 const isIndeterminate = computed(() => {
-  const selectedCount = value.value.filter(id =>
-    cloudHostList.value.some(host => host.id === id)
-  ).length
-  return selectedCount > 0 && selectedCount < cloudHostList.value.length
-})
+  const selectedCount = value.value.filter(id => cloudHostList.value.some(host => host.id === id)).length;
+  return selectedCount > 0 && selectedCount < cloudHostList.value.length;
+});
 
 // 处理全选checkbox变化
 const handleSelectAllChange = (val: boolean) => {
-  isAllSelected.value = val
-}
+  isAllSelected.value = val;
+};
 
 // 获取云主机列表
 const getCloudHostList = async (reset = false) => {
-  if (loading.value) return
+  if (loading.value) return;
 
   try {
-    loading.value = true
+    loading.value = true;
 
     if (reset) {
-      pagination.value.page = 1
+      pagination.value.page = 1;
     }
 
     const params: any = {
       page: pagination.value.page,
       size: pagination.value.size,
       active: true,
-      tags: tags.value?.length > 0 ? tags.value : undefined
-    }
+      tags: tags.value?.length > 0 ? tags.value : undefined,
+    };
 
     // 如果有搜索关键词，添加到请求参数中
     if (localSearchKeyword.value) {
-      params.name = localSearchKeyword.value
+      params.name = localSearchKeyword.value;
     }
 
-    const res = await ec2instance.getList(params)
+    const res = await ec2instance.getList(params);
 
     if (reset) {
-      cloudHostList.value = res.list || []
+      cloudHostList.value = res.list || [];
     } else {
-      cloudHostList.value.push(...(res.list || []))
+      cloudHostList.value.push(...(res.list || []));
     }
 
-    total.value = res.total || 0
-    hasMore.value = cloudHostList.value.length < total.value
-
+    total.value = res.total || 0;
+    hasMore.value = cloudHostList.value.length < total.value;
   } catch (error) {
-    console.error('获取云主机列表失败:', error)
-    ElMessage.error('获取云主机列表失败')
+    console.error('获取云主机列表失败:', error);
+    ElMessage.error('获取云主机列表失败');
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 // 处理搜索输入
 const handleSearchInput = debounce(() => {
-  getCloudHostList(true)
-}, 300)
+  getCloudHostList(true);
+}, 300);
 
 const handleSearchClick = () => {
-  getCloudHostList(true)
-}
+  getCloudHostList(true);
+};
 
 // 处理下拉框显示状态变化
 const handleVisibleChange = async (visible: boolean) => {
   if (visible && cloudHostList.value.length === 0) {
-    await getCloudHostList(true)
+    await getCloudHostList(true);
   }
-}
+};
 
 // 处理滚动加载更多
 const handleScroll = (e: Event) => {
-  const target = e.target as HTMLElement
-  const { scrollTop, scrollHeight, clientHeight } = target
+  const target = e.target as HTMLElement;
+  const { scrollTop, scrollHeight, clientHeight } = target;
 
   if (scrollTop + clientHeight >= scrollHeight - 10 && hasMore.value && !loading.value) {
-    pagination.value.page++
-    getCloudHostList(false)
+    pagination.value.page++;
+    getCloudHostList(false);
   }
-}
+};
 
 // 处理选择变化
-const emit = defineEmits(['change'])
+const emit = defineEmits(['change']);
 const handleChange = (val: string[]) => {
-  const selectedHosts = cloudHostList.value.filter(item => val.includes(item.id))
-  emit('change', selectedHosts)
-}
+  const selectedHosts = cloudHostList.value.filter(item => val.includes(item.id));
+  emit('change', selectedHosts);
+};
 
 // 获取状态标签类型
 const getStatusTagType = (status: string) => {
   const statusMap: Record<string, string> = {
-    'running': 'success',
-    'stopped': 'danger',
-    'pending': 'warning',
-    'stopping': 'warning',
-    'starting': 'warning',
-    'terminated': 'info',
-    'shutting-down': 'warning'
-  }
-  return statusMap[status?.toLowerCase()] || 'info'
-}
+    running: 'success',
+    stopped: 'danger',
+    pending: 'warning',
+    stopping: 'warning',
+    starting: 'warning',
+    terminated: 'info',
+    'shutting-down': 'warning',
+  };
+  return statusMap[status?.toLowerCase()] || 'info';
+};
 
 // 获取状态文本
 const getStatusText = (status: string) => {
   const statusTextMap: Record<string, string> = {
-    'running': '运行中',
-    'stopped': '已停止',
-    'pending': '启动中',
-    'stopping': '停止中',
-    'starting': '启动中',
-    'terminated': '已终止',
-    'shutting-down': '关闭中'
-  }
-  return statusTextMap[status?.toLowerCase()] || status
-}
+    running: '运行中',
+    stopped: '已停止',
+    pending: '启动中',
+    stopping: '停止中',
+    starting: '启动中',
+    terminated: '已终止',
+    'shutting-down': '关闭中',
+  };
+  return statusTextMap[status?.toLowerCase()] || status;
+};
 
 // 刷新数据
 const handleRefresh = async () => {
-  localSearchKeyword.value = ''
-  await getCloudHostList(true)
-}
+  localSearchKeyword.value = '';
+  await getCloudHostList(true);
+};
 
 // 组件挂载时初始化数据
 onMounted(async () => {
-  await getCloudHostList(true)
-})
+  await getCloudHostList(true);
+});
 
 // 暴露方法
 defineExpose({
   refresh: handleRefresh,
-  getCloudHostList
-})
+  getCloudHostList,
+});
 </script>
 
 <style scoped lang="scss">

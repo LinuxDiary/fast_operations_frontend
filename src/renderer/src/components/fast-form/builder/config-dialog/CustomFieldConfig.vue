@@ -41,7 +41,7 @@
         </div>
       </div>
     </div>
-     <!-- 默认值配置 -->
+    <!-- 默认值配置 -->
     <div class="config-section">
       <h4 class="section-title">默认值</h4>
       <div class="config-item full-width">
@@ -127,9 +127,7 @@
         </div>
       </div>
       <div class="add-option">
-        <el-button type="primary" @click="addOption" :icon="Plus">
-          添加选项
-        </el-button>
+        <el-button type="primary" @click="addOption" :icon="Plus"> 添加选项 </el-button>
       </div>
     </div>
 
@@ -205,67 +203,78 @@
       <h4 class="section-title">对象属性配置</h4>
       <CustomObjectPropertiesEditor v-model="customObjectProps" />
     </div>
-
-
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue'
-import { Plus, Delete } from '@element-plus/icons-vue'
-import type { CustomFieldParams } from '../../utils/types'
-import { createDefaultCustomParams } from '../../utils'
-import CustomObjectPropertiesEditor from './CustomObjectPropertiesEditor.vue'
+import { ref, watch, computed } from 'vue';
+import { Plus, Delete } from '@element-plus/icons-vue';
+import type { CustomFieldParams } from '../../utils/types';
+import { createDefaultCustomParams } from '../../utils';
+import CustomObjectPropertiesEditor from './CustomObjectPropertiesEditor.vue';
 
 interface Props {
-  modelValue: CustomFieldParams
+  modelValue: CustomFieldParams;
 }
 
 interface Emits {
-  'update:modelValue': [value: CustomFieldParams]
+  'update:modelValue': [value: CustomFieldParams];
 }
 
-const props = defineProps<Props>()
-const emit = defineEmits<Emits>()
+const props = defineProps<Props>();
+const emit = defineEmits<Emits>();
 
-const params = ref<CustomFieldParams>({ ...props.modelValue })
+const params = ref<CustomFieldParams>({ ...props.modelValue });
 
 const predefineColors = computed({
   get: () => {
-    return params.value.predefine ? params.value.predefine.join(',') : ''
+    return params.value.predefine ? params.value.predefine.join(',') : '';
   },
   set: (value: string) => {
-    params.value.predefine = value ? value.split(',').map(color => color.trim()).filter(color => color) : []
-  }
-})
+    params.value.predefine = value
+      ? value
+          .split(',')
+          .map(color => color.trim())
+          .filter(color => color)
+      : [];
+  },
+});
 
-watch(() => props.modelValue, (newValue) => {
-  if (JSON.stringify(newValue) !== JSON.stringify(params.value)) {
-    params.value = { ...newValue }
-  }
-}, { deep: true })
+watch(
+  () => props.modelValue,
+  newValue => {
+    if (JSON.stringify(newValue) !== JSON.stringify(params.value)) {
+      params.value = { ...newValue };
+    }
+  },
+  { deep: true }
+);
 
-watch(params, (newValue) => {
-  if (JSON.stringify(newValue) !== JSON.stringify(props.modelValue)) {
-    emit('update:modelValue', { ...newValue })
-  }
-}, { deep: true })
+watch(
+  params,
+  newValue => {
+    if (JSON.stringify(newValue) !== JSON.stringify(props.modelValue)) {
+      emit('update:modelValue', { ...newValue });
+    }
+  },
+  { deep: true }
+);
 const addOption = () => {
   if (!params.value.options) {
-    params.value.options = []
+    params.value.options = [];
   }
-  params.value.options.push({ label: '', value: '' })
-}
+  params.value.options.push({ label: '', value: '' });
+};
 
 const removeOption = (index: number) => {
   if (params.value.options) {
-    params.value.options.splice(index, 1)
+    params.value.options.splice(index, 1);
   }
-}
+};
 
 const addFormField = () => {
   if (!params.value.properties) {
-    params.value.properties = []
+    params.value.properties = [];
   }
   params.value.properties.push({
     key: '',
@@ -274,82 +283,82 @@ const addFormField = () => {
     description: '',
     placeholder: '',
     default: '',
-    required: false
-  })
-}
+    required: false,
+  });
+};
 
 const removeFormField = (index: number) => {
   if (params.value.properties) {
-    params.value.properties.splice(index, 1)
+    params.value.properties.splice(index, 1);
   }
-}
+};
 
 const onTypeChange = (newType: string) => {
   // 当类型改变时，初始化相关属性
   if (newType === 'object' || newType === 'form') {
     if (!params.value.properties) {
-      params.value.properties = []
+      params.value.properties = [];
     }
   } else {
     // 清理不需要的属性
-    delete params.value.properties
+    delete params.value.properties;
   }
-}
+};
 
 // 自定义对象属性的计算属性
 const customObjectProps = computed({
   get() {
     if (!params.value.properties) {
-      params.value.properties = []
+      params.value.properties = [];
     }
     return params.value.properties.map(prop => ({
       key: prop.key || '',
       type: prop.type || 'string',
       properties: prop.properties || [],
-      arrayItemType: prop.arrayItemType
-    }))
+      arrayItemType: prop.arrayItemType,
+    }));
   },
   set(newValue) {
     params.value.properties = newValue.map(prop => {
       const result = {
         key: prop.key,
-        type: prop.type
-      }
-      
+        type: prop.type,
+      };
+
       // 只添加有值的字段
       if (prop.title && prop.title !== prop.key) {
-        result.title = prop.title
+        result.title = prop.title;
       }
       if (prop.description) {
-        result.description = prop.description
+        result.description = prop.description;
       }
       if (prop.placeholder) {
-        result.placeholder = prop.placeholder
+        result.placeholder = prop.placeholder;
       }
       if (prop.default) {
-        result.default = prop.default
+        result.default = prop.default;
       }
       if (prop.required) {
-        result.required = prop.required
+        result.required = prop.required;
       }
-      
+
       // 只有对象和表单类型才添加 properties 字段
       if (prop.type === 'object' || prop.type === 'form') {
-        result.properties = prop.properties || []
+        result.properties = prop.properties || [];
       }
-      
+
       // 只有数组类型才添加 arrayItemType 字段
       if (prop.type === 'array') {
-        result.arrayItemType = prop.arrayItemType || 'string'
+        result.arrayItemType = prop.arrayItemType || 'string';
         if (prop.arrayItemType === 'object' || prop.arrayItemType === 'form') {
-          result.properties = prop.properties || []
+          result.properties = prop.properties || [];
         }
       }
-      
-      return result
-    })
-  }
-})
+
+      return result;
+    });
+  },
+});
 </script>
 
 <style scoped>

@@ -5,9 +5,7 @@
       <div class="route-indicator">
         <div class="status-dot" :class="getStatusColor(activeRoute?.delayTime || 0)"></div>
         <span class="route-name">{{ activeRoute ? getRouteName(activeRoute) : '未连接' }}</span>
-        <span v-if="activeRoute && activeRoute.delayTime > 0" class="delay-time">
-          {{ activeRoute.delayTime }}ms
-        </span>
+        <span v-if="activeRoute && activeRoute.delayTime > 0" class="delay-time"> {{ activeRoute.delayTime }}ms </span>
         <el-icon class="arrow-icon">
           <ArrowDown v-if="!visible" />
           <ArrowUp v-else />
@@ -19,16 +17,14 @@
       <!-- 头部 -->
       <div class="header">
         <h4 class="title">线路管理</h4>
-        <el-button type="primary" size="small" @click="showAddDialog = true" class="add-btn">
-          添加线路
-        </el-button>
+        <el-button type="primary" size="small" @click="showAddDialog = true" class="add-btn"> 添加线路 </el-button>
       </div>
 
       <!-- 线路列表 -->
       <div class="route-list">
         <div v-for="route in routes" :key="route.id" class="route-item" :class="{
-          'active': route.isActive,
-          'inactive': !route.isActive
+          active: route.isActive,
+          inactive: !route.isActive,
         }" @click="handleSwitchRoute(route.id)">
           <div class="route-content">
             <div class="route-info">
@@ -73,9 +69,7 @@
       <div class="footer">
         <div class="footer-content">
           <span>当前线路: {{ activeRoute ? getRouteName(activeRoute) : '--' }}</span>
-          <el-button type="text" size="small" @click="refreshAllRoutes" class="refresh-btn">
-            刷新状态
-          </el-button>
+          <el-button type="text" size="small" @click="refreshAllRoutes" class="refresh-btn"> 刷新状态 </el-button>
         </div>
       </div>
     </div>
@@ -106,287 +100,271 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowDown, ArrowUp, Edit, Delete, Loading } from '@element-plus/icons-vue'
-import { useRoutesStore, type RouteItem } from '@/stores/routes'
-import { envManager } from '@/utils/envManager'
-import { routeInterceptor, testRouteConnection } from '@/utils/routeInterceptor'
-import { useUserStore } from '@renderer/stores/user'
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { ArrowDown, ArrowUp, Edit, Delete, Loading } from '@element-plus/icons-vue';
+import { useRoutesStore, type RouteItem } from '@/stores/routes';
+import { envManager } from '@/utils/envManager';
+import { routeInterceptor, testRouteConnection } from '@/utils/routeInterceptor';
+import { useUserStore } from '@renderer/stores/user';
 
-const visible = ref(false)
-const showAddDialog = ref(false)
-const editingRoute = ref<RouteItem | null>(null)
-const saving = ref(false)
-const formRef = ref()
-const refreshingRoutes = ref(new Set<string>())
+const visible = ref(false);
+const showAddDialog = ref(false);
+const editingRoute = ref<RouteItem | null>(null);
+const saving = ref(false);
+const formRef = ref();
+const refreshingRoutes = ref(new Set<string>());
 
 // 使用routes store
-const routesStore = useRoutesStore()
+const routesStore = useRoutesStore();
 
 // 表单数据
 const routeForm = ref({
   name: '',
   baseUrl: '',
-  wsUrl: ''
-})
+  wsUrl: '',
+});
 
 // 表单验证规则
 const formRules = computed(() => ({
   name: [{ required: true, message: '请输入线路名称', trigger: 'blur' }],
   baseUrl: [
     { required: true, message: '请输入API地址', trigger: 'blur' },
-    { type: 'url', message: '请输入有效的URL地址', trigger: 'blur' }
+    { type: 'url', message: '请输入有效的URL地址', trigger: 'blur' },
   ],
   wsUrl: [
     { required: true, message: '请输入WebSocket地址', trigger: 'blur' },
     {
       pattern: /^wss?:\/\/.+/,
       message: '请输入有效的WebSocket地址',
-      trigger: 'blur'
-    }
-  ]
-}))
+      trigger: 'blur',
+    },
+  ],
+}));
 
 // 计算属性
-const routes = computed(() => routesStore.routes)
-const activeRoute = computed(() => routesStore.activeRoute)
+const routes = computed(() => routesStore.routes);
+const activeRoute = computed(() => routesStore.activeRoute);
 
 // 获取线路显示名称
 const getRouteName = (route: RouteItem) => {
-  return routesStore.getRouteName(route)
-}
+  return routesStore.getRouteName(route);
+};
 
 // 获取状态颜色
 const getStatusColor = (delayTime: number) => {
-  if (delayTime === 0) return 'bg-gray-400' // 未连接
-  if (delayTime < 100) return 'bg-green-500' // 良好
-  if (delayTime < 500) return 'bg-yellow-500' // 一般
-  return 'bg-red-500' // 较差
-}
+  if (delayTime === 0) return 'bg-gray-400'; // 未连接
+  if (delayTime < 100) return 'bg-green-500'; // 良好
+  if (delayTime < 500) return 'bg-yellow-500'; // 一般
+  return 'bg-red-500'; // 较差
+};
 
 // 格式化连接时长
 const formatConnectionTime = (lastChecked: number) => {
-  if (!lastChecked) return ''
-  const now = Date.now()
-  const diff = Math.floor((now - lastChecked) / 1000) // 秒
+  if (!lastChecked) return '';
+  const now = Date.now();
+  const diff = Math.floor((now - lastChecked) / 1000); // 秒
 
   if (diff < 60) {
-    return `${diff}秒前`
+    return `${diff}秒前`;
   } else if (diff < 3600) {
-    const minutes = Math.floor(diff / 60)
-    return `${minutes}分钟前`
+    const minutes = Math.floor(diff / 60);
+    return `${minutes}分钟前`;
   } else if (diff < 86400) {
-    const hours = Math.floor(diff / 3600)
-    return `${hours}小时前`
+    const hours = Math.floor(diff / 3600);
+    return `${hours}小时前`;
   } else {
-    const days = Math.floor(diff / 86400)
-    return `${days}天前`
+    const days = Math.floor(diff / 86400);
+    return `${days}天前`;
   }
-}
-
-
+};
 
 // 切换线路
 const handleSwitchRoute = async (id: string) => {
   // 使用store切换线路
-  const targetRoute = routesStore.switchRoute(id)
+  const targetRoute = routesStore.switchRoute(id);
 
   if (targetRoute) {
-    ElMessage.success(`已切换到线路: ${getRouteName(targetRoute)}`)
+    ElMessage.success(`已切换到线路: ${getRouteName(targetRoute)}`);
 
     // 更新全局线路配置
-    await updateGlobalRoute(targetRoute)
+    await updateGlobalRoute(targetRoute);
 
     // 检测是否在Electron环境中，如果是则刷新页面
     // 延迟刷新，让用户看到切换成功的提示
-    window.location.reload()
-    useUserStore().token = ''
+    window.location.reload();
+    useUserStore().token = '';
   }
 
-  visible.value = false
-}
+  visible.value = false;
+};
 
 // 更新全局线路配置
 const updateGlobalRoute = async (route: RouteItem) => {
-  console.log('切换到线路:', route)
+  console.log('切换到线路:', route);
 
-  // 检测是否在Electron环境中
-  const isElectron = !!(window as any).electronAPI
-  if (isElectron) {
-    // 在Electron环境中使用路由拦截器设置当前路由
-    routeInterceptor.setCurrentRoute(route)
+  // 在Electron环境中使用路由拦截器设置当前路由
+  routeInterceptor.setCurrentRoute(route);
 
-    // 同时更新环境变量管理器
-    envManager.setApiBaseUrl(route.baseUrl)
-    if (route.wsUrl) {
-      envManager.setWsUrl(route.wsUrl)
-    }
-  } else {
-    // 浏览器环境中只保存到localStorage（不影响API请求）
-    localStorage.setItem('activeRoute', JSON.stringify(route))
+  // 同时更新环境变量管理器
+  envManager.setApiBaseUrl(route.baseUrl);
+  if (route.wsUrl) {
+    envManager.setWsUrl(route.wsUrl);
   }
-}
+};
 
 // 编辑线路
 const editRoute = (route: RouteItem) => {
-  editingRoute.value = route
+  editingRoute.value = route;
   routeForm.value = {
     name: route.name,
     baseUrl: route.baseUrl,
-    wsUrl: route.wsUrl
-  }
-  showAddDialog.value = true
-}
+    wsUrl: route.wsUrl,
+  };
+  showAddDialog.value = true;
+};
 
 // 删除线路
 const deleteRoute = async (id: string) => {
   try {
     await ElMessageBox.confirm('确定要删除这个线路吗？', '确认删除', {
-      type: 'warning'
-    })
+      type: 'warning',
+    });
 
-    const success = routesStore.removeRoute(id)
+    const success = routesStore.removeRoute(id);
     if (success) {
-      ElMessage.success('线路删除成功')
+      ElMessage.success('线路删除成功');
 
       // 如果删除后有新的激活线路，更新全局配置
       if (activeRoute.value) {
-        await updateGlobalRoute(activeRoute.value)
+        await updateGlobalRoute(activeRoute.value);
       }
     } else {
-      ElMessage.error('删除失败，至少需要保留一个线路')
+      ElMessage.error('删除失败，至少需要保留一个线路');
     }
   } catch {
     // 用户取消删除
   }
-}
+};
 
 // 保存线路
 const handleSaveRoute = async () => {
-  if (!formRef.value) return
+  if (!formRef.value) return;
 
   try {
-    await formRef.value.validate()
-    saving.value = true
+    await formRef.value.validate();
+    saving.value = true;
 
     // 处理URL，去除末尾斜杠
-    const processedBaseUrl = routeForm.value.baseUrl.replace(/\/$/, '')
-    const processedWsUrl = routeForm.value.wsUrl.replace(/\/$/, '')
+    const processedBaseUrl = routeForm.value.baseUrl.replace(/\/$/, '');
+    const processedWsUrl = routeForm.value.wsUrl.replace(/\/$/, '');
 
     if (editingRoute.value) {
       // 编辑现有线路
-      const isCurrentActiveRoute = editingRoute.value.isActive
+      const isCurrentActiveRoute = editingRoute.value.isActive;
       const success = routesStore.updateRoute(editingRoute.value.id, {
         name: routeForm.value.name,
         baseUrl: processedBaseUrl,
-        wsUrl: processedWsUrl
-      })
+        wsUrl: processedWsUrl,
+      });
 
       if (success) {
-        ElMessage.success('线路更新成功')
+        ElMessage.success('线路更新成功');
 
         // 如果修改的是当前激活的线路，在Electron环境中刷新页面
         if (isCurrentActiveRoute) {
-          const isElectron = !!(window as any).electronAPI
-          if (isElectron) {
-            setTimeout(() => {
-              window.location.reload()
-            }, 1000)
-          }
+          window.location.reload();
         }
       } else {
-        ElMessage.error('线路更新失败')
+        ElMessage.error('线路更新失败');
       }
     } else {
       // 添加新线路
       routesStore.addRoute({
         name: routeForm.value.name,
         baseUrl: processedBaseUrl,
-        wsUrl: processedWsUrl
-      })
-      ElMessage.success('线路添加成功')
+        wsUrl: processedWsUrl,
+      });
+      ElMessage.success('线路添加成功');
     }
 
-    showAddDialog.value = false
-    resetForm()
+    showAddDialog.value = false;
+    resetForm();
   } catch (error) {
-    console.error('保存线路失败:', error)
+    console.error('保存线路失败:', error);
   } finally {
-    saving.value = false
+    saving.value = false;
   }
-}
+};
 
 // 重置表单
 const resetForm = () => {
-  editingRoute.value = null
+  editingRoute.value = null;
   routeForm.value = {
     name: '',
     baseUrl: '',
-    wsUrl: ''
-  }
+    wsUrl: '',
+  };
   if (formRef.value) {
-    formRef.value.resetFields()
+    formRef.value.resetFields();
   }
-}
+};
 
 // 刷新所有线路状态
 const refreshAllRoutes = async () => {
   // 清空之前的loading状态
-  refreshingRoutes.value.clear()
+  refreshingRoutes.value.clear();
 
-  const testPromises = routes.value.map(async (route) => {
+  const testPromises = routes.value.map(async route => {
     // 添加loading状态
-    refreshingRoutes.value.add(route.id)
+    refreshingRoutes.value.add(route.id);
 
     try {
-      const delay = await testRoute(route.baseUrl)
-      routesStore.updateRouteDelay(route.id, delay)
+      const delay = await testRoute(route.baseUrl);
+      routesStore.updateRouteDelay(route.id, delay);
     } catch {
-      routesStore.updateRouteDelay(route.id, 0)
+      routesStore.updateRouteDelay(route.id, 0);
     } finally {
       // 移除loading状态
-      refreshingRoutes.value.delete(route.id)
+      refreshingRoutes.value.delete(route.id);
     }
-  })
+  });
 
-  await Promise.all(testPromises)
-}
+  await Promise.all(testPromises);
+};
 
 // 测试线路连接
 const testRoute = async (baseUrl: string): Promise<number> => {
   try {
     // 使用路由拦截器的测试连接功能
-    return await testRouteConnection(baseUrl)
+    return await testRouteConnection(baseUrl);
   } catch {
-    return 0
+    return 0;
   }
-}
-
-
+};
 
 // 点击外部关闭弹窗
 const handleClickOutside = (event: MouseEvent) => {
-  const target = event.target as Element
+  const target = event.target as Element;
   if (!target.closest('.route-manager-popover') && !target.closest('.route-indicator')) {
-    visible.value = false
+    visible.value = false;
   }
-}
-const timer = ref<number>()
+};
+const timer = ref<number>();
 onMounted(() => {
   // 初始化routes store
-  routesStore.initRoutes()
-  document.addEventListener('click', handleClickOutside)
-  refreshAllRoutes()
+  routesStore.initRoutes();
+  document.addEventListener('click', handleClickOutside);
+  refreshAllRoutes();
   timer.value = setInterval(() => {
-    refreshAllRoutes()
-  }, 1000 * 60)
-})
+    refreshAllRoutes();
+  }, 1000 * 60);
+});
 
 onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
-  clearInterval(timer.value)
-})
+  document.removeEventListener('click', handleClickOutside);
+  clearInterval(timer.value);
+});
 </script>
 
 <style scoped lang="scss">

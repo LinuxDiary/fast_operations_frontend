@@ -3,11 +3,8 @@ import { useRoutesStore } from '@/stores/routes';
 // 路由拦截器，用于在Electron环境中动态切换API请求的baseURL
 export class RouteInterceptor {
   private static instance: RouteInterceptor;
-  private isElectron: boolean = false;
 
-  private constructor() {
-    this.isElectron = !!(window as any).electronAPI;
-  }
+  private constructor() {}
 
   public static getInstance(): RouteInterceptor {
     if (!RouteInterceptor.instance) {
@@ -18,8 +15,6 @@ export class RouteInterceptor {
 
   // 获取当前激活的路由（从localStorage获取）
   private getCurrentRoute() {
-    if (!this.isElectron) return null;
-
     try {
       const savedRoutes = localStorage.getItem('routes');
       const savedActiveRouteId = localStorage.getItem('activeRouteId');
@@ -41,47 +36,39 @@ export class RouteInterceptor {
 
   // 设置当前路由（通过routes store）
   public setCurrentRoute(route: any) {
-    if (this.isElectron) {
-      try {
-        const routesStore = useRoutesStore();
-        routesStore.switchRoute(route.id);
-      } catch (error) {
-        console.error('设置当前路由失败:', error);
-      }
+    try {
+      const routesStore = useRoutesStore();
+      routesStore.switchRoute(route.id);
+    } catch (error) {
+      console.error('设置当前路由失败:', error);
     }
   }
 
   // 获取当前应该使用的baseURL
   public getBaseURL(): string {
     // 只在Electron环境中使用自定义路由
-    if (this.isElectron) {
-      const currentRoute = this.getCurrentRoute();
+    const currentRoute = this.getCurrentRoute();
 
-      if (currentRoute && currentRoute.baseUrl) {
-        return currentRoute.baseUrl + '/api';
-      }
+    if (currentRoute && currentRoute.baseUrl) {
+      return currentRoute.baseUrl + '/api';
+    }
 
-      // 如果没有找到路由配置，尝试使用环境变量作为默认值
-      if (import.meta.env.VITE_API_BASE_URL) {
-        return import.meta.env.VITE_API_BASE_URL + '/api';
-      }
+    // 如果没有找到路由配置，尝试使用环境变量作为默认值
+    if (import.meta.env.VITE_API_BASE_URL) {
+      return import.meta.env.VITE_API_BASE_URL + '/api';
     }
 
     // 浏览器环境或没有自定义路由时使用默认配置
-    if (import.meta.env.DEV) {
-      return '/api';
-    }
     return import.meta.env.VITE_API_BASE_URL + '/api';
   }
 
   // 获取当前WebSocket URL
   public getWebSocketURL(): string {
     // 只在Electron环境中使用自定义路由
-    if (this.isElectron) {
-      const currentRoute = this.getCurrentRoute();
-      if (currentRoute && currentRoute.wsUrl) {
-        return currentRoute.wsUrl;
-      }
+
+    const currentRoute = this.getCurrentRoute();
+    if (currentRoute && currentRoute.wsUrl) {
+      return currentRoute.wsUrl;
     }
 
     // 浏览器环境或没有自定义路由时使用默认配置
@@ -118,10 +105,10 @@ export class RouteInterceptor {
       await testInstance.get('/api/ping');
 
       return Date.now() - startTime;
-    } catch  (error:any){
-      if(error.response.status === 404) {
-          return Date.now() - startTime;
-      }else {
+    } catch (error: any) {
+      if (error.response.status === 404) {
+        return Date.now() - startTime;
+      } else {
         return 0; // 连接失败
       }
     }

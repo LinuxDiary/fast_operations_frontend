@@ -4,7 +4,7 @@
       <div class="create_btn dns-actions">
         <el-button id="create-dns-btn" type="primary" @click="createDnsHandler">创建域名解析</el-button>
       </div>
-      <div style="height: calc(100vh - 250px);overflow: auto;">
+      <div style="height: calc(100vh - 250px); overflow: auto">
         <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="dns-table">
           <el-table-column prop="ym" label="名称" show-overflow-tooltip></el-table-column>
           <el-table-column prop="dns" label="域名DNS" show-overflow-tooltip></el-table-column>
@@ -25,9 +25,17 @@
         </el-table>
       </div>
       <!-- 分页器 -->
-      <el-pagination class="dns-pagination" style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
-        :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[10, 20, 30, 50]"
-        @change="getData" />
+      <el-pagination
+        class="dns-pagination"
+        style="margin-top: 10px"
+        v-model:currentPage="query.page"
+        v-model:page-size="query.size"
+        :total="total"
+        background
+        layout="->,total, sizes, prev, pager, next, jumper"
+        :page-sizes="[10, 20, 30, 50]"
+        @change="getData"
+      />
     </div>
   </div>
   <editDns ref="editDnsRef" @close="getCloseCallBack" />
@@ -37,8 +45,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue';
 import { formatTime } from '@/utils';
-import editDns from './edit.vue'
-import detailDns from './detail.vue'
+import editDns from './edit.vue';
+import detailDns from './detail.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { getDnsList, deleteDns } from '@/api';
 
@@ -48,7 +56,7 @@ const total = ref(0);
 const searchName = ref('');
 const query = ref({
   page: 1,
-  size: 10
+  size: 10,
 });
 const editDnsRef = ref();
 const detailDnsRef = ref();
@@ -61,13 +69,13 @@ const listData = ref<any>([]);
  */
 const getRecordTypeColor = (type: string) => {
   const colorMap: Record<string, string> = {
-    'A': 'primary',
-    'AAAA': 'success',
-    'CNAME': 'warning',
-    'MX': 'info',
-    'TXT': 'danger',
-    'NS': 'primary',
-    'PTR': 'warning'
+    A: 'primary',
+    AAAA: 'success',
+    CNAME: 'warning',
+    MX: 'info',
+    TXT: 'danger',
+    NS: 'primary',
+    PTR: 'warning',
   };
   return colorMap[type] || 'info';
 };
@@ -87,7 +95,7 @@ const getList = async () => {
   try {
     const params = {
       page: query.value.page,
-      size: query.value.size
+      size: query.value.size,
     };
     const response = await getDnsList({ params });
     listData.value = response.data || [];
@@ -123,16 +131,14 @@ const handleDelete = async (id: number) => {
   await ElMessageBox.confirm('确定要删除吗?', '删除提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
+    type: 'warning',
   });
 
   try {
     await deleteDns(id);
     ElMessage.success('删除成功');
     getData();
-  } catch (error) {
-
-  }
+  } catch (error) {}
 };
 
 /**
@@ -142,14 +148,13 @@ const getCloseCallBack = () => {
   // getData();
 };
 
-
 /**
  * 查看域名详情
  * @param row 域名记录
  */
 const handleDetail = (row: any) => {
   detailDnsRef.value.open(row);
-}
+};
 
 onMounted(async () => {
   getData();

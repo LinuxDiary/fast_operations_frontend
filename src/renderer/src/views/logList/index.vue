@@ -74,7 +74,6 @@
 <script setup lang="ts">
 import { routeInterceptor } from '@/utils/routeInterceptor';
 
-
 const url = routeInterceptor.getBaseURL().replace('/api', '') + import.meta.env.VITE_LOG_URL;
 // import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
 // import {

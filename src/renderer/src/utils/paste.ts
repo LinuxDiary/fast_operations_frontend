@@ -66,7 +66,8 @@ export const compress = (img: HTMLImageElement, type: string, maxHeight: number,
   let ctx2 = canvas.getContext('2d') as CanvasRenderingContext2D;
 
   let ratio = img.width / img.height;
-  let width = img.width, height = img.height;
+  let width = img.width,
+    height = img.height;
   // 根据flag判断是否压缩图片
   if (flag) {
     // 压缩后的图片展示在输入框

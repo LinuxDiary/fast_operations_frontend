@@ -4,8 +4,14 @@
       <div class="create_btn">
         <el-button type="primary" @click="createTaskHandler">创建任务</el-button>
       </div>
-      <div style="height: calc(100vh - 330px);overflow: auto;">
-        <el-table :data="taskListData" ref="tableRef" row-key="task_id" v-loading="tableLoading" @cell-dblclick="viewTaskDetail">
+      <div style="height: calc(100vh - 330px); overflow: auto">
+        <el-table
+          :data="taskListData"
+          ref="tableRef"
+          row-key="task_id"
+          v-loading="tableLoading"
+          @cell-dblclick="viewTaskDetail"
+        >
           <el-table-column prop="task_id" label="任务ID" show-overflow-tooltip></el-table-column>
           <el-table-column prop="script" label="脚本命令" show-overflow-tooltip></el-table-column>
           <el-table-column prop="work_dir" label="工作目录" show-overflow-tooltip></el-table-column>
@@ -31,8 +37,11 @@
           </el-table-column>
           <el-table-column prop="env" label="环境变量" width="120">
             <template #default="{ row }">
-              <el-tooltip v-if="row.env && Object.keys(row.env).length > 0" :content="JSON.stringify(row.env, null, 2)"
-                placement="top">
+              <el-tooltip
+                v-if="row.env && Object.keys(row.env).length > 0"
+                :content="JSON.stringify(row.env, null, 2)"
+                placement="top"
+              >
                 <el-tag size="small">{{ Object.keys(row.env).length }}个</el-tag>
               </el-tooltip>
               <span v-else>-</span>
@@ -53,9 +62,17 @@
           </el-table-column>
         </el-table>
       </div>
-      <el-pagination v-model:current-page="query.page" v-model:page-size="query.size" :page-sizes="[10, 20, 50, 100]"
-        :total="total" layout="->,total, sizes, prev, pager, next, jumper" @size-change="handleSizeChange" background
-        style="margin-top: 10px;" @current-change="handleCurrentChange" />
+      <el-pagination
+        v-model:current-page="query.page"
+        v-model:page-size="query.size"
+        :page-sizes="[10, 20, 50, 100]"
+        :total="total"
+        layout="->,total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        background
+        style="margin-top: 10px"
+        @current-change="handleCurrentChange"
+      />
     </div>
   </div>
 
@@ -80,7 +97,7 @@ const total = ref(0);
 const query = ref({
   page: 1,
   size: 20,
-  client_id: props.client.clientId
+  client_id: props.client.clientId,
 });
 
 const taskListData = ref<any>([]);
@@ -120,7 +137,7 @@ const viewTaskDetail = (row: any) => {
   editTaskRef.value.open({ ...row, ...props.client });
 };
 const handleCopyClick = (row: any) => {
-  editTaskRef.value.open({ ...row, ...props.client,task_id:undefined });
+  editTaskRef.value.open({ ...row, ...props.client, task_id: undefined });
 };
 /**
  * 删除任务
@@ -128,15 +145,11 @@ const handleCopyClick = (row: any) => {
  */
 const deleteTask = async (row: any) => {
   try {
-    await ElMessageBox.confirm(
-      `确定要删除任务 "${row.task_id}" 吗？`,
-      '删除确认',
-      {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      }
-    );
+    await ElMessageBox.confirm(`确定要删除任务 "${row.task_id}" 吗？`, '删除确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
 
     // TODO: 调用删除任务的API
     // await deleteTaskApi(row.id);
@@ -158,10 +171,10 @@ const deleteTask = async (row: any) => {
 const getStatusType = (status: number) => {
   const statusMap: Record<number, string> = {
     // 0: 'success',     // 等待中
-    1: 'primary',  // 运行中
-    2: 'danger',  // 成功
-    3: 'success',  // 成功
-    4: 'danger',  // 失败
+    1: 'primary', // 运行中
+    2: 'danger', // 成功
+    3: 'success', // 成功
+    4: 'danger', // 失败
   };
   return statusMap[status] || 'info';
 };
@@ -198,7 +211,7 @@ const formatTime = (timestamp: string) => {
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit'
+    second: '2-digit',
   });
 };
 

@@ -9,9 +9,7 @@
         </el-radio-group>
       </div>
       <div class="header-actions">
-        <el-button size="small" type="primary" @click="addField" :disabled="props.disabled">
-          添加字段
-        </el-button>
+        <el-button size="small" type="primary" @click="addField" :disabled="props.disabled"> 添加字段 </el-button>
       </div>
     </div>
 
@@ -19,8 +17,14 @@
     <div class="builder-content">
       <!-- 配置模式 -->
       <div v-if="editMode === 'config'" class="config-mode">
-        <el-input v-model="configString" type="textarea" :rows="3" placeholder="请输入配置字符串，例如：{name:string, age:number}"
-          class="config-textarea" :disabled="props.disabled" />
+        <el-input
+          v-model="configString"
+          type="textarea"
+          :rows="3"
+          placeholder="请输入配置字符串，例如：{name:string, age:number}"
+          class="config-textarea"
+          :disabled="props.disabled"
+        />
       </div>
 
       <!-- 可视化模式 -->
@@ -31,8 +35,17 @@
             <div class="empty-text">暂无字段，点击添加字段开始构建表单</div>
           </div>
           <div v-else class="fields-list">
-            <AnalysisComponent v-model="formData" :typeObj="parsedTypeObj" :disabled="props.disabled" :key="analysisKey"
-              :builderMode="true" :showActions="true" :fieldIndex="0" @edit="editField" @delete="deleteField" />
+            <AnalysisComponent
+              v-model="formData"
+              :typeObj="parsedTypeObj"
+              :disabled="props.disabled"
+              :key="analysisKey"
+              :builderMode="true"
+              :showActions="true"
+              :fieldIndex="0"
+              @edit="editField"
+              @delete="deleteField"
+            />
           </div>
         </div>
       </div>
@@ -46,9 +59,7 @@
       <el-button size="small" @click="openVisualConfig" :icon="Setting" :disabled="props.disabled">
         可视化编辑
       </el-button>
-      <el-button size="small" @click="openPreview" :icon="View">
-        预览
-      </el-button>
+      <el-button size="small" @click="openPreview" :icon="View"> 预览 </el-button>
     </div>
 
     <!-- 字段编辑弹窗 -->
@@ -66,96 +77,100 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed, withDefaults, nextTick } from 'vue'
-import { ElMessage } from 'element-plus'
-import { DocumentAdd, Setting, View } from '@element-plus/icons-vue'
-import type { FieldConfig } from '../utils/types'
-import { parseConfigString, generateConfigString, createDefaultCustomParams } from '../utils'
-import TypeParser from '../utils/analysis'
-import FieldEditDialog from './config-dialog/FieldEditDialog.vue'
-import AnalysisType from '../components/type-analysis/index.vue'
-import VisualConfigDialog from './config-dialog/index.vue'
-import PreviewComponent from '../components/preview/index.vue'
-import AnalysisComponent from '../renderer/analysis/index.vue'
+import { ref, watch, computed, nextTick } from 'vue';
+import { ElMessage } from 'element-plus';
+import { DocumentAdd, Setting, View } from '@element-plus/icons-vue';
+import type { FieldConfig } from '../utils/types';
+import { parseConfigString, generateConfigString, createDefaultCustomParams } from '../utils';
+import TypeParser from '../utils/analysis';
+import FieldEditDialog from './config-dialog/FieldEditDialog.vue';
+import AnalysisType from '../components/type-analysis/index.vue';
+import VisualConfigDialog from './config-dialog/index.vue';
+import PreviewComponent from '../components/preview/index.vue';
+import AnalysisComponent from '../renderer/analysis/index.vue';
 
 interface Props {
-  modelValue?: string
-  disabled?: boolean
+  modelValue?: string;
+  disabled?: boolean;
 }
 
 interface Emits {
-  'update:modelValue': [value: string]
+  'update:modelValue': [value: string];
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  disabled: false
-})
-const emit = defineEmits<Emits>()
+  disabled: false,
+});
+const emit = defineEmits<Emits>();
 
 // 基础状态
-const editMode = ref<'config' | 'visual'>('visual')
-const configString = ref('')
-const fields = ref<FieldConfig[]>([])
-const editDialogVisible = ref(false)
+const editMode = ref<'config' | 'visual'>('visual');
+const configString = ref('');
+const fields = ref<FieldConfig[]>([]);
+const editDialogVisible = ref(false);
 
 // 组件引用
-const fieldEditDialogRef = ref()
-const analysisTypeRef = ref()
-const visualConfigDialogRef = ref()
-const previewComponentRef = ref()
+const fieldEditDialogRef = ref();
+const analysisTypeRef = ref();
+const visualConfigDialogRef = ref();
+const previewComponentRef = ref();
 
 // 防止循环更新的标志位
-let isInternalUpdate = false
+let isInternalUpdate = false;
 
 // 将 TypeParser 结果转换为 FieldConfig 格式
 const convertTypeObjToFields = (typeObj: any): FieldConfig[] => {
   if (typeObj.type === 'custom') {
     // 解析自定义配置格式
     try {
-      const customConfig = JSON.parse(typeObj.name)
+      const customConfig = JSON.parse(typeObj.name);
       if (customConfig.type === 'object' && customConfig.properties) {
-        return [{
-          key: '',
-          type: 'custom',
-          config: `<${typeObj.name}>`,
-          properties: customConfig.properties,
-          customParams: {
-            type: 'object',
-            properties: customConfig.properties
-          }
-        }]
+        return [
+          {
+            key: '',
+            type: 'custom',
+            config: `<${typeObj.name}>`,
+            properties: customConfig.properties,
+            customParams: {
+              type: 'object',
+              properties: customConfig.properties,
+            },
+          },
+        ];
       }
     } catch (error) {
-      console.error('解析自定义配置失败:', error)
+      console.error('解析自定义配置失败:', error);
     }
   }
 
   // 处理其他类型
-  return [{
-    key: '',
-    type: typeObj.type || 'string',
-    customParams: createDefaultCustomParams()
-  }]
-}
+  return [
+    {
+      key: '',
+      type: typeObj.type || 'string',
+      customParams: createDefaultCustomParams(),
+    },
+  ];
+};
 
 // 双向绑定的配置字符串
 const model = computed({
   get: () => {
-    const value = props.modelValue
-    return value !== undefined ? value : ''
+    const value = props.modelValue;
+    return value !== undefined ? value : '';
   },
-  set: (value) => {
+  set: value => {
     if (!isInternalUpdate) {
-      emit('update:modelValue', value || '')
+      emit('update:modelValue', value || '');
     }
-  }
-})
+  },
+});
 
 // 检查是否是 TypeParser 格式
 const isTypeParserFormat = computed(() => {
-  const trimmed = configString.value.trim()
-  return trimmed.startsWith('<') && trimmed.endsWith('>')
-})
+  const trimmed = configString.value.trim();
+  return trimmed.startsWith('<') && trimmed.endsWith('>');
+});
 
 // // 解析后的类型对象（缓存结果）
 // const parsedTypeObj = computed(() => {
@@ -183,129 +198,139 @@ const isTypeParserFormat = computed(() => {
 //     return {}
 //   }
 // })
-const parsedTypeObj=ref<any>({})
-const formData=ref<any>({})
-watch(()=>configString.value,(newValue)=>{
-  try {
-    if(editMode.value==='visual'){
-      parsedTypeObj.value= TypeParser.parseType(newValue)
-      formData.value= TypeParser.typeChange(parsedTypeObj.value)
-      analysisKey.value++
+const parsedTypeObj = ref<any>({});
+const formData = ref<any>({});
+watch(
+  () => configString.value,
+  newValue => {
+    try {
+      if (editMode.value === 'visual') {
+        parsedTypeObj.value = TypeParser.parseType(newValue);
+        formData.value = TypeParser.typeChange(parsedTypeObj.value);
+        analysisKey.value++;
+      }
+    } catch (error) {
+      console.error('解析配置失败:', error);
+      parsedTypeObj.value = {};
+      formData.value = {};
     }
-  } catch (error) {
-    console.error('解析配置失败:', error)
-    parsedTypeObj.value={}
-    formData.value={}
   }
-})
+);
 
 // 判断是否显示空状态
 const shouldShowEmptyState = computed(() => {
-  const hasConfig = configString.value.trim()
-  const hasFields = fields.value.length > 0
+  const hasConfig = configString.value.trim();
+  const hasFields = fields.value.length > 0;
 
   if (!hasConfig && !hasFields) {
-    return true
+    return true;
   }
 
   if (hasConfig && isTypeParserFormat.value) {
-    const typeObj = parsedTypeObj.value
-    return !typeObj || Object.keys(typeObj).length === 0
+    const typeObj = parsedTypeObj.value;
+    return !typeObj || Object.keys(typeObj).length === 0;
   }
 
   if (hasConfig && !isTypeParserFormat.value && !hasFields) {
-    return true
+    return true;
   }
 
-  return false
-})
+  return false;
+});
 
 // 获取构建器类型对象（直接返回计算属性结果）
-const getBuilderTypeObj = () => parsedTypeObj.value
-
+const getBuilderTypeObj = () => parsedTypeObj.value;
 
 // 解析配置字符串到字段数组
 const parseConfigToFields = () => {
   try {
     if (configString.value.trim()) {
-      const config = configString.value.trim()
+      const config = configString.value.trim();
 
       if (isTypeParserFormat.value) {
         // TypeParser 格式：转换为 FieldConfig 格式
-        const typeObj = parsedTypeObj.value
-        const newFields = convertTypeObjToFields(typeObj)
+        const typeObj = parsedTypeObj.value;
+        const newFields = convertTypeObjToFields(typeObj);
         if (JSON.stringify(newFields) !== JSON.stringify(fields.value)) {
-          fields.value = newFields
+          fields.value = newFields;
         }
       } else {
         // 原有格式：直接解析
-        const newFields = parseConfigString(configString.value)
+        const newFields = parseConfigString(configString.value);
         if (JSON.stringify(newFields) !== JSON.stringify(fields.value)) {
-          fields.value = newFields
+          fields.value = newFields;
         }
       }
     } else {
       if (fields.value.length > 0) {
-        fields.value = []
+        fields.value = [];
       }
     }
   } catch (error) {
-    console.error('解析配置失败:', error)
-    ElMessage.error('配置格式错误，请检查配置字符串')
-    fields.value = []
+    console.error('解析配置失败:', error);
+    ElMessage.error('配置格式错误，请检查配置字符串');
+    fields.value = [];
   }
-}
+};
 
 // 从字段数组生成配置字符串
 const generateConfigFromFields = () => {
-  if (isInternalUpdate) return
+  if (isInternalUpdate) return;
 
   try {
-    isInternalUpdate = true
-    const newConfig = generateConfigString(fields.value)
-    console.log('generateConfigFromFields - fields:', fields.value, 'newConfig:', newConfig)
+    isInternalUpdate = true;
+    const newConfig = generateConfigString(fields.value);
+    console.log('generateConfigFromFields - fields:', fields.value, 'newConfig:', newConfig);
     if (newConfig !== configString.value) {
-      console.log('updating configString from', configString.value, 'to', newConfig)
-      configString.value = newConfig
+      console.log('updating configString from', configString.value, 'to', newConfig);
+      configString.value = newConfig;
     }
   } catch (error) {
-    console.error('生成配置失败:', error)
-    ElMessage.error('生成配置失败')
+    console.error('生成配置失败:', error);
+    ElMessage.error('生成配置失败');
   } finally {
     nextTick(() => {
-      isInternalUpdate = false
-    })
+      isInternalUpdate = false;
+    });
   }
-}
+};
 
 // 监听外部传入的配置变化
-watch(() => props.modelValue, (newValue) => {
-  const normalizedValue = newValue !== undefined ? newValue : ''
-  if (normalizedValue !== configString.value && !isInternalUpdate) {
-    configString.value = normalizedValue
-    parseConfigToFields()
-  }
-}, { immediate: true })
+watch(
+  () => props.modelValue,
+  newValue => {
+    const normalizedValue = newValue !== undefined ? newValue : '';
+    if (normalizedValue !== configString.value && !isInternalUpdate) {
+      configString.value = normalizedValue;
+      parseConfigToFields();
+    }
+  },
+  { immediate: true }
+);
 
 // 监听配置字符串变化，同步到外部
-watch(configString, (newValue) => {
-  console.log('configString changed:', newValue, 'isInternalUpdate:', isInternalUpdate, 'model.value:', model.value)
+watch(configString, newValue => {
+  console.log('configString changed:', newValue, 'isInternalUpdate:', isInternalUpdate, 'model.value:', model.value);
   if (newValue !== model.value) {
-    console.log('updating model.value to:', newValue)
+    console.log('updating model.value to:', newValue);
     // 直接更新model.value，让computed的set方法处理emit逻辑
-    const oldIsInternalUpdate = isInternalUpdate
-    isInternalUpdate = false
-    model.value = newValue
-    isInternalUpdate = oldIsInternalUpdate
+    const oldIsInternalUpdate = isInternalUpdate;
+    isInternalUpdate = false;
+    model.value = newValue;
+    isInternalUpdate = oldIsInternalUpdate;
   }
-})
+});
 
 // 监听字段变化，生成配置字符串
-watch(fields, () => {
-  if (!isTypeParserFormat.value) {
-    generateConfigFromFields()
-  }
-}, { deep: true })
+watch(
+  fields,
+  () => {
+    if (!isTypeParserFormat.value) {
+      generateConfigFromFields();
+    }
+  },
+  { deep: true }
+);
 
 // 获取字段类型的默认值
 const getDefaultValueForFieldType = (type: string): any => {
@@ -313,138 +338,135 @@ const getDefaultValueForFieldType = (type: string): any => {
     case 'string':
     case 'textarea':
     case 'password':
-      return ''
+      return '';
     case 'number':
-      return 0
+      return 0;
     case 'boolean':
     case 'switch':
-      return false
+      return false;
     case 'array':
-      return []
+      return [];
     case 'object':
     case 'custom':
-      return {}
+      return {};
     case 'date':
     case 'datetime':
     case 'daterange':
     case 'datetimerange':
     case 'time':
-      return null
+      return null;
     case 'select':
     case 'multiSelect':
     case 'radio':
     case 'checkbox':
-      return null
+      return null;
     default:
-      return ''
+      return '';
   }
-}
+};
 
 const generateUniqueFieldKey = (baseKey?: string) => {
-  const base = baseKey || '字段'
-  let counter = 1
-  let newKey = `${base}${counter}`
+  const base = baseKey || '字段';
+  let counter = 1;
+  let newKey = `${base}${counter}`;
 
   // 如果基础键名已经包含数字，提取基础部分
   if (baseKey) {
-    const match = baseKey.match(/^(.+?)(\d+)$/)
+    const match = baseKey.match(/^(.+?)(\d+)$/);
     if (match) {
-      const basePart = match[1]
-      counter = parseInt(match[2]) + 1
-      newKey = `${basePart}${counter}`
+      const basePart = match[1];
+      counter = parseInt(match[2]) + 1;
+      newKey = `${basePart}${counter}`;
     }
   }
 
   // 检查是否存在重复，如果重复则递增计数器
   while (fields.value.some(field => field.key === newKey)) {
-    counter++
-    newKey = baseKey ? `${baseKey.replace(/\d+$/, '')}${counter}` : `字段${counter}`
+    counter++;
+    newKey = baseKey ? `${baseKey.replace(/\d+$/, '')}${counter}` : `字段${counter}`;
   }
 
-  return newKey
-}
+  return newKey;
+};
 
 const addField = () => {
-  editDialogVisible.value = true
-  fieldEditDialogRef.value?.open()
-}
+  editDialogVisible.value = true;
+  fieldEditDialogRef.value?.open();
+};
 
 const editField = (index: number) => {
-  const field = fields.value[index]
-  editDialogVisible.value = true
-  fieldEditDialogRef.value?.open(field, index)
-}
+  const field = fields.value[index];
+  editDialogVisible.value = true;
+  fieldEditDialogRef.value?.open(field, index);
+};
 
 const deleteField = (index: number) => {
-  fields.value.splice(index, 1)
+  fields.value.splice(index, 1);
   // 配置字符串会通过 watch 自动更新
-}
-const analysisKey=ref(0)
+};
+const analysisKey = ref(0);
 const handleFieldSave = (fieldData: { field: FieldConfig; index: number }) => {
-  const field = { ...fieldData.field }
+  const field = { ...fieldData.field };
 
   // 处理字段标识
   if (fieldData.index < 0 && !field.key) {
     // 新增字段且没有标识
     if (fields.value.length > 0) {
       // 有其他字段时，需要为所有字段生成标识
-      fields.value.forEach((existingField) => {
+      fields.value.forEach(existingField => {
         if (!existingField.key) {
-          existingField.key = generateUniqueFieldKey()
+          existingField.key = generateUniqueFieldKey();
         }
-      })
+      });
       // 为新字段生成标识
-      field.key = generateUniqueFieldKey()
+      field.key = generateUniqueFieldKey();
     }
   } else if (field.key) {
     // 有字段标识时，检查是否重复
-    const existingField = fields.value.find((f, index) =>
-      f.key === field.key && index !== fieldData.index
-    )
+    const existingField = fields.value.find((f, index) => f.key === field.key && index !== fieldData.index);
     if (existingField) {
-      field.key = generateUniqueFieldKey(field.key)
+      field.key = generateUniqueFieldKey(field.key);
     }
   } else if (fieldData.index >= 0 && !field.key && fields.value.length > 1) {
     // 编辑现有字段，如果清空了标识且有多个字段，需要生成标识
-    field.key = generateUniqueFieldKey()
+    field.key = generateUniqueFieldKey();
   }
 
   // 更新字段数组
   if (fieldData.index >= 0) {
-    fields.value[fieldData.index] = field
+    fields.value[fieldData.index] = field;
   } else {
-    fields.value.push(field)
+    fields.value.push(field);
   }
 
   // formData 会通过计算属性自动更新，无需手动处理
-}
+};
 
 const openTypeAnalysis = () => {
-  analysisTypeRef.value?.open()
-}
+  analysisTypeRef.value?.open();
+};
 
 const handleTypeAnalysisClose = (config?: string) => {
   if (config) {
-    configString.value = config
-    parseConfigToFields()
+    configString.value = config;
+    parseConfigToFields();
   }
-}
+};
 
 const openVisualConfig = () => {
-  visualConfigDialogRef.value?.open(configString.value)
-}
+  visualConfigDialogRef.value?.open(configString.value);
+};
 
 const handleVisualConfigClose = (config?: string) => {
   if (config) {
-    configString.value = config
-    parseConfigToFields()
+    configString.value = config;
+    parseConfigToFields();
   }
-}
+};
 
 const openPreview = () => {
-  previewComponentRef.value?.open(configString.value)
-}
-
+  previewComponentRef.value?.open(configString.value);
+};
 </script>
 
 <style lang="scss" scoped>

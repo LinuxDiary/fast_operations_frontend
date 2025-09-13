@@ -1,16 +1,16 @@
 $qeColors: (
-  'primary': (
-    'base': #03bf8a,
+  "primary": (
+    "base": #03bf8a,
   ),
-  'danger': (
+  "danger": (
     // 'base': #ff0505,
   ),
-  'info': (
-    'base': #8e8e93,
+  "info": (
+    "base": #8e8e93,
   ),
 );
 
-@forward 'element-plus/theme-chalk/src/common/var.scss' with (
+@forward "element-plus/theme-chalk/src/common/var.scss" with (
   $colors: $qeColors
 );
 
@@ -33,14 +33,14 @@ $web_header_height: 80px !default;
 $web_menu_width: 116px !default;
 
 $colors: (
-  '_primary': $primary,
-  '_blue': #007aff,
-  '_green': #47da6d,
+  "_primary": $primary,
+  "_blue": #007aff,
+  "_green": #47da6d,
   // '_red': #ff5a5a,
-  '_orange': #ff9500,
+  "_orange": #ff9500,
   //   '_purple': #5856d6,
-  '_purple': #c280ff,
-  '_grey': #8e8e93,
+  "_purple": #c280ff,
+  "_grey": #8e8e93,
 );
 
 @each $key, $color in $colors {

@@ -35,7 +35,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed,  watch, nextTick } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import { useMenuStore } from '@/stores/menu';
 import SidebarItem from '@/components/menu/SidebarItem.vue';
@@ -146,7 +146,6 @@ const handleSubMenuClose = () => {
     indicatorVisible.value = false;
   }
 };
-
 </script>
 
 <style scoped lang="scss">
@@ -194,7 +193,6 @@ const handleSubMenuClose = () => {
   // margin-top: 38px;
   height: calc(100vh - 58px);
   overflow: auto;
-
 }
 
 // 移动指示器样式

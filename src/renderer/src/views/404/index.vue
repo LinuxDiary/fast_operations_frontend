@@ -12,9 +12,7 @@
       <!-- 错误信息 -->
       <div class="error-info">
         <h1 class="error-title">页面不存在</h1>
-        <p class="error-description">
-          抱歉，您访问的页面不存在或已被移除。
-        </p>
+        <p class="error-description">抱歉，您访问的页面不存在或已被移除。</p>
       </div>
 
       <!-- 操作按钮 -->
@@ -33,24 +31,24 @@
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
-import { House, ArrowLeft } from '@element-plus/icons-vue'
+import { useRouter } from 'vue-router';
+import { House, ArrowLeft } from '@element-plus/icons-vue';
 
-const router = useRouter()
+const router = useRouter();
 
 /**
  * 返回首页
  */
 const goHome = () => {
-  router.push('/')
-}
+  router.push('/');
+};
 
 /**
  * 返回上一页
  */
 const goBack = () => {
-  router.go(-1)
-}
+  router.go(-1);
+};
 </script>
 
 <style lang="scss" scoped>

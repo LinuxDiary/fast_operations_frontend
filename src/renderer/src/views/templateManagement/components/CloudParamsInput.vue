@@ -3,15 +3,37 @@
     <div class="cloud-params-list">
       <div v-for="(param, index) in cloudParams" :key="index" class="param-item">
         <el-tooltip :content="param.key" placement="top">
-          <el-input :value="param.key" placeholder="参数名" class="key-input" readonly disabled  style="width: 81px;"/>
+          <el-input :value="param.key" placeholder="参数名" class="key-input" readonly disabled style="width: 81px" />
         </el-tooltip>
-        <el-input v-if="param.type === 'textarea'" v-model="param.default" type="textarea" :rows="3"
-          :placeholder="param.desc || '请输入参数值'" class="value-input" @input="updateValue" />
-        <el-select v-model="param.default" v-else-if="param.type === 'cloud_build_machine'"   class="value-input" @change="updateValue">
-          <el-option v-for="item in cloudBuildMachine" :key="item.clientId" :label="item.hostname" :value="item.clientId" />
+        <el-input
+          v-if="param.type === 'textarea'"
+          v-model="param.default"
+          type="textarea"
+          :rows="3"
+          :placeholder="param.desc || '请输入参数值'"
+          class="value-input"
+          @input="updateValue"
+        />
+        <el-select
+          v-model="param.default"
+          v-else-if="param.type === 'cloud_build_machine'"
+          class="value-input"
+          @change="updateValue"
+        >
+          <el-option
+            v-for="item in cloudBuildMachine"
+            :key="item.clientId"
+            :label="item.hostname"
+            :value="item.clientId"
+          />
         </el-select>
-        <el-input v-else v-model="param.default" :placeholder="param.desc || '请输入参数值'" class="value-input"
-          @input="updateValue" />
+        <el-input
+          v-else
+          v-model="param.default"
+          :placeholder="param.desc || '请输入参数值'"
+          class="value-input"
+          @input="updateValue"
+        />
       </div>
     </div>
     <div v-if="cloudParams.length === 0" class="empty-state">
@@ -21,36 +43,36 @@
 </template>
 
 <script setup lang="ts">
-import { getTaskList } from '@/api'
-import { ref, watch, nextTick } from 'vue'
+import { getTaskList } from '@/api';
+import { ref, watch, nextTick } from 'vue';
 
-const cloudBuildMachine = ref<any>([])
+const cloudBuildMachine = ref<any>([]);
 const getCloudBuildMachine = async () => {
   getTaskList().then(res => {
-    cloudBuildMachine.value = res
-  })
-}
-getCloudBuildMachine()
+    cloudBuildMachine.value = res;
+  });
+};
+getCloudBuildMachine();
 interface CloudParam {
-  key: string
-  desc: string
-  type: string
-  default: string
-  required: boolean
+  key: string;
+  desc: string;
+  type: string;
+  default: string;
+  required: boolean;
 }
 interface Props {
-  modelValue: CloudParam[]
+  modelValue: CloudParam[];
 }
 interface Emits {
-  (e: 'update:modelValue', value: CloudParam[]): void
+  (e: 'update:modelValue', value: CloudParam[]): void;
 }
-const props = defineProps<Props>()
-const emit = defineEmits<Emits>()
-const cloudParams = ref<CloudParam[]>([])
-let isInternalUpdate = false
+const props = defineProps<Props>();
+const emit = defineEmits<Emits>();
+const cloudParams = ref<CloudParam[]>([]);
+let isInternalUpdate = false;
 const initializeParams = () => {
   if (isInternalUpdate) {
-    return
+    return;
   }
 
   try {
@@ -60,52 +82,52 @@ const initializeParams = () => {
         desc: param.desc || '',
         type: param.type || 'input',
         default: param.default || '',
-        required: param.required || false
-      }))
+        required: param.required || false,
+      }));
     } else {
-      cloudParams.value = []
+      cloudParams.value = [];
     }
   } catch {
-    cloudParams.value = []
+    cloudParams.value = [];
   }
-}
+};
 const updateValue = () => {
-  const currentModelValue = props.modelValue || []
+  const currentModelValue = props.modelValue || [];
 
-  let isChanged = false
+  let isChanged = false;
   if (currentModelValue.length !== cloudParams.value.length) {
-    isChanged = true
+    isChanged = true;
   } else {
     for (let i = 0; i < cloudParams.value.length; i++) {
-      const current = currentModelValue[i]
-      const updated = cloudParams.value[i]
+      const current = currentModelValue[i];
+      const updated = cloudParams.value[i];
       if (!current || current.default !== updated.default) {
-        isChanged = true
-        break
+        isChanged = true;
+        break;
       }
     }
   }
 
   if (isChanged) {
-    isInternalUpdate = true
-    emit('update:modelValue', [...cloudParams.value])
+    isInternalUpdate = true;
+    emit('update:modelValue', [...cloudParams.value]);
     nextTick(() => {
-      isInternalUpdate = false
-    })
+      isInternalUpdate = false;
+    });
   }
-}
+};
 watch(
   () => props.modelValue,
   () => {
-    initializeParams()
+    initializeParams();
   },
   {
     immediate: true,
-    deep: true
+    deep: true,
   }
-)
+);
 
-initializeParams()
+initializeParams();
 </script>
 
 <style scoped>

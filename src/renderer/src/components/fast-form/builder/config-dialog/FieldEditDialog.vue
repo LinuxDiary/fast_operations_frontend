@@ -1,6 +1,12 @@
 <template>
-  <el-dialog v-model="visible" title="编辑字段" width="1200px" append-to-body :close-on-click-modal="false"
-    class="field-edit-dialog">
+  <el-dialog
+    v-model="visible"
+    title="编辑字段"
+    width="1200px"
+    append-to-body
+    :close-on-click-modal="false"
+    class="field-edit-dialog"
+  >
     <div class="field-edit-container">
       <div class="left-panel">
         <el-form :model="currentField" label-width="120px" class="field-edit-form">
@@ -13,8 +19,12 @@
               </el-form-item>
               <el-form-item label="字段类型" class="form-item">
                 <el-select v-model="currentField.type" placeholder="请选择字段类型" clearable>
-                  <el-option v-for="option in fieldTypeOptions" :key="option.value" :label="option.label"
-                    :value="option.value" />
+                  <el-option
+                    v-for="option in fieldTypeOptions"
+                    :key="option.value"
+                    :label="option.label"
+                    :value="option.value"
+                  />
                 </el-select>
               </el-form-item>
             </div>
@@ -26,8 +36,12 @@
             <div class="form-grid">
               <el-form-item label="数组元素类型" class="form-item">
                 <el-select v-model="currentField.arrayItemType" placeholder="请选择数组元素类型" clearable>
-                  <el-option v-for="option in arrayItemTypeOptions" :key="option.value" :label="option.label"
-                    :value="option.value" />
+                  <el-option
+                    v-for="option in arrayItemTypeOptions"
+                    :key="option.value"
+                    :label="option.label"
+                    :value="option.value"
+                  />
                 </el-select>
               </el-form-item>
             </div>
@@ -42,8 +56,13 @@
             <div v-if="currentField.arrayItemType === 'custom'" class="config-subsection">
               <h4 class="subsection-title">自定义配置</h4>
               <el-form-item>
-                <el-input v-model="currentField.customConfig" type="textarea" :rows="5"
-                  placeholder="请输入自定义字段的JSON Schema配置" show-word-limit />
+                <el-input
+                  v-model="currentField.customConfig"
+                  type="textarea"
+                  :rows="5"
+                  placeholder="请输入自定义字段的JSON Schema配置"
+                  show-word-limit
+                />
               </el-form-item>
             </div>
           </div>
@@ -106,43 +125,40 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { Close, Check } from '@element-plus/icons-vue'
-import type { FieldConfig, CustomFieldParams, FormFieldConfig } from '../../utils/types'
-import {
-  FIELD_TYPE_OPTIONS,
-  ARRAY_ITEM_TYPE_OPTIONS
-} from '../../utils/types'
-import { createDefaultFieldConfig } from '../../utils'
-import ObjectPropertiesEditor from './ObjectPropertiesEditor.vue'
-import CustomFieldConfig from './CustomFieldConfig.vue'
+import { ref, computed, watch } from 'vue';
+import { Close, Check } from '@element-plus/icons-vue';
+import type { FieldConfig, CustomFieldParams, FormFieldConfig } from '../../utils/types';
+import { FIELD_TYPE_OPTIONS, ARRAY_ITEM_TYPE_OPTIONS } from '../../utils/types';
+import { createDefaultFieldConfig } from '../../utils';
+import ObjectPropertiesEditor from './ObjectPropertiesEditor.vue';
+import CustomFieldConfig from './CustomFieldConfig.vue';
 
 // Props
 interface Props {
-  modelValue: boolean
+  modelValue: boolean;
 }
 
 // Emits
 interface Emits {
-  'update:modelValue': [value: boolean]
-  'save': [data: { field: FieldConfig; index: number }]
+  'update:modelValue': [value: boolean];
+  save: [data: { field: FieldConfig; index: number }];
 }
 
-const props = defineProps<Props>()
-const emit = defineEmits<Emits>()
+const props = defineProps<Props>();
+const emit = defineEmits<Emits>();
 
 // 响应式数据
-const currentField = ref<FieldConfig>(createDefaultFieldConfig())
-const editingIndex = ref(-1)
+const currentField = ref<FieldConfig>(createDefaultFieldConfig());
+const editingIndex = ref(-1);
 
 // 计算属性
 const visible = computed({
   get: () => props.modelValue,
-  set: (value) => emit('update:modelValue', value)
-})
+  set: value => emit('update:modelValue', value),
+});
 
-const fieldTypeOptions = FIELD_TYPE_OPTIONS
-const arrayItemTypeOptions = ARRAY_ITEM_TYPE_OPTIONS
+const fieldTypeOptions = FIELD_TYPE_OPTIONS;
+const arrayItemTypeOptions = ARRAY_ITEM_TYPE_OPTIONS;
 
 /**
  * 打开编辑弹窗
@@ -153,29 +169,29 @@ const open = (field?: FieldConfig, index = -1) => {
     currentField.value = {
       ...field,
       objectProps: field.objectProps ? [...field.objectProps] : [],
-      customParams: field.customParams ? { ...field.customParams } : createDefaultFieldConfig().customParams
-    }
+      customParams: field.customParams ? { ...field.customParams } : createDefaultFieldConfig().customParams,
+    };
   } else {
-    currentField.value = createDefaultFieldConfig()
+    currentField.value = createDefaultFieldConfig();
   }
-  editingIndex.value = index
+  editingIndex.value = index;
   // 不直接emit，让父组件控制visible状态
-}
+};
 
 /**
  * 关闭弹窗
  */
 const handleClose = () => {
-  visible.value = false
-}
+  visible.value = false;
+};
 
 // 监听visible变化，当弹窗关闭时重置状态
-watch(visible, (newValue) => {
+watch(visible, newValue => {
   if (!newValue) {
-    currentField.value = createDefaultFieldConfig()
-    editingIndex.value = -1
+    currentField.value = createDefaultFieldConfig();
+    editingIndex.value = -1;
   }
-})
+});
 
 /**
  * 保存字段
@@ -183,80 +199,81 @@ watch(visible, (newValue) => {
 const handleSave = () => {
   // 同步对象属性字符串
   if (currentField.value.type === 'object' && currentField.value.objectProps) {
-    currentField.value.objectProperties = getObjectPropertiesString()
+    currentField.value.objectProperties = getObjectPropertiesString();
   }
 
-  emit('save', { field: { ...currentField.value }, index: editingIndex.value })
-  handleClose()
-}
+  emit('save', { field: { ...currentField.value }, index: editingIndex.value });
+  handleClose();
+};
 
 /**
  * 获取对象属性字符串
  */
 const getObjectPropertiesString = (): string => {
   if (!currentField.value.objectProps || currentField.value.objectProps.length === 0) {
-    return ''
+    return '';
   }
 
   const props = currentField.value.objectProps
     .filter(prop => prop.key && prop.type)
     .map(prop => `${prop.key}:${prop.type}`)
-    .join(', ')
+    .join(', ');
 
-  return props
-}
+  return props;
+};
 
 /**
  * 获取自定义字段配置字符串
  */
 const getCustomFieldConfigString = (): string => {
   if (!currentField.value.customParams) {
-    return '{}'
+    return '{}';
   }
 
-  const config = { ...currentField.value.customParams }
+  const config = { ...currentField.value.customParams };
 
   // 如果是表单类型，保持数组格式
   if (config.type === 'object' && config.properties && Array.isArray(config.properties)) {
     // 清理properties数组中的空值字段
-    const cleanProperties = config.properties.map(field => {
-      const cleanField = { ...field }
+    const cleanProperties = config.properties
+      .map(field => {
+        const cleanField = { ...field };
 
-      // 清理空值
-      Object.keys(cleanField).forEach(key => {
-        const value = cleanField[key as keyof FormFieldConfig]
-        if (value === '' || value === null || value === undefined) {
-          delete cleanField[key as keyof FormFieldConfig]
-        }
+        // 清理空值
+        Object.keys(cleanField).forEach(key => {
+          const value = cleanField[key as keyof FormFieldConfig];
+          if (value === '' || value === null || value === undefined) {
+            delete cleanField[key as keyof FormFieldConfig];
+          }
+        });
+
+        return cleanField;
       })
+      .filter(field => field.key || field.title || field.type); // 过滤掉完全空的字段
 
-      return cleanField
-    }).filter(field => field.key || field.title || field.type) // 过滤掉完全空的字段
-
-    const cleanConfig = { ...config, properties: cleanProperties }
-    return JSON.stringify(cleanConfig, null, 2)
+    const cleanConfig = { ...config, properties: cleanProperties };
+    return JSON.stringify(cleanConfig, null, 2);
   }
 
   // 对于非表单类型，移除不需要的属性
-  const cleanConfig = { ...config }
-  delete cleanConfig.properties
+  const cleanConfig = { ...config };
+  delete cleanConfig.properties;
 
   // 清理空值
   Object.keys(cleanConfig).forEach(key => {
-    const value = cleanConfig[key as keyof CustomFieldParams]
-    if (value === '' || value === null || value === undefined ||
-      (Array.isArray(value) && value.length === 0)) {
-      delete cleanConfig[key as keyof CustomFieldParams]
+    const value = cleanConfig[key as keyof CustomFieldParams];
+    if (value === '' || value === null || value === undefined || (Array.isArray(value) && value.length === 0)) {
+      delete cleanConfig[key as keyof CustomFieldParams];
     }
-  })
+  });
 
-  return JSON.stringify(cleanConfig, null, 2)
-}
+  return JSON.stringify(cleanConfig, null, 2);
+};
 
 // 暴露方法
 defineExpose({
-  open
-})
+  open,
+});
 </script>
 
 <style scoped>

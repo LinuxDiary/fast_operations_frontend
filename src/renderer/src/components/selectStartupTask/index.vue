@@ -1,21 +1,38 @@
 <template>
-  <el-select v-model="value" placeholder="请选择开机任务" :loading="loading" @visible-change="handleVisibleChange"
-    @scroll="handleScroll" class="startup-task-select" @change="handleChange" clearable
-    style="width: 200px;">
+  <el-select
+    v-model="value"
+    placeholder="请选择开机任务"
+    :loading="loading"
+    @visible-change="handleVisibleChange"
+    @scroll="handleScroll"
+    class="startup-task-select"
+    @change="handleChange"
+    clearable
+    style="width: 200px"
+  >
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">
-        <el-input v-model="localSearchKeyword" placeholder="搜索任务名称或标签" clearable @input="handleSearchInput"
-          @keyup.enter="handleSearchClick" style="width: 200px;" />
-        <el-button type="primary" @click="handleSearchClick" class="search-btn">
-          搜索
-        </el-button>
+        <el-input
+          v-model="localSearchKeyword"
+          placeholder="搜索任务名称或标签"
+          clearable
+          @input="handleSearchInput"
+          @keyup.enter="handleSearchClick"
+          style="width: 200px"
+        />
+        <el-button type="primary" @click="handleSearchClick" class="search-btn"> 搜索 </el-button>
       </div>
     </template>
 
     <!-- 开机任务选项 -->
-    <el-option v-for="item in startupTaskList" :key="item.id" :label="item.name" :value="item.id"
-      class="startup-task-option">
+    <el-option
+      v-for="item in startupTaskList"
+      :key="item.id"
+      :label="item.name"
+      :value="item.id"
+      class="startup-task-option"
+    >
       <div class="option-content">
         <div class="option-main">
           <div class="task-wrap">
@@ -36,12 +53,7 @@
               </el-tooltip>
             </div>
             <div class="task-info">
-              <el-tag
-                v-if="item.status"
-                size="small"
-                :type="getStatusTagType(item.status)"
-                class="task-status"
-              >
+              <el-tag v-if="item.status" size="small" :type="getStatusTagType(item.status)" class="task-status">
                 {{ getStatusText(item.status) }}
               </el-tag>
               <span v-if="item.script_count" class="task-desc">{{ item.script_count }}个脚本</span>
@@ -60,9 +72,7 @@
       <div v-if="!loading" class="empty-state">
         <el-empty :description="localSearchKeyword ? '未找到匹配的开机任务' : '暂无开机任务数据'" :image-size="80">
           <template v-if="!localSearchKeyword">
-            <el-button type="primary" size="small" @click="handleRefresh">
-              刷新数据
-            </el-button>
+            <el-button type="primary" size="small" @click="handleRefresh"> 刷新数据 </el-button>
           </template>
         </el-empty>
       </div>
@@ -81,173 +91,172 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { Loading } from '@element-plus/icons-vue'
-import { startUp } from '@/api'
-import { ElMessage } from 'element-plus'
-import { debounce } from 'lodash-es'
+import { onMounted, ref } from 'vue';
+import { Loading } from '@element-plus/icons-vue';
+import { startUp } from '@/api';
+import { ElMessage } from 'element-plus';
+import { debounce } from 'lodash-es';
 
 interface StartupTaskItem {
-  id: string
-  name: string
-  description?: string
-  status?: string
-  tags?: string[]
-  script_count?: number
-  created_at?: string
-  [key: string]: any
+  id: string;
+  name: string;
+  description?: string;
+  status?: string;
+  tags?: string[];
+  script_count?: number;
+  created_at?: string;
+  [key: string]: any;
 }
 
 interface Props {
-  placeholder?: string
-  disabled?: boolean
+  placeholder?: string;
+  disabled?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {
   placeholder: '请选择开机任务',
-  disabled: false
-})
+  disabled: false,
+});
 
-const value = defineModel<string>()
+const value = defineModel<string>();
 
-const startupTaskList = ref<StartupTaskItem[]>([])
-const loading = ref(false)
-const localSearchKeyword = ref('')
-const hasMore = ref(true)
-const total = ref(0)
+const startupTaskList = ref<StartupTaskItem[]>([]);
+const loading = ref(false);
+const localSearchKeyword = ref('');
+const hasMore = ref(true);
+const total = ref(0);
 
 const pagination = ref({
   page: 1,
-  size: 20
-})
+  size: 20,
+});
 
 // 获取开机任务列表
 const getStartupTaskList = async (reset = false) => {
-  if (loading.value) return
+  if (loading.value) return;
 
   try {
-    loading.value = true
+    loading.value = true;
 
     if (reset) {
-      pagination.value.page = 1
+      pagination.value.page = 1;
     }
 
     const params: any = {
       page: pagination.value.page,
-      size: pagination.value.size
-    }
+      size: pagination.value.size,
+    };
 
     // 如果有搜索关键词，添加到请求参数中
     if (localSearchKeyword.value) {
-      params.name = localSearchKeyword.value
+      params.name = localSearchKeyword.value;
     }
 
-    const res = await startUp.getList(params)
+    const res = await startUp.getList(params);
 
     if (reset) {
-      startupTaskList.value = res.tasks || []
+      startupTaskList.value = res.tasks || [];
     } else {
-      startupTaskList.value.push(...(res.tasks || []))
+      startupTaskList.value.push(...(res.tasks || []));
     }
 
-    total.value = res.total || 0
-    hasMore.value = startupTaskList.value.length < total.value
-
+    total.value = res.total || 0;
+    hasMore.value = startupTaskList.value.length < total.value;
   } catch (error) {
-    console.error('获取开机任务列表失败:', error)
-    ElMessage.error('获取开机任务列表失败')
+    console.error('获取开机任务列表失败:', error);
+    ElMessage.error('获取开机任务列表失败');
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 // 处理搜索输入
 const handleSearchInput = debounce(() => {
-  getStartupTaskList(true)
-}, 300)
+  getStartupTaskList(true);
+}, 300);
 
 const handleSearchClick = () => {
-  getStartupTaskList(true)
-}
+  getStartupTaskList(true);
+};
 
 // 处理下拉框显示状态变化
 const handleVisibleChange = async (visible: boolean) => {
   if (visible && startupTaskList.value.length === 0) {
-    await getStartupTaskList(true)
+    await getStartupTaskList(true);
   }
-}
+};
 
 // 处理滚动加载更多
 const handleScroll = (e: Event) => {
-  const target = e.target as HTMLElement
-  const { scrollTop, scrollHeight, clientHeight } = target
+  const target = e.target as HTMLElement;
+  const { scrollTop, scrollHeight, clientHeight } = target;
 
   if (scrollTop + clientHeight >= scrollHeight - 10 && hasMore.value && !loading.value) {
-    pagination.value.page++
-    getStartupTaskList(false)
+    pagination.value.page++;
+    getStartupTaskList(false);
   }
-}
+};
 
 // 处理选择变化
-const emit = defineEmits(['change'])
+const emit = defineEmits(['change']);
 const handleChange = (val: string) => {
-  const selectedTask = startupTaskList.value.find(item => item.id === val)
-  emit('change', selectedTask)
-}
+  const selectedTask = startupTaskList.value.find(item => item.id === val);
+  emit('change', selectedTask);
+};
 
 // 获取状态标签类型
 const getStatusTagType = (status: string) => {
   const statusMap: Record<string, string> = {
-    'active': 'success',
-    'inactive': 'danger',
-    'pending': 'warning',
-    'running': 'primary',
-    'completed': 'success',
-    'failed': 'danger'
-  }
-  return statusMap[status?.toLowerCase()] || 'info'
-}
+    active: 'success',
+    inactive: 'danger',
+    pending: 'warning',
+    running: 'primary',
+    completed: 'success',
+    failed: 'danger',
+  };
+  return statusMap[status?.toLowerCase()] || 'info';
+};
 
 // 获取状态文本
 const getStatusText = (status: string) => {
   const statusTextMap: Record<string, string> = {
-    'active': '启用',
-    'inactive': '禁用',
-    'pending': '等待中',
-    'running': '运行中',
-    'completed': '已完成',
-    'failed': '失败'
-  }
-  return statusTextMap[status?.toLowerCase()] || status
-}
+    active: '启用',
+    inactive: '禁用',
+    pending: '等待中',
+    running: '运行中',
+    completed: '已完成',
+    failed: '失败',
+  };
+  return statusTextMap[status?.toLowerCase()] || status;
+};
 
 // 格式化日期
 const formatDate = (dateStr: string) => {
-  if (!dateStr) return ''
-  const date = new Date(dateStr)
+  if (!dateStr) return '';
+  const date = new Date(dateStr);
   return date.toLocaleDateString('zh-CN', {
     year: 'numeric',
     month: '2-digit',
-    day: '2-digit'
-  })
-}
+    day: '2-digit',
+  });
+};
 
 // 刷新数据
 const handleRefresh = async () => {
-  localSearchKeyword.value = ''
-  await getStartupTaskList(true)
-}
+  localSearchKeyword.value = '';
+  await getStartupTaskList(true);
+};
 
 // 组件挂载时初始化数据
 onMounted(async () => {
-  await getStartupTaskList(true)
-})
+  await getStartupTaskList(true);
+});
 
 // 暴露方法
 defineExpose({
   refresh: handleRefresh,
-  getStartupTaskList
-})
+  getStartupTaskList,
+});
 </script>
 
 <style scoped lang="scss">

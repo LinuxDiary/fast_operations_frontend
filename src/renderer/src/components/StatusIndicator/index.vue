@@ -6,23 +6,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed } from 'vue';
 
-type StatusType = 'pending' | 'running' | 'success' | 'failed' | 'disabled'
+type StatusType = 'pending' | 'running' | 'success' | 'failed' | 'disabled';
 
 interface Props {
-  status: StatusType
-  customText?: string // 自定义状态文本
+  status: StatusType;
+  customText?: string; // 自定义状态文本
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  customText: ''
-})
+  customText: '',
+});
 
 // 状态样式类
 const statusClass = computed(() => {
-  return `status-${props.status}`
-})
+  return `status-${props.status}`;
+});
 
 // 状态文本映射
 const statusTextMap: Record<StatusType, string> = {
@@ -30,13 +30,13 @@ const statusTextMap: Record<StatusType, string> = {
   running: '运行中',
   success: '成功',
   failed: '失败',
-  disabled: '禁用'
-}
+  disabled: '禁用',
+};
 
 // 状态文本
 const statusText = computed(() => {
-  return props.customText || statusTextMap[props.status]
-})
+  return props.customText || statusTextMap[props.status];
+});
 </script>
 
 <style scoped lang="scss">
@@ -45,18 +45,18 @@ const statusText = computed(() => {
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  
+
   .status-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
     flex-shrink: 0;
   }
-  
+
   .status-text {
     line-height: 1;
   }
-  
+
   // 等待中状态
   &.status-pending {
     .status-dot {
@@ -66,7 +66,7 @@ const statusText = computed(() => {
       color: #909399;
     }
   }
-  
+
   // 运行中状态
   &.status-running {
     .status-dot {
@@ -77,7 +77,7 @@ const statusText = computed(() => {
       color: #409eff;
     }
   }
-  
+
   // 成功状态
   &.status-success {
     .status-dot {
@@ -87,7 +87,7 @@ const statusText = computed(() => {
       color: #67c23a;
     }
   }
-  
+
   // 失败状态
   &.status-failed {
     .status-dot {
@@ -97,7 +97,7 @@ const statusText = computed(() => {
       color: #f56c6c;
     }
   }
-  
+
   // 禁用状态
   &.status-disabled {
     .status-dot {

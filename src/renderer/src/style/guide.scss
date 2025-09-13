@@ -29,7 +29,6 @@
 .driver-popover {
   .driver-popover-footer {
     .driver-popover-navigation-btns {
-
       .driver-popover-next-btn,
       .driver-popover-prev-btn,
       .driver-popover-close-btn {
@@ -49,21 +48,21 @@
       .driver-popover-next-btn {
         background: var(--el-color-primary);
         color: #fff;
-        border-color:var(--el-color-primary);
+        border-color: var(--el-color-primary);
       }
-      
+
       // .driver-popover-next-btn:hover {
       //   background: #66b1ff;
       //   border-color: #66b1ff;
       // }
-      
+
       .driver-popover-prev-btn:hover,
       .driver-popover-close-btn:hover {
         color: var(--el-color-primary);
         border-color: var(--el-color-primary-light-8);
-        background: var(--el-color-primary-light-8);;
+        background: var(--el-color-primary-light-8);
       }
-      
+
       .driver-popover-progress-text {
         font-size: 12px;
         color: #909399;
@@ -71,7 +70,6 @@
     }
   }
 }
-
 
 /* 高亮元素样式 */
 .driver-highlighted-element {

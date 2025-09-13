@@ -32,17 +32,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ref, watch } from 'vue';
+import { ElMessage } from 'element-plus';
 
 /**
  * 批量命令弹窗组件的属性接口
  */
 interface Props {
   /** 弹窗显示状态 */
-  modelValue: boolean
+  modelValue: boolean;
   /** 选中的服务器列表 */
-  selectedServers: any[]
+  selectedServers: any[];
 }
 
 /**
@@ -50,89 +50,88 @@ interface Props {
  */
 interface Emits {
   /** 更新弹窗显示状态 */
-  (e: 'update:modelValue', value: boolean): void
+  (e: 'update:modelValue', value: boolean): void;
   /** 发送命令事件 */
-  (e: 'send-command', data: { servers: any[], command: string }): void
+  (e: 'send-command', data: { servers: any[]; command: string }): void;
 }
 
-const props = defineProps<Props>()
-const emit = defineEmits<Emits>()
+const props = defineProps<Props>();
+const emit = defineEmits<Emits>();
 
-const visible = ref(false)
-const commandContent = ref('')
-const sendingCommand = ref(false)
-const commandFormRef = ref()
+const visible = ref(false);
+const commandContent = ref('');
+const sendingCommand = ref(false);
+const commandFormRef = ref();
 
 /**
  * 监听modelValue变化，同步visible状态
  */
 watch(
   () => props.modelValue,
-  (newValue) => {
-    visible.value = newValue
+  newValue => {
+    visible.value = newValue;
     if (newValue) {
       // 打开弹窗时重置命令内容
-      commandContent.value = ''
+      commandContent.value = '';
     }
   },
   { immediate: true }
-)
+);
 
 /**
  * 监听visible变化，同步modelValue状态
  */
-watch(visible, (newValue) => {
-  emit('update:modelValue', newValue)
-})
+watch(visible, newValue => {
+  emit('update:modelValue', newValue);
+});
 
 /**
  * 关闭弹窗
  */
 const handleClose = () => {
-  visible.value = false
-  commandContent.value = ''
-  sendingCommand.value = false
-}
+  visible.value = false;
+  commandContent.value = '';
+  sendingCommand.value = false;
+};
 
 /**
  * 发送命令
  */
 const handleSendCommand = async () => {
   if (!commandContent.value.trim()) {
-    ElMessage.warning('请输入要执行的命令')
-    return
+    ElMessage.warning('请输入要执行的命令');
+    return;
   }
 
   if (!props.selectedServers || props.selectedServers.length === 0) {
-    ElMessage.warning('请先选择要发送命令的服务器')
-    return
+    ElMessage.warning('请先选择要发送命令的服务器');
+    return;
   }
 
   try {
-    sendingCommand.value = true
-    
+    sendingCommand.value = true;
+
     // 发送命令事件给父组件处理
     emit('send-command', {
       servers: props.selectedServers,
-      command: commandContent.value.trim()
-    })
-    
+      command: commandContent.value.trim(),
+    });
+
     // 发送成功后关闭弹窗
-    handleClose()
-    
+    handleClose();
   } catch (error) {
-    console.error('发送命令失败:', error)
+    console.error('发送命令失败:', error);
   } finally {
-    sendingCommand.value = false
+    sendingCommand.value = false;
   }
-}
+};
 
 /**
  * 暴露给父组件的方法
  */
 defineExpose({
-  handleClose
-})
+  handleClose,
+});
 </script>
 
 <style lang="scss" scoped>

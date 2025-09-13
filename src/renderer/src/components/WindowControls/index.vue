@@ -1,5 +1,5 @@
 <template>
-  <div v-if="isElectron" class="window-controls">
+  <div  class="window-controls">
     <!-- 设置按钮 -->
 
     <!-- 窗口控制按钮 -->
@@ -16,17 +16,17 @@
       </button>
       <button class="control-btn minimize-btn" @click="minimizeWindow" title="最小化">
         <svg width="12" height="12" viewBox="0 0 12 12">
-          <rect x="2" y="5" width="8" height="2" fill="currentColor"/>
+          <rect x="2" y="5" width="8" height="2" fill="currentColor" />
         </svg>
       </button>
       <button class="control-btn maximize-btn" @click="maximizeWindow" title="最大化">
         <svg width="12" height="12" viewBox="0 0 12 12">
-          <rect x="2" y="2" width="8" height="8" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          <rect x="2" y="2" width="8" height="8" stroke="currentColor" stroke-width="1.5" fill="none" />
         </svg>
       </button>
       <button class="control-btn close-btn" @click="closeWindow" title="关闭">
         <svg width="12" height="12" viewBox="0 0 12 12">
-          <path d="M2 2 L10 10 M10 2 L2 10" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M2 2 L10 10 M10 2 L2 10" stroke="currentColor" stroke-width="1.5" />
         </svg>
       </button>
     </div>
@@ -37,50 +37,46 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import SettingsWindow from '@/components/SettingsWindow/index.vue'
+import { ref, onMounted } from 'vue';
+import SettingsWindow from '@/components/SettingsWindow/index.vue';
 
-// 检测是否在Electron环境
-const isElectron = ref(false)
 
 // 设置窗口显示状态
-const showSettings = ref(false)
+const showSettings = ref(false);
 
 // 打开设置窗口
 const openSettings = () => {
-  showSettings.value = true
-}
+  showSettings.value = true;
+};
 
 // 窗口控制函数
 const minimizeWindow = () => {
   if ((window as any).electronAPI) {
-    (window as any).electronAPI.minimize()
+    (window as any).electronAPI.minimize();
   }
-}
+};
 
 const maximizeWindow = () => {
   if ((window as any).electronAPI) {
-    (window as any).electronAPI.maximize()
+    (window as any).electronAPI.maximize();
   }
-}
+};
 
 const closeWindow = () => {
   if ((window as any).electronAPI) {
     // 使用closeCurrentWindow方法，确保只关闭当前窗口
     if ((window as any).electronAPI.closeCurrentWindow) {
-      (window as any).electronAPI.closeCurrentWindow()
+      (window as any).electronAPI.closeCurrentWindow();
     } else {
       // 兼容旧版本
-      (window as any).electronAPI.close()
+      (window as any).electronAPI.close();
     }
   }
-}
+};
 
 // 初始化
 onMounted(() => {
-  // 检测Electron环境
-  isElectron.value = !!(window as any).electronAPI
-})
+});
 </script>
 
 <style scoped lang="scss">

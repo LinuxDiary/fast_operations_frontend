@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick, watch, computed } from "vue";
-import { deepClone } from "@/utils";
-import { ElMessage, } from "element-plus";
+import { ref, onMounted, onUnmounted, nextTick, watch, computed } from 'vue';
+import { deepClone } from '@/utils';
+import { ElMessage } from 'element-plus';
 
-import ObjectInput from "@/views/templateManagement/components/ObjectInput.vue";
-import {  execTask, getTaskFile, getTaskInfo } from "@/api";
-import { useTaskLogStore } from "@/stores/tasklog";
-import { SourceType, useDownloadStore } from '@/stores/download'
-import selectField from '@/views/cloud/build/components/selectField.vue'
+import ObjectInput from '@/views/templateManagement/components/ObjectInput.vue';
+import { execTask, getTaskFile, getTaskInfo } from '@/api';
+import { useTaskLogStore } from '@/stores/tasklog';
+import { SourceType, useDownloadStore } from '@/stores/download';
+import selectField from '@/views/cloud/build/components/selectField.vue';
 
 const drawer = ref(false);
 const isEdit = ref(false);
@@ -27,28 +27,36 @@ const title = ref('修改');
 // 开启弹框方法
 const open = async (row: any) => {
   drawer.value = true;
-  await nextTick()
+  await nextTick();
   if (row && row.task_id) {
-    const res = await getTaskInfo(row.task_id)
-    serverData.value = { ...deepClone(res), ...{ workDir: res.work_dir, targetFullPath: res.target_full_path } }
+    const res = await getTaskInfo(row.task_id);
+    serverData.value = { ...deepClone(res), ...{ workDir: res.work_dir, targetFullPath: res.target_full_path } };
   } else {
-    serverData.value = row ? { ...deepClone(row), ...{ workDir: row.work_dir, targetFullPath: row.target_full_path, status: undefined, local_target_path: undefined } } : { env: [] };
+    serverData.value = row
+      ? {
+          ...deepClone(row),
+          ...{
+            workDir: row.work_dir,
+            targetFullPath: row.target_full_path,
+            status: undefined,
+            local_target_path: undefined,
+          },
+        }
+      : { env: [] };
   }
-  isEdit.value = !!row.task_id
-  switchToTask(row.task_id)
+  isEdit.value = !!row.task_id;
+  switchToTask(row.task_id);
   title.value = row ? '修改' : '创建';
 };
 
-
 const serverData = ref<any>({
   config_template: [],
-  env: {}
-})
+  env: {},
+});
 
 // 确认提交
 const handleConfirm = async () => {
   try {
-
     // const valid = await serverRef.value.validate((valid: any) => valid)
     // if (!valid) return
     if (!isEdit.value) {
@@ -59,26 +67,25 @@ const handleConfirm = async () => {
           script: serverData.value.script,
           workDir: serverData.value.workDir,
           targetFullPath: serverData.value.targetFullPath,
-        }
-      }
-      const { taskId } = await execTask(serverData.value.clientId, params)
-      isEdit.value = true
+        },
+      };
+      const { taskId } = await execTask(serverData.value.clientId, params);
+      isEdit.value = true;
       if (taskId) {
         // 保存当前任务ID
-        currentTaskId.value = taskId
+        currentTaskId.value = taskId;
 
         // 发送addlog命令开始监听任务日志（连接检查在addTaskLog内部处理）
-        const success = await taskLogStore.addTaskLog(taskId, '打包任务')
+        const success = await taskLogStore.addTaskLog(taskId, '打包任务');
 
         if (success) {
-          console.log(`开始监听任务日志: ${taskId}`)
+          console.log(`开始监听任务日志: ${taskId}`);
         } else {
-          console.error(`监听任务日志失败: ${taskId}`)
+          console.error(`监听任务日志失败: ${taskId}`);
         }
       }
-
     } else {
-      emit('close')
+      emit('close');
       drawer.value = false;
     }
   } catch (error) {
@@ -90,13 +97,13 @@ const handleConfirm = async () => {
 const scrollToBottom = () => {
   nextTick(() => {
     if (logContainer.value) {
-      logContainer.value.scrollTop = logContainer.value.scrollHeight
+      logContainer.value.scrollTop = logContainer.value.scrollHeight;
     }
-  })
-}
+  });
+};
 
 // 滚动事件取消函数
-let unsubscribeScroll: (() => void) | null = null
+let unsubscribeScroll: (() => void) | null = null;
 
 // 监听任务完成状态，自动更新任务数据
 watch(
@@ -105,46 +112,46 @@ watch(
     // 当任务从未完成变为完成状态时
     if (isFinished && !wasFinished && currentTaskId.value) {
       try {
-        console.log(`任务 ${currentTaskId.value} 已完成，正在更新任务数据...`)
-        const res = await getTaskInfo(currentTaskId.value)
-        serverData.value = { ...deepClone(res), ...{ workDir: res.work_dir, targetFullPath: res.target_full_path } }
-        console.log('任务数据更新成功')
+        console.log(`任务 ${currentTaskId.value} 已完成，正在更新任务数据...`);
+        const res = await getTaskInfo(currentTaskId.value);
+        serverData.value = { ...deepClone(res), ...{ workDir: res.work_dir, targetFullPath: res.target_full_path } };
+        console.log('任务数据更新成功');
       } catch (error) {
-        console.error('任务完成后更新数据失败:', error)
+        console.error('任务完成后更新数据失败:', error);
       }
     }
   }
-)
+);
 onMounted(() => {
   // 初始化时加载本地存储的任务日志
-  taskLogStore.loadFromLocalStorage()
+  taskLogStore.loadFromLocalStorage();
 
   // 注册滚动事件监听
   unsubscribeScroll = taskLogStore.scrollEventManager.onScroll((taskId: string) => {
     if (taskId === currentTaskId.value) {
-      scrollToBottom()
+      scrollToBottom();
     }
-  })
+  });
 });
 
 onUnmounted(() => {
   // 组件卸载时断开WebSocket连接
-  taskLogStore.disconnect()
+  taskLogStore.disconnect();
 
   // 取消滚动事件监听
   if (unsubscribeScroll) {
-    unsubscribeScroll()
+    unsubscribeScroll();
   }
 });
 
 // 监听当前任务ID变化，切换到新任务时也要滚动到底部
 const switchToTask = (taskId: string) => {
-  currentTaskId.value = taskId
-  taskLogStore.switchToTaskLog(taskId)
-  scrollToBottom()
-}
+  currentTaskId.value = taskId;
+  taskLogStore.switchToTaskLog(taskId);
+  scrollToBottom();
+};
 
-const emit = defineEmits(["close"]);
+const emit = defineEmits(['close']);
 defineExpose({
   open,
 });
@@ -154,26 +161,26 @@ defineExpose({
  * @returns 格式化后的内存字符串
  */
 const formatMemory = (memory: any) => {
-  if (!memory && memory !== 0) return '-'
+  if (!memory && memory !== 0) return '-';
 
-  const memoryNum = parseFloat(memory)
-  if (isNaN(memoryNum)) return memory
+  const memoryNum = parseFloat(memory);
+  if (isNaN(memoryNum)) return memory;
 
   // 如果数值大于等于1024，显示为GB，否则显示为MB
   if (memoryNum >= 1024) {
-    return `${(memoryNum / 1024).toFixed(1)}GB`
+    return `${(memoryNum / 1024).toFixed(1)}GB`;
   } else {
-    return `${memoryNum}MB`
+    return `${memoryNum}MB`;
   }
-}
-const downloadLoading = ref(false)
+};
+const downloadLoading = ref(false);
 const handleDownloadFile = async () => {
   try {
-    downloadLoading.value = true
+    downloadLoading.value = true;
     // 从服务器数据中获取文件名，如果没有则使用默认名称
-    const filename = serverData.value.local_target_path ?
-      serverData.value.local_target_path.split('\\').pop() || 'download_file.apk' :
-      'download_file.apk'
+    const filename = serverData.value.local_target_path
+      ? serverData.value.local_target_path.split('\\').pop() || 'download_file.apk'
+      : 'download_file.apk';
 
     // 使用WebSocket下载功能
     const downloadId = `build_${serverData.value.task_id}_${Date.now()}`;
@@ -185,37 +192,35 @@ const handleDownloadFile = async () => {
       filename
     );
 
-    ElMessage.success('已添加到下载队列')
+    ElMessage.success('已添加到下载队列');
   } catch (error) {
-    console.error('下载文件失败:', error)
+    console.error('下载文件失败:', error);
   } finally {
-    downloadLoading.value = false
+    downloadLoading.value = false;
   }
-}
+};
 const handleGetFile = async () => {
   try {
-    downloadLoading.value = true
-    await getTaskFile(serverData.value.task_id)
-    const res = await getTaskInfo(serverData.value.task_id)
-    serverData.value = { ...deepClone(res), ...{ workDir: res.work_dir, targetFullPath: res.target_full_path } }
+    downloadLoading.value = true;
+    await getTaskFile(serverData.value.task_id);
+    const res = await getTaskInfo(serverData.value.task_id);
+    serverData.value = { ...deepClone(res), ...{ workDir: res.work_dir, targetFullPath: res.target_full_path } };
   } catch (error) {
-    console.error('获取文件失败:', error)
+    console.error('获取文件失败:', error);
   } finally {
-    downloadLoading.value = false
+    downloadLoading.value = false;
   }
-}
+};
 const handleFieldConfirm = (data: any) => {
-  serverData.value.env = data
-}
+  serverData.value.env = data;
+};
 </script>
 
 <template>
   <div>
     <el-drawer v-model="drawer" title="打包任务" size="900px" destroy-on-close class="custom-drawer">
       <div class="detil-warp">
-        <span class="detil-title">
-          详细信息
-        </span>
+        <span class="detil-title"> 详细信息 </span>
         <div class="detil-box">
           <div class="detil-item">
             <span class="detil-label">IP：</span>
@@ -244,19 +249,20 @@ const handleFieldConfirm = (data: any) => {
         </div>
       </div>
       <div class="detil-warp">
-        <span class="detil-title">
-          工作路径
-        </span>
+        <span class="detil-title"> 工作路径 </span>
         <div class="detil-box">
           <el-input v-model="serverData.workDir" placeholder="请输入工作路径" resize="none" class="script-textarea" />
         </div>
       </div>
       <div class="detil-warp">
-        <span class="detil-title">
-          打包存放路径
-        </span>
+        <span class="detil-title"> 打包存放路径 </span>
         <div class="detil-box">
-          <el-input v-model="serverData.targetFullPath" placeholder="请输入打包存放路径" resize="none" class="script-textarea" />
+          <el-input
+            v-model="serverData.targetFullPath"
+            placeholder="请输入打包存放路径"
+            resize="none"
+            class="script-textarea"
+          />
         </div>
       </div>
       <!-- <div class="detil-warp">
@@ -267,29 +273,34 @@ const handleFieldConfirm = (data: any) => {
         </div>
       </div> -->
       <div class="detil-warp">
-        <span class="detil-title">
-          参数
-        </span>
-        <selectField  ref="selectFieldRef" @confirm="handleFieldConfirm" />
+        <span class="detil-title"> 参数 </span>
+        <selectField ref="selectFieldRef" @confirm="handleFieldConfirm" />
         <div class="detil-box">
-          <ObjectInput :model-value="serverData.env" @update:modelValue="(val: object) => {
-            serverData.env = val
-          }" />
+          <ObjectInput
+            :model-value="serverData.env"
+            @update:modelValue="
+              (val: object) => {
+                serverData.env = val;
+              }
+            "
+          />
         </div>
       </div>
       <div class="detil-warp">
-        <span class="detil-title">
-          脚本
-        </span>
+        <span class="detil-title"> 脚本 </span>
         <div class="detil-script">
-          <el-input v-model="serverData.script" type="textarea" placeholder="请输入脚本内容" :rows="12" resize="none"
-            class="script-textarea" />
+          <el-input
+            v-model="serverData.script"
+            type="textarea"
+            placeholder="请输入脚本内容"
+            :rows="12"
+            resize="none"
+            class="script-textarea"
+          />
         </div>
       </div>
       <div class="detil-warp">
-        <span class="detil-title">
-          日志
-        </span>
+        <span class="detil-title"> 日志 </span>
         <div class="detil-log">
           <div v-if="currentTaskId && currentTaskLog" class="log-content">
             <!-- <div class="log-header">
@@ -302,25 +313,26 @@ const handleFieldConfirm = (data: any) => {
               </span>
             </div> -->
             <div class="log-output" ref="logContainer">
-              <pre >{{ currentTaskLog.log }}</pre>
+              <pre>{{ currentTaskLog.log }}</pre>
             </div>
           </div>
-          <div v-else class="log-placeholder">
-            [mceempov@dany1~]$ 等待任务开始... (当前任务ID: {{ currentTaskId }})
-          </div>
+          <div v-else class="log-placeholder">[mceempov@dany1~]$ 等待任务开始... (当前任务ID: {{ currentTaskId }})</div>
         </div>
       </div>
       <template #footer>
         <el-button @click="drawer = false">取消</el-button>
         <el-button type="primary" v-if="!isEdit" @click="handleConfirm">运行</el-button>
-        <el-button type="primary" v-if="serverData.local_target_path" :loading="downloadLoading"
-          @click="handleDownloadFile">下载文件</el-button>
+        <el-button
+          type="primary"
+          v-if="serverData.local_target_path"
+          :loading="downloadLoading"
+          @click="handleDownloadFile"
+          >下载文件</el-button
+        >
         <el-button type="primary" v-else-if="serverData.status === 3" @click="handleGetFile">获取文件</el-button>
       </template>
     </el-drawer>
-
   </div>
-
 </template>
 
 <style lang="scss" scoped>
@@ -343,7 +355,7 @@ const handleFieldConfirm = (data: any) => {
       content: ' ';
       width: 3px;
       height: 14px;
-      background: #03BF8A;
+      background: #03bf8a;
       position: absolute;
       top: 4px;
       left: 0;
@@ -360,7 +372,7 @@ const handleFieldConfirm = (data: any) => {
       margin-right: 20px;
 
       .detil-value {
-        color: rgba($color: #000000, $alpha: .3);
+        color: rgba($color: #000000, $alpha: 0.3);
       }
     }
   }
@@ -368,7 +380,7 @@ const handleFieldConfirm = (data: any) => {
   .detil-script {
     height: 90px;
     margin-top: 20px;
-    background: #F6F9FA;
+    background: #f6f9fa;
     border-radius: 4px 4px 4px 4px;
     padding: 12px;
 
@@ -377,7 +389,7 @@ const handleFieldConfirm = (data: any) => {
 
       :deep(.el-textarea__inner) {
         height: 100%;
-        background: #F6F9FA;
+        background: #f6f9fa;
         border: none;
         resize: none;
         font-family: 'Courier New', monospace;
@@ -387,7 +399,7 @@ const handleFieldConfirm = (data: any) => {
 
       :deep(.el-textarea__inner:focus) {
         box-shadow: none;
-        background: #F6F9FA;
+        background: #f6f9fa;
       }
     }
   }

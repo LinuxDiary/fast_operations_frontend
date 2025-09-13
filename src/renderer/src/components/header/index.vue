@@ -1,73 +1,73 @@
 <template>
   <div class="header-container">
     <div class="header-left">
-      <div class="logo">
-      </div>
+      <div class="logo"></div>
     </div>
     <div class="header-right">
-
-
-      <el-icon size="24" color="#8890A1" title="日志" style="margin-right: 24px; cursor: pointer"
-        @click="handleDocumentClick">
-        <img style="width: 24px;" src="@/assets/home/log.png" alt="">
+      <el-icon
+        size="24"
+        color="#8890A1"
+        title="日志"
+        style="margin-right: 24px; cursor: pointer"
+        @click="handleDocumentClick"
+      >
+        <img style="width: 24px" src="@/assets/home/log.png" alt="" />
       </el-icon>
-      <el-icon size="24" color="#67c23a" title="下载" style="margin-right: 12px; cursor: pointer"
-        @click="handleDownloadClick">
-        <img style="width: 24px;" src="@/assets/menu/download.png" alt="">
+      <el-icon
+        size="24"
+        color="#67c23a"
+        title="下载"
+        style="margin-right: 12px; cursor: pointer"
+        @click="handleDownloadClick"
+      >
+        <img style="width: 24px" src="@/assets/menu/download.png" alt="" />
       </el-icon>
       <el-divider direction="vertical" />
       <el-dropdown>
-      <span class="user-info">
-        <el-avatar :size="36" :src="userAvatar" />
-        <span class="user-name">{{ userName }}</span>
-      </span>
-      <template #dropdown>
-        <el-dropdown-menu>
-          <!-- <el-dropdown-item @click="resetGuides" v-if="isDev">
+        <span class="user-info">
+          <el-avatar :size="36" :src="userAvatar" />
+          <span class="user-name">{{ userName }}</span>
+        </span>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <!-- <el-dropdown-item @click="resetGuides" v-if="isDev">
             <el-icon><Refresh /></el-icon>
             重置指引
           </el-dropdown-item> -->
-          <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
-        </el-dropdown-menu>
-      </template>
-    </el-dropdown>
+            <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
     </div>
-          <!-- 线路管理组件 - 仅在Electron环境中显示 -->
-      <RouteManager v-if="isElectron" />
+    <!-- 线路管理组件 - 仅在Electron环境中显示 -->
+    <RouteManager  />
     <WindowControls />
   </div>
   <LogDrawer />
-      <!-- 全局下载抽屉 -->
-    <DownloadDrawer />
+  <!-- 全局下载抽屉 -->
+  <DownloadDrawer />
   <!-- </el-header> -->
 </template>
 
 <script setup lang="ts">
-import DownloadDrawer from '@/components/downloadDrawer/index.vue'
-import RouteManager from '@/components/RouteManager/index.vue'
-import router from '@/router'
-import { useUserStore } from '@/stores/user'
-import LogDrawer from '../logDrawer/index.vue'
-import WindowControls from '../WindowControls/index.vue'
-import {useLogStore} from '@/stores/log'
-import { useDownloadStore } from '@/stores/download'
-import { storeToRefs } from 'pinia'
-import { useGuide } from '@/composables/useGuide'
-import { ElMessage } from 'element-plus'
-import { Refresh } from '@element-plus/icons-vue'
-import { computed } from 'vue'
-const logStore = useLogStore()
-const downloadStore = useDownloadStore()
-const {logDrawerVisibel} = storeToRefs(logStore)
-const { resetAllGuides } = useGuide()
+import DownloadDrawer from '@/components/downloadDrawer/index.vue';
+import RouteManager from '@/components/RouteManager/index.vue';
+import router from '@/router';
+import { useUserStore } from '@/stores/user';
+import LogDrawer from '../logDrawer/index.vue';
+import WindowControls from '../WindowControls/index.vue';
+import { useLogStore } from '@/stores/log';
+import { useDownloadStore } from '@/stores/download';
+import { storeToRefs } from 'pinia';
+import { useGuide } from '@/composables/useGuide';
+import { ElMessage } from 'element-plus';
+const logStore = useLogStore();
+const downloadStore = useDownloadStore();
+const { logDrawerVisibel } = storeToRefs(logStore);
+const { resetAllGuides } = useGuide();
 const userStore = useUserStore();
 const userName = userStore.getUsername();
-const isDev = import.meta.env.DEV
 
-// 检测是否在Electron环境中
-const isElectron = computed(() => {
-  return !!(window as any).electronAPI
-})
 
 const handleDocumentClick = () => {
   logDrawerVisibel.value = true;

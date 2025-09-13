@@ -2,14 +2,8 @@
   <div class="terminal-shell-wrapper">
     <!-- 文件管理区域 -->
     <div class="file-manager-section">
-      <FileManager
-        ref="fileManagerRef"
-        :terminal-ref="terminalRef"
-        :server-data="props.serverData"
-        @server-change="handleServerChange"
-        @path-change="handlePathChange"
-        @file-upload="handleFileUpload"
-      />
+      <FileManager ref="fileManagerRef" :terminal-ref="terminalRef" :server-data="props.serverData"
+        @server-change="handleServerChange" @path-change="handlePathChange" @file-upload="handleFileUpload" />
     </div>
 
     <!-- 终端区域 -->
@@ -67,7 +61,6 @@ let hasReceivedOutput = false; // SSH输出状态标记
 let lastOutputTime = 0; // 最后输出时间
 let stabilityTimer: NodeJS.Timeout | null = null; // 稳定性定时器
 let isTerminalReady = false; // 终端准备状态
-let isElectron = false; // Electron环境标识
 
 /**
  * 处理服务器选择变化
@@ -116,8 +109,6 @@ const handleFileUpload = async (fileData: any) => {
 const open = async (serverInfo: ServerInfo | any) => {
   currentServer = serverInfo;
   // 检测Electron环境
-  isElectron = !!(window as any).electronAPI;
-  await nextTick();
   initTerminal();
   initSocket();
 
@@ -624,30 +615,29 @@ const startStabilityMonitoring = () => {
 const markTerminalReady = () => {
   if (!currentServer) return;
 
-  if (isElectron) {
-    // Electron环境：通知主进程终端已准备完毕
-    const serverId = currentServer.id;
-    (window as any).electronAPI.notifyShellReady(serverId);
-    console.log(`已通知主进程：服务器 ${serverId} 终端准备完毕`);
-  } else {
-    // Web环境：通知父窗口终端准备完毕
-    console.log(`Web环境：服务器 ${currentServer.id} 终端准备完毕`);
+  // Electron环境：通知主进程终端已准备完毕
+  const serverId = currentServer.id;
+  window.electronAPI?.notifyShellReady(serverId);
+  console.log(`已通知主进程：服务器 ${serverId} 终端准备完毕`);
+  // } else {
+  //   // Web环境：通知父窗口终端准备完毕
+  //   console.log(`Web环境：服务器 ${currentServer.id} 终端准备完毕`);
 
-    // 通过窗口通信通知父窗口
-    if (window.opener) {
-      window.opener.postMessage(
-        {
-          type: 'TAB_CONNECTION_READY',
-          serverId: currentServer.id,
-        },
-        '*'
-      );
-    }
+  //   // 通过窗口通信通知父窗口
+  //   if (window.opener) {
+  //     window.opener.postMessage(
+  //       {
+  //         type: 'TAB_CONNECTION_READY',
+  //         serverId: currentServer.id,
+  //       },
+  //       '*'
+  //     );
+  //   }
 
-    //这里会重复发送，和前面通过窗口通信的发送重复了，所以先注释掉
-    // // 检查是否有待发送的命令并执行
-    // checkAndExecutePendingCommand()
-  }
+  //   //这里会重复发送，和前面通过窗口通信的发送重复了，所以先注释掉
+  //   // // 检查是否有待发送的命令并执行
+  //   // checkAndExecutePendingCommand()
+  // }
 };
 
 /**

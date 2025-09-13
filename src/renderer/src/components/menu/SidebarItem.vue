@@ -1,23 +1,33 @@
 <template>
   <template v-if="!item.hidden">
-    <el-sub-menu v-if="item.children && item.children.length > 0" :index="item.path" >
+    <el-sub-menu v-if="item.children && item.children.length > 0" :index="item.path">
       <template #title>
-        <div class="menu-title-sub"  @mouseenter="handleSubMenuMouseEnter">
-          <img style="width: 18px;height: 18px;margin-right: 10px;" :src="getImageUrl(item)" alt="">
+        <div class="menu-title-sub" @mouseenter="handleSubMenuMouseEnter">
+          <img style="width: 18px; height: 18px; margin-right: 10px" :src="getImageUrl(item)" alt="" />
           <div class="menu-item-content">
             <div class="menu-title">{{ item.meta?.title }}</div>
           </div>
-
         </div>
       </template>
-      <sidebar-item :activeMenu="activeMenu" v-for="child in item.children" :key="child.path" :item="child"
-        :base-path="resolvePath(item.path)" :hoveredMenuPath="hoveredMenuPath" @menu-hover="handleMenuHover"
-        />
+      <sidebar-item
+        :activeMenu="activeMenu"
+        v-for="child in item.children"
+        :key="child.path"
+        :item="child"
+        :base-path="resolvePath(item.path)"
+        :hoveredMenuPath="hoveredMenuPath"
+        @menu-hover="handleMenuHover"
+      />
     </el-sub-menu>
 
-    <el-menu-item v-else :index="item.path" @click="handleLink(item)" @mouseenter="handleMouseEnter"
-      :class="{ 'keep-hover-style': shouldKeepHoverStyle }">
-      <img style="width: 18px;height: 18px;margin-right: 10px;" :src="getImageUrl(item)" alt="">
+    <el-menu-item
+      v-else
+      :index="item.path"
+      @click="handleLink(item)"
+      @mouseenter="handleMouseEnter"
+      :class="{ 'keep-hover-style': shouldKeepHoverStyle }"
+    >
+      <img style="width: 18px; height: 18px; margin-right: 10px" :src="getImageUrl(item)" alt="" />
       <template #title>
         <div class="menu-item-content">
           <div class="menu-title">{{ item.meta?.title }}</div>
@@ -29,27 +39,27 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed } from 'vue';
+import { useRouter } from 'vue-router';
 
-const router = useRouter()
+const router = useRouter();
 
 /**
  * 计算是否应该保持hover样式
  */
 const shouldKeepHoverStyle = computed(() => {
-  return props.hoveredMenuPath === props.item.path
-})
+  return props.hoveredMenuPath === props.item.path;
+});
 
 interface MenuItem {
-  path: string
-  children?: MenuItem[]
-  hidden?: boolean
+  path: string;
+  children?: MenuItem[];
+  hidden?: boolean;
   meta?: {
-    title?: string
-    description?: string
-    icon?: string
-  }
+    title?: string;
+    description?: string;
+    icon?: string;
+  };
 }
 
 /**
@@ -57,51 +67,54 @@ interface MenuItem {
  * @param item 菜单项
  */
 function getImageUrl(item: any) {
-  return new URL(`../../assets/menu/${item?.meta?.icon}${props.activeMenu == item.path ? '-active' : ''}.png`, import.meta.url).href
+  return new URL(
+    `../../assets/menu/${item?.meta?.icon}${props.activeMenu == item.path ? '-active' : ''}.png`,
+    import.meta.url
+  ).href;
 }
 
 const props = defineProps<{
-  item: MenuItem
-  basePath?: string
-  activeMenu: string
-  hoveredMenuPath: string
-}>()
+  item: MenuItem;
+  basePath?: string;
+  activeMenu: string;
+  hoveredMenuPath: string;
+}>();
 
 const emit = defineEmits<{
-  'menu-hover': [element: HTMLElement, menuPath: string]
-  'submenu-open': [index: string]
-  'submenu-close': []
-}>()
+  'menu-hover': [element: HTMLElement, menuPath: string];
+  'submenu-open': [index: string];
+  'submenu-close': [];
+}>();
 
 const resolvePath = (routePath: string) => {
   if (routePath.startsWith('http') || routePath.startsWith('https')) {
-    return routePath
+    return routePath;
   }
-  const base = props.basePath || ''
-  if (!base) return routePath
-  return base.endsWith('/') ? base + routePath : base + '/' + routePath
-}
+  const base = props.basePath || '';
+  if (!base) return routePath;
+  return base.endsWith('/') ? base + routePath : base + '/' + routePath;
+};
 
 /**
  * 处理菜单项点击事件
  * @param item 菜单项
  */
 const handleLink = (item: MenuItem) => {
-  const { path } = item
-  router.push(path)
-}
+  const { path } = item;
+  router.push(path);
+};
 
 /**
  * 处理鼠标进入菜单项事件
  * @param event 鼠标事件
  */
 const handleMouseEnter = (event: MouseEvent) => {
-  const target = event.currentTarget as HTMLElement
-  if (!target) return
+  const target = event.currentTarget as HTMLElement;
+  if (!target) return;
 
   // 向父组件发送悬浮事件，包含菜单路径
-  emit('menu-hover', target, props.item.path)
-}
+  emit('menu-hover', target, props.item.path);
+};
 
 /**
  * 处理子组件的菜单悬停事件
@@ -110,11 +123,11 @@ const handleMouseEnter = (event: MouseEvent) => {
  */
 const handleMenuHover = (element: HTMLElement, menuPath: string) => {
   // 将子组件的悬停事件向上传递给父组件
-  emit('menu-hover', element, menuPath)
-}
-const handleSubMenuMouseEnter=() => {
-  emit('submenu-close')
-}
+  emit('menu-hover', element, menuPath);
+};
+const handleSubMenuMouseEnter = () => {
+  emit('submenu-close');
+};
 </script>
 
 <style scoped lang="scss">
@@ -143,9 +156,7 @@ const handleSubMenuMouseEnter=() => {
       font-weight: 500;
       line-height: 1.2;
     }
-
   }
-
 }
 
 .el-menu-item {
@@ -210,7 +221,7 @@ const handleSubMenuMouseEnter=() => {
 //   font-size: 18px;
 //   border-radius: 8px;
 // }
-.menu-title-sub{
+.menu-title-sub {
   display: flex;
   align-items: center;
   height: 100%;
@@ -225,6 +236,5 @@ const handleSubMenuMouseEnter=() => {
 /* 菜单项悬停弹跳动画 */
 .menu-item-hover {
   // transition: all 0.2s ease;
-
 }
 </style>

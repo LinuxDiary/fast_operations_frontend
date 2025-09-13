@@ -4,15 +4,14 @@
       <el-row>
         <el-col :span="8">
           <el-form-item label="名称" prop="name">
-            <el-input v-model="scriptForm.name" placeholder="请输入名称" clearable style="width: 300px;" />
+            <el-input v-model="scriptForm.name" placeholder="请输入名称" clearable style="width: 300px" />
           </el-form-item>
           <!-- <el-form-item label="排序" prop="index">
             <el-input-number :min="1" v-model="scriptForm.index" placeholder="请输入" clearable />
           </el-form-item> -->
           <el-form-item label="类型" prop="script_type">
             <el-radio-group :disabled="isEdit" v-model="scriptForm.script_type" @change="handleScriptTypeChange">
-              <el-radio v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
-                }}</el-radio>
+              <el-radio v-for="item in typeList" :key="item" :value="item" :label="item">{{ item }}</el-radio>
             </el-radio-group>
             <!-- <el-select v-model="scriptForm.script_type" placeholder="请选择类型" clearable style="width: 300px;"
               @change="handleScriptTypeChange">
@@ -21,17 +20,26 @@
             </el-select> -->
           </el-form-item>
           <el-form-item label="云函数" prop="cloud_name" v-if="scriptForm.script_type === 'cloud_func'">
-            <el-select v-model="scriptForm.cloud_name" placeholder="请选择云函数" clearable style="width: 300px;"
-              @change="handleCloudeFuncsChange">
-              <el-option v-for="item in cloudFuncsList" :key="item.key" :value="item.key"
-                :label="item.cloud_desc"></el-option>
+            <el-select
+              v-model="scriptForm.cloud_name"
+              placeholder="请选择云函数"
+              clearable
+              style="width: 300px"
+              @change="handleCloudeFuncsChange"
+            >
+              <el-option
+                v-for="item in cloudFuncsList"
+                :key="item.key"
+                :value="item.key"
+                :label="item.cloud_desc"
+              ></el-option>
             </el-select>
           </el-form-item>
           <!-- <el-form-item label="描述" prop="description">
             <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 300px;" />
           </el-form-item> -->
           <el-form-item label="描述">
-            <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 300px;" />
+            <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 300px" />
           </el-form-item>
           <el-form-item label="标签">
             <TagSelector v-model="scriptForm.tags" type="script" />
@@ -64,16 +72,20 @@
 </el-form-item> -->
 
           <el-form-item label="云函数变量" prop="cloud_params" v-if="scriptForm.script_type === 'cloud_func'">
-            <anylysisScript v-if="scriptForm.form_str && scriptForm.cloud_params" :key="cloudParamsKeys"
-              :typeObj="TypeParser.parseType(scriptForm.form_str)" v-model="scriptForm.cloud_params"
-              style="width: 100%;" />
+            <anylysisScript
+              v-if="scriptForm.form_str && scriptForm.cloud_params"
+              :key="cloudParamsKeys"
+              :typeObj="TypeParser.parseType(scriptForm.form_str)"
+              v-model="scriptForm.cloud_params"
+              style="width: 100%"
+            />
           </el-form-item>
 
           <el-form-item label="自定义字段" prop="env" v-else>
             <!-- <ObjectInput :model-value="scriptForm.parameters" @update:modelValue="(val: any) => {
               scriptForm.parameters = val
             }" /> -->
-            <customFieldBuilder v-model="scriptForm.form_str" style="width: 100%;max-height: calc(100vh - 380px);" />
+            <customFieldBuilder v-model="scriptForm.form_str" style="width: 100%; max-height: calc(100vh - 380px)" />
           </el-form-item>
         </el-col>
         <el-col :span="16">
@@ -82,11 +94,14 @@
           </el-form-item>
           <el-form-item prop="scirpt">
             <div class="code-box">
-              <codeEdit v-model="scriptForm.cmd" ref="codeEditRef" :options="{ language: 'shell', fontSize: 14 }"
-                codeHeight="100%" />
+              <codeEdit
+                v-model="scriptForm.cmd"
+                ref="codeEditRef"
+                :options="{ language: 'shell', fontSize: 14 }"
+                codeHeight="100%"
+              />
             </div>
           </el-form-item>
-
         </el-col>
       </el-row>
     </el-form>
@@ -97,63 +112,65 @@
   </el-dialog>
 
   <!-- 上传弹窗 -->
-  <UploadDialog v-model="uploadDialogVisible" :related-id="currentUploadId" @success="handleUploadSuccess"
-    @error="handleUploadError" />
+  <UploadDialog
+    v-model="uploadDialogVisible"
+    :related-id="currentUploadId"
+    @success="handleUploadSuccess"
+    @error="handleUploadError"
+  />
 </template>
 
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue';
 // import ObjectInput from "@/views/templateManagement/components/ObjectInput.vue";
-import codeEdit from "@/components/codeEdit/index.vue";
-import { getCloudFuncs, getTaskList, script, } from '@/api';
+import codeEdit from '@/components/codeEdit/index.vue';
+import { getCloudFuncs, getTaskList, script } from '@/api';
 import { ElMessage } from 'element-plus';
-import TagSelector from "@/components/TagSelector/index.vue";
-import customFieldBuilder from "@/components/fast-form/builder/index.vue"
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue'
-import TypeParser from '@/components/fast-form/utils/analysis'
-const typeList = [
-  'shell', 'javascript', 'ansible', 'cloud_func'
-]
-const dialogVisble = ref(false)
-const isEdit = ref(false)
+import TagSelector from '@/components/TagSelector/index.vue';
+import customFieldBuilder from '@/components/fast-form/builder/index.vue';
+import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
+import TypeParser from '@/components/fast-form/utils/analysis';
+const typeList = ['shell', 'javascript', 'ansible', 'cloud_func'];
+const dialogVisble = ref(false);
+const isEdit = ref(false);
 const scriptForm = ref<any>({
-  form_str: ''
-})
+  form_str: '',
+});
 interface Script {
-  name: string
-  index: number
-  script_type: string
-  cloud_name: string
-  description: string
-  env: string
-  work_dir: string
-  local: boolean
-  config_file_name: string
-  cloud_params: any
-  parameters: any
-  cmd: string
-  id?: number
+  name: string;
+  index: number;
+  script_type: string;
+  cloud_name: string;
+  description: string;
+  env: string;
+  work_dir: string;
+  local: boolean;
+  config_file_name: string;
+  cloud_params: any;
+  parameters: any;
+  cmd: string;
+  id?: number;
 }
-const codeEditRef = ref()
-const emit = defineEmits(['close'])
+const codeEditRef = ref();
+const emit = defineEmits(['close']);
 const open = async (row?: Script) => {
   // console.log(row)
   scriptForm.value = {
-    form_str: ''
-  }
-  cloudParamsKeys.value++
+    form_str: '',
+  };
+  cloudParamsKeys.value++;
 
   if (row) {
     scriptForm.value = {
-      ...row
-    }
+      ...row,
+    };
     if (row.script_type === 'cloud_func') {
-      currentCloudParam.value.cloud_params = row.cloud_params
-      formatData(currentCloudParam.value)
+      currentCloudParam.value.cloud_params = row.cloud_params;
+      formatData(currentCloudParam.value);
     }
-    dialogVisble.value = true
-    await nextTick()
-    codeEditRef.value.setEditValue(row.cmd)
+    dialogVisble.value = true;
+    await nextTick();
+    codeEditRef.value.setEditValue(row.cmd);
   } else {
     scriptForm.value = {
       script_type: 'shell',
@@ -166,32 +183,32 @@ const open = async (row?: Script) => {
       cloud_params: [],
       parameters: {},
       cmd: '',
-      form_str: ''
-    }
-    dialogVisble.value = true
-    await nextTick()
-    codeEditRef.value.setEditValue('')
+      form_str: '',
+    };
+    dialogVisble.value = true;
+    await nextTick();
+    codeEditRef.value.setEditValue('');
   }
 
-  isEdit.value = !!row
-
-
-}
-const scriptFormRef = ref()
+  isEdit.value = !!row;
+};
+const scriptFormRef = ref();
 /**
  * 确认添加/编辑脚本
  */
 const handleAddScriptConfirm = async () => {
-  const valid = await scriptFormRef.value.validate((valid: any) => valid)
-  if (!valid) { return }
+  const valid = await scriptFormRef.value.validate((valid: any) => valid);
+  if (!valid) {
+    return;
+  }
   const params = {
     ...scriptForm.value,
-  }
+  };
   if (scriptForm.value.script_type === 'cloud_func') {
-    currentCloudParam.value.cloud_params.forEach((item: { key: string | number; }, index: string | number) => {
+    currentCloudParam.value.cloud_params.forEach((item: { key: string | number }, index: string | number) => {
       if (params.cloud_params.hasOwnProperty(item.key)) {
         // 安全处理包含特殊字符的值
-        let value = params.cloud_params[item.key]
+        let value = params.cloud_params[item.key];
         if (typeof value === 'string') {
           // #!/bin/bash
           // #=============================================
@@ -302,61 +319,54 @@ const handleAddScriptConfirm = async () => {
           //     }
           //     next
           // 先还原可能已经转义的字符，避免重复转义
-          value = value.replace(/\\\\/g, '\\').replace(/\\"/g, '"')
+          value = value.replace(/\\\\/g, '\\').replace(/\\"/g, '"');
           // 然后进行正确的转义
-          value = value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+          value = value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
         }
-        currentCloudParam.value.cloud_params[index].default = value
+        currentCloudParam.value.cloud_params[index].default = value;
       }
-    })
-    params.cloud_params = currentCloudParam.value.cloud_params
+    });
+    params.cloud_params = currentCloudParam.value.cloud_params;
   }
   if (isEdit.value) {
     try {
       if (params.cloud_params === '') {
-        params.cloud_params = []
+        params.cloud_params = [];
       }
       await script.update({
         ...params,
-      })
-      ElMessage.success('修改成功')
-      dialogVisble.value = false
-      emit('close')
-    } catch {
-
-    }
-    return
+      });
+      ElMessage.success('修改成功');
+      dialogVisble.value = false;
+      emit('close');
+    } catch {}
+    return;
   }
   // const params = {
   //   ...scriptForm.value,
   // }
   if (params.cloud_params === '') {
-    params.cloud_params = []
+    params.cloud_params = [];
   }
   try {
-    await script.create(params)
-    ElMessage.success('添加成功')
-    dialogVisble.value = false
-    emit('close')
+    await script.create(params);
+    ElMessage.success('添加成功');
+    dialogVisble.value = false;
+    emit('close');
+  } catch {}
+};
 
-  } catch {
-
-  }
-}
-
-const cloudFuncsList = ref<any>([])
+const cloudFuncsList = ref<any>([]);
 const getCloudeFuncs = async () => {
-  const res = await getCloudFuncs()
-  cloudFuncsList.value = res
-}
-const cloudParamsKeys = ref<any>(0)
-const currentCloudParam = ref<any>({
-
-})
+  const res = await getCloudFuncs();
+  cloudFuncsList.value = res;
+};
+const cloudParamsKeys = ref<any>(0);
+const currentCloudParam = ref<any>({});
 const formatData = (find: any) => {
   if (find) {
     if (!scriptForm.value.parameters) {
-      scriptForm.value.parameters = {}
+      scriptForm.value.parameters = {};
     }
 
     if (find.cloud_params && Array.isArray(find.cloud_params)) {
@@ -365,53 +375,51 @@ const formatData = (find: any) => {
       const cloudParams = find.cloud_params.map((param: any) => {
         // 安全转义函数，处理特殊字符
         const escapeJsonValue = (value: any) => {
-          if (value === null || value === undefined) return ''
-          return JSON.stringify(String(value)).slice(1, -1) // 移除JSON.stringify添加的外层引号
-        }
+          if (value === null || value === undefined) return '';
+          return JSON.stringify(String(value)).slice(1, -1); // 移除JSON.stringify添加的外层引号
+        };
 
-        const escapedDesc = escapeJsonValue(param.desc)
-        const escapedDefault = param.default ? escapeJsonValue(param.default) : ''
+        const escapedDesc = escapeJsonValue(param.desc);
+        const escapedDefault = param.default ? escapeJsonValue(param.default) : '';
 
         if (param.type === 'cloud_build_machine') {
-          return `${param.key}:<{"type":"select","placeholder":"${escapedDesc}","required":"${param.required}","options":${JSON.stringify(cloudBuildMachine.value)}${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`
+          return `${param.key}:<{"type":"select","placeholder":"${escapedDesc}","required":"${param.required}","options":${JSON.stringify(cloudBuildMachine.value)}${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`;
         }
         if (param.type === 'script') {
-          return `${param.key}:<{"type":"select","placeholder":"${escapedDesc}","required":"${param.required}","options":${JSON.stringify(cloudScriptMachine.value)}${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`
+          return `${param.key}:<{"type":"select","placeholder":"${escapedDesc}","required":"${param.required}","options":${JSON.stringify(cloudScriptMachine.value)}${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`;
         }
         if (param.type === 'input') {
-          return `${param.key}:<{"type":"string","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ',"default":""'}}>`
+          return `${param.key}:<{"type":"string","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ',"default":""'}}>`;
         }
         if (param.type === 'boolean') {
-          return `${param.key}:<{"type":"switch","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`
+          return `${param.key}:<{"type":"switch","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`;
         }
-        return `${param.key}:<{"type":"${param.type}","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`
-
-      })
-      scriptForm.value.form_str = `{${cloudParams.toString()}}`
-      scriptForm.value.cloud_params = TypeParser.typeChange(TypeParser.parseType(scriptForm.value.form_str))
-
+        return `${param.key}:<{"type":"${param.type}","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`;
+      });
+      scriptForm.value.form_str = `{${cloudParams.toString()}}`;
+      scriptForm.value.cloud_params = TypeParser.typeChange(TypeParser.parseType(scriptForm.value.form_str));
     } else {
       // cloudFuncParams.value = []
     }
   }
-}
+};
 /**
  * 处理云函数选择变化
  * @param value 选择的云函数值
  */
 const handleCloudeFuncsChange = (value: string) => {
-  const find = cloudFuncsList.value.find((find: any) => find.key === value)
-  currentCloudParam.value = find ?? {}
-  scriptForm.value.cloud_params = {}
-  scriptForm.value.form_str = ''
-  cloudParamsKeys.value++
+  const find = cloudFuncsList.value.find((find: any) => find.key === value);
+  currentCloudParam.value = find ?? {};
+  scriptForm.value.cloud_params = {};
+  scriptForm.value.form_str = '';
+  cloudParamsKeys.value++;
   if (find) {
-    formatData(find)
+    formatData(find);
   } else {
     // 如果没有选择云函数，清空相关数据
     // cloudFuncParams.value = []
   }
-}
+};
 // [
 //     {
 //       "label": "",
@@ -422,54 +430,53 @@ const handleCloudeFuncsChange = (value: string) => {
 //       "value": ""
 //     }
 //   ]
-const cloudBuildMachine = ref<any>([])
+const cloudBuildMachine = ref<any>([]);
 const getCloudBuildMachine = async () => {
   getTaskList().then(res => {
     cloudBuildMachine.value = res.map((item: any) => {
       return {
         label: item.hostname,
-        value: item.clientId.toString()
-      }
-    })
-  })
-}
-const cloudScriptMachine = ref<any>([])
+        value: item.clientId.toString(),
+      };
+    });
+  });
+};
+const cloudScriptMachine = ref<any>([]);
 const getCloudScriptMachine = async () => {
-  script.getList({page:1,size:999,script_type:'shell'}).then(res => {
+  script.getList({ page: 1, size: 999, script_type: 'shell' }).then(res => {
     cloudScriptMachine.value = res.list.map((item: any) => {
       return {
         label: item.name,
-        value: item.id.toString()
-      }
-    })
-  })
-}
-getCloudBuildMachine()
-getCloudScriptMachine()
+        value: item.id.toString(),
+      };
+    });
+  });
+};
+getCloudBuildMachine();
+getCloudScriptMachine();
 const handleScriptTypeChange = (value: string) => {
   if (value !== 'cloud_func') {
-    scriptForm.value.cloud_name = ''
+    scriptForm.value.cloud_name = '';
   }
-  scriptForm.value.cloud_params = ''
-  scriptForm.value.form_str = ''
-}
+  scriptForm.value.cloud_params = '';
+  scriptForm.value.form_str = '';
+};
 /**
  * 处理云函数参数更新
  * @param params 更新后的参数列表
  */
 const handleCloudParamsUpdate = (params: any[]) => {
-  scriptForm.value.cloud_params = params
-}
+  scriptForm.value.cloud_params = params;
+};
 
-
-const isCover = ref(false)
+const isCover = ref(false);
 
 /**
  * 打开上传弹窗
  * @param id - 关联的模板ID
  */
 const uploadFile = (cover = false) => {
-  isCover.value = cover
+  isCover.value = cover;
   // currentUploadId.value = formData.value.id;
   uploadDialogVisible.value = true;
 };
@@ -477,59 +484,57 @@ const uploadFile = (cover = false) => {
 const uploadDialogVisible = ref(false);
 const currentUploadId = ref('');
 
-
 /**
  * 导出脚本文件
  */
 const handleExportScript = () => {
   if (!scriptForm.value.name || !scriptForm.value.cmd) {
-    ElMessage.warning('请先填写脚本名称和命令内容')
-    return
+    ElMessage.warning('请先填写脚本名称和命令内容');
+    return;
   }
 
   // 根据脚本类型确定文件扩展名
-  let fileExtension = '.sh' // 默认为shell脚本
+  let fileExtension = '.sh'; // 默认为shell脚本
   if (scriptForm.value.script_type) {
     switch (scriptForm.value.script_type.toLowerCase()) {
       case 'bash':
       case 'shell':
-        fileExtension = '.sh'
-        break
+        fileExtension = '.sh';
+        break;
       case 'python':
-        fileExtension = '.py'
-        break
+        fileExtension = '.py';
+        break;
       case 'powershell':
-        fileExtension = '.ps1'
-        break
+        fileExtension = '.ps1';
+        break;
       case 'batch':
-        fileExtension = '.bat'
-        break
+        fileExtension = '.bat';
+        break;
       default:
-        fileExtension = '.txt'
+        fileExtension = '.txt';
     }
   }
 
   // 生成文件名：类型_名称.扩展名
-  const fileName = `${scriptForm.value.script_type || 'script'}_${scriptForm.value.name}${fileExtension}`
+  const fileName = `${scriptForm.value.script_type || 'script'}_${scriptForm.value.name}${fileExtension}`;
 
   // 创建下载链接
-  const blob = new Blob([scriptForm.value.cmd], { type: 'text/plain;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
+  const blob = new Blob([scriptForm.value.cmd], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 
-  ElMessage.success(`脚本文件 ${fileName} 导出成功`)
-}
+  ElMessage.success(`脚本文件 ${fileName} 导出成功`);
+};
 const actionRules = {
   name: [{ required: true, message: '请输入名称' }],
-  script_type: [{ required: true, message: '请输入脚本类型' }]
-}
-
+  script_type: [{ required: true, message: '请输入脚本类型' }],
+};
 
 /**
  * 上传成功回调
@@ -537,19 +542,19 @@ const actionRules = {
  */
 const handleUploadSuccess = async (fileName: string) => {
   // ElMessage.success('文件上传成功');
-  console.log('fileName', fileName)
+  console.log('fileName', fileName);
   uploadDialogVisible.value = false;
   // 可以在这里刷新列表或执行其他操作
   // getData();
   // await getFileListData(formData.value.id)
   if (isCover.value && !scriptForm.value.config_file_name) {
-    scriptForm.value.config_file_name = fileName
+    scriptForm.value.config_file_name = fileName;
   }
 };
 onMounted(() => {
-  getCloudeFuncs()
-})
-defineExpose({ open })
+  getCloudeFuncs();
+});
+defineExpose({ open });
 
 /**
  * 上传失败回调

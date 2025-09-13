@@ -1,10 +1,10 @@
 <template>
   <div class="login-container">
     <div class="login-home-header">
-      <img src="@/assets/login/login-logo.png" alt="">
+      <img src="@/assets/login/login-logo.png" alt="" />
       <div class="login-home-header-right">
         <!-- 线路管理组件 - 仅在Electron环境中显示 -->
-        <RouteManager v-if="isElectron" />
+        <RouteManager />
         <WindowControls />
       </div>
     </div>
@@ -25,23 +25,12 @@
           </div>
 
           <!-- 登录表单 -->
-          <el-form
-            ref="loginFormRef"
-            :model="loginForm"
-            :rules="loginRules"
-            class="login-form"
-            @keyup.enter="handleLogin"
-          >
+          <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" class="login-form"
+            @keyup.enter="handleLogin">
             <span class="login-form-title"> 账号 </span>
             <el-form-item prop="username">
               <GlowBorder :glow-color="'#00d4aa'" :glow-radius="120">
-                <el-input
-                  v-model="loginForm.username"
-                  placeholder="请输入账号"
-                  size="large"
-                  clearable
-                  style="width: 100%"
-                >
+                <el-input v-model="loginForm.username" placeholder="请输入账号" size="large" clearable style="width: 100%">
                   <template #prefix>
                     <div class="input-prefix">
                       <el-icon size="20">
@@ -56,14 +45,8 @@
             <span class="login-form-title"> 密码 </span>
             <el-form-item prop="password">
               <GlowBorder :glow-color="'#00d4aa'" :glow-radius="120">
-                <el-input
-                  v-model="loginForm.password"
-                  type="password"
-                  placeholder="请输入密码"
-                  size="large"
-                  show-password
-                  clearable
-                >
+                <el-input v-model="loginForm.password" type="password" placeholder="请输入密码" size="large" show-password
+                  clearable>
                   <template #prefix>
                     <div class="input-prefix">
                       <el-icon size="20">
@@ -121,20 +104,20 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch, computed } from 'vue'
-import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { useRouter } from 'vue-router'
-import { Login } from '@/api'
-import { useUserStore } from '@/stores/user'
-import { socketInitializer } from '@/utils/socketInit'
-import loginLottie from '@/assets/login/login-animate.json'
-import LottieWeb from '@/components/LottieWeb/index.vue'
-import GlowBorder from '@/components/GlowBorder/index.vue'
-import WindowControls from '@/components/WindowControls/index.vue'
-import RouteManager from '@/components/RouteManager/index.vue'
-const router = useRouter()
-const loginFormRef = ref<FormInstance>()
-const loading = ref(false)
+import { reactive, ref, watch, computed } from 'vue';
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
+import { useRouter } from 'vue-router';
+import { Login } from '@/api';
+import { useUserStore } from '@/stores/user';
+import { socketInitializer } from '@/utils/socketInit';
+import loginLottie from '@/assets/login/login-animate.json';
+import LottieWeb from '@/components/LottieWeb/index.vue';
+import GlowBorder from '@/components/GlowBorder/index.vue';
+import WindowControls from '@/components/WindowControls/index.vue';
+import RouteManager from '@/components/RouteManager/index.vue';
+const router = useRouter();
+const loginFormRef = ref<FormInstance>();
+const loading = ref(false);
 
 // 登录表单数据
 const loginForm = reactive({
@@ -151,10 +134,6 @@ const loginRules: FormRules = {
 };
 const userStore = useUserStore();
 
-// 检测是否在Electron环境中
-const isElectron = computed(() => {
-  return !!(window as any).electronAPI
-})
 /**
  * 处理登录逻辑
  */
@@ -208,9 +187,9 @@ const handleRememberPassword = () => {
 
 // 页面加载时检查是否有记住的用户信息
 const checkRememberedUser = () => {
-  const rememberMe = localStorage.getItem('rememberMe')
-  const rememberedUsername = localStorage.getItem('rememberedUsername')
-  const rememberedPassword = localStorage.getItem('rememberedPassword')
+  const rememberMe = localStorage.getItem('rememberMe');
+  const rememberedUsername = localStorage.getItem('rememberedUsername');
+  const rememberedPassword = localStorage.getItem('rememberedPassword');
 
   if (rememberMe === 'true' && rememberedUsername && rememberedPassword) {
     loginForm.username = rememberedUsername;
@@ -259,7 +238,8 @@ checkRememberedUser();
     img {
       height: 58px;
     }
-    .login-home-header-right{
+
+    .login-home-header-right {
       display: flex;
       align-items: center;
     }
@@ -308,6 +288,7 @@ checkRememberedUser();
   // text-align: center;
   // margin-bottom: 30px;
   margin-top: 40px;
+
   .logo {
     // margin-bottom: 20px;
 
@@ -320,6 +301,7 @@ checkRememberedUser();
   .login-title {
     display: flex;
     margin-top: 14px;
+
     img {
       width: 80px;
     }
@@ -334,6 +316,7 @@ checkRememberedUser();
 
 .login-form {
   margin-top: 40px;
+
   .login-form-title {
     font-family:
       PingFang SC,
@@ -344,6 +327,7 @@ checkRememberedUser();
     display: inline-block;
     margin-bottom: 8px;
   }
+
   .el-form-item {
     margin-bottom: 20px;
 
@@ -437,6 +421,7 @@ checkRememberedUser();
   padding-right: 10px;
   margin-right: 10px;
 }
+
 // 背景装饰
 
 // 响应式设计
@@ -487,6 +472,7 @@ checkRememberedUser();
 
   .login-lottie {
     margin-bottom: 20px;
+
     :deep(.lottie-container) {
       transform: scale(0.6);
     }

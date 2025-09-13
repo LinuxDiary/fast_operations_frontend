@@ -1,21 +1,30 @@
 <template>
   <div class="page_client_config cloud-host-container">
-
     <div class="table_date host-list">
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
           <el-form-item label="名称">
-            <el-input style="width: 200px" v-model="searchForm.task_name" placeholder="请输入名称" clearable
-              @keyup.enter="handleSearchClick"></el-input>
+            <el-input
+              style="width: 200px"
+              v-model="searchForm.task_name"
+              placeholder="请输入名称"
+              clearable
+              @keyup.enter="handleSearchClick"
+            ></el-input>
           </el-form-item>
           <el-form-item label="备注">
-            <el-input style="width: 200px" v-model="searchForm.remark" placeholder="请输入备注" clearable
-              @keyup.enter="handleSearchClick"></el-input>
+            <el-input
+              style="width: 200px"
+              v-model="searchForm.remark"
+              placeholder="请输入备注"
+              clearable
+              @keyup.enter="handleSearchClick"
+            ></el-input>
           </el-form-item>
-           <el-form-item label="标签">
+          <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" type="startTask" />
           </el-form-item>
-           <el-form-item label="脚本">
+          <el-form-item label="脚本">
             <SelectScript style="width: 200px" v-model="searchForm.script_id" />
           </el-form-item>
           <el-form-item>
@@ -25,25 +34,33 @@
         </el-form>
       </div>
       <div class="create_btn host-actions">
-        <el-button id="create-host-btn" type="primary" @click="createScriptHandler"
-          style="text-align: right;">创建开机任务</el-button>
+        <el-button id="create-host-btn" type="primary" @click="createScriptHandler" style="text-align: right"
+          >创建开机任务</el-button
+        >
       </div>
       <div>
-        <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
-          class="host-table" @cell-dblclick="updateClientConfigHandler">
+        <el-table
+          height="calc(100vh - 300px)"
+          :data="listData"
+          ref="tableRef"
+          row-key="id"
+          v-loading="tableLoading"
+          class="host-table"
+          @cell-dblclick="updateClientConfigHandler"
+        >
           <el-table-column prop="id" label="id">
             <template #default="{ row }">
-              <el-tag style="cursor: pointer;" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
+              <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
                 {{ row.id }}
               </el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="name" label="名称"></el-table-column>
           <el-table-column prop="description" label="描述"></el-table-column>
-          <el-table-column  label="标签">
+          <el-table-column label="标签">
             <template #default="{ row }">
               <div>
-                <el-tag v-for="tag in row.tags" :key="tag" >
+                <el-tag v-for="tag in row.tags" :key="tag">
                   {{ tag }}
                 </el-tag>
               </div>
@@ -60,9 +77,17 @@
         </el-table>
       </div>
       <!-- 分页器 -->
-      <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="query.page"
-        v-model:page-size="query.pageSize" :total="total" background layout="->,total, sizes, prev, pager, next, jumper"
-        :page-sizes="[10, 20, 30, 50]" @change="getData" />
+      <el-pagination
+        class="host-pagination"
+        style="margin-top: 10px"
+        v-model:currentPage="query.page"
+        v-model:page-size="query.pageSize"
+        :total="total"
+        background
+        layout="->,total, sizes, prev, pager, next, jumper"
+        :page-sizes="[10, 20, 30, 50]"
+        @change="getData"
+      />
     </div>
   </div>
   <editScript ref="editScriptRef" @close="getCloseCallBack" />
@@ -77,143 +102,131 @@
       <el-button type="primary" @click="handleEditSubmit">确定</el-button>
     </template>
   </el-dialog>
-
-
 </template>
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
-import {
-  startUp,
-  task,
-} from '@/api';
-import SelectScript from '@/components/selectScript/index.vue'
-import editScript from './edit.vue'
+import { startUp, task } from '@/api';
+import SelectScript from '@/components/selectScript/index.vue';
+import editScript from './edit.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
 const query = ref({
   page: 1,
-  pageSize: 10
-})
-const editScriptRef = ref()
+  pageSize: 10,
+});
+const editScriptRef = ref();
 const listData = ref<any>([]);
 
-
 //默认查询
-const getData = async() => {
+const getData = async () => {
   tableLoading.value = true;
-  const params:any = {
+  const params: any = {
     ...query.value,
-    ...searchForm
-  }
+    ...searchForm,
+  };
   Object.keys(params).forEach(key => {
-    if (params[key] === '' || params[key]?.length===0) {
-      delete params[key]
+    if (params[key] === '' || params[key]?.length === 0) {
+      delete params[key];
     }
-  })
-  await startUp.getList(params).then((res:any) => {
-    listData.value = res.tasks ;
-    total.value = res.total
-  })
+  });
+  await startUp.getList(params).then((res: any) => {
+    listData.value = res.tasks;
+    total.value = res.total;
+  });
   tableLoading.value = false;
 };
 //创建项目
 const createScriptHandler = () => {
-  editScriptRef.value.open()
+  editScriptRef.value.open();
 };
 //修改项目主机
 const updateClientConfigHandler = (row: any) => {
-  editScriptRef.value.open(row)
+  editScriptRef.value.open(row);
 };
 const handleDeleteClick = (row: any) => {
   ElMessageBox.confirm('确定删除吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
-  }).then(async () => {
-    await task.delete(row.task_id)
-    getData()
-  }).catch(() => {
-    // 取消删除
-  });
-}
+    type: 'warning',
+  })
+    .then(async () => {
+      await task.delete(row.task_id);
+      getData();
+    })
+    .catch(() => {
+      // 取消删除
+    });
+};
 // 创建项目回调
 const getCloseCallBack = () => {
-  getData()
+  getData();
 };
 
-
-
-
 onMounted(async () => {
-  getData()
+  getData();
 });
 
 const rules = {
-  ssh_user: [
-    { required: true, message: '请输入ssh_user', trigger: 'blur' }
-  ],
-}
-const serverData = ref<any>({})
-const editDialogVisible = ref(false)
+  ssh_user: [{ required: true, message: '请输入ssh_user', trigger: 'blur' }],
+};
+const serverData = ref<any>({});
+const editDialogVisible = ref(false);
 
 const handleEditSubmit = async () => {
   const params = {
     ssh_user: serverData.value.ssh_user,
-    id: serverData.value.id
-  }
+    id: serverData.value.id,
+  };
   try {
-    await updateCloudHost(params)
-    editDialogVisible.value = false
-    getData()
-  } catch {
-
-  }
-
-}
+    await updateCloudHost(params);
+    editDialogVisible.value = false;
+    getData();
+  } catch {}
+};
 const searchForm = reactive({
   task_name: '',
   remark: '',
   tags: [],
-  script_id: ''
-})
+  script_id: '',
+});
 const handleSearchClick = () => {
-  query.value.page = 1
-  getData()
-}
+  query.value.page = 1;
+  getData();
+};
 const handleResetClick = () => {
-  query.value.page = 1
-  searchForm.task_name = ''
-  searchForm.remark = ''
-  searchForm.tags = []
-  getData()
-}
+  query.value.page = 1;
+  searchForm.task_name = '';
+  searchForm.remark = '';
+  searchForm.tags = [];
+  getData();
+};
 /**
  * 复制实例ID到剪贴板
  * @param instanceId 实例ID
  */
 const handleCopyInstanceId = async (instanceId: string) => {
   try {
-    await navigator.clipboard.writeText(instanceId)
-    ElMessage.success('复制成功')
+    await navigator.clipboard.writeText(instanceId);
+    ElMessage.success('复制成功');
   } catch {
     // 降级方案：使用传统的复制方法
-    const textArea = document.createElement('textarea')
-    textArea.value = instanceId
-    document.body.appendChild(textArea)
-    textArea.select()
+    const textArea = document.createElement('textarea');
+    textArea.value = instanceId;
+    document.body.appendChild(textArea);
+    textArea.select();
     try {
-      document.execCommand('copy')
-      ElMessage.success('复制成功')
+      document.execCommand('copy');
+      ElMessage.success('复制成功');
     } catch (fallbackError) {
-      ElMessage.error('复制失败，请手动复制')
-      console.error('复制失败:', fallbackError)
+      ElMessage.error('复制失败，请手动复制');
+      console.error('复制失败:', fallbackError);
     } finally {
-      document.body.removeChild(textArea)
+      document.body.removeChild(textArea);
     }
   }
-}
+};
 </script>
 <style lang="scss" scoped>
 .log-warp {
@@ -223,7 +236,7 @@ const handleCopyInstanceId = async (instanceId: string) => {
   .log-box {
     height: 285px;
     overflow: auto;
-    background: #1e1e1e
+    background: #1e1e1e;
   }
 }
 
@@ -237,7 +250,7 @@ const handleCopyInstanceId = async (instanceId: string) => {
       margin-right: 20px;
       white-space: nowrap;
 
-      >span {
+      > span {
         line-height: 32px;
         margin-right: 5px;
         font-size: 14px;
@@ -251,9 +264,7 @@ const handleCopyInstanceId = async (instanceId: string) => {
       .el-input {
         width: 200px;
       }
-
     }
-
   }
 
   .table_date {

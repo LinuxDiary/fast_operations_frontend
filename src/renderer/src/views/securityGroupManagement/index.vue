@@ -1,6 +1,5 @@
 <template>
   <div class="page_client_config cloud-host-container">
-
     <div class="table_date host-list">
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
@@ -8,12 +7,22 @@
             <SelectAccount v-model="searchForm.aws_account_id" @change="handleSearchClick" type="id" />
           </el-form-item>
           <el-form-item label="名称">
-            <el-input style="width: 200px" v-model="searchForm.name" placeholder="请输入名称" clearable
-              @keyup.enter="handleSearchClick"></el-input>
+            <el-input
+              style="width: 200px"
+              v-model="searchForm.name"
+              placeholder="请输入名称"
+              clearable
+              @keyup.enter="handleSearchClick"
+            ></el-input>
           </el-form-item>
           <el-form-item label="描述">
-            <el-input style="width: 200px" v-model="searchForm.description" placeholder="请输入描述" clearable
-              @keyup.enter="handleSearchClick"></el-input>
+            <el-input
+              style="width: 200px"
+              v-model="searchForm.description"
+              placeholder="请输入描述"
+              clearable
+              @keyup.enter="handleSearchClick"
+            ></el-input>
           </el-form-item>
           <el-form-item label="标签">
             <TagSelector style="width: 200px" v-model="searchForm.tags" type="securityGroup" />
@@ -33,14 +42,21 @@
       </div>
       <div class="create_btn host-actions">
         <div class="action-flex">
-
-          <el-button id="create-host-btn" type="primary" @click="createClientHandler"
-            style="text-align: right;">创建安全组</el-button>
+          <el-button id="create-host-btn" type="primary" @click="createClientHandler" style="text-align: right"
+            >创建安全组</el-button
+          >
         </div>
       </div>
       <div>
-        <el-table height="calc(100vh - 300px)" :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading"
-          class="host-table" @cell-dblclick="updateClientConfigHandler">
+        <el-table
+          height="calc(100vh - 300px)"
+          :data="listData"
+          ref="tableRef"
+          row-key="id"
+          v-loading="tableLoading"
+          class="host-table"
+          @cell-dblclick="updateClientConfigHandler"
+        >
           <el-table-column prop="name" label="名称"></el-table-column>
           <el-table-column prop="description" label="描述" show-overflow-tooltip></el-table-column>
           <el-table-column prop="name" label="创建时间">
@@ -76,9 +92,17 @@
         </el-table>
       </div>
       <!-- 分页器 -->
-      <el-pagination class="host-pagination" style="margin-top: 10px;" v-model:currentPage="query.page"
-        v-model:page-size="query.pageSize" :total="total" background layout="->,total, sizes, prev, pager, next, jumper"
-        :page-sizes="[10, 20, 30, 50]" @change="getData" />
+      <el-pagination
+        class="host-pagination"
+        style="margin-top: 10px"
+        v-model:currentPage="query.page"
+        v-model:page-size="query.pageSize"
+        :total="total"
+        background
+        layout="->,total, sizes, prev, pager, next, jumper"
+        :page-sizes="[10, 20, 30, 50]"
+        @change="getData"
+      />
     </div>
   </div>
   <editAccount ref="editAccountRef" @close="getCloseCallBack" />
@@ -98,15 +122,11 @@
 </template>
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
-import {
-  security,
-  syncAwsAccount,
-  updateCloudHost,
-} from '@/api';
-import EasyTime from '@/components/tooltipEasyTime/index.vue'
-import createHost from '@/views/cloud/host/edit.vue'
-import editAccount from './edit.vue'
-import SelectAccount from '@/components/selectAccount/index.vue'
+import { security, syncAwsAccount, updateCloudHost } from '@/api';
+import EasyTime from '@/components/tooltipEasyTime/index.vue';
+import createHost from '@/views/cloud/host/edit.vue';
+import editAccount from './edit.vue';
+import SelectAccount from '@/components/selectAccount/index.vue';
 
 import { ElMessage, ElMessageBox } from 'element-plus';
 const tableRef = ref();
@@ -114,149 +134,142 @@ const tableLoading = ref(false);
 const total = ref(0);
 const query = ref({
   page: 1,
-  pageSize: 10
-})
-import TagSelector from '@/components/TagSelector/index.vue'
+  pageSize: 10,
+});
+import TagSelector from '@/components/TagSelector/index.vue';
 import { useRouter } from 'vue-router';
-const editAccountRef = ref()
+const editAccountRef = ref();
 const listData = ref<any>([]);
-
 
 //默认查询
 const getData = async () => {
   tableLoading.value = true;
   const params: any = {
     ...query.value,
-    ...searchForm
-  }
+    ...searchForm,
+  };
   Object.keys(params).forEach(key => {
     if (params[key] === '' || params[key]?.length === 0) {
-      delete params[key]
+      delete params[key];
     }
-  })
+  });
   await security.getList(params).then(res => {
     listData.value = res.list;
-    total.value = res.total
-  })
+    total.value = res.total;
+  });
   tableLoading.value = false;
-}
+};
 //创建项目
 const createClientHandler = () => {
-  editAccountRef.value.open()
+  editAccountRef.value.open();
 };
 //修改项目主机
 const updateClientConfigHandler = (row: any) => {
-  if(row.active){
-    editAccountRef.value.open(row)
+  if (row.active) {
+    editAccountRef.value.open(row);
   }
 };
 const handleDeleteClick = (row: any) => {
   ElMessageBox.confirm('确定删除吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
-  }).then(async () => {
-    tableLoading.value = true;
-    try {
-      await security.delete(row)
-      ElMessage.success('删除成功')
-      getData()
-    } finally {
-      tableLoading.value = false
-    }
-  }).catch(() => {
-    // 取消删除
-  });
-}
+    type: 'warning',
+  })
+    .then(async () => {
+      tableLoading.value = true;
+      try {
+        await security.delete(row);
+        ElMessage.success('删除成功');
+        getData();
+      } finally {
+        tableLoading.value = false;
+      }
+    })
+    .catch(() => {
+      // 取消删除
+    });
+};
 const handleSyncClick = async (row: any) => {
   try {
-
     tableLoading.value = true;
-    await syncAwsAccount(row.id)
-    ElMessage.success('同步成功')
-    getData()
+    await syncAwsAccount(row.id);
+    ElMessage.success('同步成功');
+    getData();
   } catch (error) {
-    console.error(error)
-    tableLoading.value = false
+    console.error(error);
+    tableLoading.value = false;
   }
-}
-const createHostRef = ref()
+};
+const createHostRef = ref();
 const handleCreateHostClick = (row: any) => {
   // console.log(row)
-  createHostRef.value.accoundOpen({ aws_account_id: row.id })
-}
+  createHostRef.value.accoundOpen({ aws_account_id: row.id });
+};
 // 创建项目回调
 const getCloseCallBack = () => {
-  getData()
+  getData();
 };
 
-
-
-
 onMounted(async () => {
-  getData()
+  getData();
 });
 
 const rules = {
-  ssh_user: [
-    { required: true, message: '请输入ssh_user', trigger: 'blur' }
-  ],
-}
-const serverData = ref<any>({})
-const editDialogVisible = ref(false)
-const router = useRouter()
+  ssh_user: [{ required: true, message: '请输入ssh_user', trigger: 'blur' }],
+};
+const serverData = ref<any>({});
+const editDialogVisible = ref(false);
+const router = useRouter();
 const createCloseCallBack = () => {
   ElMessageBox.confirm('创建完成，是否进入云主机页面查看', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'success'
-  }).then(() => {
-    router.push({ path: '/cloudHost' })
-  }).catch(() => {
-    // 取消创建
-  });
-}
+    type: 'success',
+  })
+    .then(() => {
+      router.push({ path: '/cloudHost' });
+    })
+    .catch(() => {
+      // 取消创建
+    });
+};
 const handleEditSubmit = async () => {
   const params = {
     ssh_user: serverData.value.ssh_user,
-    id: serverData.value.id
-  }
+    id: serverData.value.id,
+  };
   try {
-    await updateCloudHost(params)
-    editDialogVisible.value = false
-    getData()
-  } catch {
-
-  }
-
-}
+    await updateCloudHost(params);
+    editDialogVisible.value = false;
+    getData();
+  } catch {}
+};
 const searchForm = reactive({
   name: '',
   email: '',
   key: '',
   tags: [],
   type: '',
-  aws_account_id:'',
-  active:'',
-  description:''
-})
+  aws_account_id: '',
+  active: '',
+  description: '',
+});
 const handleSearchClick = () => {
-  query.value.page = 1
-  getData()
-}
+  query.value.page = 1;
+  getData();
+};
 const handleResetClick = () => {
-  query.value.page = 1
-  searchForm.name = ''
-  searchForm.email = ''
-  searchForm.key = ''
-  searchForm.tags = []
-  searchForm.type = ''
-  searchForm.aws_account_id = ''
-  searchForm.description = ''
-  searchForm.active = ''
-  getData()
-}
-
+  query.value.page = 1;
+  searchForm.name = '';
+  searchForm.email = '';
+  searchForm.key = '';
+  searchForm.tags = [];
+  searchForm.type = '';
+  searchForm.aws_account_id = '';
+  searchForm.description = '';
+  searchForm.active = '';
+  getData();
+};
 </script>
 <style lang="scss" scoped>
 .log-warp {
@@ -266,7 +279,7 @@ const handleResetClick = () => {
   .log-box {
     height: 285px;
     overflow: auto;
-    background: #1e1e1e
+    background: #1e1e1e;
   }
 }
 
@@ -280,7 +293,7 @@ const handleResetClick = () => {
       margin-right: 20px;
       white-space: nowrap;
 
-      >span {
+      > span {
         line-height: 32px;
         margin-right: 5px;
         font-size: 14px;
@@ -294,9 +307,7 @@ const handleResetClick = () => {
       .el-input {
         width: 200px;
       }
-
     }
-
   }
 
   .table_date {

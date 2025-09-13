@@ -15,7 +15,7 @@
           left: mouseX + 'px',
           top: mouseY + 'px',
           background: `radial-gradient(circle at center, ${props.glowColor} 0%, transparent 50%)`,
-          opacity: visible ? 1 : 0
+          opacity: visible ? 1 : 0,
         }"
       ></div>
     </div>
@@ -28,46 +28,46 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref } from 'vue';
 
 // 定义组件属性
 interface Props {
-  glowColor?: string // 高亮颜色
-  glowRadius?: number // 高亮半径
-  borderHeight?: number // 边框高度
+  glowColor?: string; // 高亮颜色
+  glowRadius?: number; // 高亮半径
+  borderHeight?: number; // 边框高度
 }
 
 const props = withDefaults(defineProps<Props>(), {
   glowColor: '#03bf8a', // 默认蓝色
   glowRadius: 100, // 默认半径
-  borderHeight: 2 // 默认边框高度
-})
+  borderHeight: 2, // 默认边框高度
+});
 
 // 响应式数据
-const visible = ref(false)
-const mouseX = ref(0)
-const mouseY = ref(0)
-const wrapperRef = ref<HTMLElement>()
+const visible = ref(false);
+const mouseX = ref(0);
+const mouseY = ref(0);
+const wrapperRef = ref<HTMLElement>();
 
 /**
  * 处理鼠标移动事件
  * @param event 鼠标事件
  */
 const handleMouseMove = (event: MouseEvent) => {
-  if (!wrapperRef.value) return
+  if (!wrapperRef.value) return;
 
-  const rect = wrapperRef.value.getBoundingClientRect()
-  mouseX.value = event.clientX - rect.left
-  mouseY.value = event.clientY - rect.top
-}
+  const rect = wrapperRef.value.getBoundingClientRect();
+  mouseX.value = event.clientX - rect.left;
+  mouseY.value = event.clientY - rect.top;
+};
 
 /**
  * 设置高亮可见性
  * @param isVisible 是否可见
  */
 const setVisible = (isVisible: boolean) => {
-  visible.value = isVisible
-}
+  visible.value = isVisible;
+};
 </script>
 
 <style scoped>

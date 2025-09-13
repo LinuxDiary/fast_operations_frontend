@@ -1,99 +1,99 @@
 <template>
-    <el-drawer title="SSH终端" v-model="dialogVisible" size="60%" class="shell-drawer" @close="handleClose">
-        <div class="terminal-container-box">
-            <TerminalShell ref="terminalShellRef" />
-        </div>
-    </el-drawer>
+  <el-drawer title="SSH终端" v-model="dialogVisible" size="60%" class="shell-drawer" @close="handleClose">
+    <div class="terminal-container-box">
+      <TerminalShell ref="terminalShellRef" />
+    </div>
+  </el-drawer>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick, watch } from "vue";
-import TerminalShell from '@/components/TerminalShell/index.vue'
-const currentRow = ref<any>()
-const dialogVisible = ref(false)
-const terminalShellRef = ref()
+import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
+import TerminalShell from '@/components/TerminalShell/index.vue';
+const currentRow = ref<any>();
+const dialogVisible = ref(false);
+const terminalShellRef = ref();
 
 /**
  * 打开SSH终端对话框
  * @param row 服务器行数据
  */
 const open = (row: any) => {
-    currentRow.value = row
-    dialogVisible.value = true
-    nextTick(() => {
-        terminalShellRef.value?.open(row)
-    })
-}
+  currentRow.value = row;
+  dialogVisible.value = true;
+  nextTick(() => {
+    terminalShellRef.value?.open(row);
+  });
+};
 
 /**
  * 处理对话框关闭
  */
 const handleClose = () => {
-    if (terminalShellRef.value) {
-        terminalShellRef.value.close()
-    }
-    dialogVisible.value = false
-}
+  if (terminalShellRef.value) {
+    terminalShellRef.value.close();
+  }
+  dialogVisible.value = false;
+};
 
 // 组件卸载时清理资源
 onUnmounted(() => {
-    handleClose()
-})
-defineExpose({ open })
+  handleClose();
+});
+defineExpose({ open });
 </script>
 
 <style scoped>
 .shell-drawer {
-    :deep(.el-drawer__body) {
-        padding: 0;
-        background-color: #1e1e1e;
-    }
+  :deep(.el-drawer__body) {
+    padding: 0;
+    background-color: #1e1e1e;
+  }
 
-    :deep(.el-drawer__header) {
-        background-color: #2d2d2d;
-        color: #ffffff;
-        border-bottom: 1px solid #404040;
-        margin-bottom: 0;
-        padding: 16px 20px;
-    }
+  :deep(.el-drawer__header) {
+    background-color: #2d2d2d;
+    color: #ffffff;
+    border-bottom: 1px solid #404040;
+    margin-bottom: 0;
+    padding: 16px 20px;
+  }
 }
 
 .terminal-container-box {
-    width: 100%;
-    height: calc(100vh - 156px);
-    /* background-color: #1e1e1e; */
-    box-sizing: border-box;
+  width: 100%;
+  height: calc(100vh - 156px);
+  /* background-color: #1e1e1e; */
+  box-sizing: border-box;
 }
 
 /* xterm样式覆盖 */
 :deep(.xterm) {
-    /* height: 100% !important; */
+  /* height: 100% !important; */
 }
 
 :deep(.xterm-viewport) {
-    background-color: #1e1e1e !important;
+  background-color: #1e1e1e !important;
 }
 
 :deep(.xterm-screen) {
-    background-color: #1e1e1e !important;
-    width: 100%!important;
+  background-color: #1e1e1e !important;
+  width: 100% !important;
 }
 
 /* 滚动条样式 */
 :deep(.xterm-viewport::-webkit-scrollbar) {
-    width: 8px;
+  width: 8px;
 }
 
 :deep(.xterm-viewport::-webkit-scrollbar-track) {
-    background: #2d2d2d;
+  background: #2d2d2d;
 }
 
 :deep(.xterm-viewport::-webkit-scrollbar-thumb) {
-    background: #555;
-    border-radius: 4px;
+  background: #555;
+  border-radius: 4px;
 }
 
 :deep(.xterm-viewport::-webkit-scrollbar-thumb:hover) {
-    background: #777;
+  background: #777;
 }
 </style>
 
@@ -101,8 +101,8 @@ defineExpose({ open })
 /* 设置抽屉组件的黑色背景样式 - 使用全局样式确保生效 */
 
 .shell-drawer .el-drawer__body {
-    background-color: #000000 !important;
-    margin: 6px !important;
-    padding: 0 !important;
+  background-color: #000000 !important;
+  margin: 6px !important;
+  padding: 0 !important;
 }
 </style>

@@ -1,41 +1,41 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted, computed } from 'vue';
 import { getCloudFuncs, project, template } from '@/api';
-import DataEditor from "@/components/DataEditor/index.vue"
-import ScriptDetail from "@/views/templateManagement/components/scriptDetail/index.vue"
-import GroupList from "@/views/templateManagement/components/groupList/index.vue"
-import selectHost from "@/components/selectHost/index.vue"
-import selectTemplate from "@/components/selectTemplate/index.vue"
-import selectCloudHost from "@/components/selectCloudHost/index.vue"
+import DataEditor from '@/components/DataEditor/index.vue';
+import ScriptDetail from '@/views/templateManagement/components/scriptDetail/index.vue';
+import GroupList from '@/views/templateManagement/components/groupList/index.vue';
+import selectHost from '@/components/selectHost/index.vue';
+import selectTemplate from '@/components/selectTemplate/index.vue';
+import selectCloudHost from '@/components/selectCloudHost/index.vue';
 
 const props = defineProps({
   isPorject: {
     type: Boolean,
     default: false,
-  }
-})
+  },
+});
 const rulesDataRules = {
   name: { required: true, message: `请输入${props.isPorject ? '项目' : '模板'}名称` },
-}
+};
 
-const drawer = ref(false)
+const drawer = ref(false);
 // 项目模板的值
 const formData = ref<any>({
-  action_script: []
+  action_script: [],
 });
 
 // form表单实例
 const formRef = ref();
 //
-const isEdit = ref(false)
-const fileList = ref<any>([])
+const isEdit = ref(false);
+const fileList = ref<any>([]);
 // 开启
-const loading = ref(false)
+const loading = ref(false);
 const getTemplateDetail = async (id: number) => {
-  const res = await template.detail(id)
+  const res = await template.detail(id);
   if (props.isPorject) {
     // rulesDataRules.name.message = `请输入项目名称`
-    formData.value.config = res.config[0].params
+    formData.value.config = res.config[0].params;
   } else {
     formData.value = {
       name: res.name,
@@ -44,7 +44,7 @@ const getTemplateDetail = async (id: number) => {
       description: res.description,
       tags: res.tags,
       hosts: res.hosts,
-    }
+    };
   }
   groupList.value = res.script_groups.map((item: any) => {
     return {
@@ -59,21 +59,20 @@ const getTemplateDetail = async (id: number) => {
           description: script.script_entity?.description,
           tags: script.script_entity?.tags,
           script_id: script.script_id,
-          remark:script.remark,
-        }
-      })
-    }
-  })
+          remark: script.remark,
+        };
+      }),
+    };
+  });
   if (groupList.value.length > 0) {
-    currentGroupIndex.value = 0
-    rightScript.value = groupList.value[0]
-    console.log(rightScript.value)
-    scriptList.value = groupList.value[0].scripts
-
+    currentGroupIndex.value = 0;
+    rightScript.value = groupList.value[0];
+    console.log(rightScript.value);
+    scriptList.value = groupList.value[0].scripts;
   }
-}
+};
 const getProjectDetail = async (id: number) => {
-  const res = await project.detail(id)
+  const res = await project.detail(id);
   formData.value = {
     name: res.name,
     id: res.id,
@@ -83,22 +82,22 @@ const getProjectDetail = async (id: number) => {
     template_id: res.template_id,
     hosts: res.hosts,
     cloudHosts: res.cloud_hosts,
-  }
+  };
 
   // 回显资源文件
   if (res.files && res.files.length > 0) {
-    selectedResourceId.value = res.files.map((file: { id: any; }) => file.id)
-    selectedResources.value = res.files.map((file: { id: any; path: any; remote_path: any; }) => ({
+    selectedResourceId.value = res.files.map((file: { id: any }) => file.id);
+    selectedResources.value = res.files.map((file: { id: any; path: any; remote_path: any }) => ({
       id: file.id,
       label: file.path,
       path: file.path,
-      inputValue: file.remote_path || file.path
-    }))
+      inputValue: file.remote_path || file.path,
+    }));
 
     // 预加载目录结构以确保正确回显
-    const filePaths = res.files.map((file: { path: any; }) => file.path)
+    const filePaths = res.files.map((file: { path: any }) => file.path);
     if (selectResourceRef.value) {
-      await selectResourceRef.value.preloadPathStructure(filePaths)
+      await selectResourceRef.value.preloadPathStructure(filePaths);
     }
   }
 
@@ -119,106 +118,104 @@ const getProjectDetail = async (id: number) => {
           tags: script.script_entity?.tags,
           script_id: script.script_id,
           hosts: script.hosts,
-          remark:script.remark,
+          remark: script.remark,
           cloudHosts: script.cloud_hosts,
-          run_env: (script.hosts?.length === 0 && script.cloud_hosts?.length === 0) ? 1 : 2
-        }
-      })
-    }
-  })
+          run_env: script.hosts?.length === 0 && script.cloud_hosts?.length === 0 ? 1 : 2,
+        };
+      }),
+    };
+  });
   //这里返回的res.files有id,path,remote_path三个字段，
 
-  console.log(groupList.value)
+  console.log(groupList.value);
   if (groupList.value.length > 0) {
-    currentGroupIndex.value = 0
-    rightScript.value = groupList.value[0]
+    currentGroupIndex.value = 0;
+    rightScript.value = groupList.value[0];
 
-    scriptList.value = groupList.value[0].scripts
+    scriptList.value = groupList.value[0].scripts;
   }
-}
+};
 const open = async (row: any) => {
   drawer.value = true;
-  rightScript.value = {}
-  fileList.value = []
-  isEdit.value = !!row
-  formData.value = {}
-  groupList.value = []
-  scriptList.value = []
+  rightScript.value = {};
+  fileList.value = [];
+  isEdit.value = !!row;
+  formData.value = {};
+  groupList.value = [];
+  scriptList.value = [];
 
   if (row) {
-    loading.value = true
+    loading.value = true;
     if (props.isPorject) {
       // formData.value.config = {}
-      await getProjectDetail(row.id)
+      await getProjectDetail(row.id);
     } else {
-      await getTemplateDetail(row.id)
+      await getTemplateDetail(row.id);
     }
-    loading.value = false
+    loading.value = false;
   } else {
     try {
-      formData.value = {}
+      formData.value = {};
       formRef.value.resetFields();
-    } catch {
-
-    }
-
+    } catch {}
   }
-}
+};
 // 确定设置模板
 const handleConfirm = async () => {
-  console.log(groupList.value)
+  console.log(groupList.value);
   // groupList.value[currentGroupIndex.value] = scriptList.value
   const script_groups = groupList.value.map((item: any, index: number) => {
-    item.hosts = item.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? []
-    item.cloudHosts = item.cloudHosts?.filter((host: any) => formData.value.cloudHosts.findIndex((i: any) => i === host) > -1) ?? []
+    item.hosts = item.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? [];
+    item.cloudHosts =
+      item.cloudHosts?.filter((host: any) => formData.value.cloudHosts.findIndex((i: any) => i === host) > -1) ?? [];
     return {
       ...item,
       index,
       _uuid: item._uuid,
       hosts: item.hosts || [],
-      cloud_hosts:  item.cloudHosts || [],
+      cloud_hosts: item.cloudHosts || [],
       scripts: item.scripts.map((script: any, scriptIndex: number) => {
-        script.hosts = script.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? []
-        script.cloudHosts = script.cloudHosts?.filter((host: any) => formData.value.cloudHosts.findIndex((i: any) => i === host) > -1) ?? []
-       if(script.script_id){
-
-         return {
-           params: script.parameters === "" ? {} : script.parameters,
-           script_id: script.script_id,
-           index: scriptIndex,
-           _uuid: script._uuid,
-           hosts: script.run_env === 2 ? script.hosts : [],
-           cloud_hosts: script.run_env === 2 ? script.cloudHosts : [],
-           remark: script.remark,
-         }
-       }
-      })
-    }
-  })
+        script.hosts =
+          script.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? [];
+        script.cloudHosts =
+          script.cloudHosts?.filter((host: any) => formData.value.cloudHosts.findIndex((i: any) => i === host) > -1) ??
+          [];
+        if (script.script_id) {
+          return {
+            params: script.parameters === '' ? {} : script.parameters,
+            script_id: script.script_id,
+            index: scriptIndex,
+            _uuid: script._uuid,
+            hosts: script.run_env === 2 ? script.hosts : [],
+            cloud_hosts: script.run_env === 2 ? script.cloudHosts : [],
+            remark: script.remark,
+          };
+        }
+      }),
+    };
+  });
   const params = {
     ...formData.value,
     cloud_hosts: formData.value.cloudHosts,
     config: [{ params: formData.value.config }],
-    script_groups
-  }
+    script_groups,
+  };
   // console.log(params)
   // return
   try {
     await formRef.value.validate();
     if (props.isPorject) {
       // params.config = [{ params: params.config }]
-      const files = selectedResources.value.map((item: {
-        inputValue: any; id: any; path: any;
-      }) => {
+      const files = selectedResources.value.map((item: { inputValue: any; id: any; path: any }) => {
         return {
           id: item.id,
           path: item.path,
           remote_path: item.inputValue,
-        }
-      })
+        };
+      });
       Object.assign(params, {
-        files: files
-      })
+        files: files,
+      });
       if (isEdit.value) {
         await project.update(params);
       } else {
@@ -237,112 +234,120 @@ const handleConfirm = async () => {
   } catch (err) {
     console.log(err);
   }
-}
+};
 
-const emit = defineEmits(['callback'])
+const emit = defineEmits(['callback']);
 
-const groupList = ref<any>([])
+const groupList = ref<any>([]);
 
 defineExpose({
-  open
-})
+  open,
+});
 onMounted(() => {
   // 初始化类型选项
-  getCloudeFuncs()
-})
-const rightScript = ref<any>({})
+  getCloudeFuncs();
+});
+const rightScript = ref<any>({});
 
-const scriptDetailRef = ref()
-const scriptList = ref<any>([])
+const scriptDetailRef = ref();
+const scriptList = ref<any>([]);
 const selectScript = (index: number) => {
-  selectedIndex.value = index
-  scriptDetailRef.value.scrollToScript(index)
-}
-const cloudFuncsList = ref<any>([])
+  selectedIndex.value = index;
+  scriptDetailRef.value.scrollToScript(index);
+};
+const cloudFuncsList = ref<any>([]);
 const getCloudeFuncs = async () => {
-  const res = await getCloudFuncs()
-  cloudFuncsList.value = res
-}
-const currentGroupIndex = ref(-1)
+  const res = await getCloudFuncs();
+  cloudFuncsList.value = res;
+};
+const currentGroupIndex = ref(-1);
 
+const selectedIndex = ref(-1);
 
-const selectedIndex = ref(-1)
-
-import TypeParser from '@/components/fast-form/utils/analysis'
+import TypeParser from '@/components/fast-form/utils/analysis';
 const handleScriptChange = (index: number, value: any) => {
-  scriptList.value[index].form_str = value.form_str
-  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str))
-  scriptList.value[index].script_name = value.name
-  scriptList.value[index].script_id = value.id
-  scriptList.value[index].script_type = value.script_type
-  scriptList.value[index].description = value.description
-  scriptList.value[index].tags = value.tags
-}
+  scriptList.value[index].form_str = value.form_str;
+  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str));
+  scriptList.value[index].script_name = value.name;
+  scriptList.value[index].script_id = value.id;
+  scriptList.value[index].script_type = value.script_type;
+  scriptList.value[index].description = value.description;
+  scriptList.value[index].tags = value.tags;
+};
 const removeScript = (index: number) => {
-  scriptList.value.splice(index, 1)
-}
+  scriptList.value.splice(index, 1);
+};
 const editScript = (index: number) => {
-  selectScript(index)
-}
+  selectScript(index);
+};
 const drawerTitle = computed(() => {
-  return isEdit.value ? (props.isPorject ? '编辑项目' : '编辑模板') : (props.isPorject ? '创建项目' : '创建模板')
-})
+  return isEdit.value ? (props.isPorject ? '编辑项目' : '编辑模板') : props.isPorject ? '创建项目' : '创建模板';
+});
 
 const handleTemplateChange = async (val: any) => {
-  await getTemplateDetail(val.id)
-}
+  await getTemplateDetail(val.id);
+};
 
-
-import selectResource from '@/components/selectResource/index.vue'
-import FileNameDisplay from '@/components/FileNameDisplay/index.vue'
-const selectedResourceId = ref<any>([])
-const selectedResources = ref<any>([])
-const selectResourceRef = ref()
+import selectResource from '@/components/selectResource/index.vue';
+import FileNameDisplay from '@/components/FileNameDisplay/index.vue';
+const selectedResourceId = ref<any>([]);
+const selectedResources = ref<any>([]);
+const selectResourceRef = ref();
 const handleResourceChange = (val: any) => {
-  selectedResourceId.value = val.map((item: { value: any; }) => item.value)
+  selectedResourceId.value = val.map((item: { value: any }) => item.value);
 
   // 保留已存在资源的inputValue，只为新增资源设置空值
-  const existingResources = new Map(selectedResources.value.map((res: { id: any; inputValue: any; }) => [res.id, res.inputValue]))
+  const existingResources = new Map(
+    selectedResources.value.map((res: { id: any; inputValue: any }) => [res.id, res.inputValue])
+  );
 
-  selectedResources.value = val.map((item: { value: unknown; label: any; path: any; }) => ({
+  selectedResources.value = val.map((item: { value: unknown; label: any; path: any }) => ({
     id: item.value,
     label: item.path,
     inputValue: existingResources.get(item.value) || item.label,
-    path: item.path
-  }))
-}
+    path: item.path,
+  }));
+};
 </script>
 <template>
   <div>
     <el-drawer v-model="drawer" :title="drawerTitle" size="100%" class="custom-drawer">
-      <el-row style="height: 100%;" v-loading="loading">
+      <el-row style="height: 100%" v-loading="loading">
         <el-col :span="12" class="tmp-drawer-left">
           <div class="templat-left-top">
-            <el-form :model="formData" ref="formRef" label-width="auto" require-asterisk-position="right"
-              :rules="rulesDataRules">
-              <div style="margin-bottom: 20px;">
+            <el-form
+              :model="formData"
+              ref="formRef"
+              label-width="auto"
+              require-asterisk-position="right"
+              :rules="rulesDataRules"
+            >
+              <div style="margin-bottom: 20px">
                 <el-row :gutter="20">
                   <el-col :span="12" v-if="!isPorject">
                     <el-form-item label="模板名称" prop="name" class="template-name-field">
-                      <el-input v-model="formData.name" placeholder="请输入模板名称" style="width: 100%;" clearable />
+                      <el-input v-model="formData.name" placeholder="请输入模板名称" style="width: 100%" clearable />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12" v-if="isPorject">
                     <el-form-item label="项目名称" prop="name" class="template-name-field">
-                      <el-input v-model="formData.name" placeholder="请输入项目名称" style="width: 100%;" clearable />
+                      <el-input v-model="formData.name" placeholder="请输入项目名称" style="width: 100%" clearable />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12" v-if="isPorject">
                     <el-form-item label="选择模板" prop="template" class="template-name-field">
-                      <selectTemplate v-model="formData.template_id" @change="handleTemplateChange" placeholder="请选择模板"
-                        style="width: 100%;" />
+                      <selectTemplate
+                        v-model="formData.template_id"
+                        @change="handleTemplateChange"
+                        placeholder="请选择模板"
+                        style="width: 100%"
+                      />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12">
                     <el-form-item label="标签">
-                      <TagSelector v-model="formData.tags" style="width: 100%;" type="template" />
+                      <TagSelector v-model="formData.tags" style="width: 100%" type="template" />
                     </el-form-item>
-
                   </el-col>
                   <el-col :span="12">
                     <el-form-item label="描述" prop="description">
@@ -350,21 +355,27 @@ const handleResourceChange = (val: any) => {
                     </el-form-item>
                   </el-col>
                   <el-col :span="12">
-
                     <el-form-item v-if="isPorject" label="请选择服务器" prop="hosts" class="template-name-field">
-                      <selectHost v-model="formData.hosts" placeholder="请选择服务器" style="width: 100%;" />
+                      <selectHost v-model="formData.hosts" placeholder="请选择服务器" style="width: 100%" />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12">
                     <el-form-item v-if="isPorject" label="请选择云主机" prop="hosts" class="template-name-field">
-                      <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%;" />
+                      <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%" />
                     </el-form-item>
-
                   </el-col>
                   <el-col :span="24" v-if="isPorject">
                     <el-form-item label="选择资源">
-                      <selectResource ref="selectResourceRef" style="width: 100%;" multiple v-model="selectedResourceId" placeholder="请选择资源文件"
-                        :onlyDirectory="false" rootPath="/" @change="handleResourceChange" />
+                      <selectResource
+                        ref="selectResourceRef"
+                        style="width: 100%"
+                        multiple
+                        v-model="selectedResourceId"
+                        placeholder="请选择资源文件"
+                        :onlyDirectory="false"
+                        rootPath="/"
+                        @change="handleResourceChange"
+                      />
                     </el-form-item>
                   </el-col>
                   <el-col :span="24" v-if="selectedResources.length > 0">
@@ -385,25 +396,39 @@ const handleResourceChange = (val: any) => {
                         <DataEditor v-model="formData.config" />
                       </div>
                     </el-form-item>
-
                   </el-col>
                 </el-row>
               </div>
             </el-form>
           </div>
           <div class="templat-left-bottom">
-            <GroupList v-model:groupList="groupList" v-model:scriptList="scriptList" v-model:rightScript="rightScript"
-              v-model:currentGroupIndex="currentGroupIndex" v-model:selectedIndex="selectedIndex"
-              :hosts="formData.hosts" :cloudHosts="formData.cloudHosts" @selectScript="selectScript"
-              :isPorject="isPorject" @handleScriptChange="handleScriptChange" @editScript="editScript"
-              @removeScript="removeScript" />
+            <GroupList
+              v-model:groupList="groupList"
+              v-model:scriptList="scriptList"
+              v-model:rightScript="rightScript"
+              v-model:currentGroupIndex="currentGroupIndex"
+              v-model:selectedIndex="selectedIndex"
+              :hosts="formData.hosts"
+              :cloudHosts="formData.cloudHosts"
+              @selectScript="selectScript"
+              :isPorject="isPorject"
+              @handleScriptChange="handleScriptChange"
+              @editScript="editScript"
+              @removeScript="removeScript"
+            />
           </div>
         </el-col>
-        <el-col :span="12" style="height: 100%;">
+        <el-col :span="12" style="height: 100%">
           <div class="templat-right">
             <div class="templat-right-bottom">
-              <ScriptDetail v-model="scriptList" :isPorject="isPorject" v-model:selectedIndex="selectedIndex"
-                ref="scriptDetailRef" :hosts="formData.hosts" :cloudHosts="formData.cloudHosts" />
+              <ScriptDetail
+                v-model="scriptList"
+                :isPorject="isPorject"
+                v-model:selectedIndex="selectedIndex"
+                ref="scriptDetailRef"
+                :hosts="formData.hosts"
+                :cloudHosts="formData.cloudHosts"
+              />
             </div>
           </div>
         </el-col>
@@ -416,9 +441,6 @@ const handleResourceChange = (val: any) => {
       </template>
     </el-drawer>
   </div>
-
-
-
 </template>
 <style lang="scss">
 .tmp-drawer {
@@ -429,17 +451,16 @@ const handleResourceChange = (val: any) => {
   }
 
   .el-drawer__body {
-    background: #F6F9FA;
+    background: #f6f9fa;
 
     .tmp-drawer-left {
       border-radius: 8px;
     }
-
   }
 }
 </style>
 <style lang="scss" scoped>
-.custom-field-label{
+.custom-field-label {
   display: flex;
   align-items: center;
   flex-direction: column;
@@ -457,7 +478,6 @@ const handleResourceChange = (val: any) => {
     background-color: #fff;
     border-radius: 8px;
     padding: 10px;
-
   }
 
   .fields-container {
@@ -502,8 +522,6 @@ const handleResourceChange = (val: any) => {
     border-radius: 8px;
     height: 100%;
     overflow: auto;
-
-
   }
 
   .upload-warp {
@@ -553,10 +571,9 @@ const handleResourceChange = (val: any) => {
     color: var(--el-color-primary);
 
     &-delete {
-      color: #FF4D4F;
+      color: #ff4d4f;
     }
   }
-
 }
 
 .resource-config-container {
@@ -599,7 +616,6 @@ const handleResourceChange = (val: any) => {
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
     padding: 10px;
     border-radius: 4px;
-
   }
 
   .el-icon {

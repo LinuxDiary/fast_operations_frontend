@@ -1,21 +1,42 @@
 <template>
-  <el-select v-model="value" placeholder="请选择安全组" :loading="loading" @visible-change="handleVisibleChange"
-    @scroll="handleScroll" class="security-group-select" @change="handleChange" multiple collapse-tags collapse-tags-tooltip
-    :max-collapse-tags="3" style="width: 200px;" :disabled="disabled">
+  <el-select
+    v-model="value"
+    placeholder="请选择安全组"
+    :loading="loading"
+    @visible-change="handleVisibleChange"
+    @scroll="handleScroll"
+    class="security-group-select"
+    @change="handleChange"
+    multiple
+    collapse-tags
+    collapse-tags-tooltip
+    :max-collapse-tags="3"
+    style="width: 200px"
+    :disabled="disabled"
+  >
     <!-- 搜索输入框 -->
     <template #header>
       <div class="search-header">
-        <el-input v-model="localSearchKeyword" placeholder="搜索安全组名称或ID" clearable @input="handleSearchInput"
-          @keyup.enter="handleSearchClick" style="width: 200px;" />
-        <el-button type="primary" @click="handleSearchClick" class="search-btn">
-          搜索
-        </el-button>
+        <el-input
+          v-model="localSearchKeyword"
+          placeholder="搜索安全组名称或ID"
+          clearable
+          @input="handleSearchInput"
+          @keyup.enter="handleSearchClick"
+          style="width: 200px"
+        />
+        <el-button type="primary" @click="handleSearchClick" class="search-btn"> 搜索 </el-button>
       </div>
     </template>
 
     <!-- 安全组选项 -->
-    <el-option v-for="item in securityGroupList" :key="item.id" :label="item.name || item.group_id" :value="item.id"
-      class="security-group-option">
+    <el-option
+      v-for="item in securityGroupList"
+      :key="item.id"
+      :label="item.name || item.group_id"
+      :value="item.id"
+      class="security-group-option"
+    >
       <div class="option-content">
         <div class="option-main">
           <div class="security-group-wrap">
@@ -53,9 +74,7 @@
       <div v-if="!loading" class="empty-state">
         <el-empty :description="localSearchKeyword ? '未找到匹配的安全组' : '暂无安全组数据'" :image-size="80">
           <template v-if="!localSearchKeyword">
-            <el-button type="primary" size="small" @click="handleRefresh">
-              刷新数据
-            </el-button>
+            <el-button type="primary" size="small" @click="handleRefresh"> 刷新数据 </el-button>
           </template>
         </el-empty>
       </div>
@@ -74,76 +93,81 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
-import { Loading } from '@element-plus/icons-vue'
-import { security } from '@/api'
-import { ElMessage } from 'element-plus'
-import { debounce } from 'lodash-es'
+import { onMounted, ref, watch } from 'vue';
+import { Loading } from '@element-plus/icons-vue';
+import { security } from '@/api';
+import { ElMessage } from 'element-plus';
+import { debounce } from 'lodash-es';
 
 interface SecurityGroupItem {
-  id: string
-  name?: string
-  group_id?: string
-  vpc_id?: string
-  status?: string
-  tags?: string[]
-  description?: string
-  [key: string]: any
+  id: string;
+  name?: string;
+  group_id?: string;
+  vpc_id?: string;
+  status?: string;
+  tags?: string[];
+  description?: string;
+  [key: string]: any;
 }
 
 interface Props {
-  placeholder?: string
-  disabled?: boolean
-  accountId?: string
-  vpcId?: string
+  placeholder?: string;
+  disabled?: boolean;
+  accountId?: string;
+  vpcId?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   placeholder: '请选择安全组',
-  disabled: false
-})
-
+  disabled: false,
+});
 
 const value = defineModel<string[]>({
-  default: () => []
-})
+  default: () => [],
+});
 
-const securityGroupList = ref<SecurityGroupItem[]>([])
-const loading = ref(false)
-const localSearchKeyword = ref('')
-const hasMore = ref(true)
-const total = ref(0)
+const securityGroupList = ref<SecurityGroupItem[]>([]);
+const loading = ref(false);
+const localSearchKeyword = ref('');
+const hasMore = ref(true);
+const total = ref(0);
 
 const pagination = ref({
   page: 1,
-  size: 999
-})
+  size: 999,
+});
 
 // 监听accountId变化
-watch(() => props.accountId, () => {
-  if (props.accountId) {
-    getSecurityGroupList(true)
-  } else {
-    securityGroupList.value = []
+watch(
+  () => props.accountId,
+  () => {
+    if (props.accountId) {
+      getSecurityGroupList(true);
+    } else {
+      securityGroupList.value = [];
+    }
   }
-})
-watch(() => props.vpcId, () => {
-  if (props.accountId) {
-    getSecurityGroupList(true)
-  } else {
-    securityGroupList.value = []
+);
+watch(
+  () => props.vpcId,
+  () => {
+    if (props.accountId) {
+      getSecurityGroupList(true);
+    } else {
+      securityGroupList.value = [];
+    }
   }
-})
+);
 
 // 获取安全组列表
 const getSecurityGroupList = async (reset = false) => {
-  if (loading.value || !props.accountId) return
+  if (loading.value || !props.accountId) return;
 
   try {
-    loading.value = true
+    loading.value = true;
 
     if (reset) {
-      pagination.value.page = 1
+      pagination.value.page = 1;
     }
 
     const params: any = {
@@ -151,85 +175,84 @@ const getSecurityGroupList = async (reset = false) => {
       pageSize: pagination.value.size,
       aws_account_id: props.accountId,
       vpc_id: props.vpcId,
-      active:true
-    }
+      active: true,
+    };
 
     // 如果有搜索关键词，添加到请求参数中
     if (localSearchKeyword.value) {
-      params.keyword = localSearchKeyword.value
+      params.keyword = localSearchKeyword.value;
     }
 
-    const res = await security.getList(params)
+    const res = await security.getList(params);
 
     if (reset) {
-      securityGroupList.value = res.list || []
+      securityGroupList.value = res.list || [];
     } else {
-      securityGroupList.value.push(...(res.list || []))
+      securityGroupList.value.push(...(res.list || []));
     }
 
-    total.value = res.total || 0
-    hasMore.value = securityGroupList.value.length < total.value
-
+    total.value = res.total || 0;
+    hasMore.value = securityGroupList.value.length < total.value;
   } catch (error) {
-    console.error('获取安全组列表失败:', error)
-    ElMessage.error('获取安全组列表失败')
+    console.error('获取安全组列表失败:', error);
+    ElMessage.error('获取安全组列表失败');
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 // 处理搜索输入
 const handleSearchInput = debounce(() => {
-  getSecurityGroupList(true)
-}, 300)
+  getSecurityGroupList(true);
+}, 300);
 
 const handleSearchClick = () => {
-  getSecurityGroupList(true)
-}
+  getSecurityGroupList(true);
+};
 
 // 处理下拉框显示状态变化
 const handleVisibleChange = async (visible: boolean) => {
   if (visible && securityGroupList.value.length === 0 && props.accountId) {
-    await getSecurityGroupList(true)
+    await getSecurityGroupList(true);
   }
-}
+};
 
 // 处理滚动加载更多
 const handleScroll = (e: Event) => {
-  const target = e.target as HTMLElement
-  const { scrollTop, scrollHeight, clientHeight } = target
+  const target = e.target as HTMLElement;
+  const { scrollTop, scrollHeight, clientHeight } = target;
 
   if (scrollTop + clientHeight >= scrollHeight - 10 && hasMore.value && !loading.value) {
-    pagination.value.page++
-    getSecurityGroupList(false)
+    pagination.value.page++;
+    getSecurityGroupList(false);
   }
-}
+};
 
 // 处理选择变化
-const emit = defineEmits(['change'])
+const emit = defineEmits(['change']);
 const handleChange = (val: string[]) => {
-  const selectedGroups = securityGroupList.value.filter(item => val.includes(item.id))
-  emit('change', selectedGroups)
-}
+  const selectedGroups = securityGroupList.value.filter(item => val.includes(item.id));
+  emit('change', selectedGroups);
+};
 
 // 刷新数据
 const handleRefresh = async () => {
-  localSearchKeyword.value = ''
-  await getSecurityGroupList(true)
-}
+  localSearchKeyword.value = '';
+  await getSecurityGroupList(true);
+};
 
 // 组件挂载时初始化数据
 onMounted(async () => {
   if (props.accountId) {
-    await getSecurityGroupList(true)
+    await getSecurityGroupList(true);
   }
-})
+});
 
 // 暴露方法
 defineExpose({
   refresh: handleRefresh,
-  getSecurityGroupList
-})
+  getSecurityGroupList,
+});
 </script>
 
 <style scoped lang="scss">

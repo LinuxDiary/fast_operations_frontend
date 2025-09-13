@@ -7,7 +7,7 @@
             <el-input v-model="scriptForm.task_name" placeholder="请输入任务名称" />
           </el-form-item>
           <el-form-item label="分类" prop="category">
-            <el-radio-group v-model="scriptForm.category" style="display: inline-block;">
+            <el-radio-group v-model="scriptForm.category" style="display: inline-block">
               <el-radio label="系统维护">系统维护</el-radio>
               <el-radio label="系统监控">系统监控</el-radio>
               <el-radio label="系统优化">系统优化</el-radio>
@@ -22,19 +22,27 @@
           <el-form-item label="脚本" prop="script_list">
             <div>
               <el-button type="primary" @click="addScript">添加脚本</el-button>
-              <ScriptDraggable v-model:scriptList="scriptList" v-model:selectedIndex="selectedIndex"
-                @selectScript="(e) => selectScript(e)"
+              <ScriptDraggable
+                v-model:scriptList="scriptList"
+                v-model:selectedIndex="selectedIndex"
+                @selectScript="e => selectScript(e)"
                 @handleScriptChange="(index, value) => handleScriptChange(index, value)"
-                @editScript="(e) => editScript(e)" @removeScript="(e) => removeScript(e)" />
+                @editScript="e => editScript(e)"
+                @removeScript="e => removeScript(e)"
+              />
             </div>
           </el-form-item>
         </el-form>
       </el-col>
       <el-col :span="12" class="right-detail">
         <div class="scripts-container" ref="scriptsContainerRef" @scroll="handleScroll">
-          <div v-for="(script, index) in scriptList" :key="script.index_id || index"
-            :ref="el => setScriptRef(el, index)" class="script-detail-card"
-            :class="{ 'active': selectedIndex === index }">
+          <div
+            v-for="(script, index) in scriptList"
+            :key="script.index_id || index"
+            :ref="el => setScriptRef(el, index)"
+            class="script-detail-card"
+            :class="{ active: selectedIndex === index }"
+          >
             <div class="script-header">
               <h3>第{{ index + 1 }}步配置</h3>
               <el-tag v-if="script.script_name" type="success">{{ script.script_name }}</el-tag>
@@ -42,20 +50,28 @@
             </div>
             <el-form :model="script" label-width="80px" class="script-form">
               <el-form-item label="脚本名称">
-                <SelectScript style="width: 100%" v-model="script.script_id"
-                  @change="(value) => handleScriptChange(index, value)" placeholder="选择脚本" />
+                <SelectScript
+                  style="width: 100%"
+                  v-model="script.script_id"
+                  @change="value => handleScriptChange(index, value)"
+                  placeholder="选择脚本"
+                />
               </el-form-item>
               <el-form-item label="脚本类型" v-if="script.script_type">
                 {{ script.script_type }}
               </el-form-item>
               <el-form-item label="标签" v-if="script.tags && script.tags.length > 0">
-                <el-tag v-for="tag in script.tags" :key="tag" style="margin-right: 8px;">{{ tag }}</el-tag>
+                <el-tag v-for="tag in script.tags" :key="tag" style="margin-right: 8px">{{ tag }}</el-tag>
               </el-form-item>
               <el-form-item label="描述" v-if="script.description">
                 <div class="description-text">{{ script.description }}</div>
               </el-form-item>
               <el-form-item label="参数" v-if="script.form_str">
-                <anylysisScript :typeObj="TypeParser.parseType(script.form_str)" v-model="script.parameters"  style="width: 100%;"/>
+                <anylysisScript
+                  :typeObj="TypeParser.parseType(script.form_str)"
+                  v-model="script.parameters"
+                  style="width: 100%"
+                />
               </el-form-item>
             </el-form>
             <template v-if="!script.script_id">
@@ -70,32 +86,30 @@
       <el-button type="primary" @click="handleAddScriptConfirm">确定</el-button>
     </template>
   </el-dialog>
-
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
-import SelectScript from '@/components/selectScript/index.vue'
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue'
-import TypeParser from '@/components/fast-form/utils/analysis'
+import SelectScript from '@/components/selectScript/index.vue';
+import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
+import TypeParser from '@/components/fast-form/utils/analysis';
 import { task } from '@/api';
-import ScriptDraggable from '@/components/scriptDraggable/index.vue'
+import ScriptDraggable from '@/components/scriptDraggable/index.vue';
 
-const dialogVisble = ref(false)
-const isEdit = ref(false)
-const scriptForm = ref<any>({})
-const emit = defineEmits(['close'])
-const loading = ref(false)
+const dialogVisble = ref(false);
+const isEdit = ref(false);
+const scriptForm = ref<any>({});
+const emit = defineEmits(['close']);
+const loading = ref(false);
 const open = async (row?: any) => {
   if (row) {
     try {
-
-      loading.value = true
-      const res = await task.detail(row)
+      loading.value = true;
+      const res = await task.detail(row);
       scriptForm.value = {
-        ...res
-      }
+        ...res,
+      };
       // 确保现有的脚本项都有index_id
       if (res.scripts && Array.isArray(res.scripts)) {
         scriptList.value = res.scripts.map((script: any) => ({
@@ -109,173 +123,162 @@ const open = async (row?: any) => {
           tags: script.scriptEntity.tags,
           script_id: script.script_id,
           // params: TypeParser.typeChange(TypeParser.parseType(script.form_str))
-        }))
+        }));
       }
     } catch {
-
     } finally {
-      loading.value = false
-
+      loading.value = false;
     }
   } else {
-    scriptForm.value = {}
-    scriptList.value = []
-    addScript()
-    selectedIndex.value = 0
+    scriptForm.value = {};
+    scriptList.value = [];
+    addScript();
+    selectedIndex.value = 0;
   }
-  isEdit.value = !!row
-  dialogVisble.value = true
-
-}
+  isEdit.value = !!row;
+  dialogVisble.value = true;
+};
 
 const addScript = () => {
   scriptList.value.push({
     script_id: '',
     form_str: '',
-    index_id: Math.random().toString(36).slice(2, 11)
-  })
-}
+    index_id: Math.random().toString(36).slice(2, 11),
+  });
+};
 
 const removeScript = (index: number) => {
-  scriptList.value.splice(index, 1)
-}
+  scriptList.value.splice(index, 1);
+};
 const editScript = (index: number) => {
   // 编辑脚本逻辑，选中并滚动到对应脚本
-  selectScript(index)
-}
-const scriptList = ref<any>([])
-const selectedIndex = ref<number>(-1)
-const scriptsContainerRef = ref<HTMLElement>()
-const scriptRefs = ref<(HTMLElement | null)[]>([])
-const isScrolling = ref(false)
+  selectScript(index);
+};
+const scriptList = ref<any>([]);
+const selectedIndex = ref<number>(-1);
+const scriptsContainerRef = ref<HTMLElement>();
+const scriptRefs = ref<(HTMLElement | null)[]>([]);
+const isScrolling = ref(false);
 
 // 设置脚本元素ref
 const setScriptRef = (el: any, index: number) => {
   if (el) {
-    scriptRefs.value[index] = el
+    scriptRefs.value[index] = el;
   }
-}
+};
 
 // 滚动到指定脚本
 const scrollToScript = async (index: number) => {
-  if (!scriptsContainerRef.value || !scriptRefs.value[index]) return
+  if (!scriptsContainerRef.value || !scriptRefs.value[index]) return;
 
-  isScrolling.value = true
-  await nextTick()
+  isScrolling.value = true;
+  await nextTick();
 
-  const container = scriptsContainerRef.value
-  const targetElement = scriptRefs.value[index]
+  const container = scriptsContainerRef.value;
+  const targetElement = scriptRefs.value[index];
 
   if (targetElement) {
-    const containerHeight = container.clientHeight
-    const elementTop = targetElement.offsetTop
-    const elementHeight = targetElement.clientHeight
+    const containerHeight = container.clientHeight;
+    const elementTop = targetElement.offsetTop;
+    const elementHeight = targetElement.clientHeight;
 
-    const scrollTop = elementTop - (containerHeight - elementHeight) / 2
+    const scrollTop = elementTop - (containerHeight - elementHeight) / 2;
 
     container.scrollTo({
       top: Math.max(0, scrollTop),
-      behavior: 'smooth'
-    })
+      behavior: 'smooth',
+    });
 
     setTimeout(() => {
-      isScrolling.value = false
-    }, 500)
+      isScrolling.value = false;
+    }, 500);
   }
-}
+};
 
 const handleScroll = () => {
-  if (isScrolling.value || !scriptsContainerRef.value) return
+  if (isScrolling.value || !scriptsContainerRef.value) return;
 
-  const container = scriptsContainerRef.value
-  const containerTop = container.scrollTop
-  const containerHeight = container.clientHeight
-  const containerCenter = containerTop + containerHeight / 2
+  const container = scriptsContainerRef.value;
+  const containerTop = container.scrollTop;
+  const containerHeight = container.clientHeight;
+  const containerCenter = containerTop + containerHeight / 2;
 
-  let closestIndex = 0
-  let closestDistance = Infinity
+  let closestIndex = 0;
+  let closestDistance = Infinity;
 
   scriptRefs.value.forEach((el, index) => {
     if (el) {
-      const elementTop = el.offsetTop
-      const elementHeight = el.clientHeight
-      const elementCenter = elementTop + elementHeight / 2
-      const distance = Math.abs(elementCenter - containerCenter)
+      const elementTop = el.offsetTop;
+      const elementHeight = el.clientHeight;
+      const elementCenter = elementTop + elementHeight / 2;
+      const distance = Math.abs(elementCenter - containerCenter);
 
       if (distance < closestDistance) {
-        closestDistance = distance
-        closestIndex = index
+        closestDistance = distance;
+        closestIndex = index;
       }
     }
-  })
+  });
 
   if (closestIndex !== selectedIndex.value) {
-    selectedIndex.value = closestIndex
+    selectedIndex.value = closestIndex;
   }
-}
+};
 
 const selectScript = (index: number) => {
-  selectedIndex.value = index
-  scrollToScript(index)
-}
-const scriptFormRef = ref()
+  selectedIndex.value = index;
+  scrollToScript(index);
+};
+const scriptFormRef = ref();
 const handleAddScriptConfirm = async () => {
-  console.log(scriptForm.value)
-  console.log(scriptList.value)
-  const valid = await scriptFormRef.value.validate()
-  if (!valid) { return }
+  console.log(scriptForm.value);
+  console.log(scriptList.value);
+  const valid = await scriptFormRef.value.validate();
+  if (!valid) {
+    return;
+  }
   const params = {
     ...scriptForm.value,
     scripts: scriptList.value.map((item: any) => {
       return {
         script_id: item.script_id,
         form_str: item.form_str,
-        params: item.parameters === "" ? {} : item.parameters
-      }
-    })
-  }
+        params: item.parameters === '' ? {} : item.parameters,
+      };
+    }),
+  };
   if (isEdit.value) {
     try {
-      await task.update(params)
-      ElMessage.success('更新成功')
-      dialogVisble.value = false
-      emit('close')
-    } catch {
-
-    }
+      await task.update(params);
+      ElMessage.success('更新成功');
+      dialogVisble.value = false;
+      emit('close');
+    } catch {}
   } else {
-
     try {
-      await task.create(params)
-      ElMessage.success('添加成功')
-      dialogVisble.value = false
-      emit('close')
-    } catch {
-
-    }
+      await task.create(params);
+      ElMessage.success('添加成功');
+      dialogVisble.value = false;
+      emit('close');
+    } catch {}
   }
-
-}
+};
 
 const handleScriptChange = (index: number, value: any) => {
-  scriptList.value[index].form_str = value.form_str
-  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str))
-  scriptList.value[index].script_name = value.name
-  scriptList.value[index].script_id = value.id
-  scriptList.value[index].script_type = value.script_type
-  scriptList.value[index].description = value.description
-  scriptList.value[index].tags = value.tags
-}
+  scriptList.value[index].form_str = value.form_str;
+  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str));
+  scriptList.value[index].script_name = value.name;
+  scriptList.value[index].script_id = value.id;
+  scriptList.value[index].script_type = value.script_type;
+  scriptList.value[index].description = value.description;
+  scriptList.value[index].tags = value.tags;
+};
 
 const scriptFormRules = {
-  task_name: [
-    { required: true, message: '请输入任务名称', trigger: 'blur' }
-  ],
-}
-onMounted(() => {
-})
-defineExpose({ open })
-
+  task_name: [{ required: true, message: '请输入任务名称', trigger: 'blur' }],
+};
+onMounted(() => {});
+defineExpose({ open });
 </script>
 
 <style lang="scss" scoped>

@@ -1,31 +1,54 @@
 <template>
   <div class="system-warp">
     <div class="system-type-list" v-if="!disabled">
-      <div class="system-type" v-for="item in systemTypeList" :key="item.value"
-        :class="item.value === checkedType ? 'active' : ''" @click="!disabled && (checkedType = item.value)">
+      <div
+        class="system-type"
+        v-for="item in systemTypeList"
+        :key="item.value"
+        :class="item.value === checkedType ? 'active' : ''"
+        @click="!disabled && (checkedType = item.value)"
+      >
         <span>{{ item.name }}</span>
         <div class="icon-box">
           <component :is="item.icon" class="icon" />
         </div>
       </div>
     </div>
-    
+
     <!-- 搜索下拉框 -->
-    <el-select v-model="selectedValue" fit-input-width popper-class="system-image-option" filterable remote
-      reserve-keyword placeholder="请选择或输入系统镜像" :remote-method="remoteMethod" v-loading="loading"
-      loading-text="正在加载系统镜像..." no-data-text="暂无匹配的系统镜像" allow-create default-first-option
+    <el-select
+      v-model="selectedValue"
+      fit-input-width
+      popper-class="system-image-option"
+      filterable
+      remote
+      reserve-keyword
+      placeholder="请选择或输入系统镜像"
+      :remote-method="remoteMethod"
+      v-loading="loading"
+      loading-text="正在加载系统镜像..."
+      no-data-text="暂无匹配的系统镜像"
+      allow-create
+      default-first-option
       :disabled="disabled"
-      @visible-change="handleDropdownVisibleChange" style="width: 100%; margin-bottom: 16px;">
-      <el-option v-for="item in displayOptions" :key="item.ImageId" :label="item.Description" :value="item.ImageId"
+      @visible-change="handleDropdownVisibleChange"
+      style="width: 100%; margin-bottom: 16px"
+    >
+      <el-option
+        v-for="item in displayOptions"
+        :key="item.ImageId"
+        :label="item.Description"
+        :value="item.ImageId"
         :class="{ 'custom-image-option': item.isCustom, 'empty-placeholder-option': item.isEmpty }"
-        :disabled="item.isEmpty">
+        :disabled="item.isEmpty"
+      >
         <template #default v-if="!item.isEmpty">
           <div class="system-option-description">
             <el-popover placement="left" :width="300" trigger="hover">
               <template #reference>
                 <div class="system-option-title" :class="{ 'custom-title': item.isCustom }">
                   {{ item.Name || item.ImageId }}
-                  <el-tag v-if="item.isCustom" type="success" size="small" style="margin-left: 8px;">自定义</el-tag>
+                  <el-tag v-if="item.isCustom" type="success" size="small" style="margin-left: 8px">自定义</el-tag>
                   <div class="instance-details-compact" :class="{ 'custom-description': item.isCustom }">
                     {{ getCompactDescription(item) }}
                   </div>
@@ -67,8 +90,12 @@
 
       <!-- 列表内容 -->
       <div class="list-content" v-loading="loading">
-        <div class="list-item" v-for="item in paginatedImages" :key="item.ImageId" 
-             :class="{ 'selected': selectedValue === item.ImageId }">
+        <div
+          class="list-item"
+          v-for="item in paginatedImages"
+          :key="item.ImageId"
+          :class="{ selected: selectedValue === item.ImageId }"
+        >
           <div class="item-radio">
             <el-radio v-model="selectedValue" :label="item.ImageId" @change="handleImageSelect(item)">
               <span></span>
@@ -203,86 +230,86 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, defineAsyncComponent, watch } from 'vue'
-import { searchAmiList } from '@/api'
-import { ElMessage } from 'element-plus'
-import { Setting } from '@element-plus/icons-vue'
+import { ref, onMounted, onUnmounted, computed, defineAsyncComponent, watch } from 'vue';
+import { searchAmiList } from '@/api';
+import { ElMessage } from 'element-plus';
+import { Setting } from '@element-plus/icons-vue';
 
-const checkedType = ref('amazon')
+const checkedType = ref('amazon');
 const systemTypeList = [
   {
-    name: "Amazon Linux",
-    value: "amazon",
-    icon: defineAsyncComponent(() => import("@/components/svgIcon/amazon.vue"))
+    name: 'Amazon Linux',
+    value: 'amazon',
+    icon: defineAsyncComponent(() => import('@/components/svgIcon/amazon.vue')),
   },
   {
-    name: "MacOs",
-    value: "macos",
-    icon: defineAsyncComponent(() => import("@/components/svgIcon/macos.vue"))
+    name: 'MacOs',
+    value: 'macos',
+    icon: defineAsyncComponent(() => import('@/components/svgIcon/macos.vue')),
   },
   {
-    name: "Ubuntu",
-    value: "ubuntu",
-    icon: defineAsyncComponent(() => import("@/components/svgIcon/ubuntu.vue"))
+    name: 'Ubuntu',
+    value: 'ubuntu',
+    icon: defineAsyncComponent(() => import('@/components/svgIcon/ubuntu.vue')),
   },
   {
-    name: "Windows",
-    value: "windows",
-    icon: defineAsyncComponent(() => import("@/components/svgIcon/windows.vue"))
+    name: 'Windows',
+    value: 'windows',
+    icon: defineAsyncComponent(() => import('@/components/svgIcon/windows.vue')),
   },
   {
-    name: "Red Hat",
-    value: "redhat",
-    icon: defineAsyncComponent(() => import("@/components/svgIcon/redhat.vue"))
+    name: 'Red Hat',
+    value: 'redhat',
+    icon: defineAsyncComponent(() => import('@/components/svgIcon/redhat.vue')),
   },
   {
-    name: "SUSE Linux",
-    value: "suse",
-    icon: defineAsyncComponent(() => import("@/components/svgIcon/suse linux.vue"))
+    name: 'SUSE Linux',
+    value: 'suse',
+    icon: defineAsyncComponent(() => import('@/components/svgIcon/suse linux.vue')),
   },
   {
-    name: "Debian",
-    value: "debian",
-    icon: defineAsyncComponent(() => import("@/components/svgIcon/debian.vue"))
+    name: 'Debian',
+    value: 'debian',
+    icon: defineAsyncComponent(() => import('@/components/svgIcon/debian.vue')),
   },
-]
+];
 
 // 定义props和emits
 interface Props {
-  modelValue?: any
-  disabled?: boolean
+  modelValue?: any;
+  disabled?: boolean;
 }
 interface Emits {
-  (e: 'update:modelValue', value: any): void
-  (e: 'system-change', imageInfo: any): void
+  (e: 'update:modelValue', value: any): void;
+  (e: 'system-change', imageInfo: any): void;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: null,
-  disabled: false
-})
+  disabled: false,
+});
 
-const emit = defineEmits<Emits>()
+const emit = defineEmits<Emits>();
 
 // 响应式数据
-const systemOption = ref<any[]>([])
-const allSystemImages = ref<any[]>([])
-const loading = ref(false)
+const systemOption = ref<any[]>([]);
+const allSystemImages = ref<any[]>([]);
+const loading = ref(false);
 
 // 分页相关状态
-const pageSize = 30
-const currentPage = ref(1)
-const hasMore = ref(true)
-const isLoadingMore = ref(false)
+const pageSize = 30;
+const currentPage = ref(1);
+const hasMore = ref(true);
+const isLoadingMore = ref(false);
 
 // 预分类数据缓存
-const categorizedImages = ref<Record<string, any[]>>({})
-const isDataCategorized = ref(false)
+const categorizedImages = ref<Record<string, any[]>>({});
+const isDataCategorized = ref(false);
 
 // 列表相关状态
-const listCurrentPage = ref(1)
-const listPageSize = ref(20)
-const showFilterDialog = ref(false)
+const listCurrentPage = ref(1);
+const listPageSize = ref(20);
+const showFilterDialog = ref(false);
 
 // 筛选表单
 const filterForm = ref({
@@ -292,128 +319,128 @@ const filterForm = ref({
   visibility: '',
   freeTier: '',
   sortBy: 'CreationDate',
-  sortOrder: 'desc'
-})
+  sortOrder: 'desc',
+});
 
 // 计算属性实现v-model
 const selectedValue = computed({
   get: () => props.modelValue,
   set: (value: any) => {
-    emit('update:modelValue', value)
+    emit('update:modelValue', value);
     // 当选择系统时，发出system-change事件，传递选中的镜像信息
     if (value) {
-      const selectedImage = allSystemImages.value.find(img => img.ImageId === value)
+      const selectedImage = allSystemImages.value.find(img => img.ImageId === value);
       if (selectedImage) {
-        emit('system-change', selectedImage)
+        emit('system-change', selectedImage);
       }
     } else {
-      emit('system-change', null)
+      emit('system-change', null);
     }
-  }
-})
+  },
+});
 
 // 计算属性：获取选中的镜像信息
 const selectedImageInfo = computed(() => {
   if (!props.modelValue || !allSystemImages.value.length) {
-    return null
+    return null;
   }
 
   // 从所有镜像中查找选中的镜像
-  const selectedImage = allSystemImages.value.find(img => img.ImageId === props.modelValue)
+  const selectedImage = allSystemImages.value.find(img => img.ImageId === props.modelValue);
 
   // 如果没找到，可能是自定义镜像，从当前显示选项中查找
   if (!selectedImage && systemOption.value.length) {
-    const customImage = systemOption.value.find(img => img.ImageId === props.modelValue)
+    const customImage = systemOption.value.find(img => img.ImageId === props.modelValue);
     if (customImage) {
-      return customImage
+      return customImage;
     }
   }
 
-  return selectedImage || null
-})
+  return selectedImage || null;
+});
 
 // 筛选选项计算属性
 const architectureOptions = computed(() => {
-  const architectures = new Set<string>()
+  const architectures = new Set<string>();
   categorizedImages.value[checkedType.value]?.forEach(img => {
-    if (img.Architecture) architectures.add(img.Architecture)
-  })
-  return Array.from(architectures).sort()
-})
+    if (img.Architecture) architectures.add(img.Architecture);
+  });
+  return Array.from(architectures).sort();
+});
 
 const platformOptions = computed(() => {
-  const platforms = new Set<string>()
+  const platforms = new Set<string>();
   categorizedImages.value[checkedType.value]?.forEach(img => {
-    if (img.PlatformDetails) platforms.add(img.PlatformDetails)
-  })
-  return Array.from(platforms).sort()
-})
+    if (img.PlatformDetails) platforms.add(img.PlatformDetails);
+  });
+  return Array.from(platforms).sort();
+});
 
 const stateOptions = computed(() => {
-  const states = new Set<string>()
+  const states = new Set<string>();
   categorizedImages.value[checkedType.value]?.forEach(img => {
-    if (img.State) states.add(img.State)
-  })
-  return Array.from(states).sort()
-})
+    if (img.State) states.add(img.State);
+  });
+  return Array.from(states).sort();
+});
 
 // 筛选后的镜像列表
 const filteredImages = computed(() => {
   if (!isDataCategorized.value || !categorizedImages.value[checkedType.value]) {
-    return []
+    return [];
   }
 
-  let images = [...categorizedImages.value[checkedType.value]]
+  let images = [...categorizedImages.value[checkedType.value]];
 
   // 应用筛选
   if (filterForm.value.architecture.length > 0) {
-    images = images.filter(img => filterForm.value.architecture.includes(img.Architecture))
+    images = images.filter(img => filterForm.value.architecture.includes(img.Architecture));
   }
   if (filterForm.value.platform.length > 0) {
-    images = images.filter(img => filterForm.value.platform.includes(img.PlatformDetails))
+    images = images.filter(img => filterForm.value.platform.includes(img.PlatformDetails));
   }
   if (filterForm.value.state.length > 0) {
-    images = images.filter(img => filterForm.value.state.includes(img.State))
+    images = images.filter(img => filterForm.value.state.includes(img.State));
   }
   if (filterForm.value.visibility === 'public') {
-    images = images.filter(img => img.Public === true)
+    images = images.filter(img => img.Public === true);
   } else if (filterForm.value.visibility === 'private') {
-    images = images.filter(img => img.Public === false)
+    images = images.filter(img => img.Public === false);
   }
   if (filterForm.value.freeTier === 'true') {
-    images = images.filter(img => img.FreeTierEligible === true)
+    images = images.filter(img => img.FreeTierEligible === true);
   } else if (filterForm.value.freeTier === 'false') {
-    images = images.filter(img => img.FreeTierEligible === false)
+    images = images.filter(img => img.FreeTierEligible === false);
   }
 
   // 应用排序
   images.sort((a, b) => {
-    const field = filterForm.value.sortBy
-    const order = filterForm.value.sortOrder
-    let aVal = a[field] || ''
-    let bVal = b[field] || ''
+    const field = filterForm.value.sortBy;
+    const order = filterForm.value.sortOrder;
+    let aVal = a[field] || '';
+    let bVal = b[field] || '';
 
     if (field === 'CreationDate') {
-      aVal = new Date(aVal).getTime()
-      bVal = new Date(bVal).getTime()
+      aVal = new Date(aVal).getTime();
+      bVal = new Date(bVal).getTime();
     }
 
     if (order === 'asc') {
-      return aVal > bVal ? 1 : -1
+      return aVal > bVal ? 1 : -1;
     } else {
-      return aVal < bVal ? 1 : -1
+      return aVal < bVal ? 1 : -1;
     }
-  })
+  });
 
-  return images
-})
+  return images;
+});
 
 // 分页后的镜像列表
 const paginatedImages = computed(() => {
-  const start = (listCurrentPage.value - 1) * listPageSize.value
-  const end = start + listPageSize.value
-  return filteredImages.value.slice(start, end)
-})
+  const start = (listCurrentPage.value - 1) * listPageSize.value;
+  const end = start + listPageSize.value;
+  return filteredImages.value.slice(start, end);
+});
 
 /**
  * 显示选项的计算属性，当没有真实选项时添加空状态占位符
@@ -422,30 +449,32 @@ const paginatedImages = computed(() => {
 const displayOptions = computed(() => {
   if (!loading.value && systemOption.value.length === 0) {
     // 当没有选项且不在加载状态时，添加空状态占位选项
-    return [{
-      ImageId: '__empty_placeholder__',
-      Name: '',
-      Description: '',
-      isEmpty: true,
-      isCustom: false
-    }]
+    return [
+      {
+        ImageId: '__empty_placeholder__',
+        Name: '',
+        Description: '',
+        isEmpty: true,
+        isCustom: false,
+      },
+    ];
   }
 
   // 如果有选中的值，将选中的项移到第一位
   if (selectedValue.value && systemOption.value.length > 0) {
-    const options = [...systemOption.value]
-    const selectedIndex = options.findIndex(item => item.ImageId === selectedValue.value)
+    const options = [...systemOption.value];
+    const selectedIndex = options.findIndex(item => item.ImageId === selectedValue.value);
 
     if (selectedIndex > 0) {
       // 将选中的项移到第一位
-      const selectedItem = options.splice(selectedIndex, 1)[0]
-      options.unshift(selectedItem)
-      return options
+      const selectedItem = options.splice(selectedIndex, 1)[0];
+      options.unshift(selectedItem);
+      return options;
     }
   }
 
-  return systemOption.value
-})
+  return systemOption.value;
+});
 
 /**
  * 分类系统镜像数据
@@ -458,77 +487,77 @@ const categorizeImages = (images: any[]) => {
     windows: [],
     redhat: [],
     suse: [],
-    debian: []
-  }
+    debian: [],
+  };
 
   images.forEach(item => {
-    const description = item.Description?.toLowerCase() || ''
+    const description = item.Description?.toLowerCase() || '';
 
     if (description.includes('amazon') || description.includes('amzn')) {
-      categories.amazon.push(item)
+      categories.amazon.push(item);
     }
     if (description.includes('macos') || description.includes('mac')) {
-      categories.macos.push(item)
+      categories.macos.push(item);
     }
     if (description.includes('ubuntu')) {
-      categories.ubuntu.push(item)
+      categories.ubuntu.push(item);
     }
     if (description.includes('windows') || description.includes('win')) {
-      categories.windows.push(item)
+      categories.windows.push(item);
     }
     if (description.includes('red hat') || description.includes('redhat') || description.includes('rhel')) {
-      categories.redhat.push(item)
+      categories.redhat.push(item);
     }
     if (description.includes('suse') || description.includes('opensuse')) {
-      categories.suse.push(item)
+      categories.suse.push(item);
     }
     if (description.includes('debian')) {
-      categories.debian.push(item)
+      categories.debian.push(item);
     }
-  })
+  });
 
-  return categories
-}
+  return categories;
+};
 
 /**
  * 获取当前类型的分页数据
  */
 const getCurrentTypeImages = computed(() => {
   if (!isDataCategorized.value || !categorizedImages.value[checkedType.value]) {
-    return []
+    return [];
   }
 
-  const typeImages = categorizedImages.value[checkedType.value]
-  const endIndex = currentPage.value * pageSize
-  let result = typeImages.slice(0, endIndex)
+  const typeImages = categorizedImages.value[checkedType.value];
+  const endIndex = currentPage.value * pageSize;
+  let result = typeImages.slice(0, endIndex);
 
   // 如果有选中的值，确保选中的项包含在当前显示的数据中
   if (selectedValue.value) {
-    const selectedItem = typeImages.find(item => item.ImageId === selectedValue.value)
+    const selectedItem = typeImages.find(item => item.ImageId === selectedValue.value);
     if (selectedItem && !result.some(item => item.ImageId === selectedValue.value)) {
       // 如果选中的项不在当前页面中，将其添加到结果中
-      result.unshift(selectedItem)
+      result.unshift(selectedItem);
       // 保持页面大小，移除最后一项
       if (result.length > endIndex) {
-        result = result.slice(0, endIndex)
+        result = result.slice(0, endIndex);
       }
     }
   }
 
-  return result
-})
+  return result;
+});
 
 /**
  * 检查是否还有更多数据
  */
 const checkHasMore = computed(() => {
   if (!isDataCategorized.value || !categorizedImages.value[checkedType.value]) {
-    return false
+    return false;
   }
 
-  const typeImages = categorizedImages.value[checkedType.value]
-  return currentPage.value * pageSize < typeImages.length
-})
+  const typeImages = categorizedImages.value[checkedType.value];
+  return currentPage.value * pageSize < typeImages.length;
+});
 // watch(()=>props.aws_account_id,()=>{
 //   getSystemOption()
 // })
@@ -537,54 +566,54 @@ const checkHasMore = computed(() => {
  */
 const getSystemOption = async () => {
   try {
-    loading.value = true
-    const data = await searchAmiList()
-    allSystemImages.value = data
+    loading.value = true;
+    const data = await searchAmiList();
+    allSystemImages.value = data;
 
     // 数据获取后立即进行分类，避免每次切换都重新计算
-    categorizedImages.value = categorizeImages(data)
-    isDataCategorized.value = true
+    categorizedImages.value = categorizeImages(data);
+    isDataCategorized.value = true;
 
     // 重置分页状态
-    currentPage.value = 1
-    hasMore.value = checkHasMore.value
+    currentPage.value = 1;
+    hasMore.value = checkHasMore.value;
 
     // 设置初始显示数据
-    systemOption.value = getCurrentTypeImages.value
+    systemOption.value = getCurrentTypeImages.value;
   } catch (error) {
-    console.error('获取系统镜像列表失败:', error)
-    ElMessage.error('获取系统镜像列表失败')
+    console.error('获取系统镜像列表失败:', error);
+    ElMessage.error('获取系统镜像列表失败');
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 /**
  * 加载更多数据
  */
 const loadMoreData = () => {
   if (isLoadingMore.value || !hasMore.value) {
-    return
+    return;
   }
 
-  isLoadingMore.value = true
+  isLoadingMore.value = true;
 
   // 模拟异步加载延迟
   setTimeout(() => {
-    currentPage.value++
-    systemOption.value = getCurrentTypeImages.value
-    hasMore.value = checkHasMore.value
-    isLoadingMore.value = false
-  }, 100)
-}
+    currentPage.value++;
+    systemOption.value = getCurrentTypeImages.value;
+    hasMore.value = checkHasMore.value;
+    isLoadingMore.value = false;
+  }, 100);
+};
 
 /**
  * 获取当前系统类型名称
  */
 const getSystemTypeName = () => {
-  const currentType = systemTypeList.find(item => item.value === checkedType.value)
-  return currentType ? currentType.name : '未知'
-}
+  const currentType = systemTypeList.find(item => item.value === checkedType.value);
+  return currentType ? currentType.name : '未知';
+};
 
 /**
  * 处理下拉框显示状态变化
@@ -594,15 +623,15 @@ const handleDropdownVisibleChange = (visible: boolean) => {
     // 下拉框打开时，添加滚动监听
     // 使用更长的延迟确保DOM完全渲染
     setTimeout(() => {
-      addScrollListener()
+      addScrollListener();
       // 展开时立即检查是否需要加载更多数据
-      checkInitialScrollPosition()
-    }, 200)
+      checkInitialScrollPosition();
+    }, 200);
   } else {
     // 下拉框关闭时，移除滚动监听
-    removeScrollListener()
+    removeScrollListener();
   }
-}
+};
 
 /**
  * 添加滚动监听器
@@ -614,30 +643,30 @@ const addScrollListener = () => {
     '.el-select-dropdown__wrap',
     '.el-select-dropdown .el-select-dropdown__wrap',
     '.el-popper .el-select-dropdown__wrap',
-    '[class*="el-select-dropdown"] .el-select-dropdown__wrap'
-  ]
+    '[class*="el-select-dropdown"] .el-select-dropdown__wrap',
+  ];
 
-  console.log('开始查找滚动容器...')
+  console.log('开始查找滚动容器...');
 
   for (const selector of selectors) {
-    const element = document.querySelector(selector)
-    console.log(`尝试选择器 ${selector}:`, element)
+    const element = document.querySelector(selector);
+    console.log(`尝试选择器 ${selector}:`, element);
 
     if (element) {
       // 检查元素是否可滚动
-      const { scrollHeight, clientHeight } = element
-      console.log(`找到元素，scrollHeight: ${scrollHeight}, clientHeight: ${clientHeight}`)
+      const { scrollHeight, clientHeight } = element;
+      console.log(`找到元素，scrollHeight: ${scrollHeight}, clientHeight: ${clientHeight}`);
 
       if (scrollHeight > clientHeight) {
-        element.addEventListener('scroll', handleScroll)
-        console.log('滚动监听器已添加到:', selector)
-        return
+        element.addEventListener('scroll', handleScroll);
+        console.log('滚动监听器已添加到:', selector);
+        return;
       }
     }
   }
 
-  console.log('未找到合适的滚动容器')
-}
+  console.log('未找到合适的滚动容器');
+};
 
 /**
  * 移除滚动监听器
@@ -648,16 +677,16 @@ const removeScrollListener = () => {
     '.el-select-dropdown__wrap',
     '.el-select-dropdown .el-select-dropdown__wrap',
     '.el-popper .el-select-dropdown__wrap',
-    '[class*="el-select-dropdown"] .el-select-dropdown__wrap'
-  ]
+    '[class*="el-select-dropdown"] .el-select-dropdown__wrap',
+  ];
 
   for (const selector of selectors) {
-    const element = document.querySelector(selector)
+    const element = document.querySelector(selector);
     if (element) {
-      element.removeEventListener('scroll', handleScroll)
+      element.removeEventListener('scroll', handleScroll);
     }
   }
-}
+};
 
 /**
  * 检查初始滚动位置，如果在底部则加载更多数据
@@ -668,36 +697,38 @@ const checkInitialScrollPosition = () => {
     '.el-select-dropdown__wrap',
     '.el-select-dropdown .el-select-dropdown__wrap',
     '.el-popper .el-select-dropdown__wrap',
-    '[class*="el-select-dropdown"] .el-select-dropdown__wrap'
-  ]
+    '[class*="el-select-dropdown"] .el-select-dropdown__wrap',
+  ];
 
-  console.log('检查初始滚动位置...')
+  console.log('检查初始滚动位置...');
 
   for (const selector of selectors) {
-    const element = document.querySelector(selector)
+    const element = document.querySelector(selector);
     if (element) {
-      const { scrollTop, scrollHeight, clientHeight } = element
-      const distanceToBottom = scrollHeight - scrollTop - clientHeight
+      const { scrollTop, scrollHeight, clientHeight } = element;
+      const distanceToBottom = scrollHeight - scrollTop - clientHeight;
 
-      console.log(`初始位置检查 - scrollTop: ${scrollTop}, scrollHeight: ${scrollHeight}, clientHeight: ${clientHeight}, distanceToBottom: ${distanceToBottom}`)
+      console.log(
+        `初始位置检查 - scrollTop: ${scrollTop}, scrollHeight: ${scrollHeight}, clientHeight: ${clientHeight}, distanceToBottom: ${distanceToBottom}`
+      );
 
       // 如果滚动容器高度小于等于可视高度，或者距离底部很近，则加载更多
       if ((scrollHeight <= clientHeight || distanceToBottom < 20) && hasMore.value && !isLoadingMore.value) {
-        console.log('初始位置在底部，触发加载更多')
-        loadMoreData()
+        console.log('初始位置在底部，触发加载更多');
+        loadMoreData();
       }
-      break
+      break;
     }
   }
-}
+};
 
 /**
  * 处理滚动事件
  */
 const handleScroll = (event: Event) => {
-  const target = event.target as HTMLElement
-  const { scrollTop, scrollHeight, clientHeight } = target
-  const distanceToBottom = scrollHeight - scrollTop - clientHeight
+  const target = event.target as HTMLElement;
+  const { scrollTop, scrollHeight, clientHeight } = target;
+  const distanceToBottom = scrollHeight - scrollTop - clientHeight;
 
   console.log('滚动事件触发:', {
     scrollTop,
@@ -705,15 +736,15 @@ const handleScroll = (event: Event) => {
     clientHeight,
     distanceToBottom,
     hasMore: hasMore.value,
-    isLoadingMore: isLoadingMore.value
-  })
+    isLoadingMore: isLoadingMore.value,
+  });
 
   // 当滚动到接近底部时（距离底部20px以内）自动加载更多
   if (distanceToBottom < 20 && hasMore.value && !isLoadingMore.value) {
-    console.log('触发加载更多')
-    loadMoreData()
+    console.log('触发加载更多');
+    loadMoreData();
   }
-}
+};
 
 /**
  * 远程搜索方法（本地搜索）
@@ -721,40 +752,42 @@ const handleScroll = (event: Event) => {
  */
 const remoteMethod = (query: string) => {
   if (query) {
-    const searchText = query.toLowerCase()
-    const currentTypeImages = categorizedImages.value[checkedType.value] || []
+    const searchText = query.toLowerCase();
+    const currentTypeImages = categorizedImages.value[checkedType.value] || [];
     const filteredOptions = currentTypeImages.filter(item => {
       return (
         item.ImageId?.toLowerCase().includes(searchText) ||
         item.Name?.toLowerCase().includes(searchText) ||
         item.Description?.toLowerCase().includes(searchText) ||
         getCompactDescription(item).toLowerCase().includes(searchText)
-      )
-    })
+      );
+    });
 
     // 如果没有匹配的选项且输入不为空，添加自定义选项
     if (filteredOptions.length === 0 && query.trim()) {
-      systemOption.value = [{
-        ImageId: query.trim(),
-        Name: query.trim(),
-        Description: '自定义系统镜像',
-        isCustom: true,
-        Architecture: '自定义',
-        State: 'available',
-        Public: false,
-        ImageType: 'machine',
-        PlatformDetails: '自定义',
-        CreationDate: new Date().toISOString()
-      }]
+      systemOption.value = [
+        {
+          ImageId: query.trim(),
+          Name: query.trim(),
+          Description: '自定义系统镜像',
+          isCustom: true,
+          Architecture: '自定义',
+          State: 'available',
+          Public: false,
+          ImageType: 'machine',
+          PlatformDetails: '自定义',
+          CreationDate: new Date().toISOString(),
+        },
+      ];
     } else {
       // 搜索时也应用分页逻辑，只显示前50条结果
-      systemOption.value = filteredOptions.slice(0, pageSize)
+      systemOption.value = filteredOptions.slice(0, pageSize);
     }
   } else {
     // 重置为当前分页数据
-    systemOption.value = getCurrentTypeImages.value
+    systemOption.value = getCurrentTypeImages.value;
   }
-}
+};
 
 /**
  * 生成紧凑的镜像描述
@@ -764,21 +797,21 @@ const remoteMethod = (query: string) => {
 const getCompactDescription = (item: any) => {
   // 如果是自定义镜像
   if (item.isCustom) {
-    return '自定义系统镜像 - 点击创建'
+    return '自定义系统镜像 - 点击创建';
   }
 
-  const imageId = item.ImageId || ''
-  const architecture = item.Architecture || ''
-  const platform = item.PlatformDetails || ''
-  const state = item.State || ''
-  const isPublic = item.Public ? '公共镜像' : '私有镜像'
-  const imageType = item.ImageType || ''
-  const virtualization = item.VirtualizationType || ''
-  const hypervisor = item.Hypervisor || ''
-  const bootMode = item.BootMode || ''
-  const rootDevice = item.RootDeviceType || ''
-  const enaSupport = item.EnaSupport ? '支持ENA' : ''
-  const sriovSupport = item.SriovNetSupport || ''
+  const imageId = item.ImageId || '';
+  const architecture = item.Architecture || '';
+  const platform = item.PlatformDetails || '';
+  const state = item.State || '';
+  const isPublic = item.Public ? '公共镜像' : '私有镜像';
+  const imageType = item.ImageType || '';
+  const virtualization = item.VirtualizationType || '';
+  const hypervisor = item.Hypervisor || '';
+  const bootMode = item.BootMode || '';
+  const rootDevice = item.RootDeviceType || '';
+  const enaSupport = item.EnaSupport ? '支持ENA' : '';
+  const sriovSupport = item.SriovNetSupport || '';
 
   const parts = [
     `镜像ID: ${imageId}`,
@@ -792,11 +825,11 @@ const getCompactDescription = (item: any) => {
     bootMode && `启动模式: ${bootMode}`,
     rootDevice && `根设备: ${rootDevice}`,
     enaSupport,
-    sriovSupport && `SRIOV: ${sriovSupport}`
-  ].filter(Boolean)
+    sriovSupport && `SRIOV: ${sriovSupport}`,
+  ].filter(Boolean);
 
-  return parts.join(' ')
-}
+  return parts.join(' ');
+};
 
 /**
  * 生成详细信息列表
@@ -809,8 +842,8 @@ const getDetailsList = (item: any) => {
     return [
       { label: '镜像ID', value: item.ImageId },
       { label: '类型', value: '自定义系统镜像' },
-      { label: '说明', value: '这是一个自定义的系统镜像，具体配置请参考云服务商文档' }
-    ]
+      { label: '说明', value: '这是一个自定义的系统镜像，具体配置请参考云服务商文档' },
+    ];
   }
 
   const details = [
@@ -823,63 +856,63 @@ const getDetailsList = (item: any) => {
     { label: '镜像类型', value: item.ImageType },
     { label: '可见性', value: item.Public ? '公共镜像' : '私有镜像' },
     { label: '拥有者ID', value: item.OwnerId },
-    { label: '创建日期', value: new Date(item.CreationDate).toLocaleString() }
-  ]
+    { label: '创建日期', value: new Date(item.CreationDate).toLocaleString() },
+  ];
 
   if (item.VirtualizationType) {
-    details.push({ label: '虚拟化类型', value: item.VirtualizationType })
+    details.push({ label: '虚拟化类型', value: item.VirtualizationType });
   }
 
   if (item.Hypervisor) {
-    details.push({ label: 'Hypervisor', value: item.Hypervisor })
+    details.push({ label: 'Hypervisor', value: item.Hypervisor });
   }
 
   if (item.BootMode) {
-    details.push({ label: '启动模式', value: item.BootMode })
+    details.push({ label: '启动模式', value: item.BootMode });
   }
 
   if (item.RootDeviceType) {
-    details.push({ label: '根设备类型', value: item.RootDeviceType })
+    details.push({ label: '根设备类型', value: item.RootDeviceType });
   }
 
   if (item.RootDeviceName) {
-    details.push({ label: '根设备名称', value: item.RootDeviceName })
+    details.push({ label: '根设备名称', value: item.RootDeviceName });
   }
 
   if (item.EnaSupport !== undefined) {
-    details.push({ label: 'ENA支持', value: item.EnaSupport ? '支持' : '不支持' })
+    details.push({ label: 'ENA支持', value: item.EnaSupport ? '支持' : '不支持' });
   }
 
   if (item.SriovNetSupport) {
-    details.push({ label: 'SRIOV网络支持', value: item.SriovNetSupport })
+    details.push({ label: 'SRIOV网络支持', value: item.SriovNetSupport });
   }
 
   if (item.DeprecationTime) {
-    details.push({ label: '弃用时间', value: new Date(item.DeprecationTime).toLocaleString() })
+    details.push({ label: '弃用时间', value: new Date(item.DeprecationTime).toLocaleString() });
   }
 
   if (item.BlockDeviceMappings && item.BlockDeviceMappings.length > 0) {
     const blockDevices = item.BlockDeviceMappings.map((device: any) => {
       if (device.Ebs) {
-        return `${device.DeviceName}: ${device.Ebs.VolumeSize}GB ${device.Ebs.VolumeType}`
+        return `${device.DeviceName}: ${device.Ebs.VolumeSize}GB ${device.Ebs.VolumeType}`;
       } else if (device.VirtualName) {
-        return `${device.DeviceName}: ${device.VirtualName}`
+        return `${device.DeviceName}: ${device.VirtualName}`;
       }
-      return device.DeviceName
-    }).join(', ')
-    details.push({ label: '块设备映射', value: blockDevices })
+      return device.DeviceName;
+    }).join(', ');
+    details.push({ label: '块设备映射', value: blockDevices });
   }
 
-  return details
-}
+  return details;
+};
 
 /**
  * 处理镜像选择
  * @param item 选中的镜像
  */
 const handleImageSelect = (item: any) => {
-  emit('system-change', item)
-}
+  emit('system-change', item);
+};
 
 /**
  * 格式化日期
@@ -887,34 +920,34 @@ const handleImageSelect = (item: any) => {
  * @returns 格式化后的日期
  */
 const formatDate = (dateString: string) => {
-  if (!dateString) return '未知'
-  return new Date(dateString).toLocaleDateString('zh-CN')
-}
+  if (!dateString) return '未知';
+  return new Date(dateString).toLocaleDateString('zh-CN');
+};
 
 /**
  * 处理分页大小变化
  * @param size 新的分页大小
  */
 const handleSizeChange = (size: number) => {
-  listPageSize.value = size
-  listCurrentPage.value = 1
-}
+  listPageSize.value = size;
+  listCurrentPage.value = 1;
+};
 
 /**
  * 处理当前页变化
  * @param page 新的当前页
  */
 const handleCurrentChange = (page: number) => {
-  listCurrentPage.value = page
-}
+  listCurrentPage.value = page;
+};
 
 /**
  * 应用筛选
  */
 const applyFilter = () => {
-  listCurrentPage.value = 1
-  showFilterDialog.value = false
-}
+  listCurrentPage.value = 1;
+  showFilterDialog.value = false;
+};
 
 /**
  * 重置筛选
@@ -927,31 +960,31 @@ const resetFilter = () => {
     visibility: '',
     freeTier: '',
     sortBy: 'CreationDate',
-    sortOrder: 'desc'
-  }
-  listCurrentPage.value = 1
-}
+    sortOrder: 'desc',
+  };
+  listCurrentPage.value = 1;
+};
 
 // 监听系统类型变化，清空当前选中的镜像并更新选项
 watch(checkedType, () => {
-  emit('update:modelValue', null)
+  emit('update:modelValue', null);
   if (isDataCategorized.value) {
     // 重置分页状态
-    currentPage.value = 1
-    hasMore.value = checkHasMore.value
-    listCurrentPage.value = 1
+    currentPage.value = 1;
+    hasMore.value = checkHasMore.value;
+    listCurrentPage.value = 1;
 
     // 使用预分类数据，避免重新计算
-    systemOption.value = getCurrentTypeImages.value
+    systemOption.value = getCurrentTypeImages.value;
   }
-})
+});
 
 // 监听分页数据变化
 watch([getCurrentTypeImages, checkHasMore], ([newImages, newHasMore]) => {
   if (isDataCategorized.value) {
-    hasMore.value = newHasMore
+    hasMore.value = newHasMore;
   }
-})
+});
 // [{
 //     "PlatformDetails": "Ubuntu Pro Linux",
 //     "UsageOperation": "RunInstances:0g00",
@@ -998,13 +1031,13 @@ watch([getCurrentTypeImages, checkHasMore], ([newImages, newHasMore]) => {
 // }]
 // 组件挂载时获取数据
 onMounted(() => {
-  getSystemOption()
-})
+  getSystemOption();
+});
 
 // 组件卸载时清理滚动监听器
 onUnmounted(() => {
-  removeScrollListener()
-})
+  removeScrollListener();
+});
 </script>
 
 <style lang="scss" scoped>
@@ -1049,8 +1082,7 @@ onUnmounted(() => {
     justify-content: space-between;
 
     &.active {
-
-      border: 1px solid #03BF8A;
+      border: 1px solid #03bf8a;
       background-image: url('@/assets/cloud/system-bg.png');
       background-size: 48px 52px;
       background-position: bottom right;
@@ -1094,7 +1126,6 @@ onUnmounted(() => {
     color: #000000;
 
     span {
-
       overflow: hidden;
       text-overflow: ellipsis;
       //文字溢出两行省略
@@ -1108,8 +1139,7 @@ onUnmounted(() => {
     line-height: 1.4;
 
     &.active {
-
-      border: 1px solid #03BF8A;
+      border: 1px solid #03bf8a;
       background-image: url('@/assets/cloud/system-bg.png');
       background-size: 48px 52px;
       background-position: bottom right;
@@ -1126,7 +1156,7 @@ onUnmounted(() => {
       color: #000;
       background: rgba(3, 191, 138, 0.1);
       border-radius: 4px 4px 4px 4px;
-      border: 1px solid #03BF8A;
+      border: 1px solid #03bf8a;
     }
 
     height: 100px;
@@ -1224,26 +1254,26 @@ onUnmounted(() => {
 }
 
 // 加载中选项样式
- .system-image-option {
-   .el-select-dropdown__item.loading-option {
-     text-align: center;
-     color: #909399;
-     font-size: 12px;
-     padding: 8px;
-     cursor: default;
+.system-image-option {
+  .el-select-dropdown__item.loading-option {
+    text-align: center;
+    color: #909399;
+    font-size: 12px;
+    padding: 8px;
+    cursor: default;
 
-     .loading-indicator {
-       display: flex;
-       align-items: center;
-       justify-content: center;
-       gap: 4px;
+    .loading-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
 
-       i {
-         animation: rotating 2s linear infinite;
-       }
-     }
-   }
- }
+      i {
+        animation: rotating 2s linear infinite;
+      }
+    }
+  }
+}
 
 @keyframes rotating {
   0% {
@@ -1349,7 +1379,7 @@ onUnmounted(() => {
 
       &.selected {
         background: rgba(3, 191, 138, 0.05);
-        border-left: 3px solid #03BF8A;
+        border-left: 3px solid #03bf8a;
       }
 
       &:last-child {
@@ -1451,7 +1481,7 @@ onUnmounted(() => {
     align-items: center;
     font-size: 13px;
     line-height: 1.4;
-    
+
     .info-label {
       font-weight: 500;
       color: #666;
@@ -1466,7 +1496,7 @@ onUnmounted(() => {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      
+
       &.custom-tag {
         color: #67c23a;
         font-weight: 600;

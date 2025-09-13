@@ -18,7 +18,7 @@
           </div>
         </template>
       </el-upload>
-      
+
       <!-- 上传进度显示 -->
       <div v-if="uploadProgress.visible" class="upload-progress">
         <div class="progress-info">
@@ -48,14 +48,16 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  submit: [fileData: {
-    stream: ReadableStream;
-    fileName: string;
-    fileType: string;
-    fileSize: number;
-    abortController?: AbortController;
-    onProgress?: (loaded: number, total: number, speed: number) => void;
-  }];
+  submit: [
+    fileData: {
+      stream: ReadableStream;
+      fileName: string;
+      fileType: string;
+      fileSize: number;
+      abortController?: AbortController;
+      onProgress?: (loaded: number, total: number, speed: number) => void;
+    },
+  ];
   cancel: [];
 }>();
 const loading = ref(false);
@@ -156,7 +158,7 @@ const updateProgress = (loaded: number, total: number, speed: number) => {
   uploadProgress.value.total = total;
   uploadProgress.value.progress = Math.round((loaded / total) * 100);
   uploadProgress.value.speed = speed;
-  
+
   // 如果props中有onProgress回调，也调用它
   if (props.onProgress) {
     props.onProgress(loaded, total, speed);
