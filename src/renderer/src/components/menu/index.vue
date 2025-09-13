@@ -1,5 +1,13 @@
 <template>
-  <div class="menu-container">
+  <div
+    class="menu-container"
+    v-context-menu="{
+      component: 'server-manage',
+      title: '菜单栏',
+      showRefresh: true,
+      onOpenNewWindow: handleOpenMenuInNewWindow
+    }"
+  >
     <div class="logo">
       <img class="logo-img" src="@/assets/logo.png" alt="Logo" />
       <!-- <span>快速部署</span> -->
@@ -48,6 +56,24 @@ const menuRef = ref<HTMLElement>();
 const indicatorRef = ref();
 const indicatorVisible = ref(false);
 const hoveredMenuPath = ref('');
+
+/**
+ * 处理菜单栏右键打开新窗口
+ */
+const handleOpenMenuInNewWindow = async (data: any) => {
+  try {
+    // 默认打开服务器管理页面
+    const result = await window?.electronAPI?.openDetailWindow({
+      windowId: `menu-default-${Date.now()}`,
+      title: '服务器管理 - 新窗口',
+      component: 'server-manage',
+      params: { path: '/serverManage' },
+    });
+    console.log('菜单新窗口打开结果:', result);
+  } catch (error) {
+    console.error('打开菜单新窗口失败:', error);
+  }
+};
 
 /**
  * 根据当前路由更新活跃菜单项

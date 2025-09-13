@@ -1,5 +1,14 @@
 <template>
-  <el-container class="layout-container">
+  <el-container
+    class="layout-container"
+    v-context-menu="{
+      component: getCurrentComponent(),
+      title: getCurrentTitle(),
+      params: getCurrentParams(),
+      showRefresh: true,
+      onOpenNewWindow: handleOpenCurrentPageInNewWindow
+    }"
+  >
     <el-aside width="220px" class="aside">
       <CustomMenu />
     </el-aside>
@@ -18,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import { watch, onMounted, onUnmounted } from 'vue';
+import { watch, onMounted, onUnmounted, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import CustomMenu from '@/components/menu/index.vue';
 import Header from '@/components/header/index.vue';
@@ -27,6 +36,7 @@ import { useGuide } from '@/composables/useGuide';
 import router from '@/router';
 import { useUserStore } from '@/stores/user';
 import { useLogStore } from '@/stores/log';
+import { useMenuStore } from '@/stores/menu';
 
 // 初始化任务日志WebSocket连接
 import { useTaskLogStore } from '@/stores/tasklog';
@@ -78,7 +88,106 @@ onUnmounted(() => {
 });
 
 const route = useRoute();
+const menuStore = useMenuStore();
 const { checkAndStartGuide } = useGuide();
+
+/**
+ * 根据路径获取组件名称映射
+ */
+const getComponentNameByPath = (path: string): string => {
+  const componentMap: Record<string, string> = {
+    '/serverManage': 'server-manage',
+    '/project': 'project-manage',
+    '/template': 'template-manage',
+    '/cloudBuild': 'cloud-build',
+    '/cloudHost': 'cloud-host',
+    '/cloudeHostTemplate': 'cloud-host-template',
+    '/security': 'security-manage',
+    '/cloudDns': 'cloud-dns',
+    '/startTask': 'start-task',
+    '/awsStatement': 'aws-statement',
+    '/script': 'script-manage',
+    '/cron-job-management': 'cron-job-management',
+    '/task': 'task-manage',
+    '/account': 'account-manage',
+    '/key': 'key-manage',
+    '/internalNetworkManagement': 'internal-network-management',
+    '/integration': 'integration-manage',
+    '/workOrder': 'work-order',
+    '/userManagement': 'user-management',
+    '/adminManagement': 'admin-management',
+    '/resource': 'resource-manage',
+    '/version': 'version-manage',
+    '/log': 'log-manage',
+  };
+
+  return componentMap[path] || path.replace('/', '').replace(/([A-Z])/g, '-$1').toLowerCase();
+};
+
+/**
+ * 根据路径获取页面标题
+ */
+const getPageTitleByPath = (path: string): string => {
+  // 递归查找菜单项
+  const findMenuTitle = (menus: any[], targetPath: string): string => {
+    for (const menu of menus) {
+      if (menu.path === targetPath) {
+        return menu.meta?.title || targetPath;
+      }
+      if (menu.children && menu.children.length > 0) {
+        const childTitle = findMenuTitle(menu.children, targetPath);
+        if (childTitle !== targetPath) {
+          return childTitle;
+        }
+      }
+    }
+    return targetPath;
+  };
+
+  return findMenuTitle(menuStore.menus, path);
+};
+
+/**
+ * 获取当前页面的组件名称
+ */
+const getCurrentComponent = () => {
+  return getComponentNameByPath(route.path);
+};
+
+/**
+ * 获取当前页面的标题
+ */
+const getCurrentTitle = () => {
+  return getPageTitleByPath(route.path);
+};
+
+/**
+ * 获取当前页面的参数
+ */
+const getCurrentParams = () => {
+  return {
+    path: route.path,
+    query: route.query,
+    params: route.params,
+  };
+};
+
+/**
+ * 处理在新窗口打开当前页面
+ */
+const handleOpenCurrentPageInNewWindow = async (data: any) => {
+  try {
+    const result = await window?.electronAPI?.openDetailWindow({
+      windowId: `page-${route.name || route.path.replace('/', '')}-${Date.now()}`,
+      title: `${getCurrentTitle()} - 新窗口`,
+      component: getCurrentComponent(),
+      params: getCurrentParams(),
+    });
+    console.log('新窗口打开结果:', result);
+  } catch (error) {
+    console.error('打开新窗口失败:', error);
+  }
+};
 // 延迟初始化Socket，确保应用完全启动
 setTimeout(() => {
   socketInitializer.initializeAll().catch(error => {

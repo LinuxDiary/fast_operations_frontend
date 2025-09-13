@@ -277,6 +277,7 @@ export const checkPendingUpdate = async (): Promise<boolean> => {
             contextIsolation: true,
             webSecurity: false, // 禁用web安全以解决HTTPS证书问题
           },
+          icon: path.join(__dirname, '../../resources/max-logo.png'),
         });
 
         // 显示更新进度页面
@@ -864,6 +865,7 @@ function createDetailWindow(options: {
       minHeight: 600,
       frame: false, // 无边框窗口
       titleBarStyle: 'hidden',
+      icon: path.join(__dirname, '../../resources/max-logo.png'),
       webPreferences: {
         nodeIntegration: false,
         contextIsolation: true,
