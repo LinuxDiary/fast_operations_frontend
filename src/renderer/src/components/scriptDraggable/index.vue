@@ -23,7 +23,7 @@
           placeholder="选择脚本"
         />
         <div class="action-buttons">
-          <el-button type="primary" size="small" @click="emit('editScript', index)" text>编辑</el-button>
+          <el-button type="primary" size="small" @click.stop="handleEditScript(item)" text>编辑/查看脚本</el-button>
           <el-button type="danger" size="small" @click="emit('removeScript', index)" text>删除</el-button>
         </div>
       </div>
@@ -36,6 +36,7 @@ import moveIcon from '@/assets/icon/move/move.png';
 import moveIconActive from '@/assets/icon/move/move-active.png';
 import SelectScript from '@/components/selectScript/index.vue';
 import { nextTick } from 'vue';
+import { ElMessage } from 'element-plus';
 
 const handleModelUpdate = async (newValue: any[]) => {
   // 确保数据同步更新
@@ -53,6 +54,29 @@ const selectedIndex = defineModel('selectedIndex', {
   type: Number,
   default: -1,
 });
+
+const handleEditScript = async (item): Promise<void> => {
+  try {
+    console.log(item)
+    const result = await window?.electronAPI?.openDetailWindow({
+      windowId: `script-edit-${item.script_id}`,
+      title: `编辑脚本 - ${item.script_name}`,
+      component: 'script-edit',
+      params: {
+        id: item.script_id,
+      },
+    });
+
+    if (result.success) {
+      console.log('脚本编辑窗口打开成功');
+    } else {
+      console.error('脚本编辑窗口打开失败:', result.error);
+      ElMessage.error('打开脚本编辑窗口失败');
+    }
+  } catch (error) {
+
+  }
+};
 </script>
 
 <style scoped lang="scss">

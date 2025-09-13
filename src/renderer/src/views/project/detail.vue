@@ -34,7 +34,7 @@
       </el-container>
     </div>
     <div class="tabel-bottom">
-      <el-card>
+      <el-card style="height: 100%">
         <template #header>
           <div class="header-flex">
             <div>
@@ -43,7 +43,7 @@
             <el-button type="primary" size="small" @click="handleRefesh">刷新</el-button>
           </div>
         </template>
-        <el-table :data="logList" v-loading="loading" height="440px" @cell-dblclick="handleDetail"
+        <el-table :data="logList" v-loading="loading" height="100%" @cell-dblclick="handleDetail"
           show-overflow-tooltip>
           <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
           <el-table-column prop="id" label="ID" fixed="left">
@@ -318,7 +318,7 @@ const runProjectLog = async (params: any, name: any) => {
     if (result && result.runId) {
       // 确保Socket连接已建立
       logStore.initSocket();
-      
+
       // 如果是在独立窗口中，发送消息给主窗口
       if (props.windowId && window.electronAPI) {
         emit('send-message', {
@@ -522,13 +522,15 @@ const handleDeleteFile = (row: any) => {
   // display: flex;
   // flex-direction: column;
   height: 100%;
-
   .tabel-top {
     height: 50%;
   }
 
   .tabel-bottom {
     height: 50%;
+    .el-card__body {
+      height: calc(100% - 94px);
+    }
   }
 }
 

@@ -93,12 +93,12 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue';
-import { deleteCloudflareAccount, script, updateCloudHost } from '@/api';
-import { formatTime } from '@/utils';
-
+import { ref, onMounted, onUnmounted, reactive } from 'vue';
+import { script } from '@/api';
 import editScript from './edit.vue';
+import TagSelector from '@/components/TagSelector/index.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { windowCommunication } from '@/utils/windowCommunication';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
@@ -128,12 +128,60 @@ const getData = async () => {
   tableLoading.value = false;
 };
 //创建项目
-const createScriptHandler = () => {
-  editScriptRef.value.open();
+const createScriptHandler = async () => {
+  // 使用新的脚本编辑窗口
+  if (window.electronAPI) {
+    try {
+      const result = await window.electronAPI.openDetailWindow({
+        windowId: `script-create-${Date.now()}`,
+        title: '新增脚本',
+        component: 'script-edit',
+        params: {}
+      });
+
+      if (result.success) {
+        console.log('脚本创建窗口打开成功');
+      } else {
+        console.error('脚本创建窗口打开失败:', result.error);
+        ElMessage.error('打开脚本创建窗口失败');
+      }
+    } catch (error) {
+      console.error('打开脚本创建窗口异常:', error);
+      ElMessage.error('打开脚本创建窗口异常');
+    }
+  } else {
+    // 降级到原有方式
+    editScriptRef.value.open();
+  }
 };
-//修改项目主机
-const updateClientConfigHandler = (row: any) => {
-  editScriptRef.value.open(row);
+//修改脚本
+const updateClientConfigHandler = async (row: any) => {
+  // 使用新的脚本编辑窗口
+  if (window.electronAPI) {
+    try {
+      const result = await window.electronAPI.openDetailWindow({
+        windowId: `script-edit-${row.id}`,
+        title: `编辑脚本 - ${row.name}`,
+        component: 'script-edit',
+        params: {
+          id: row.id
+        }
+      });
+
+      if (result.success) {
+        console.log('脚本编辑窗口打开成功');
+      } else {
+        console.error('脚本编辑窗口打开失败:', result.error);
+        ElMessage.error('打开脚本编辑窗口失败');
+      }
+    } catch (error) {
+      console.error('打开脚本编辑窗口异常:', error);
+      ElMessage.error('打开脚本编辑窗口异常');
+    }
+  } else {
+    // 降级到原有方式
+    editScriptRef.value.open(row);
+  }
 };
 const handleDeleteClick = (row: any) => {
   ElMessageBox.confirm('确定删除吗？', '提示', {
@@ -154,8 +202,26 @@ const getCloseCallBack = () => {
   getData();
 };
 
+// 窗口通信监听器
+let unsubscribeOperationComplete: (() => void) | null = null;
+
 onMounted(async () => {
   getData();
+
+  // 监听脚本操作完成事件
+  unsubscribeOperationComplete = windowCommunication.onOperationComplete((operation, success, data) => {
+    if (operation === 'script-save' && success) {
+      ElMessage.success(data?.operation === 'create' ? '脚本创建成功' : '脚本更新成功');
+      getData(); // 刷新脚本列表
+    }
+  });
+});
+
+// 组件卸载时清理监听器
+onUnmounted(() => {
+  if (unsubscribeOperationComplete) {
+    unsubscribeOperationComplete();
+  }
 });
 
 const rules = {

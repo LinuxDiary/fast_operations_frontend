@@ -3,6 +3,9 @@ import { app, BrowserWindow, Menu, ipcMain, shell, dialog } from 'electron';
 // 判断是否为开发环境
 const isDev = process.env.NODE_ENV === 'development';
 
+// 开发服务器端口配置
+const DEV_SERVER_PORT = process.env.VITE_DEV_SERVER_PORT || 8089;
+
 // 主进程热重载功能
 if (isDev) {
   let isRestarting = false;
@@ -185,8 +188,8 @@ const windowManager = {
 function createWindow(): void {
   // 创建浏览器窗口
   mainWindow = new BrowserWindow({
-    width: 1600,
-    height: 1000,
+    width: 2000,
+    height: 1200,
     minWidth: 1200,
     minHeight: 800,
     icon: path.join(__dirname, '../../resources/max-logo.png'),
@@ -207,7 +210,7 @@ function createWindow(): void {
   // 加载应用
   if (isDev) {
     // 开发环境加载本地服务器
-    mainWindow.loadURL('http://localhost:8089');
+    mainWindow.loadURL(`http://localhost:${DEV_SERVER_PORT}`);
     // 打开开发者工具
     // mainWindow.webContents.openDevTools()
   } else {
@@ -760,7 +763,7 @@ function createShellWindow(options: { serverId: string; serverName: string; url:
 
   // 加载Shell页面
   if (isDev) {
-    shellWindow.loadURL(`http://localhost:8089${options.url}`);
+    shellWindow.loadURL(`http://localhost:${DEV_SERVER_PORT}${options.url}`);
     // shellWindow.webContents.openDevTools()
   } else {
     shellWindow.loadFile(path.join(__dirname, '../dist/index.html'), {
@@ -818,7 +821,7 @@ function createInitializationWindow(): Electron.BrowserWindow | null {
 
   // 加载初始化页面
   if (isDev) {
-    initWindow.loadURL('http://localhost:8089/#/initialization');
+    initWindow.loadURL(`http://localhost:${DEV_SERVER_PORT}/#/initialization`);
     // 开发环境下打开开发者工具
     // initWindow.webContents.openDevTools();
   } else {
@@ -855,8 +858,8 @@ function createDetailWindow(options: {
 
   try {
     const detailWindow = new BrowserWindow({
-      width: 1200,
-      height: 800,
+      width: 1600,
+      height: 900,
       minWidth: 800,
       minHeight: 600,
       frame: false, // 无边框窗口
@@ -879,7 +882,7 @@ function createDetailWindow(options: {
     }).toString();
 
     const detailUrl = isDev
-      ? `http://localhost:8089/detail?${queryParams}`
+      ? `http://localhost:${DEV_SERVER_PORT}/#/detail?${queryParams}`
       : `file://${path.join(__dirname, '../renderer/index.html')}#/detail?${queryParams}`;
     detailWindow.loadURL(detailUrl);
 

@@ -21,7 +21,7 @@ export default defineConfig({
     },
     // 开发模式下启用源码映射
     define: {
-      __IS_DEV__: 'process.env.NODE_ENV === "development"'
+      __IS_DEV__: JSON.stringify(process.env.NODE_ENV === 'development')
     }
   },
   preload: {

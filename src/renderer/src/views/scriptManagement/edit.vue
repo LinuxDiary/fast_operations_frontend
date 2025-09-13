@@ -1,59 +1,49 @@
 <template>
-  <el-dialog v-model="dialogVisble" fullscreen :title="isEdit ? '编辑脚本' : '新增脚本'">
-    <el-form ref="scriptFormRef" :model="scriptForm" :rules="actionRules" label-width="100px" class="demo-form">
-      <el-row>
-        <el-col :span="8">
-          <el-form-item label="名称" prop="name">
-            <el-input v-model="scriptForm.name" placeholder="请输入名称" clearable style="width: 300px" />
-          </el-form-item>
-          <!-- <el-form-item label="排序" prop="index">
+  <el-form ref="scriptFormRef" :model="scriptForm" :rules="actionRules" label-width="100px" class="demo-form">
+    <el-row>
+      <el-col :span="8">
+        <el-form-item label="名称" prop="name">
+          <el-input v-model="scriptForm.name" placeholder="请输入名称" clearable style="width: 300px" />
+        </el-form-item>
+        <!-- <el-form-item label="排序" prop="index">
             <el-input-number :min="1" v-model="scriptForm.index" placeholder="请输入" clearable />
           </el-form-item> -->
-          <el-form-item label="类型" prop="script_type">
-            <el-radio-group :disabled="isEdit" v-model="scriptForm.script_type" @change="handleScriptTypeChange">
-              <el-radio v-for="item in typeList" :key="item" :value="item" :label="item">{{ item }}</el-radio>
-            </el-radio-group>
-            <!-- <el-select v-model="scriptForm.script_type" placeholder="请选择类型" clearable style="width: 300px;"
+        <el-form-item label="类型" prop="script_type">
+          <el-radio-group :disabled="isEdit" v-model="scriptForm.script_type" @change="handleScriptTypeChange">
+            <el-radio v-for="item in typeList" :key="item" :value="item" :label="item">{{ item }}</el-radio>
+          </el-radio-group>
+          <!-- <el-select v-model="scriptForm.script_type" placeholder="请选择类型" clearable style="width: 300px;"
               @change="handleScriptTypeChange">
               <el-option v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
               }}</el-option>
             </el-select> -->
-          </el-form-item>
-          <el-form-item label="云函数" prop="cloud_name" v-if="scriptForm.script_type === 'cloud_func'">
-            <el-select
-              v-model="scriptForm.cloud_name"
-              placeholder="请选择云函数"
-              clearable
-              style="width: 300px"
-              @change="handleCloudeFuncsChange"
-            >
-              <el-option
-                v-for="item in cloudFuncsList"
-                :key="item.key"
-                :value="item.key"
-                :label="item.cloud_desc"
-              ></el-option>
-            </el-select>
-          </el-form-item>
-          <!-- <el-form-item label="描述" prop="description">
+        </el-form-item>
+        <el-form-item label="云函数" prop="cloud_name" v-if="scriptForm.script_type === 'cloud_func'">
+          <el-select v-model="scriptForm.cloud_name" placeholder="请选择云函数" clearable style="width: 300px"
+            @change="handleCloudeFuncsChange">
+            <el-option v-for="item in cloudFuncsList" :key="item.key" :value="item.key"
+              :label="item.cloud_desc"></el-option>
+          </el-select>
+        </el-form-item>
+        <!-- <el-form-item label="描述" prop="description">
             <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 300px;" />
           </el-form-item> -->
-          <el-form-item label="描述">
-            <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 300px" />
-          </el-form-item>
-          <el-form-item label="标签">
-            <TagSelector v-model="scriptForm.tags" type="script" />
-          </el-form-item>
-          <!-- <el-form-item label="环境" prop="env">
+        <el-form-item label="描述">
+          <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 300px" />
+        </el-form-item>
+        <el-form-item label="标签">
+          <TagSelector v-model="scriptForm.tags" type="script" />
+        </el-form-item>
+        <!-- <el-form-item label="环境" prop="env">
             <el-input v-model="scriptForm.env" placeholder="请输入环境" clearable style="width: 300px;" />
           </el-form-item>
           <el-form-item label="工作目录" prop="work_dir">
             <el-input v-model="scriptForm.work_dir" placeholder="请输入工作目录" clearable style="width: 300px;" />
           </el-form-item> -->
-          <!-- <el-form-item label="本地执行" prop="local">
+        <!-- <el-form-item label="本地执行" prop="local">
             <el-switch v-model="scriptForm.local" active-text="是" inactive-text="否" />
           </el-form-item> -->
-          <!-- <el-form-item label="配置文件名称" prop="cfg">
+        <!-- <el-form-item label="配置文件名称" prop="cfg">
             <el-select v-model="scriptForm.config_file_name" style="width: 300px;" filterable allow-create
               default-first-option>
               <template #header>
@@ -71,53 +61,36 @@
 </el-select>
 </el-form-item> -->
 
-          <el-form-item label="云函数变量" prop="cloud_params" v-if="scriptForm.script_type === 'cloud_func'">
-            <anylysisScript
-              v-if="scriptForm.form_str && scriptForm.cloud_params"
-              :key="cloudParamsKeys"
-              :typeObj="TypeParser.parseType(scriptForm.form_str)"
-              v-model="scriptForm.cloud_params"
-              style="width: 100%"
-            />
-          </el-form-item>
+        <el-form-item label="云函数变量" prop="cloud_params" v-if="scriptForm.script_type === 'cloud_func'">
+          <anylysisScript v-if="scriptForm.form_str && scriptForm.cloud_params" :key="cloudParamsKeys"
+            :typeObj="TypeParser.parseType(scriptForm.form_str)" v-model="scriptForm.cloud_params"
+            style="width: 100%" />
+        </el-form-item>
 
-          <el-form-item label="自定义字段" prop="env" v-else>
-            <!-- <ObjectInput :model-value="scriptForm.parameters" @update:modelValue="(val: any) => {
+        <el-form-item label="自定义字段" prop="env" v-else>
+          <!-- <ObjectInput :model-value="scriptForm.parameters" @update:modelValue="(val: any) => {
               scriptForm.parameters = val
             }" /> -->
-            <customFieldBuilder v-model="scriptForm.form_str" style="width: 100%; max-height: calc(100vh - 380px)" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="16">
-          <el-form-item>
-            <el-button @click="handleExportScript">导出脚本</el-button>
-          </el-form-item>
-          <el-form-item prop="scirpt">
-            <div class="code-box">
-              <codeEdit
-                v-model="scriptForm.cmd"
-                ref="codeEditRef"
-                :options="{ language: 'shell', fontSize: 14 }"
-                codeHeight="100%"
-              />
-            </div>
-          </el-form-item>
-        </el-col>
-      </el-row>
-    </el-form>
-    <template #footer>
-      <el-button @click="dialogVisble = false">取消</el-button>
-      <el-button type="primary" @click="handleAddScriptConfirm">确定</el-button>
-    </template>
-  </el-dialog>
+          <customFieldBuilder v-model="scriptForm.form_str" style="width: 100%; max-height: calc(100vh - 380px)" />
+        </el-form-item>
+      </el-col>
+      <el-col :span="16">
+        <el-form-item>
+          <el-button @click="handleExportScript">导出脚本</el-button>
+        </el-form-item>
+        <el-form-item prop="scirpt">
+          <div class="code-box">
+            <codeEdit v-model="scriptForm.cmd" ref="codeEditRef" :options="{ language: 'shell', fontSize: 14 }"
+              codeHeight="100%" />
+          </div>
+        </el-form-item>
+      </el-col>
+    </el-row>
+  </el-form>
+  <div class="dialog-footer">
 
-  <!-- 上传弹窗 -->
-  <UploadDialog
-    v-model="uploadDialogVisible"
-    :related-id="currentUploadId"
-    @success="handleUploadSuccess"
-    @error="handleUploadError"
-  />
+    <el-button type="primary" @click="handleAddScriptConfirm">保存并关闭窗口</el-button>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -130,8 +103,9 @@ import TagSelector from '@/components/TagSelector/index.vue';
 import customFieldBuilder from '@/components/fast-form/builder/index.vue';
 import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
 import TypeParser from '@/components/fast-form/utils/analysis';
+import { useRoute } from 'vue-router';
+import { windowCommunication } from '@renderer/utils/windowCommunication';
 const typeList = ['shell', 'javascript', 'ansible', 'cloud_func'];
-const dialogVisble = ref(false);
 const isEdit = ref(false);
 const scriptForm = ref<any>({
   form_str: '',
@@ -168,7 +142,6 @@ const open = async (row?: Script) => {
       currentCloudParam.value.cloud_params = row.cloud_params;
       formatData(currentCloudParam.value);
     }
-    dialogVisble.value = true;
     await nextTick();
     codeEditRef.value.setEditValue(row.cmd);
   } else {
@@ -185,7 +158,6 @@ const open = async (row?: Script) => {
       cmd: '',
       form_str: '',
     };
-    dialogVisble.value = true;
     await nextTick();
     codeEditRef.value.setEditValue('');
   }
@@ -210,114 +182,6 @@ const handleAddScriptConfirm = async () => {
         // 安全处理包含特殊字符的值
         let value = params.cloud_params[item.key];
         if (typeof value === 'string') {
-          // #!/bin/bash
-          // #=============================================
-          // # Flutter 多环境打包脚本 (macOS 兼容)
-          // # 用法: PROJECT_NAME=superbullb ./build.sh
-          // #=============================================
-
-          // set -euo pipefail
-
-          // # ==============================================
-          // # 1. 环境变量参数处理（使用默认值）
-          // # ==============================================
-          // echo "🔧 1. 环境变量参数处理"
-
-          // PROJECT_NAME="${PROJECT_NAME:-superbullb}"
-          // APP_DIR="${APP_DIR:-/Users/caiweiyan/Documents/project/appchat}"
-          // APP_DISPLAY_NAME="${APP_DISPLAY_NAME:-超牛的}"
-          // PACKAGE_ID="${PACKAGE_ID:-com.ht.imapp}"
-          // ICON_PATH="${ICON_PATH:-assets/logo/launcher.png}"
-          // BASE_URL="${BASE_URL:-im.superbullb.com}"
-          // THEME="${THEME:-defaultTheme}"
-          // JPUSH_KEY="${JPUSH_KEY:-bb570f67ff883a3b26472729}"
-          // MAIN_VERSION="${MAIN_VERSION:-1.3.3}"
-          // TEAM_ID="${TEAM_ID:-3R6SZD5M6A}"
-
-          // # 校验必填参数
-          // if [ -z "$PROJECT_NAME" ]; then
-          //   echo "❌ 错误：请通过环境变量 PROJECT_NAME 指定项目名"
-          //   exit 1
-          // fi
-
-          // echo "✅ 当前项目名: $PROJECT_NAME"
-          // echo "✅ 应用目录: $APP_DIR"
-
-          // # ==============================================
-          // # 2. 进入 app 目录
-          // # ==============================================
-          // echo "📁 2. 进入 app 目录并检查"
-
-          // if [ ! -d "$APP_DIR" ]; then
-          //   echo "❌ 错误：目录 $APP_DIR 不存在"
-          //   exit 1
-          // fi
-
-          // cd "$APP_DIR" || {
-          //   echo "❌ 无法进入目录 $APP_DIR"
-          //   exit 1
-          // }
-
-          // echo "✅ 已进入目录: $(pwd)"
-
-          // # ==============================================
-          // # 3. 修改 pubspec.yaml
-          // # ==============================================
-          // echo "📝 3. 修改 pubspec.yaml 配置"
-
-          // PUBSPEC_FILE="pubspec.yaml"
-          // if [ ! -f "$PUBSPEC_FILE" ]; then
-          //   echo "❌ 错误：$PUBSPEC_FILE 文件不存在"
-          //   exit 1
-          // fi
-
-          // # 3.1 备份原文件
-          // BACKUP_FILE="${PUBSPEC_FILE}.backup.$(date +%Y%m%d_%H%M%S)"
-          // cp "$PUBSPEC_FILE" "$BACKUP_FILE"
-          // echo "✅ 已备份原文件: $BACKUP_FILE"
-
-          // # 3.2 更新版本号（macOS sed 语法）
-          // sed -i '' "s/version: .*/version: $MAIN_VERSION/" "$PUBSPEC_FILE"
-          // echo "✅ 版本号已更新为: $MAIN_VERSION"
-
-          // # 3.3 生成新的 flavors 配置（临时文件）
-          // TEMP_FLAVORS=$(mktemp)
-          // cat > "$TEMP_FLAVORS" << EOF
-          //     $PROJECT_NAME:
-          //       app:
-          //         name: "$APP_DISPLAY_NAME"
-          //         bundleId: "$PACKAGE_ID"
-          //       android:
-          //         applicationId: "$PACKAGE_ID"
-          //         icon: "$ICON_PATH"
-          //       ios:
-          //         bundleId: "$PACKAGE_ID"
-          //         icon: "$ICON_PATH"
-          //         infoPlist:
-
-          // EOF
-
-          // # 3.4 使用 awk 替换 flavors 区域
-          // awk -v project="$PROJECT_NAME" \
-          //     -v content_file="$TEMP_FLAVORS" \
-          //     '
-          // BEGIN { in_flavors = 0; flavors_found = 0 }
-
-          // # 匹配 flavors: 行
-          // /^[[:space:]]*flavors:[[:space:]]*$/ {
-          //     print $0
-          //     while ((getline line < content_file) > 0) {
-          //         print line
-          //     }
-          //     close(content_file)
-          //     in_flavors = 1
-          //     flavors_found = 1
-          //     if (match($0, /^[[:space:]]*/)) {
-          //         indent = RLENGTH
-          //     } else {
-          //         indent = 0
-          //     }
-          //     next
           // 先还原可能已经转义的字符，避免重复转义
           value = value.replace(/\\\\/g, '\\').replace(/\\"/g, '"');
           // 然后进行正确的转义
@@ -328,8 +192,8 @@ const handleAddScriptConfirm = async () => {
     });
     params.cloud_params = currentCloudParam.value.cloud_params;
   }
-  if (isEdit.value) {
-    try {
+  try {
+    if (isEdit.value) {
       if (params.cloud_params === '') {
         params.cloud_params = [];
       }
@@ -337,23 +201,37 @@ const handleAddScriptConfirm = async () => {
         ...params,
       });
       ElMessage.success('修改成功');
-      dialogVisble.value = false;
       emit('close');
-    } catch {}
-    return;
+    } else {
+      if (params.cloud_params === '') {
+        params.cloud_params = [];
+      }
+      await script.create(params);
+      ElMessage.success('添加成功');
+      emit('close');
+    }
+  } catch (error) {
+    console.error(error)
+  } finally {
+    const formData = { ...scriptForm.value };
+    windowCommunication.sendOperationComplete('main', 'script-save', true, {
+      operation: isEdit.value ? 'update' : 'create',
+      scriptId: formData.id
+    });
+    setTimeout(() => {
+      if (window.electronAPI) {
+        window.electronAPI.closeCurrentWindow();
+      }
+    }, 500);
+    // 关闭窗口
   }
+
   // const params = {
   //   ...scriptForm.value,
   // }
-  if (params.cloud_params === '') {
-    params.cloud_params = [];
-  }
-  try {
-    await script.create(params);
-    ElMessage.success('添加成功');
-    dialogVisble.value = false;
-    emit('close');
-  } catch {}
+
+
+
 };
 
 const cloudFuncsList = ref<any>([]);
@@ -420,16 +298,6 @@ const handleCloudeFuncsChange = (value: string) => {
     // cloudFuncParams.value = []
   }
 };
-// [
-//     {
-//       "label": "",
-//       "value": ""
-//     },
-//     {
-//       "label": "",
-//       "value": ""
-//     }
-//   ]
 const cloudBuildMachine = ref<any>([]);
 const getCloudBuildMachine = async () => {
   getTaskList().then(res => {
@@ -461,28 +329,7 @@ const handleScriptTypeChange = (value: string) => {
   scriptForm.value.cloud_params = '';
   scriptForm.value.form_str = '';
 };
-/**
- * 处理云函数参数更新
- * @param params 更新后的参数列表
- */
-const handleCloudParamsUpdate = (params: any[]) => {
-  scriptForm.value.cloud_params = params;
-};
 
-const isCover = ref(false);
-
-/**
- * 打开上传弹窗
- * @param id - 关联的模板ID
- */
-const uploadFile = (cover = false) => {
-  isCover.value = cover;
-  // currentUploadId.value = formData.value.id;
-  uploadDialogVisible.value = true;
-};
-// 上传弹窗相关状态
-const uploadDialogVisible = ref(false);
-const currentUploadId = ref('');
 
 /**
  * 导出脚本文件
@@ -535,40 +382,60 @@ const actionRules = {
   name: [{ required: true, message: '请输入名称' }],
   script_type: [{ required: true, message: '请输入脚本类型' }],
 };
+const route = useRoute();
+// 定义Props
+interface Props {
+  scriptId?: string;
+  windowId?: string;
+  useDialog?: boolean;
+}
+const props = withDefaults(defineProps<Props>(), {
+  scriptId: '',
+  windowId: '',
+  useDialog: true
+});
 
-/**
- * 上传成功回调
- * @param files - 上传成功的文件列表
- */
-const handleUploadSuccess = async (fileName: string) => {
-  // ElMessage.success('文件上传成功');
-  console.log('fileName', fileName);
-  uploadDialogVisible.value = false;
-  // 可以在这里刷新列表或执行其他操作
-  // getData();
-  // await getFileListData(formData.value.id)
-  if (isCover.value && !scriptForm.value.config_file_name) {
-    scriptForm.value.config_file_name = fileName;
+const getScriptId = (): string => {
+  if (props.scriptId) {
+    return props.scriptId;
+  }
+  if (route.query.id) {
+    return route.query.id as string;
+  }
+  return '';
+};
+// 初始化脚本数据
+const initScriptData = async () => {
+  const scriptId = getScriptId();
+  if (scriptId) {
+    try {
+      const res = await script.detail(scriptId);
+      open(res)
+      // Object.assign(scriptForm.value, res.data);
+    } catch (error) {
+      console.error('获取脚本详情失败:', error);
+      ElMessage.error('获取脚本详情失败');
+    }
+  } else {
+    open()
   }
 };
 onMounted(() => {
   getCloudeFuncs();
-});
-defineExpose({ open });
+  initScriptData();
 
-/**
- * 上传失败回调
- * @param error - 错误信息
- */
-const handleUploadError = (error: any) => {
-  console.error('上传失败:', error);
-  ElMessage.error('文件上传失败');
-};
+
+});
 </script>
 
 <style lang="scss" scoped>
 .code-box {
   height: calc(100vh - 200px);
   width: 100%;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
 }
 </style>

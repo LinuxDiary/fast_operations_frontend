@@ -10,6 +10,7 @@
 
 // 路由:修改成本数据 post /Cost/update
 
+import Detail from '@renderer/views/project/detail.vue';
 import request from './request';
 export type * from './type';
 
@@ -449,6 +450,9 @@ export const script = {
   },
   delete: (data: any): Promise<any> => {
     return request.post('/action-script/delete-many', data);
+  },
+  detail: (data: any): Promise<any> => {
+    return request.get('/action-script/' + data);
   },
 };
 

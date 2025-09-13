@@ -5,15 +5,17 @@
       <div class="window-title">{{ windowTitle }}</div>
       <WindowControls />
     </div>
-    
+
     <!-- 动态组件内容 -->
     <div class="detail-content">
       <component 
         :is="currentComponent" 
-        v-if="currentComponent"
-        :project-id="projectId"
+        v-if="currentComponent" 
+        :project-id="projectId" 
+        :script-id="scriptId"
         :window-id="windowId"
-        @send-message="handleSendMessage"
+        :use-dialog="false"
+        @send-message="handleSendMessage" 
       />
       <div v-else class="loading">
         <el-loading-spinner />
@@ -32,11 +34,13 @@ const route = useRoute();
 const currentComponent = ref(null);
 const windowTitle = ref('详情窗口');
 const projectId = ref('');
+const scriptId = ref('');
 const windowId = ref('');
 
 // 组件映射
 const componentMap = {
   'project-detail': () => import('@/views/project/detail.vue'),
+  'script-edit': () => import('@/views/scriptManagement/edit.vue'),
   // 可以添加更多组件映射
 };
 
@@ -62,11 +66,18 @@ onMounted(async () => {
   const title = route.query.title as string;
   const id = route.query.id as string;
   const wId = route.query.windowId as string;
-  
+
   windowTitle.value = title || '详情窗口';
-  projectId.value = id || '';
-  windowId.value = wId || '';
   
+  // 根据组件类型设置对应的ID
+  if (component === 'project-detail') {
+    projectId.value = id || '';
+  } else if (component === 'script-edit') {
+    scriptId.value = id || '';
+  }
+  
+  windowId.value = wId || '';
+
   // 动态加载组件
   if (component && componentMap[component]) {
     try {
@@ -76,7 +87,7 @@ onMounted(async () => {
       console.error('加载组件失败:', error);
     }
   }
-  
+
   // 监听窗口间消息
   if (window.electronAPI) {
     window.electronAPI.onDetailWindowMessage(handleReceiveMessage);
@@ -101,25 +112,29 @@ onUnmounted(() => {
 }
 
 .window-controls {
-  height: 32px;
+  height: 44px;
   background: #ffffff;
   border-bottom: 1px solid #e0e0e0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 16px;
-  -webkit-app-region: drag;
-  
+  padding:0 6px 0 16px;
+
   .window-title {
     font-size: 14px;
     color: #333;
     font-weight: 500;
+    flex: 1;
+    -webkit-app-region: drag;
+
   }
 }
 
 .detail-content {
+  padding: 10px;
   flex: 1;
-  overflow: hidden;
+  overflow: auto;
+  background: #ffffff;
 }
 
 .loading {
@@ -128,7 +143,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   height: 100%;
-  
+
   p {
     margin-top: 16px;
     color: #666;

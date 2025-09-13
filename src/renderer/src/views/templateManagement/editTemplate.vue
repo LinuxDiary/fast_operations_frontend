@@ -465,6 +465,7 @@ const handleResourceChange = (val: any) => {
   align-items: center;
   flex-direction: column;
 }
+
 .el-form-item .el-form-item {
   margin-bottom: 18px;
 }

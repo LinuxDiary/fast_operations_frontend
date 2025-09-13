@@ -40,6 +40,7 @@ export default tseslint.config(
       'vue/require-default-prop': 'off',
       'vue/multi-word-component-names': 'off',
       'vue/attributes-order': 'off', // 禁用属性顺序检查
+      'vue/v-on-event-hyphenation': 'off', // 关闭事件名连字符检查
       'vue/block-lang': [
         'error',
         {

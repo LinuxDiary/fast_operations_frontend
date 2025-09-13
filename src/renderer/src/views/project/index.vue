@@ -147,7 +147,7 @@ const handleOpenDetail = async (row: any) => {
           id: row.id
         }
       });
-      
+
       if (result.success) {
         console.log('详情窗口打开成功');
       } else {

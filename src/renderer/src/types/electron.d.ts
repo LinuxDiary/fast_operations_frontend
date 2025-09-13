@@ -268,6 +268,7 @@ interface ElectronAPI {
   onTerminalData: (callback: (data: string) => void) => void;
   onTerminalDisconnected: (callback: () => void) => void;
   removeTerminalListeners: () => void;
+  openDetailWindow: (options: DetailWindowOptions) => void;
 }
 
 // 全局变量类型声明

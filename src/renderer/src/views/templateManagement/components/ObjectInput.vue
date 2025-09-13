@@ -25,12 +25,27 @@ import { ref, watch, nextTick } from 'vue';
 /**
  * 对象输入组件的属性定义
  */
-type Props = ObjectInputProps;
+interface Props {
+  /** 对象值 */
+  modelValue: Record<string, any>;
+  /** 只读键列表 */
+  readonlyKeys?: string[];
+  /** 是否禁用 */
+  disabled?: boolean;
+  /** 占位符 */
+  placeholder?: {
+    key?: string;
+    value?: string;
+  };
+}
 
 /**
  * 组件事件定义
  */
-type Emits = ObjectInputEmits;
+interface Emits {
+  /** 更新对象值 */
+  (e: 'update:modelValue', value: Record<string, any>): void;
+}
 
 /**
  * 组件属性
