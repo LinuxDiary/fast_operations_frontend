@@ -540,7 +540,7 @@ const restartApp = async () => {
 // 获取当前版本
 const getCurrentVersion = async () => {
   try {
-    const packageJson = await import('../../../package.json')
+    const packageJson = await import('../../../../../package.json')
     currentVersion.value = packageJson.version
   } catch (error) {
     console.error('获取版本信息失败:', error)
