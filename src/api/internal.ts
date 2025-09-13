@@ -230,6 +230,14 @@ export const administrator = {
   deleteAdministrator: (data: any): Promise<any> => {
     return request.post(`/admins/delete`, data);
   },
+  // 获取totp二维码
+  getTotpQrcode: (data: { admin_id: number | string }): Promise<any> => {
+    return request.post(`/totpQrcode`, data);
+  },
+  // 验证Totp令牌
+  verifyTotpToken: (data: { admin_id: number | string; code: string }): Promise<any> => {
+    return request.post(`/verify-totp`, data);
+  },
 };
 
 // 工单模块

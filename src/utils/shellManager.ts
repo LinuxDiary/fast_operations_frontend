@@ -44,7 +44,7 @@ export class ShellManager {
   /**
    * 打开单个服务器的Shell
    */
-  handleShell(server: ServerInfo) {
+  handleShell(server: ServerInfo | any) {
     // 检测是否在Electron环境
     const isElectron = !!(window as any).electronAPI
     if (isElectron) {
@@ -133,7 +133,7 @@ export class ShellManager {
   /**
    * 在浏览器新窗口中打开Shell（支持多tab）
    */
-  private openShellInBrowserWindow(server: ServerInfo) {
+  private openShellInBrowserWindow(server: ServerInfo | any) {
     const shellWindowKey = 'shell_main_window'
     let shellWindow = openedShellWindows.value.get(shellWindowKey) as any
 
@@ -147,9 +147,12 @@ export class ShellManager {
       const serverId = this.getServerId(server)
       const serverName = server.name
       const { host, port } = this.getConnectionInfo(server)
+      
+      // 将完整的server数据编码为URL参数
+      const serverDataParam = encodeURIComponent(JSON.stringify(server))
 
-      // 创建新的shell窗口
-      const shellUrl = `#/shell?mode=multi&serverId=${serverId}&serverName=${encodeURIComponent(serverName)}&host=${host}&port=${port}`
+      // 创建新的shell窗口，传递完整的server数据
+      const shellUrl = `#/shell?mode=multi&serverId=${serverId}&serverName=${encodeURIComponent(serverName)}&host=${host}&port=${port}&serverData=${serverDataParam}`
       shellWindow = window.open(
         shellUrl,
         shellWindowKey,
@@ -184,7 +187,8 @@ export class ShellManager {
           id: serverId,
           name: serverName,
           host,
-          port
+          port,
+          serverData: server // 传递完整的server数据
         }
       }, '*')
     }

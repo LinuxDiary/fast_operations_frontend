@@ -1,161 +1,160 @@
-import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
-import { script } from '@/api'
-import { ElMessage } from 'element-plus'
-import { debounce } from 'lodash-es'
+import { defineStore } from 'pinia';
+import { ref, computed } from 'vue';
+import { script } from '@/api';
+import { ElMessage } from 'element-plus';
+import { debounce } from 'lodash-es';
 
 interface ScriptItem {
-  id: string
-  name: string
-  remark?: string
-  cfid?: string
-  create_time?: string
-  update_time?: string
-  tags?: string[]
-  description?: string
-  script_type?: string
-  form_str?: string
+  id: string;
+  name: string;
+  remark?: string;
+  cfid?: string;
+  create_time?: string;
+  update_time?: string;
+  tags?: string[];
+  description?: string;
+  script_type?: string;
+  form_str?: string;
 }
 
 interface ScriptState {
-  scriptList: ScriptItem[]
-  loading: boolean
-  hasMore: boolean
-  total: number
+  scriptList: ScriptItem[];
+  loading: boolean;
+  hasMore: boolean;
+  total: number;
   pagination: {
-    page: number
-    size: number
-  }
-  searchKeyword: string
-  lastFetchTime: number
-  cacheExpireTime: number // 缓存过期时间（毫秒）
+    page: number;
+    size: number;
+  };
+  searchKeyword: string;
+  lastFetchTime: number;
+  cacheExpireTime: number; // 缓存过期时间（毫秒）
 }
 
 export const useScriptStore = defineStore('script', () => {
   // 状态
-  const scriptList = ref<ScriptItem[]>([])
-  const loading = ref(false)
-  const hasMore = ref(true)
-  const total = ref(0)
-  const searchKeyword = ref('')
-  const lastFetchTime = ref(0)
-  const lastRequestTime = ref(0) // 用于组件级别的刷新检查
-  const cacheExpireTime = 5 * 60 * 1000 // 5分钟缓存
+  const scriptList = ref<ScriptItem[]>([]);
+  const loading = ref(false);
+  const hasMore = ref(true);
+  const total = ref(0);
+  const searchKeyword = ref('');
+  const lastFetchTime = ref(0);
+  const lastRequestTime = ref(0); // 用于组件级别的刷新检查
+  const cacheExpireTime = 5 * 60 * 1000; // 5分钟缓存
 
   const pagination = ref({
     page: 1,
-    size: 50 // 增加每页数量，减少请求次数
-  })
+    size: 999, // 增加每页数量，减少请求次数
+  });
 
   // 计算属性
   const isDataFresh = computed(() => {
-    return Date.now() - lastFetchTime.value < cacheExpireTime
-  })
+    return Date.now() - lastFetchTime.value < cacheExpireTime;
+  });
 
   // 当前是否在搜索状态
   const isSearching = computed(() => {
-    return !!searchKeyword.value
-  })
+    return !!searchKeyword.value;
+  });
 
   // 获取脚本列表
   const getScriptList = async (reset = false, forceRefresh = false, keyword = '') => {
     // 如果有搜索关键词，总是发送请求
     // 如果没有关键词且数据是新鲜的且不是强制刷新，直接返回
     if (!keyword && !forceRefresh && !reset && scriptList.value.length > 0 && isDataFresh.value) {
-      return
+      return;
     }
 
-    if (loading.value) return
+    if (loading.value) return;
 
     try {
-      loading.value = true
+      loading.value = true;
 
       if (reset) {
-        pagination.value.page = 1
+        pagination.value.page = 1;
       }
 
       const params: any = {
         page: pagination.value.page,
-        size: pagination.value.size
-      }
+        size: pagination.value.size,
+      };
 
       // 如果有搜索关键词，添加到请求参数中
       if (keyword) {
-        params.name = keyword
-        params.remark = keyword
+        params.name = keyword;
+        params.remark = keyword;
       }
 
-      const res = await script.getList(params)
+      const res = await script.getList(params);
 
       if (reset || pagination.value.page === 1) {
-        scriptList.value = res.list || []
+        scriptList.value = res.list || [];
       } else {
-        scriptList.value.push(...(res.list || []))
+        scriptList.value.push(...(res.list || []));
       }
 
-      total.value = res.total || 0
-      hasMore.value = scriptList.value.length < total.value
+      total.value = res.total || 0;
+      hasMore.value = scriptList.value.length < total.value;
 
       // 只有在非搜索状态下才更新缓存时间
       if (!keyword) {
-        lastFetchTime.value = Date.now()
+        lastFetchTime.value = Date.now();
       }
-
     } catch (error) {
-      console.error('获取脚本列表失败:', error)
-      ElMessage.error('获取脚本列表失败')
+      console.error('获取脚本列表失败:', error);
+      ElMessage.error('获取脚本列表失败');
     } finally {
-      loading.value = false
+      loading.value = false;
     }
-  }
+  };
 
   // 加载更多数据
   const loadMore = async () => {
-    if (!hasMore.value || loading.value) return
+    if (!hasMore.value || loading.value) return;
 
-    pagination.value.page++
-    await getScriptList(false, false, searchKeyword.value)
-  }
+    pagination.value.page++;
+    await getScriptList(false, false, searchKeyword.value);
+  };
 
   // 搜索脚本（远程搜索）
   const searchScripts = debounce(async (keyword: string) => {
-    searchKeyword.value = keyword
+    searchKeyword.value = keyword;
     if (keyword.trim()) {
       // 有搜索关键词时，发送远程请求
-      await getScriptList(true, false, keyword.trim())
+      await getScriptList(true, false, keyword.trim());
     } else {
       // 清空搜索时，恢复原始数据
-      await getScriptList(true, false)
+      await getScriptList(true, false);
     }
-  }, 300)
+  }, 300);
 
   // 刷新数据
   const refreshData = async () => {
-    searchKeyword.value = ''
-    await getScriptList(true, true)
-  }
+    searchKeyword.value = '';
+    await getScriptList(true, true);
+  };
 
   // 根据ID查找脚本
   const findScriptById = (id: string): ScriptItem | undefined => {
-    return scriptList.value.find(item => item.id === id)
-  }
+    return scriptList.value.find(item => item.id === id);
+  };
 
   // 清除缓存
   const clearCache = () => {
-    scriptList.value = []
-    lastFetchTime.value = 0
-    searchKeyword.value = ''
-    pagination.value.page = 1
-    hasMore.value = true
-    total.value = 0
-  }
+    scriptList.value = [];
+    lastFetchTime.value = 0;
+    searchKeyword.value = '';
+    pagination.value.page = 1;
+    hasMore.value = true;
+    total.value = 0;
+  };
 
   // 初始化数据（如果需要）
   const initializeData = async () => {
     if (scriptList.value.length === 0 || !isDataFresh.value) {
-      await getScriptList(true)
+      await getScriptList(true);
     }
-  }
+  };
 
   return {
     // 状态
@@ -180,6 +179,6 @@ export const useScriptStore = defineStore('script', () => {
     refreshData,
     findScriptById,
     clearCache,
-    initializeData
-  }
-})
+    initializeData,
+  };
+});

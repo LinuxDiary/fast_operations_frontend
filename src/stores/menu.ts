@@ -114,6 +114,14 @@ export const useMenuStore = defineStore('menu', () => {
             icon: 'cloud-serve',
           },
         },
+        {
+          path: '/awsStatement',
+          name: 'awsStatement',
+          meta: {
+            title: 'aws账户账单',
+            icon: 'order',
+          },
+        },
       ],
     },
     {
