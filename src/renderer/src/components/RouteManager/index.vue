@@ -112,6 +112,7 @@ import { ArrowDown, ArrowUp, Edit, Delete, Loading } from '@element-plus/icons-v
 import { useRoutesStore, type RouteItem } from '@/stores/routes'
 import { envManager } from '@/utils/envManager'
 import { routeInterceptor, testRouteConnection } from '@/utils/routeInterceptor'
+import { useUserStore } from '@renderer/stores/user'
 
 const visible = ref(false)
 const showAddDialog = ref(false)
@@ -198,13 +199,9 @@ const handleSwitchRoute = async (id: string) => {
     await updateGlobalRoute(targetRoute)
 
     // 检测是否在Electron环境中，如果是则刷新页面
-    const isElectron = !!(window as any).electronAPI
-    if (isElectron) {
-      // 延迟刷新，让用户看到切换成功的提示
-      setTimeout(() => {
-        window.location.reload()
-      }, 1000)
-    }
+    // 延迟刷新，让用户看到切换成功的提示
+    window.location.reload()
+    useUserStore().token = ''
   }
 
   visible.value = false
@@ -383,7 +380,7 @@ onMounted(() => {
   refreshAllRoutes()
   timer.value = setInterval(() => {
     refreshAllRoutes()
-  }, 1000 * 60 )
+  }, 1000 * 60)
 })
 
 onUnmounted(() => {
@@ -457,6 +454,7 @@ onUnmounted(() => {
 
 .route-manager {
   padding: 4px;
+
   .header {
     display: flex;
     align-items: center;
