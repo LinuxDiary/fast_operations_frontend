@@ -21,13 +21,19 @@
               <el-tag v-else type="info">未选择脚本</el-tag>
             </div>
             <el-form :model="script" label-width="90px" class="script-form">
-              <el-form-item label="脚本名称">
+              <el-form-item label="脚本">
                 <SelectScript
                   style="width: 100%"
                   v-model="script.script_id"
                   @change="value => handleScriptChange(index, value)"
                   placeholder="选择脚本"
                 />
+              </el-form-item>
+              <el-form-item label="名称">
+                <el-input v-model="script.name" clearable />
+              </el-form-item>
+              <el-form-item label="备注">
+                <el-input v-model="script.remark" clearable />
               </el-form-item>
               <el-form-item label="运行环境" prop="run_env" v-if="isPorject">
                 <template #label>
@@ -61,9 +67,7 @@
               <el-form-item label="标签" v-if="script.tags && script.tags.length > 0">
                 <el-tag v-for="tag in script.tags" :key="tag" style="margin-right: 8px">{{ tag }}</el-tag>
               </el-form-item>
-              <el-form-item label="备注">
-                <el-input v-model="script.remark" clearable />
-              </el-form-item>
+
               <el-form-item label="描述" v-if="script.description">
                 <div class="description-text">{{ script.description }}</div>
               </el-form-item>
