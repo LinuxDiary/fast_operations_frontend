@@ -1260,7 +1260,7 @@ ipcMain.handle('load-default-script', async () => {
     // 在生产环境中使用正确的资源路径
     let scriptPath;
     if (isDev) {
-      scriptPath = path.join(__dirname, '../../../../resources/快速运维一键环境初始化.sh');
+      scriptPath = path.join(__dirname, '../../../resources/快速运维一键环境初始化.sh');
     } else {
       // 生产环境中，资源文件在resources目录下
       scriptPath = path.join(process.resourcesPath, 'app.asar.unpacked/public/快速运维一键环境初始化.sh');
@@ -1293,7 +1293,7 @@ ipcMain.handle('get-default-app-path', async () => {
     // 在生产环境中使用正确的资源路径
     let appPath;
     if (isDev) {
-      appPath = path.join(__dirname, '../../../../resources/dist.zip');
+      appPath = path.join(__dirname, '../../../resources/dist.zip');
     } else {
       // 生产环境中，资源文件在resources目录下
       appPath = path.join(process.resourcesPath, 'app.asar.unpacked/public/dist.zip');

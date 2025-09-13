@@ -284,7 +284,11 @@ const editScript = (index: number) => {
   selectScript(index);
 };
 const drawerTitle = computed(() => {
-  return isEdit.value ? (props.isPorject ? '编辑项目' : '编辑模板') : props.isPorject ? '创建项目' : '创建模板';
+  console.log(formData.value.name);
+  return (
+    formData.value.name ||
+    (isEdit.value ? (props.isPorject ? '编辑项目' : '编辑模板') : props.isPorject ? '创建项目' : '创建模板')
+  );
 });
 
 const handleTemplateChange = async (val: any) => {

@@ -42,6 +42,16 @@
                   {{ item.name || item.remark || item.script_entity.name }}
                 </el-button>
               </el-tooltip>
+              <el-button
+                v-else
+                :loading="loadingButtion === item.id"
+                size="large"
+                style="margin-bottom: 8px"
+                plain
+                @click="handleButtonClick('script', item)"
+              >
+                {{ item.name || item.remark || item.script_entity.name }}
+              </el-button>
             </template>
           </template>
           <el-empty v-else description="请选择分组"></el-empty>
