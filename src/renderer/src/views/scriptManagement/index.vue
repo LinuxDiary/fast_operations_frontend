@@ -22,9 +22,17 @@
         </el-form>
       </div>
       <div class="create_btn host-actions">
-        <el-button id="create-host-btn" type="primary" @click="createScriptHandler" style="text-align: right"
-          >创建脚本</el-button
-        >
+        <div class="left-actions">
+          <el-button id="create-host-btn" type="primary" @click="createScriptHandler"> 创建脚本 </el-button>
+        </div>
+        <div class="right-actions">
+          <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange">
+            全选
+          </el-checkbox>
+          <el-button type="danger" :disabled="selectedIds.length === 0" @click="handleBatchDelete">
+            批量删除 ({{ selectedIds.length }})
+          </el-button>
+        </div>
       </div>
       <div>
         <el-table
@@ -35,7 +43,9 @@
           v-loading="tableLoading"
           class="host-table"
           @cell-dblclick="updateClientConfigHandler"
+          @selection-change="handleSelectionChange"
         >
+          <el-table-column type="selection" width="55"></el-table-column>
           <el-table-column prop="id" label="id">
             <template #default="{ row }">
               <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
@@ -93,7 +103,7 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, reactive } from 'vue';
+import { ref, onMounted, onUnmounted, reactive, computed } from 'vue';
 import { script } from '@/api';
 import editScript from './edit.vue';
 import TagSelector from '@/components/TagSelector/index.vue';
@@ -108,6 +118,33 @@ const query = ref({
 });
 const editScriptRef = ref();
 const listData = ref<any>([]);
+
+// 批量选择相关
+const selectedIds = ref<string[]>([]);
+const selectedScripts = ref<any[]>([]);
+
+// 全选状态
+const isAllSelected = computed({
+  get() {
+    return listData.value.length > 0 && selectedIds.value.length === listData.value.length;
+  },
+  set(value: boolean) {
+    if (value) {
+      selectedIds.value = listData.value.map(item => item.id);
+      selectedScripts.value = [...listData.value];
+      tableRef.value?.toggleAllSelection();
+    } else {
+      selectedIds.value = [];
+      selectedScripts.value = [];
+      tableRef.value?.clearSelection();
+    }
+  },
+});
+
+// 半选状态
+const isIndeterminate = computed(() => {
+  return selectedIds.value.length > 0 && selectedIds.value.length < listData.value.length;
+});
 
 //默认查询
 const getData = async () => {
@@ -136,7 +173,7 @@ const createScriptHandler = async () => {
         windowId: `script-create-${Date.now()}`,
         title: '新增脚本',
         component: 'script-edit',
-        params: {}
+        params: {},
       });
 
       if (result.success) {
@@ -164,8 +201,8 @@ const updateClientConfigHandler = async (row: any) => {
         title: `编辑脚本 - ${row.name}`,
         component: 'script-edit',
         params: {
-          id: row.id
-        }
+          id: row.id,
+        },
       });
 
       if (result.success) {
@@ -196,6 +233,47 @@ const handleDeleteClick = (row: any) => {
     .catch(() => {
       // 取消删除
     });
+};
+
+// 处理表格选择变化
+const handleSelectionChange = (selection: any[]) => {
+  selectedScripts.value = selection;
+  selectedIds.value = selection.map(item => item.id);
+};
+
+// 处理全选变化
+const handleSelectAllChange = (value: boolean) => {
+  isAllSelected.value = value;
+};
+
+// 批量删除
+const handleBatchDelete = async () => {
+  if (selectedIds.value.length === 0) {
+    ElMessage.warning('请先选择要删除的脚本');
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm(`确定要删除选中的 ${selectedIds.value.length} 个脚本吗？`, '批量删除确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+
+    // 使用 Promise.all 并发删除
+    await Promise.all(selectedIds.value.map(id => script.delete({ ids: [id] })));
+
+    ElMessage.success(`成功删除 ${selectedIds.value.length} 个脚本`);
+
+    // 清空选择并刷新列表
+    selectedIds.value = [];
+    selectedScripts.value = [];
+    getData();
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('批量删除失败，请重试');
+    }
+  }
 };
 // 创建项目回调
 const getCloseCallBack = () => {
@@ -324,11 +402,22 @@ const handleCopyInstanceId = async (instanceId: string) => {
 
   .table_date {
     .create_btn {
-      // text-align: right;
       display: flex;
-      // justify-content: space-between;
+      justify-content: space-between;
       align-items: center;
       margin-bottom: 20px;
+
+      .left-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .right-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
 
       .left_buttons {
         margin-left: 10px;

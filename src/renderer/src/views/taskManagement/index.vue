@@ -34,20 +34,30 @@
         </el-form>
       </div>
       <div class="create_btn host-actions">
-        <el-button id="create-host-btn" type="primary" @click="createScriptHandler" style="text-align: right"
-          >创建任务</el-button
-        >
+        <div class="left-actions">
+          <el-button id="create-host-btn" type="primary" @click="createScriptHandler"> 创建任务 </el-button>
+        </div>
+        <div class="right-actions">
+          <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange">
+            全选
+          </el-checkbox>
+          <el-button type="danger" :disabled="selectedIds.length === 0" @click="handleBatchDelete">
+            批量删除 ({{ selectedIds.length }})
+          </el-button>
+        </div>
       </div>
       <div>
         <el-table
           height="calc(100vh - 300px)"
           :data="listData"
           ref="tableRef"
-          row-key="id"
+          row-key="task_id"
           v-loading="tableLoading"
           class="host-table"
           @cell-dblclick="updateClientConfigHandler"
+          @selection-change="handleSelectionChange"
         >
+          <el-table-column type="selection" width="55"></el-table-column>
           <el-table-column prop="task_id" label="id">
             <template #default="{ row }">
               <el-tooltip :content="row.task_id">
@@ -112,7 +122,7 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue';
+import { ref, onMounted, reactive, computed } from 'vue';
 import { script, task } from '@/api';
 import SelectScript from '@/components/selectScript/index.vue';
 import editScript from './edit.vue';
@@ -127,6 +137,33 @@ const query = ref<TaskQueryParams>({
 });
 const editScriptRef = ref<{ open: (row?: TaskInfo) => void }>();
 const listData = ref<TaskInfo[]>([]);
+
+// 批量选择相关
+const selectedIds = ref<string[]>([]);
+const selectedTasks = ref<TaskInfo[]>([]);
+
+// 全选状态
+const isAllSelected = computed({
+  get() {
+    return listData.value.length > 0 && selectedIds.value.length === listData.value.length;
+  },
+  set(value: boolean) {
+    if (value) {
+      selectedIds.value = listData.value.map(item => item.task_id);
+      selectedTasks.value = [...listData.value];
+      tableRef.value?.toggleAllSelection();
+    } else {
+      selectedIds.value = [];
+      selectedTasks.value = [];
+      tableRef.value?.clearSelection();
+    }
+  },
+});
+
+// 半选状态
+const isIndeterminate = computed(() => {
+  return selectedIds.value.length > 0 && selectedIds.value.length < listData.value.length;
+});
 
 //默认查询
 const getData = async (): Promise<void> => {
@@ -171,6 +208,47 @@ const handleDeleteClick = (row: TaskInfo): void => {
     .catch(() => {
       // 取消删除
     });
+};
+
+// 处理表格选择变化
+const handleSelectionChange = (selection: TaskInfo[]): void => {
+  selectedTasks.value = selection;
+  selectedIds.value = selection.map(item => item.task_id);
+};
+
+// 处理全选变化
+const handleSelectAllChange = (value: boolean): void => {
+  isAllSelected.value = value;
+};
+
+// 批量删除
+const handleBatchDelete = async (): Promise<void> => {
+  if (selectedIds.value.length === 0) {
+    ElMessage.warning('请先选择要删除的任务');
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm(`确定要删除选中的 ${selectedIds.value.length} 个任务吗？`, '批量删除确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+
+    // 使用 Promise.all 并发删除
+    await Promise.all(selectedIds.value.map(id => task.delete(id)));
+
+    ElMessage.success(`成功删除 ${selectedIds.value.length} 个任务`);
+
+    // 清空选择并刷新列表
+    selectedIds.value = [];
+    selectedTasks.value = [];
+    getData();
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('批量删除失败，请重试');
+    }
+  }
 };
 // 创建项目回调
 const getCloseCallBack = (): void => {
@@ -291,11 +369,22 @@ const handleCopyInstanceId = async (instanceId: string) => {
 
   .table_date {
     .create_btn {
-      // text-align: right;
       display: flex;
-      // justify-content: space-between;
+      justify-content: space-between;
       align-items: center;
       margin-bottom: 20px;
+
+      .left-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .right-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
 
       .left_buttons {
         margin-left: 10px;
