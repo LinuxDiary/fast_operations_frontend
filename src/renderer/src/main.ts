@@ -36,16 +36,12 @@ self.MonacoEnvironment = {
   },
 };
 import TagSelector from '@/components/TagSelector/index.vue';
-import { vContextMenu } from '@/directives/contextMenu';
 
 monaco.languages.typescript.typescriptDefaults.setEagerModelSync(true);
 
 loader.config({ monaco });
 const app = createApp(App);
 app.component('TagSelector', TagSelector);
-
-// 注册右键菜单指令
-app.directive('context-menu', vContextMenu);
 import piniaPluginPersistence from 'pinia-plugin-persistedstate';
 
 app.use(VueMonacoEditorPlugin);

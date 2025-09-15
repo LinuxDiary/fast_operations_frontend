@@ -339,6 +339,9 @@ const imgList: ImgList = reactive({
   imgloadlist: [],
 });
 
+// const baseUrl = ref(import.meta.env.VITE_API_BASE_URL);
+// const upfiles = ref<any>([]);
+// const fileType = ref([]);
 
 const props = defineProps({
   slsectFile: {

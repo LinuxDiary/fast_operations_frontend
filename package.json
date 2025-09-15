@@ -95,11 +95,11 @@
     "appId": "com.fastops.desktop",
     "productName": "快速运维",
     "directories": {
-      "output": "dist-electron-new"
+      "output": "dist-electron"
     },
     "files": [
       "dist/**/*",
-      "out/**/*",
+      "electron/**/*.cjs",
       "package.json"
     ],
     "nodeGypRebuild": false,

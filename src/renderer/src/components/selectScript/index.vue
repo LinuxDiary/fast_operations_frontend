@@ -37,10 +37,7 @@
         <div class="option-main">
           <continue class="script-warp">
             <div class="script-name">
-              <span class="option-name"
-                >{{ item.name }}
-
-              </span>
+              <span class="option-name">{{ item.name }}</span>
               <el-tooltip effect="light" placement="top">
                 <template #content>
                   <div v-for="tag in item.tags" :key="tag">
@@ -56,7 +53,6 @@
             </div>
 
             <div class="script-type">
-              <el-link type="warning" size="small" @click.stop="handleEditScript(item)">编辑/查看</el-link>
               <el-tag class="script-tag" size="small" type="info">{{ item.script_type }}</el-tag>
               <span class="script-desc">{{ item.description }}</span>
             </div>
@@ -159,16 +155,7 @@ const handleChange = (val: string) => {
   const find = scriptStore.findScriptById(val);
   emit('change', find);
 };
-const handleEditScript = (item: any) => {
-  window?.electronAPI?.openDetailWindow({
-    windowId: `script-detail-${item.id}`,
-    title: `脚本详情 - ${item.name}`,
-    component: 'script-edit',
-    params: {
-      id: item.id,
-    },
-  });
-};
+
 // 刷新数据
 const handleRefresh = async () => {
   localSearchKeyword.value = '';
@@ -242,12 +229,7 @@ onMounted(async () => {
       color: #666;
     }
     .script-type {
-      display: flex;
-      align-items: center;
       margin: 2px 0;
-      .el-tag{
-        margin:0 0 0 4px;
-      }
     }
   }
 }

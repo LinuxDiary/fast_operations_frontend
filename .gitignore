@@ -6,4 +6,3 @@ out
 *.log*
 yarn.lock
 dist-electron
-dist-electron-new

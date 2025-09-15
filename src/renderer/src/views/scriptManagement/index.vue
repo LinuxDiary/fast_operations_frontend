@@ -89,6 +89,7 @@
       />
     </div>
   </div>
+  <editScript ref="editScriptRef" @close="getCloseCallBack" />
   <el-dialog v-model="editDialogVisible" title="修改ssh_user" width="500px">
     <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
       <el-form-item label="ssh_user" prop="ssh_user">
@@ -104,6 +105,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, reactive, computed } from 'vue';
 import { script } from '@/api';
+import editScript from './edit.vue';
 import TagSelector from '@/components/TagSelector/index.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { windowCommunication } from '@/utils/windowCommunication';

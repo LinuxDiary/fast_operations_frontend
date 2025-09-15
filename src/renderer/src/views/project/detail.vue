@@ -5,17 +5,12 @@
         <el-aside width="300px" v-loading="loadingButtion">
           <p>
             分组列表
-            <el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('all')"
-              >执行项目所有任务</el-button
-            >
+            <el-button style="margin-left: 8px" size="small" type="warning"
+              @click="handleButtonClick('all')">执行项目所有任务</el-button>
           </p>
           <el-menu class="project-menu" active-text-color="#000" :default-active="currentMenuIndex">
-            <el-menu-item
-              @click="handleMenuSelect(item, index)"
-              v-for="(item, index) in formData.script_groups"
-              :key="index"
-              :index="index"
-            >
+            <el-menu-item @click="handleMenuSelect(item, index)" v-for="(item, index) in formData.script_groups"
+              :key="index" :index="index">
               <!-- {{ item.name }} -->
               <div class="menu-item">
                 <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
@@ -26,33 +21,13 @@
         <el-main style="padding: 16px; border-left: 1px solid #eee">
           <template v-if="rightGroup">
             <p>
-              指令<el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('group')"
-                >执行分组所有脚本</el-button
-              >
+              指令<el-button style="margin-left: 8px" size="small" type="warning"
+                @click="handleButtonClick('group')">执行分组所有脚本</el-button>
             </p>
-            <template v-for="item in buttonList" :key="item.id">
-              <el-tooltip :content="item.remark" placement="top" v-if="item.remark">
-                <el-button
-                  :loading="loadingButtion === item.id"
-                  size="large"
-                  style="margin-bottom: 8px"
-                  plain
-                  @click="handleButtonClick('script', item)"
-                >
-                  {{ item.name || item.remark || item.script_entity.name }}
-                </el-button>
-              </el-tooltip>
-              <el-button
-                v-else
-                :loading="loadingButtion === item.id"
-                size="large"
-                style="margin-bottom: 8px"
-                plain
-                @click="handleButtonClick('script', item)"
-              >
-                {{ item.name || item.remark || item.script_entity.name }}
-              </el-button>
-            </template>
+            <el-button :loading="loadingButtion === item.id" size="large" style="margin-bottom: 8px" plain
+              v-for="item in buttonList" :key="item.id" @click="handleButtonClick('script', item)">
+              {{ item.script_entity.description ? item.script_entity.description : item.script_entity.name }}
+            </el-button>
           </template>
           <el-empty v-else description="请选择分组"></el-empty>
         </el-main>
@@ -68,7 +43,8 @@
             <el-button type="primary" size="small" @click="handleRefesh">刷新</el-button>
           </div>
         </template>
-        <el-table :data="logList" v-loading="loading" height="100%" @cell-dblclick="handleDetail" show-overflow-tooltip>
+        <el-table :data="logList" v-loading="loading" height="100%" @cell-dblclick="handleDetail"
+          show-overflow-tooltip>
           <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
           <el-table-column prop="id" label="ID" fixed="left">
             <template #default="{ row }">
@@ -94,16 +70,9 @@
           </el-table-column>
         </el-table>
         <!-- 分页器 -->
-        <el-pagination
-          style="margin-top: 10px"
-          v-model:currentPage="query.page"
-          v-model:page-size="query.size"
-          :total="query.total"
-          background
-          layout="->,total, sizes, prev, pager, next, jumper"
-          :page-sizes="[10, 20, 30, 50]"
-          @change="getLogList"
-        />
+        <el-pagination style="margin-top: 10px" v-model:currentPage="query.page" v-model:page-size="query.size"
+          :total="query.total" background layout="->,total, sizes, prev, pager, next, jumper"
+          :page-sizes="[10, 20, 30, 50]" @change="getLogList" />
       </el-card>
     </div>
   </div>
@@ -137,8 +106,7 @@
         </template>
         <pre style="width: 750px" class="stdout-pre">
         {{ rowDetail.errout }}
-      </pre
-        >
+      </pre>
       </el-descriptions-item>
       <el-descriptions-item label="stdout">
         <template #label>
@@ -147,8 +115,7 @@
         </template>
         <pre style="width: 750px" class="stdout-pre">
         {{ rowDetail.stdout }}
-      </pre
-        >
+      </pre>
       </el-descriptions-item>
     </el-descriptions>
   </el-dialog>
@@ -181,7 +148,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   projectId: '',
-  windowId: '',
+  windowId: ''
 });
 
 // 定义Emits
@@ -361,8 +328,8 @@ const runProjectLog = async (params: any, name: any) => {
             buttonInfo: {
               name: name,
               id: params.id,
-            },
-          },
+            }
+          }
         });
         ElMessage.success('执行成功，日志将在主窗口显示');
         // 刷新日志列表

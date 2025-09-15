@@ -25,12 +25,6 @@
       :index="item.path"
       @click="handleLink(item)"
       @mouseenter="handleMouseEnter"
-      v-context-menu="{
-        component: getComponentName(item.path),
-        title: item.meta?.title,
-        params: { path: item.path },
-        showRefresh: true,
-      }"
       :class="{ 'keep-hover-style': shouldKeepHoverStyle }"
     >
       <img style="width: 18px; height: 18px; margin-right: 10px" :src="getImageUrl(item)" alt="" />
@@ -133,46 +127,6 @@ const handleMenuHover = (element: HTMLElement, menuPath: string) => {
 };
 const handleSubMenuMouseEnter = () => {
   emit('submenu-close');
-};
-
-/**
- * 根据路径获取组件名称
- * @param path 路径
- */
-const getComponentName = (path: string): string => {
-  const componentMap: Record<string, string> = {
-    '/serverManage': 'server-manage',
-    '/project': 'project-manage',
-    '/template': 'template-manage',
-    '/cloudBuild': 'cloud-build',
-    '/cloudHost': 'cloud-host',
-    '/cloudeHostTemplate': 'cloud-host-template',
-    '/security': 'security-manage',
-    '/cloudDns': 'cloud-dns',
-    '/startTask': 'start-task',
-    '/awsStatement': 'aws-statement',
-    '/script': 'script-manage',
-    '/cron-job-management': 'cron-job-management',
-    '/task': 'task-manage',
-    '/account': 'account-manage',
-    '/key': 'key-manage',
-    '/internalNetworkManagement': 'internal-network-management',
-    '/integration': 'integration-manage',
-    '/workOrder': 'work-order',
-    '/userManagement': 'user-management',
-    '/adminManagement': 'admin-management',
-    '/resource': 'resource-manage',
-    '/version': 'version-manage',
-    '/log': 'log-manage',
-  };
-
-  return (
-    componentMap[path] ||
-    path
-      .replace('/', '')
-      .replace(/([A-Z])/g, '-$1')
-      .toLowerCase()
-  );
 };
 </script>
 

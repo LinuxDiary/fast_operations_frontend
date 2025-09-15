@@ -1,7 +1,6 @@
 import { io, Socket } from 'socket.io-client';
 import { useUserStore } from '@/stores/user';
 import { getApiBaseUrl } from '@/utils/envManager';
-import { routeInterceptor } from './routeInterceptor';
 /**
  * Socket连接管理器
  * 用于管理全局的Socket.io连接，避免多个store创建重复连接
@@ -62,8 +61,8 @@ class SocketManager {
       timeout: 10000,
       transports: ['websocket'],
     };
-    const url= routeInterceptor.getBaseURL().replace('/api', '')
-    const socket = io(`${url}${namespace}`, {
+
+    const socket = io(`${getApiBaseUrl()}${namespace}`, {
       ...defaultOptions,
       ...options,
     });

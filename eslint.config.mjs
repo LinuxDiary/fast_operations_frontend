@@ -66,9 +66,6 @@ export default tseslint.config(
       'no-console': 'warn', // console 警告
       'prefer-const': 'error', // 优先使用 const
       'no-var': 'error', // 禁用 var
-      
-      // TypeScript 相关规则
-      '@typescript-eslint/explicit-function-return-type': 'off', // 关闭函数返回类型检查
 
       // Vue 特定规则（不与 Prettier 冲突）
       'vue/html-self-closing': 'off', // 由 Prettier 处理

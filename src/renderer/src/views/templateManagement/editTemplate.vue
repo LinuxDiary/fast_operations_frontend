@@ -63,7 +63,6 @@ const getTemplateDetail = async (id: number) => {
           tags: script.script_entity?.tags,
           script_id: script.script_id,
           remark: script.remark,
-          name: script.name,
         };
       }),
     };
@@ -126,7 +125,6 @@ const getProjectDetail = async (id: number) => {
           script_id: script.script_id,
           hosts: script.hosts,
           remark: script.remark,
-          name: script.name,
           cloudHosts: script.cloud_hosts,
           run_env: script.hosts?.length === 0 && script.cloud_hosts?.length === 0 ? 1 : 2,
         };
@@ -210,7 +208,6 @@ const handleConfirm = async () => {
             hosts: script.run_env === 2 ? script.hosts : [],
             cloud_hosts: script.run_env === 2 ? script.cloudHosts : [],
             remark: script.remark,
-            name: script.name,
           };
         }
       }),
@@ -303,11 +300,10 @@ const editScript = (index: number) => {
   selectScript(index);
 };
 const drawerTitle = computed(() => {
-  console.log(formData.value.name);
-  return (
-    formData.value.name ||
-    (isEdit.value ? (props.isPorject ? '编辑项目' : '编辑模板') : props.isPorject ? '创建项目' : '创建模板')
-  );
+  if (formData.value.name) {
+    return formData.value.name;
+  }
+  return isEdit.value ? (props.isPorject ? '编辑项目' : '编辑模板') : props.isPorject ? '创建项目' : '创建模板';
 });
 
 const handleTemplateChange = async (val: any) => {

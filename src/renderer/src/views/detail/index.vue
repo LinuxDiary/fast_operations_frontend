@@ -8,14 +8,14 @@
 
     <!-- 动态组件内容 -->
     <div class="detail-content">
-      <component
-        :is="currentComponent"
-        v-if="currentComponent"
-        :project-id="projectId"
+      <component 
+        :is="currentComponent" 
+        v-if="currentComponent" 
+        :project-id="projectId" 
         :script-id="scriptId"
         :window-id="windowId"
         :use-dialog="false"
-        @send-message="handleSendMessage"
+        @send-message="handleSendMessage" 
       />
       <div v-else class="loading">
         <el-loading-spinner />
@@ -29,7 +29,6 @@
 import { ref, onMounted, defineAsyncComponent } from 'vue';
 import { useRoute } from 'vue-router';
 import WindowControls from '@/components/WindowControls/index.vue';
-import { globalRecentItems } from '@/composables/useRecentItems';
 
 const route = useRoute();
 const currentComponent = ref(null);
@@ -42,30 +41,6 @@ const windowId = ref('');
 const componentMap = {
   'project-detail': () => import('@/views/project/detail.vue'),
   'script-edit': () => import('@/views/scriptManagement/edit.vue'),
-  // 菜单页面组件映射
-  'server-manage': () => import('@/views/server/index.vue'),
-  'project-manage': () => import('@/views/project/index.vue'),
-  'template-manage': () => import('@/views/templateManagement/index.vue'),
-  'cloud-build': () => import('@/views/cloud/build/index.vue'),
-  'cloud-host': () => import('@/views/cloud/host/index.vue'),
-  'cloud-host-template': () => import('@/views/cloud/hostTemplate/index.vue'),
-  'security-manage': () => import('@/views/securityGroupManagement/index.vue'),
-  'cloud-dns': () => import('@/views/cloud/dns/index.vue'),
-  'start-task': () => import('@/views/startTaskManagement/index.vue'),
-  'aws-statement': () => import('@/views/awsStatement/index.vue'),
-  'script-manage': () => import('@/views/scriptManagement/index.vue'),
-  'cron-job-management': () => import('@/views/cronJobManagement/index.vue'),
-  'task-manage': () => import('@/views/taskManagement/index.vue'),
-  'account-manage': () => import('@/views/accountManagement/index.vue'),
-  'key-manage': () => import('@/views/keyManagement/index.vue'),
-  'internal-network-management': () => import('@/views/internalNetworkManagement/index.vue'),
-  'integration-manage': () => import('@/views/integrationManagement/index.vue'),
-  'work-order': () => import('@/views/workOrder/index.vue'),
-  'user-management': () => import('@/views/userManagement/index.vue'),
-  'admin-management': () => import('@/views/adminManagement/index.vue'),
-  'resource-manage': () => import('@/views/resourceManagement/index.vue'),
-  'version-manage': () => import('@/views/versionManagement/index.vue'),
-  'log-manage': () => import('@/views/logList/index.vue'),
   // 可以添加更多组件映射
 };
 
@@ -93,14 +68,14 @@ onMounted(async () => {
   const wId = route.query.windowId as string;
 
   windowTitle.value = title || '详情窗口';
-
+  
   // 根据组件类型设置对应的ID
   if (component === 'project-detail') {
     projectId.value = id || '';
   } else if (component === 'script-edit') {
     scriptId.value = id || '';
   }
-
+  
   windowId.value = wId || '';
 
   // 动态加载组件
@@ -108,12 +83,6 @@ onMounted(async () => {
     try {
       const componentModule = await componentMap[component]();
       currentComponent.value = componentModule.default || componentModule;
-      
-      // 记录到最近访问（新窗口打开）
-      const path = route.query.path as string;
-      if (path && windowTitle.value) {
-        globalRecentItems.addToRecentItems(windowTitle.value, path, component);
-      }
     } catch (error) {
       console.error('加载组件失败:', error);
     }
