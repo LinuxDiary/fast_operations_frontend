@@ -25,7 +25,12 @@
       :index="item.path"
       @click="handleLink(item)"
       @mouseenter="handleMouseEnter"
-      @contextmenu="handleContextMenu"
+      v-context-menu="{
+        component: getComponentName(item.path),
+        title: item.meta?.title,
+        params: { path: item.path },
+        showRefresh: true,
+      }"
       :class="{ 'keep-hover-style': shouldKeepHoverStyle }"
     >
       <img style="width: 18px; height: 18px; margin-right: 10px" :src="getImageUrl(item)" alt="" />
@@ -42,7 +47,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessageBox } from 'element-plus';
 
 const router = useRouter();
 
@@ -88,8 +92,6 @@ const emit = defineEmits<{
   'submenu-close': [];
 }>();
 
-
-
 const resolvePath = (routePath: string) => {
   if (routePath.startsWith('http') || routePath.startsWith('https')) {
     return routePath;
@@ -134,52 +136,6 @@ const handleSubMenuMouseEnter = () => {
 };
 
 /**
- * 处理右键菜单事件
- * @param event 右键事件
- */
-const handleContextMenu = async (event: MouseEvent) => {
-  event.preventDefault();
-  event.stopPropagation();
-
-  try {
-    await ElMessageBox.confirm(
-      `是否要在新窗口中打开 "${props.item.meta?.title}"？`,
-      '在新窗口打开',
-      {
-        confirmButtonText: '在新窗口打开',
-        cancelButtonText: '取消',
-        type: 'info',
-      }
-    );
-
-    // 用户确认后打开新窗口
-    handleOpenInNewWindow(props.item);
-  } catch {
-    // 用户取消，不做任何操作
-  }
-};
-
-/**
- * 在新窗口打开菜单项
- * @param item 菜单项
- */
-const handleOpenInNewWindow = async (item: MenuItem) => {
-  try {
-    const result = await window?.electronAPI?.openDetailWindow({
-      windowId: `menu-${item.name || item.path.replace('/', '')}-${Date.now()}`,
-      title: `${item.meta?.title} - 新窗口`,
-      component: getComponentName(item.path),
-      params: {
-        path: item.path,
-      },
-    });
-    console.log('新窗口打开结果:', result);
-  } catch (error) {
-    console.error('打开新窗口失败:', error);
-  }
-};
-
-/**
  * 根据路径获取组件名称
  * @param path 路径
  */
@@ -210,7 +166,13 @@ const getComponentName = (path: string): string => {
     '/log': 'log-manage',
   };
 
-  return componentMap[path] || path.replace('/', '').replace(/([A-Z])/g, '-$1').toLowerCase();
+  return (
+    componentMap[path] ||
+    path
+      .replace('/', '')
+      .replace(/([A-Z])/g, '-$1')
+      .toLowerCase()
+  );
 };
 </script>
 

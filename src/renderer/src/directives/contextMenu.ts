@@ -13,70 +13,105 @@ interface ContextMenuBinding {
   onRefresh?: () => void;
 }
 
-// 存储右键菜单实例
-const contextMenuInstances = new WeakMap();
+// 全局单例右键菜单实例
+let globalContextMenuInstance: any = null;
+let globalContextMenuContainer: HTMLElement | null = null;
+let globalContextMenuApp: any = null;
+
+// 存储元素绑定信息
+const elementBindings = new WeakMap<HTMLElement, ContextMenuBinding>();
 
 /**
- * 创建右键菜单实例
- * @param el 绑定的元素
- * @param binding 指令绑定值
+ * 获取或创建全局右键菜单实例
  */
-function createContextMenuInstance(el: HTMLElement, binding: DirectiveBinding<ContextMenuBinding>) {
-  // 如果已经存在实例，先销毁
-  const existingInstance = contextMenuInstances.get(el);
-  if (existingInstance) {
-    existingInstance.unmount();
-    contextMenuInstances.delete(el);
+function getGlobalContextMenuInstance() {
+  if (!globalContextMenuInstance) {
+    // 创建容器
+    globalContextMenuContainer = document.createElement('div');
+    document.body.appendChild(globalContextMenuContainer);
+
+    // 创建Vue应用实例
+    globalContextMenuApp = createApp(ContextMenu, {
+      showCopy: false,
+      showRefresh: false,
+      onOpenNewWindow: handleGlobalOpenNewWindow,
+      onCopy: handleGlobalCopy,
+      onRefresh: handleGlobalRefresh,
+    });
+
+    globalContextMenuInstance = globalContextMenuApp.mount(globalContextMenuContainer);
   }
 
-  // 创建容器
-  const container = document.createElement('div');
-  document.body.appendChild(container);
+  return globalContextMenuInstance;
+}
 
-  // 创建Vue应用实例
-  const app = createApp(ContextMenu, {
-    showCopy: binding.value?.showCopy ?? false,
-    showRefresh: binding.value?.showRefresh ?? false,
-    onOpenNewWindow: (data: any) => {
-      if (binding.value?.onOpenNewWindow) {
-        binding.value.onOpenNewWindow(data);
-      } else {
-        // 默认处理
-        handleDefaultOpenNewWindow(binding.value, data);
-      }
-    },
-    onCopy: (data: any) => {
-      if (binding.value?.onCopy) {
-        binding.value.onCopy(data);
-      } else {
-        // 默认复制
-        handleDefaultCopy(data);
-      }
-    },
-    onRefresh: () => {
-      if (binding.value?.onRefresh) {
-        binding.value.onRefresh();
-      } else {
-        // 默认刷新
-        window.location.reload();
-      }
-    },
-  });
+/**
+ * 更新全局菜单实例的显示选项
+ */
+function updateGlobalMenuOptions(binding: ContextMenuBinding) {
+  if (globalContextMenuInstance && globalContextMenuApp) {
+    // 重新创建实例以更新props
+    globalContextMenuApp.unmount();
 
-  const instance = app.mount(container);
+    globalContextMenuApp = createApp(ContextMenu, {
+      showCopy: binding.showCopy ?? false,
+      showRefresh: binding.showRefresh ?? false,
+      onOpenNewWindow: handleGlobalOpenNewWindow,
+      onCopy: handleGlobalCopy,
+      onRefresh: handleGlobalRefresh,
+    });
 
-  // 存储实例信息
-  contextMenuInstances.set(el, {
-    app,
-    instance,
-    container,
-    unmount: () => {
-      app.unmount();
-      document.body.removeChild(container);
-    },
-  });
+    globalContextMenuInstance = globalContextMenuApp.mount(globalContextMenuContainer!);
+  }
+}
 
-  return instance;
+/**
+ * 销毁全局右键菜单实例
+ */
+function destroyGlobalContextMenuInstance() {
+  if (globalContextMenuInstance && globalContextMenuApp && globalContextMenuContainer) {
+    globalContextMenuApp.unmount();
+    document.body.removeChild(globalContextMenuContainer);
+    globalContextMenuInstance = null;
+    globalContextMenuApp = null;
+    globalContextMenuContainer = null;
+  }
+}
+
+// 当前激活的绑定信息
+let currentBinding: ContextMenuBinding | null = null;
+
+/**
+ * 全局新窗口打开处理
+ */
+function handleGlobalOpenNewWindow(data: any) {
+  if (currentBinding?.onOpenNewWindow) {
+    currentBinding.onOpenNewWindow(data);
+  } else {
+    handleDefaultOpenNewWindow(currentBinding, data);
+  }
+}
+
+/**
+ * 全局复制处理
+ */
+function handleGlobalCopy(data: any) {
+  if (currentBinding?.onCopy) {
+    currentBinding.onCopy(data);
+  } else {
+    handleDefaultCopy(data);
+  }
+}
+
+/**
+ * 全局刷新处理
+ */
+function handleGlobalRefresh() {
+  if (currentBinding?.onRefresh) {
+    currentBinding.onRefresh();
+  } else {
+    window.location.reload();
+  }
 }
 
 /**
@@ -122,18 +157,32 @@ function handleDefaultCopy(data: any) {
  */
 export const vContextMenu: Directive<HTMLElement, ContextMenuBinding> = {
   mounted(el, binding) {
-    const instance = createContextMenuInstance(el, binding);
+    // 存储绑定信息
+    elementBindings.set(el, binding.value);
 
     // 添加右键事件监听
     const handleContextMenu = (event: MouseEvent) => {
       event.preventDefault();
       event.stopPropagation();
 
+      // 获取当前元素的绑定信息
+      const elementBinding = elementBindings.get(el);
+      if (!elementBinding) return;
+
+      // 设置当前激活的绑定信息
+      currentBinding = elementBinding;
+
+      // 更新全局菜单选项
+      updateGlobalMenuOptions(elementBinding);
+
+      // 获取全局实例
+      const instance = getGlobalContextMenuInstance();
+
       // 显示右键菜单
-      (instance as any).show(event, {
+      instance.show(event, {
         element: el,
-        binding: binding.value,
-        ...binding.value,
+        binding: elementBinding,
+        ...elementBinding,
       });
     };
 
@@ -144,8 +193,8 @@ export const vContextMenu: Directive<HTMLElement, ContextMenuBinding> = {
   },
 
   updated(el, binding) {
-    // 更新实例
-    createContextMenuInstance(el, binding);
+    // 更新绑定信息
+    elementBindings.set(el, binding.value);
   },
 
   unmounted(el) {
@@ -156,13 +205,19 @@ export const vContextMenu: Directive<HTMLElement, ContextMenuBinding> = {
       delete (el as any).__contextMenuHandler;
     }
 
-    // 清理右键菜单实例
-    const instance = contextMenuInstances.get(el);
-    if (instance) {
-      instance.unmount();
-      contextMenuInstances.delete(el);
-    }
+    // 清理绑定信息
+    elementBindings.delete(el);
+
+    // 如果没有元素绑定了，可以考虑销毁全局实例（可选）
+    // 这里暂时保留全局实例，避免频繁创建销毁
   },
 };
+
+// 页面卸载时清理全局实例
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', () => {
+    destroyGlobalContextMenuInstance();
+  });
+}
 
 export default vContextMenu;

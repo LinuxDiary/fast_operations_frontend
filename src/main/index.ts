@@ -211,11 +211,9 @@ function createWindow(): void {
   if (isDev) {
     // 开发环境加载本地服务器
     mainWindow.loadURL(`http://localhost:${DEV_SERVER_PORT}`);
-    // 打开开发者工具
-    // mainWindow.webContents.openDevTools()
   } else {
     // 生产环境加载打包后的文件
-    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+    mainWindow.loadFile(path.join(__dirname, '../../dist/index.html'));
   }
 
   // 当页面加载完成后显示窗口
@@ -767,7 +765,7 @@ function createShellWindow(options: { serverId: string; serverName: string; url:
     shellWindow.loadURL(`http://localhost:${DEV_SERVER_PORT}${options.url}`);
     // shellWindow.webContents.openDevTools()
   } else {
-    shellWindow.loadFile(path.join(__dirname, '../dist/index.html'), {
+    shellWindow.loadFile(path.join(__dirname, '../../dist/index.html'), {
       hash: options.url.substring(1), // 移除开头的#
     });
   }
@@ -826,7 +824,7 @@ function createInitializationWindow(): Electron.BrowserWindow | null {
     // 开发环境下打开开发者工具
     // initWindow.webContents.openDevTools();
   } else {
-    initWindow.loadFile(path.join(__dirname, '../dist/index.html'), {
+    initWindow.loadFile(path.join(__dirname, '../../dist/index.html'), {
       hash: '/initialization',
     });
   }
@@ -885,7 +883,7 @@ function createDetailWindow(options: {
 
     const detailUrl = isDev
       ? `http://localhost:${DEV_SERVER_PORT}/#/detail?${queryParams}`
-      : `file://${path.join(__dirname, '../renderer/index.html')}#/detail?${queryParams}`;
+      : `file://${path.join(__dirname, '../../dist/index.html')}#/detail?${queryParams}`;
     detailWindow.loadURL(detailUrl);
 
     // 窗口准备好后显示
