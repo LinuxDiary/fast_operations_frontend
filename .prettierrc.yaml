@@ -11,7 +11,7 @@ trailingComma: es5 # 尾随逗号：ES5兼容模式
 bracketSpacing: true # 对象字面量的大括号间添加空格
 bracketSameLine: false # 多行HTML元素的>放在下一行
 arrowParens: avoid # 箭头函数参数括号：仅在必要时添加
-endOfLine: lf # 行尾序列：使用LF
+endOfLine: auto # 行尾序列：自动检测操作系统
 htmlWhitespaceSensitivity: css # HTML空白敏感性：CSS规则
 vueIndentScriptAndStyle: false # Vue文件中不缩进<script>和<style>标签
 proseWrap: preserve # 散文换行：保持原样

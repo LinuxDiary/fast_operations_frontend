@@ -22,24 +22,35 @@
     </div>
     <div class="table_date project-list">
       <div class="create_btn project-actions">
-        <el-button id="create-project-btn" type="primary" @click="createClientHandler" style="text-align: right"
-          >创建项目</el-button
-        >
-        <el-button id="import-project-btn" type="default" @click="handleImport" plain style="text-align: right"
-          >导入</el-button
-        >
+        <div class="left-actions">
+          <el-button id="create-project-btn" type="primary" @click="createClientHandler" style="text-align: right"
+            >创建项目</el-button
+          >
+          <el-button id="import-project-btn" type="default" @click="handleImport" plain style="text-align: right"
+            >导入</el-button
+          >
+        </div>
+        <div class="right-actions">
+          <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange">
+            全选
+          </el-checkbox>
+          <el-button type="danger" :disabled="selectedIds.length === 0" @click="handleBatchDelete">
+            批量删除 ({{ selectedIds.length }})
+          </el-button>
+        </div>
       </div>
 
       <div style="height: calc(100vh - 300px)">
         <el-table
           :data="clientConfigDate"
           ref="tableRef"
-          row-key="key"
+          row-key="id"
           v-loading="tableLoading"
           class="project-table"
+          @selection-change="handleSelectionChange"
           @cell-dblclick="handleOpenDetail"
         >
-          <el-table-column type="index" label="序号" width="100"></el-table-column>
+          <el-table-column type="selection" width="55"></el-table-column>
           <el-table-column prop="id" label="ID">
             <template #default="{ row }">
               <el-tag
@@ -104,12 +115,12 @@
   <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
 </template>
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue';
+import { ref, onMounted, reactive, computed } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import editProject from '@/views/templateManagement/editTemplate.vue';
 // import PrrojectDetail from './detail.vue';
 import { cloneProject, deleteProject, getProjectList, importProject } from '@/api';
 import { useClipboard } from '@vueuse/core';
-import { ElMessage, ElMessageBox } from 'element-plus';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import { SourceType, useDownloadStore } from '@/stores/download';
 import TagSelector from '@/components/TagSelector/index.vue';
@@ -130,6 +141,43 @@ const editClientConfigRef = ref();
 const clientConfigDate = ref<any>([]);
 const detailRef = ref();
 
+// 批量选择相关
+const selectedIds = ref<string[]>([]);
+
+// 全选状态计算属性
+const isAllSelected = computed({
+  get: () => {
+    if (clientConfigDate.value.length === 0) return false;
+    const currentPageIds = clientConfigDate.value.map((item: any) => item.id);
+    return currentPageIds.every((id: string) => selectedIds.value.includes(id));
+  },
+  set: (val: boolean) => {
+    if (val) {
+      // 全选：选中当前页所有项目
+      const currentPageIds = clientConfigDate.value.map((item: any) => item.id);
+      selectedIds.value = [...new Set([...selectedIds.value, ...currentPageIds])];
+      // 同步表格选择状态
+      clientConfigDate.value.forEach((item: any) => {
+        tableRef.value?.toggleRowSelection(item, true);
+      });
+    } else {
+      // 取消全选：清空当前页选中的项目
+      const currentPageIds = clientConfigDate.value.map((item: any) => item.id);
+      selectedIds.value = selectedIds.value.filter((id: string) => !currentPageIds.includes(id));
+      // 同步表格选择状态
+      tableRef.value?.clearSelection();
+    }
+  },
+});
+
+// 半选状态计算属性
+const isIndeterminate = computed(() => {
+  if (clientConfigDate.value.length === 0) return false;
+  const currentPageIds = clientConfigDate.value.map((item: any) => item.id);
+  const selectedCurrentPageIds = selectedIds.value.filter((id: string) => currentPageIds.includes(id));
+  return selectedCurrentPageIds.length > 0 && selectedCurrentPageIds.length < currentPageIds.length;
+});
+
 //默认查询
 const getData = () => {
   getList();
@@ -144,8 +192,8 @@ const handleOpenDetail = async (row: any) => {
         title: `项目详情 - ${row.name}`,
         component: 'project-detail',
         params: {
-          id: row.id
-        }
+          id: row.id,
+        },
       });
 
       if (result.success) {
@@ -196,7 +244,55 @@ const handleCopy = async (key: string) => {
   await copy(key);
   ElMessage.success('复制成功');
 };
+/**
+ * 处理表格选择变化事件
+ * @param selection 选中的行数据
+ */
+const selectedServers = ref<any[]>([]);
 
+const handleSelectionChange = (selection: any[]) => {
+  selectedServers.value = selection;
+  // 更新selectedIds，只保留当前选中的项目ID
+  selectedIds.value = selection.map((item: any) => item.id);
+  console.log('选中的行:', selection);
+  console.log('选中的ID:', selectedIds.value);
+};
+
+// 全选复选框变化处理
+const handleSelectAllChange = (val: boolean) => {
+  isAllSelected.value = val;
+};
+
+// 批量删除处理
+const handleBatchDelete = () => {
+  if (selectedIds.value.length === 0) {
+    ElMessage.warning('请先选择要删除的项目');
+    return;
+  }
+  ElMessageBox.confirm(`确定要删除选中的 ${selectedIds.value.length} 个项目吗？`, '批量删除确认', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  })
+    .then(async () => {
+      try {
+        // 使用Promise.all并发删除多个项目
+        await Promise.all(selectedIds.value.map(id => deleteProject(id)));
+        ElMessage.success(`成功删除 ${selectedIds.value.length} 个项目`);
+        // 清空选择
+        selectedIds.value = [];
+        tableRef.value?.clearSelection();
+        // 刷新列表
+        getList();
+      } catch (error) {
+        console.error('批量删除失败:', error);
+        ElMessage.error('批量删除失败，请重试');
+      }
+    })
+    .catch(() => {
+      ElMessage.info('已取消删除');
+    });
+};
 onMounted(async () => {
   getData();
 });
@@ -304,11 +400,23 @@ const handleResetClick = () => {
 
   .table_date {
     .create_btn {
-      // text-align: right;
       display: flex;
-      //justify-content: space-between;
+      justify-content: space-between;
+      align-items: center;
       margin-bottom: 20px;
     }
+  }
+
+  .left-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .right-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 }
 

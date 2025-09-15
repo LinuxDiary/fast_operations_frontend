@@ -22,20 +22,34 @@
         </el-form>
       </div>
       <div class="create_btn template-actions">
-        <el-button id="add-template-btn" type="primary" @click="editTempHandler" style="text-align: right"
-          >添加模板</el-button
-        >
-        <el-button id="import-template-btn" type="" @click="handleImport" plain style="text-align: right"
-          >导入</el-button
-        >
+        <div class="left-actions">
+          <el-button id="add-template-btn" type="primary" @click="editTempHandler" style="text-align: right"
+            >添加模板</el-button
+          >
+          <el-button id="import-template-btn" type="" @click="handleImport" plain style="text-align: right"
+            >导入</el-button
+          >
+        </div>
+        <div class="right-actions">
+          <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange">
+            全选
+          </el-checkbox>
+          <el-button type="danger" :disabled="selectedIds.length === 0" @click="handleBatchDelete">
+            批量删除 ({{ selectedIds.length }})
+          </el-button>
+        </div>
       </div>
       <div style="height: calc(100vh - 300px); overflow: auto">
         <el-table
           :data="clientConfigTemplateData"
+          ref="tableRef"
+          row-key="id"
           v-loading="loading"
           class="template-table"
+          @selection-change="handleSelectionChange"
           @cell-dblclick="updateClientConfigHandler"
         >
+          <el-table-column type="selection" width="55"></el-table-column>
           <el-table-column prop="id" label="id"></el-table-column>
           <el-table-column prop="name" label="模板名称"></el-table-column>
           <el-table-column prop="version" label="版本"></el-table-column>
@@ -82,7 +96,7 @@
   <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
 </template>
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue';
+import { ref, onMounted, reactive, computed } from 'vue';
 import editTemplate from './editTemplate.vue';
 import { importTemplate, cloneTemplate, template } from '@/api';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -99,6 +113,45 @@ const total = ref(0);
 const editTemplateRef = ref();
 const clientConfigTemplateData = ref<any[]>([]);
 const loading = ref(false);
+const tableRef = ref();
+
+// 批量选择相关
+const selectedIds = ref<string[]>([]);
+const selectedTemplates = ref<any[]>([]);
+
+// 全选状态计算属性
+const isAllSelected = computed({
+  get: () => {
+    if (clientConfigTemplateData.value.length === 0) return false;
+    const currentPageIds = clientConfigTemplateData.value.map((item: any) => item.id);
+    return currentPageIds.every((id: string) => selectedIds.value.includes(id));
+  },
+  set: (val: boolean) => {
+    if (val) {
+      // 全选：选中当前页所有模板
+      const currentPageIds = clientConfigTemplateData.value.map((item: any) => item.id);
+      selectedIds.value = [...new Set([...selectedIds.value, ...currentPageIds])];
+      // 同步表格选择状态
+      clientConfigTemplateData.value.forEach((item: any) => {
+        tableRef.value?.toggleRowSelection(item, true);
+      });
+    } else {
+      // 取消全选：清空当前页选中的模板
+      const currentPageIds = clientConfigTemplateData.value.map((item: any) => item.id);
+      selectedIds.value = selectedIds.value.filter((id: string) => !currentPageIds.includes(id));
+      // 同步表格选择状态
+      tableRef.value?.clearSelection();
+    }
+  },
+});
+
+// 半选状态计算属性
+const isIndeterminate = computed(() => {
+  if (clientConfigTemplateData.value.length === 0) return false;
+  const currentPageIds = clientConfigTemplateData.value.map((item: any) => item.id);
+  const selectedCurrentPageIds = selectedIds.value.filter((id: string) => currentPageIds.includes(id));
+  return selectedCurrentPageIds.length > 0 && selectedCurrentPageIds.length < currentPageIds.length;
+});
 const getData = () => {
   loading.value = true;
   template
@@ -146,6 +199,51 @@ const handleDelete = async (id: string) => {
     await template.delete(id);
     getData();
   } catch {}
+};
+
+// 批量选择处理
+const handleSelectionChange = (selection: any[]) => {
+  selectedTemplates.value = selection;
+  // 更新selectedIds，只保留当前选中的模板ID
+  selectedIds.value = selection.map((item: any) => item.id);
+  console.log('选中的模板:', selection);
+  console.log('选中的ID:', selectedIds.value);
+};
+
+// 全选复选框变化处理
+const handleSelectAllChange = (val: boolean) => {
+  isAllSelected.value = val;
+};
+
+// 批量删除处理
+const handleBatchDelete = () => {
+  if (selectedIds.value.length === 0) {
+    ElMessage.warning('请先选择要删除的模板');
+    return;
+  }
+  ElMessageBox.confirm(`确定要删除选中的 ${selectedIds.value.length} 个模板吗？`, '批量删除确认', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  })
+    .then(async () => {
+      try {
+        // 使用Promise.all并发删除多个模板
+        await Promise.all(selectedIds.value.map(id => template.delete(id)));
+        ElMessage.success(`成功删除 ${selectedIds.value.length} 个模板`);
+        // 清空选择
+        selectedIds.value = [];
+        tableRef.value?.clearSelection();
+        // 刷新列表
+        getData();
+      } catch (error) {
+        console.error('批量删除失败:', error);
+        ElMessage.error('批量删除失败，请重试');
+      }
+    })
+    .catch(() => {
+      ElMessage.info('已取消删除');
+    });
 };
 
 /**
@@ -235,7 +333,22 @@ const handleResetClick = () => {
   .table_date {
     .create_btn {
       margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
+  }
+
+  .left-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .right-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 }
 </style>
