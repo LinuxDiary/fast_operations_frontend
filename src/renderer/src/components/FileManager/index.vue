@@ -438,9 +438,16 @@ onMounted(() => {
   // 如果有serverData，初始化路径并获取文件列表
   if (props.serverData) {
     console.log('FileManager接收到serverData:', props.serverData);
+    console.log('serverData中的ssh_user:', props.serverData.ssh_user);
+    console.log('serverData中的instance_id:', props.serverData.instance_id);
 
     // 设置初始路径为用户home目录
-    currentPath.value = `/home/${props.serverData.ssh_user}`;
+    if (props.serverData.ssh_user) {
+      currentPath.value = `/home/${props.serverData.ssh_user}`;
+    } else {
+      console.warn('ssh_user参数缺失，使用默认路径');
+      currentPath.value = '/home';
+    }
 
     // 获取文件列表
     getFileList();
