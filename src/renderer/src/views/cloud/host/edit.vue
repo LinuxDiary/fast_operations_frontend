@@ -10,9 +10,11 @@ import SecurityGroupSelector from './components/SecurityGroupSelector.vue';
 import SubnetSelector from './components/SubnetSelector.vue';
 import SelectStartupTask from '@/components/selectStartupTask/index.vue';
 import selectHostTemplate from '@/components/selectHostTemplate/index.vue';
+import { windowCommunication } from '@renderer/utils/windowCommunication';
 
 onMounted(() => {
   getAwsAccountListDate();
+  open();
 });
 
 const drawer = ref(false);
@@ -21,7 +23,7 @@ const title = ref('修改');
 
 const isEdit = ref(false);
 // 开启弹框方法
-const open = async (row: any) => {
+const open = async (row?: any) => {
   drawer.value = true;
   serverData.value = row
     ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } }
@@ -44,7 +46,7 @@ const accoundOpen = (row: any) => {
   isEdit.value = false;
   title.value = '修改';
 };
-const serverData = ref<any>();
+const serverData = ref<any>({});
 const selectedImageArchitecture = ref<string>('');
 
 /**
@@ -127,7 +129,15 @@ const handleConfirm = async () => {
       }
       ElMessage.success('创建成功');
     }
-    emit('close');
+    // project-save
+    windowCommunication.sendOperationComplete('main', 'project-save', true, {
+      operation: isEdit.value ? 'update' : 'create',
+    });
+    setTimeout(() => {
+      if (window.electronAPI) {
+        window.electronAPI.closeCurrentWindow();
+      }
+    }, 500);
     drawer.value = false;
   } catch (error) {
     console.log(error);
@@ -153,74 +163,68 @@ defineExpose({
 </script>
 
 <template>
-  <div>
-    <el-drawer v-model="drawer" :title="title + '云主机'" size="100%" class="cloud-host-edit-drawer">
-      <div class="form-warp" v-if="!isEdit">
-        <span class="form-title">开机模板</span>
-        <el-form-item label="模板：">
-          <selectHostTemplate
-            v-model="serverData.template_id"
-            placeholder="请选择模板"
-            @change="handleTemplateChange"
-          />
-        </el-form-item>
-      </div>
-      <div class="form-warp">
-        <span class="form-title required">名称</span>
-        <el-form-item label="名称：">
-          <el-input v-model="serverData.name" placeholder="请输入名称" />
-        </el-form-item>
-      </div>
-      <div class="form-warp">
-        <span class="form-title">用户</span>
-        <el-form-item label="用户：">
-          <el-select v-model="serverData.account_id" placeholder="请选择用户">
-            <el-option v-for="item in awsAccountList" :label="item.name" :value="item.id" :key="item.id"></el-option>
-          </el-select>
-        </el-form-item>
-      </div>
+  <el-row :gutter="20">
+    <el-col :span="12">
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <div class="form-warp" v-if="!isEdit">
+            <span class="form-title">开机模板(可选)</span>
+            <el-form-item label="模板：">
+              <selectHostTemplate
+                style="width: 100%"
+                v-model="serverData.template_id"
+                placeholder="请选择模板"
+                @change="handleTemplateChange"
+              />
+            </el-form-item>
+          </div>
+        </el-col>
+        <el-col :span="12">
+          <div class="form-warp">
+            <span class="form-title required">名称</span>
+            <el-form-item label="名称：">
+              <el-input v-model="serverData.name" placeholder="请输入名称" />
+            </el-form-item>
+          </div>
+        </el-col>
+      </el-row>
+    </el-col>
+
+    <el-col :span="12">
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <div class="form-warp">
+            <span class="form-title">用户</span>
+            <el-form-item label="用户：">
+              <el-select v-model="serverData.account_id" placeholder="请选择用户">
+                <el-option
+                  v-for="item in awsAccountList"
+                  :label="item.name"
+                  :value="item.id"
+                  :key="item.id"
+                ></el-option>
+              </el-select>
+            </el-form-item></div
+        ></el-col>
+        <el-col :span="12">
+          <div class="form-warp" v-if="serverData.account_id">
+            <span class="form-title required">密钥</span>
+            <el-form-item label="密钥：">
+              <KeyPairSelector v-model="serverData.key_id" :aws_account_id="serverData.account_id" />
+            </el-form-item>
+          </div>
+        </el-col>
+      </el-row>
+    </el-col>
+    <el-col :span="12">
       <div class="form-warp">
         <span class="form-title">开机任务</span>
         <el-form-item label="开机任务：">
-          <SelectStartupTask v-model="serverData.boot_task_id" />
+          <SelectStartupTask v-model="serverData.boot_task_id" style="width: 100%" />
         </el-form-item>
       </div>
-      <div class="form-warp" v-if="serverData.account_id">
-        <span class="form-title required">密钥</span>
-        <el-form-item label="密钥：">
-          <KeyPairSelector v-model="serverData.key_id" :aws_account_id="serverData.account_id" />
-        </el-form-item>
-      </div>
-      <div class="form-warp">
-        <span class="form-title required">选择系统</span>
-        <el-form-item label="系统：">
-          <SystemSelector
-            v-model="serverData.image_id"
-            @system-change="handleSystemChange"
-            :disabled="serverData.template_id"
-          />
-        </el-form-item>
-      </div>
-      <div class="form-warp">
-        <span class="form-title required">实例</span>
-        <el-form-item label="实例：">
-          <InstanceTypeSelector
-            v-model="serverData.instance_type"
-            :architecture-filter="selectedImageArchitecture"
-            :disabled="serverData.template_id"
-          />
-        </el-form-item>
-      </div>
-      <div class="form-warp">
-        <span class="form-title">硬盘配置</span>
-        <el-form-item label="大小：">
-          <el-input v-model="serverData.size" style="width: 200px" step="1" min="1" max="100">
-            <template #append>
-              <span>GB</span>
-            </template>
-          </el-input>
-        </el-form-item>
-      </div>
+    </el-col>
+    <el-col :span="12">
       <div class="form-warp" v-if="!isEdit">
         <span class="form-title required">创建数量</span>
         <el-form-item label="创建数量：">
@@ -233,30 +237,71 @@ defineExpose({
           ></el-input-number>
         </el-form-item>
       </div>
+    </el-col>
+    <el-col :span="12">
+      <div class="form-warp">
+        <span class="form-title required">选择系统</span>
+        <el-form-item label="系统：">
+          <SystemSelector
+            v-model="serverData.image_id"
+            @system-change="handleSystemChange"
+            :disabled="serverData.template_id"
+          />
+        </el-form-item>
+      </div>
+    </el-col>
+    <el-col :span="12">
+      <div class="form-warp">
+        <span class="form-title required">实例</span>
+        <el-form-item label="实例：">
+          <InstanceTypeSelector
+            v-model="serverData.instance_type"
+            :architecture-filter="selectedImageArchitecture"
+            :disabled="serverData.template_id"
+          />
+        </el-form-item>
+      </div>
+    </el-col>
+    <el-col :span="12">
+      <div class="form-warp">
+        <span class="form-title">硬盘配置</span>
+        <el-form-item label="大小：">
+          <el-input v-model="serverData.size" style="width: 200px" step="1" min="1" max="100">
+            <template #append>
+              <span>GB</span>
+            </template>
+          </el-input>
+        </el-form-item>
+      </div>
+    </el-col>
+    <el-col :span="12">
       <div class="form-warp" v-if="serverData.account_id">
         <span class="form-title">策略安全组</span>
         <el-form-item label="策略安全组：">
           <SecurityGroupSelector v-model="serverData.security_group_ids" :aws_account_id="serverData.account_id" />
         </el-form-item>
       </div>
-
+    </el-col>
+    <el-col :span="12">
       <div class="form-warp" v-if="serverData.account_id">
         <span class="form-title required">子网</span>
         <el-form-item label="子网：">
           <SubnetSelector v-model="serverData.subnet_id" :aws_account_id="serverData.account_id" />
         </el-form-item>
       </div>
+    </el-col>
+    <el-col :span="12">
       <div class="form-warp">
         <span class="form-title">标签</span>
         <el-form-item label="标签：">
           <TagSelector v-model="serverData.tags" type="cloudHost" />
         </el-form-item>
       </div>
-      <template #footer>
-        <el-button @click="drawer = false">取消</el-button>
-        <el-button type="primary" @click="handleConfirm" :loading="createLoading">确定</el-button>
-      </template>
-    </el-drawer>
+    </el-col>
+  </el-row>
+
+  <div class="comfirm-buttom">
+    <el-button type="primary" @click="handleConfirm" :loading="createLoading">确定</el-button>
   </div>
 </template>
 
@@ -268,7 +313,10 @@ defineExpose({
 .form-warp {
   margin-bottom: 40px;
 }
-
+.comfirm-buttom {
+  display: flex;
+  justify-content: end;
+}
 .form-title {
   display: inline-block;
   margin-bottom: 20px;

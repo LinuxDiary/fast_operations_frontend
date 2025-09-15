@@ -334,7 +334,7 @@
       @change="getData"
     />
   </div>
-  <editHost ref="editHostRef" @close="getCloseCallBack" />
+  <!-- <editHost ref="editHostRef" @close="getCloseCallBack" /> -->
   <Shell ref="shellRef" />
   <BatchCommandDialog
     v-model="commandDialogVisible"
@@ -395,7 +395,7 @@
 </template>
 <script setup lang="ts">
 import hostConfig from './config.vue';
-import { ref, onMounted, nextTick, reactive } from 'vue';
+import { ref, onMounted, nextTick, reactive, onUnmounted } from 'vue';
 import selectSecurityGroup from '@/components/selectSecurityGroup/index.vue';
 import {
   ec2instance,
@@ -409,7 +409,6 @@ import {
 import TagSelector from '@/components/TagSelector/index.vue';
 import EasyTime from '@/components/tooltipEasyTime/index.vue';
 import SelectAccount from '@/components/selectAccount/index.vue';
-import editHost from './edit.vue';
 import Shell from './components/shell.vue';
 import BatchCommandDialog from './components/BatchCommandDialog.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -424,7 +423,6 @@ const query = ref({
   size: 10,
   sort: [] as any,
 });
-const editHostRef = ref();
 const shellRef = ref<any>(null);
 const listData = ref<any>([]);
 
@@ -448,8 +446,19 @@ const getList = async () => {
 };
 //创建项目
 const createClientHandler = () => {
-  editHostRef.value.open();
-  
+  if (window.electronAPI) {
+    try {
+      window.electronAPI.openDetailWindow({
+        windowId: `cloud-host-create`,
+        title: `创建云主机`,
+        component: 'cloud-host-create',
+        params: {},
+      });
+    } catch (error) {
+      console.error('打开详情窗口异常:', error);
+      ElMessage.error('打开详情窗口异常');
+    }
+  }
 };
 const hostConfigRef = ref();
 //修改项目主机
@@ -458,6 +467,21 @@ const updateClientConfigHandler = (row: any) => {
   hostConfigRef.value.open(row);
   // serverData.value = row
   // editDialogVisible.value = true
+  //   if (window.electronAPI) {
+  //   try {
+  //     window.electronAPI.openDetailWindow({
+  //       windowId: `cloud-host-update-${row.id}`,
+  //       title: `修改云主机`,
+  //       component: 'cloud-host',
+  //       params: {
+  //         id: row.id,
+  //       },
+  //     });
+  //   } catch (error) {
+  //     console.error('打开详情窗口异常:', error);
+  //     ElMessage.error('打开详情窗口异常');
+  //   }
+  // }
 };
 
 const updateClientSSH = async (row: any) => {
@@ -494,10 +518,6 @@ const handleDelete = async (row: any) => {
     ElMessage.success('删除成功');
     getData();
   } catch {}
-};
-// 创建项目回调
-const getCloseCallBack = () => {
-  getData();
 };
 
 const handleBatchStart = async () => {
@@ -605,6 +625,7 @@ const handleRefreshClick = async (row: any) => {
     row.instance = res;
     // getData();
   } catch {
+    console.error('刷新主机详情失败');
   } finally {
     row.loading = false;
   }
@@ -619,8 +640,22 @@ const handleSaveTemplate = async (row: any) => {
     ElMessage.success('保存成功');
   });
 };
+let unsubscribeOperationComplete: (() => void) | null = null;
+import { windowCommunication } from '@/utils/windowCommunication';
+
 onMounted(async () => {
   getData();
+  unsubscribeOperationComplete = windowCommunication.onOperationComplete((operation, success, data) => {
+    if (operation === 'host-save' && success) {
+      ElMessage.success(data?.operation === 'create' ? '主机创建成功' : '主机更新成功');
+      getData(); // 刷新主机列表
+    }
+  });
+});
+onUnmounted(() => {
+  if (unsubscribeOperationComplete) {
+    unsubscribeOperationComplete();
+  }
 });
 
 // 创建云主机Shell管理器

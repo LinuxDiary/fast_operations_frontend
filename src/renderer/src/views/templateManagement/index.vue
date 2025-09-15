@@ -171,15 +171,46 @@ const getData = () => {
 };
 //添加模板
 const editTempHandler = () => {
-  console.log('createClientHandler');
   // 新增项目模板按钮方法
   editTemplateRef.value.open();
+    if (window.electronAPI) {
+    try {
+      window.electronAPI.openDetailWindow({
+        windowId: `template-create`,
+        title: `创建模板`,
+        component: 'project-create',
+        params: {
+          isProject: false,
+        },
+      });
+    } catch (error) {
+      console.error('打开创建窗口异常:', error);
+      ElMessage.error('打开创建窗口异常');
+    }
+  }
 };
 
 //修改配置
 const updateClientConfigHandler = (row: any) => {
-  console.log('updateClientConfigHandler', row);
-  editTemplateRef.value.open(row);
+  // console.log('updateClientConfigHandler', row);
+  // editTemplateRef.value.open(row);
+    editTemplateRef.value.open();
+    if (window.electronAPI) {
+    try {
+      window.electronAPI.openDetailWindow({
+        windowId: `project-create`,
+        title: `修改模板`,
+        component: 'project-create',
+        params: {
+          // isProject: true,
+          id:row.id
+        },
+      });
+    } catch (error) {
+      console.error('打开修改窗口异常:', error);
+      ElMessage.error('打开修改窗口异常');
+    }
+  }
 };
 let unsubscribeOperationComplete: (() => void) | null = null;
 
