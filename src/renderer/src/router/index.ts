@@ -46,8 +46,17 @@ const router = createRouter({
     {
       path: '/',
       component: Layout,
-      redirect: '/serverManage',
+      redirect: '/home',
       children: [
+        {
+          path: '/home',
+          name: 'home',
+          component: () => import('@/views/home/index.vue'),
+          meta: {
+            title: '首页',
+            icon: 'el-icon-house',
+          },
+        },
         {
           path: '/project',
           name: 'project',
