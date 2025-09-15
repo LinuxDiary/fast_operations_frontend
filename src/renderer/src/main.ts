@@ -7,6 +7,8 @@ import './style/index.scss';
 import './style/hotReload.scss';
 import './style/electron.scss';
 import App from './App.vue';
+import VXETable from 'vxe-table';
+import 'vxe-table/lib/style.css';
 import 'md-editor-v3/lib/style.css';
 import router from './router';
 import { createTerminal } from 'vue-web-terminal';
@@ -57,7 +59,7 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
   app.component(key, component);
 }
 app.use(pinia);
-app.use(router).use(ElementPlus).use(createTerminal());
+app.use(router).use(ElementPlus).use(VXETable).use(createTerminal());
 
 // 初始化路由配置
 import { useRoutesStore } from '@/stores/routes';
