@@ -684,6 +684,8 @@ const convertToPageFormat = (backendConfig: any) => {
                                 class="group-name-input"
                                 @keyup.enter="handleConfirmGroupNameChange(index)"
                                 @keyup.esc="handleCancelGroupNameChange(index)"
+                                @blur="handleConfirmGroupNameChange(index)"
+                                clearable
                               />
                               <el-button
                                 size="small"
@@ -693,13 +695,13 @@ const convertToPageFormat = (backendConfig: any) => {
                               >
                                 确认
                               </el-button>
-                              <el-button
+                              <!-- <el-button
                                 size="small"
                                 @click="handleCancelGroupNameChange(index)"
                                 class="cancel-group-btn"
                               >
                                 取消
-                              </el-button>
+                              </el-button> -->
                             </div>
                             <el-button
                               size="small"
@@ -717,7 +719,9 @@ const convertToPageFormat = (backendConfig: any) => {
                       </div>
 
                       <div v-else class="empty-groups">
-                        <el-empty description="暂无字段分组，点击添加分组按钮添加" :image-size="80" />
+                        <!-- <el-empty description="暂无字段分组，点击添加分组按钮添加" :image-size="80" /> -->
+
+                        <span style="color: #f39c12"> 暂无字段分组，点击添加分组按钮添加!!!</span>
                       </div>
                       <el-button size="small" type="primary" @click="handleAddFieldGroup">添加分组</el-button>
                     </div>
