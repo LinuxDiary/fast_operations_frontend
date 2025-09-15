@@ -46,6 +46,9 @@ const getTemplateDetail = async (id: number) => {
       hosts: res.hosts,
     };
   }
+
+  // 初始化字段分组
+  initFieldGroups();
   groupList.value = res.script_groups.map((item: any) => {
     return {
       name: item.name,
@@ -84,6 +87,9 @@ const getProjectDetail = async (id: number) => {
     hosts: res.hosts,
     cloudHosts: res.cloud_hosts,
   };
+
+  // 初始化字段分组
+  initFieldGroups();
 
   // 回显资源文件
   if (res.files && res.files.length > 0) {
@@ -145,6 +151,7 @@ const open = async (row: any) => {
   formData.value = {};
   groupList.value = [];
   scriptList.value = [];
+  fieldGroups.value = [];
 
   if (row) {
     loading.value = true;
@@ -165,6 +172,18 @@ const open = async (row: any) => {
 // 确定设置模板
 const handleConfirm = async () => {
   console.log(groupList.value);
+
+  // 清理空的分组名
+  if (formData.value.config) {
+    const validConfig: any = {};
+    fieldGroups.value.forEach(group => {
+      if (group.name && group.name.trim()) {
+        validConfig[group.name] = formData.value.config[group.name] || {};
+      }
+    });
+    formData.value.config = validConfig;
+  }
+
   // groupList.value[currentGroupIndex.value] = scriptList.value
   const script_groups = groupList.value.map((item: any, index: number) => {
     item.hosts = item.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? [];
@@ -315,6 +334,60 @@ const handleResourceChange = (val: any) => {
     path: item.path,
   }));
 };
+
+// 字段分组相关
+const fieldGroups = ref<any>([]);
+
+// 添加字段分组
+const handleAddFieldGroup = () => {
+  const groupName = '';
+  fieldGroups.value.push({
+    name: groupName,
+  });
+  // 同步到formData.config
+  if (!formData.value.config) {
+    formData.value.config = {};
+  }
+  formData.value.config[groupName] = {};
+};
+
+// 删除字段分组
+const handleRemoveFieldGroup = (index: number) => {
+  const groupName = fieldGroups.value[index].name;
+  fieldGroups.value.splice(index, 1);
+  // 从formData.config中删除对应的分组
+  if (formData.value.config && formData.value.config[groupName]) {
+    delete formData.value.config[groupName];
+  }
+};
+
+// 分组名称变化处理
+const handleGroupNameChange = (index: number) => {
+  // 这个函数现在主要用于确保formData.config中有对应的键
+  const group = fieldGroups.value[index];
+
+  // 确保formData.config存在
+  if (!formData.value.config) {
+    formData.value.config = {};
+  }
+
+  // 如果新键名不存在，则创建
+  if (!formData.value.config[group.name]) {
+    formData.value.config[group.name] = {};
+  }
+};
+
+// 初始化字段分组
+const initFieldGroups = () => {
+  fieldGroups.value = [];
+  if (formData.value.config && typeof formData.value.config === 'object') {
+    Object.keys(formData.value.config).forEach(key => {
+      fieldGroups.value.push({
+        name: key,
+      });
+    });
+  }
+};
 </script>
 <template>
   <div>
@@ -400,7 +473,38 @@ const handleResourceChange = (val: any) => {
                   <el-col :span="24">
                     <el-form-item label="自定义字段">
                       <div class="fields-container">
-                        <DataEditor v-model="formData.config" />
+                        <div class="custom-fields-groups">
+                          <div class="group-header">
+                            <span class="group-title">字段分组</span>
+                            <el-button size="small" type="primary" @click="handleAddFieldGroup">添加分组</el-button>
+                          </div>
+                          <div class="field-groups-list" v-if="fieldGroups.length > 0">
+                            <div v-for="(group, index) in fieldGroups" :key="index" class="field-group-item">
+                              <div class="field-group-header">
+                                <el-input
+                                  v-model="group.name"
+                                  placeholder="请输入分组名"
+                                  class="group-name-input"
+                                  @blur="handleGroupNameChange(index)"
+                                />
+                                <el-button
+                                  size="small"
+                                  type="danger"
+                                  @click="handleRemoveFieldGroup(index)"
+                                  class="remove-group-btn"
+                                >
+                                  删除
+                                </el-button>
+                              </div>
+                              <div class="field-group-content">
+                                <DataEditor v-model="formData.config[group.name]" />
+                              </div>
+                            </div>
+                          </div>
+                          <div v-else class="empty-groups">
+                            <el-empty description="暂无字段分组，点击上方按钮添加" :image-size="80" />
+                          </div>
+                        </div>
                       </div>
                     </el-form-item>
                   </el-col>
@@ -490,6 +594,59 @@ const handleResourceChange = (val: any) => {
 
   .fields-container {
     width: 100%;
+
+    .custom-fields-groups {
+      .group-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+        padding: 12px;
+        background-color: #f8f9fa;
+        border-radius: 6px;
+
+        .group-title {
+          font-weight: 500;
+          color: #303133;
+        }
+      }
+
+      .field-groups-list {
+        .field-group-item {
+          margin-bottom: 20px;
+          border: 1px solid #e4e7ed;
+          border-radius: 8px;
+          overflow: hidden;
+
+          .field-group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background-color: #f5f7fa;
+            border-bottom: 1px solid #e4e7ed;
+
+            .group-name-input {
+              flex: 1;
+              margin-right: 12px;
+            }
+
+            .remove-group-btn {
+              flex-shrink: 0;
+            }
+          }
+
+          .field-group-content {
+            padding: 16px;
+          }
+        }
+      }
+
+      .empty-groups {
+        text-align: center;
+        padding: 40px 20px;
+      }
+    }
   }
 
   .templat-left-bottom {

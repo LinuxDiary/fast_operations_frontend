@@ -2,21 +2,16 @@
   <div class="page_client_config">
     <div class="table_date">
       <div class="host-search">
-        <!-- <el-form :inline="true" :model="searchForm" class="demo-form-inline">
-          <el-form-item label="Key">
-            <el-input style="width: 14.29rem" v-model="searchForm.cloub_key" placeholder="请输入key" clearable @keyup.enter="handleSearchClick"></el-input>
+        <el-form :inline="true" :model="query" class="demo-form-inline">
+          <el-form-item label="账号">
+            <SelectAccount v-model="query.aws_account_name" @change="handleAccountChange" />
           </el-form-item>
-          <el-form-item label="Token">
-            <el-input style="width: 14.29rem" v-model="searchForm.cloub_token" placeholder="请输入token" clearable @keyup.enter="handleSearchClick"></el-input>
-          </el-form-item>
-          <el-form-item label="备注">
-            <el-input style="width: 14.29rem" v-model="searchForm.cloub_mark" placeholder="请输入备注" clearable @keyup.enter="handleSearchClick"></el-input>
-          </el-form-item>
-          <el-form-item>
+
+          <!-- <el-form-item>
             <el-button type="primary" @click="handleResetClick">重置</el-button>
             <el-button type="primary" @click="handleSearchClick">搜索</el-button>
-          </el-form-item>
-        </el-form> -->
+          </el-form-item> -->
+        </el-form>
       </div>
     </div>
 
@@ -57,7 +52,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="aws_account_name" label="备注"></el-table-column>
+        <el-table-column prop="aws_account_name" label="账号名"></el-table-column>
         <el-table-column label="操作" :width="220" fixed="right">
           <template #default="{ row }">
             <div class="project-operation-buttons">
@@ -90,11 +85,13 @@ import { ref, onMounted } from 'vue';
 import { getkeyList, uploadSecretKeyManagement, downloadSecretKeyManagement } from '@/api';
 import { ElMessage } from 'element-plus';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
+import SelectAccount from '@/components/selectAccount/index.vue';
 import { downloadBinaryFile } from '@/utils';
 const total = ref(0);
 const query = ref({
   page: 1,
   size: 10,
+  aws_account_name: '',
 });
 // const aws_account_id = ref<number>();
 const tableRef = ref();
@@ -111,6 +108,7 @@ const getList = async () => {
     // aws_account_id: aws_account_id.value,
     page: query.value.page,
     pageSize: query.value.size,
+    aws_account_name: query.value.aws_account_name,
   };
   Object.keys(params).forEach(key => {
     if (params[key] === '' || params[key]?.length === 0) {
@@ -123,7 +121,14 @@ const getList = async () => {
   });
   tableLoading.value = false;
 };
-
+// 处理账号选择变化
+const handleAccountChange = (selectedAccount: any) => {
+  if (selectedAccount) {
+    console.log('选中的账号:', selectedAccount);
+    // 可以在这里处理账号选择后的逻辑
+    getList();
+  }
+};
 // const searchForm = reactive({
 //   cloub_key: '',
 //   cloub_token: '',
