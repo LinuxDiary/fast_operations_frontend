@@ -4,20 +4,16 @@
       <div class="host-search">
         <el-form :inline="true" :model="query" class="demo-form-inline">
           <el-form-item label="账号">
-            <SelectAccount v-model="query.aws_account_name" @change="handleAccountChange" />
+            <!-- <SelectAccount v-model="query.aws_account_name" @change="handleAccountChange" /> -->
+            <selectAwsAccount v-model="query.account_id" @change="handleAccountChange" placeholder="请选择AWS账户" />
           </el-form-item>
-
-          <!-- <el-form-item>
-            <el-button type="primary" @click="handleResetClick">重置</el-button>
-            <el-button type="primary" @click="handleSearchClick">搜索</el-button>
-          </el-form-item> -->
         </el-form>
       </div>
     </div>
 
     <div>
       <el-table
-        style="height: calc(100vh - 200px); overflow: auto"
+        style="height: calc(100vh - 250px); overflow: auto"
         :data="listData"
         ref="tableRef"
         row-key="id"
@@ -85,13 +81,13 @@ import { ref, onMounted } from 'vue';
 import { getkeyList, uploadSecretKeyManagement, downloadSecretKeyManagement } from '@/api';
 import { ElMessage } from 'element-plus';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
-import SelectAccount from '@/components/selectAccount/index.vue';
+import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import { downloadBinaryFile } from '@/utils';
 const total = ref(0);
 const query = ref({
   page: 1,
   size: 10,
-  aws_account_name: '',
+  account_id: '',
 });
 // const aws_account_id = ref<number>();
 const tableRef = ref();
@@ -108,7 +104,7 @@ const getList = async () => {
     // aws_account_id: aws_account_id.value,
     page: query.value.page,
     pageSize: query.value.size,
-    aws_account_name: query.value.aws_account_name,
+    account_id: query.value.account_id,
   };
   Object.keys(params).forEach(key => {
     if (params[key] === '' || params[key]?.length === 0) {

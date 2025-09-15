@@ -67,6 +67,7 @@ const componentMap = {
   'version-manage': () => import('@/views/versionManagement/index.vue'),
   'log-manage': () => import('@/views/logList/index.vue'),
   'project-create': () => import('@/views/templateManagement/editTemplate.vue'),
+  'cloud-host-create':()=>import('@/views/cloud/host/edit.vue'),
   // 可以添加更多组件映射
 };
 

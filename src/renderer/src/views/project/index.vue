@@ -68,13 +68,13 @@
           <el-table-column prop="createdAt" label="创建时间">
             <template #default="{ row }">
               <!-- {{ new Date(Number(row.createdAt)).toLocaleString() }} -->
-              {{ dateUtil(row.createdAt).format('YYYY-MM-DD hh:mm:ss') }}
+              {{ formatDate(row.create_time) }}
             </template>
           </el-table-column>
           <el-table-column prop="updatedAt" label="更新时间">
             <template #default="{ row }">
               <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
-              {{ dateUtil(row.updatedAt).format('YYYY-MM-DD hh:mm:ss') }}
+              {{ formatDate(row.update_time) }}
             </template>
           </el-table-column>
           <el-table-column label="操作" :width="380" fixed="right">
@@ -121,7 +121,7 @@ import { useClipboard } from '@vueuse/core';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import { SourceType, useDownloadStore } from '@/stores/download';
 import TagSelector from '@/components/TagSelector/index.vue';
-import dateUtil from '@/utils/date';
+import {formatDate} from '@/utils/date';
 import { windowCommunication } from '@/utils/windowCommunication';
 
 

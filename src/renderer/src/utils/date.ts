@@ -1,3 +1,5 @@
+import { dayjs } from 'element-plus';
+
 type DateParamType = Date | number | string;
 
 const REGEX_FORMAT = /\[([^\]]+)\]|Y{1,4}|M{1,2}|D{1,2}|h{1,2}|m{1,2}|s{1,2}/g;
@@ -90,12 +92,19 @@ const isDate = (date?: DateParamType): boolean => {
 };
 
 const dateUtil = (date?: DateParamType) => {
-  let dateParam = date;
-  if (!!date || !isDate(date)) {
+  let dateParam = Number(date);
+  console.log(date, Number(date));
+  if (!date || !isDate(Number(date))) {
+    console.log(!date, date);
+    console.log(!isDate(Number(date)));
     dateParam = Date.now();
   }
 
   return new DateUtil(dateParam!);
+};
+export const formatDate = (date?: DateParamType) => {
+  if (!date) return '-';
+  return dayjs(Number(date)).format('YYYY-MM-DD HH:mm');
 };
 
 export default dateUtil;

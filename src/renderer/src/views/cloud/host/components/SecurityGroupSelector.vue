@@ -100,6 +100,51 @@ import { security } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
 
+// {
+//     "PlatformDetails": "Ubuntu Pro Linux",
+//     "UsageOperation": "RunInstances:0g00",
+//     "BlockDeviceMappings": [
+//         {
+//             "Ebs": {
+//                 "DeleteOnTermination": true,
+//                 "SnapshotId": "snap-0da2723cbe149f7b7",
+//                 "VolumeSize": 8,
+//                 "VolumeType": "gp2",
+//                 "Encrypted": false
+//             },
+//             "DeviceName": "/dev/sda1"
+//         },
+//         {
+//             "DeviceName": "/dev/sdb",
+//             "VirtualName": "ephemeral0"
+//         },
+//         {
+//             "DeviceName": "/dev/sdc",
+//             "VirtualName": "ephemeral1"
+//         }
+//     ],
+//     "Description": "Canonical, Ubuntu Minimal Pro, 22.04 LTS, amd64 jammy image",
+//     "EnaSupport": true,
+//     "Hypervisor": "xen",
+//     "ImageOwnerAlias": "amazon",
+//     "Name": "ubuntu-pro-minimal/images/hvm-ssd/ubuntu-jammy-22.04-amd64-pro-minimal-20250914",
+//     "RootDeviceName": "/dev/sda1",
+//     "RootDeviceType": "ebs",
+//     "SriovNetSupport": "simple",
+//     "VirtualizationType": "hvm",
+//     "BootMode": "uefi-preferred",
+//     "DeprecationTime": "2027-09-14T19:01:43.000Z",
+//     "FreeTierEligible": true,
+//     "ImageId": "ami-03a75a1a3fa5887d4",
+//     "ImageLocation": "amazon/ubuntu-pro-minimal/images/hvm-ssd/ubuntu-jammy-22.04-amd64-pro-minimal-20250914",
+//     "State": "available",
+//     "OwnerId": "099720109477",
+//     "CreationDate": "2025-09-14T19:01:43.000Z",
+//     "Public": true,
+//     "Architecture": "x86_64",
+//     "ImageType": "machine"
+// }
+
 interface SecurityGroupItem {
   id: string;
   group_id?: string;
