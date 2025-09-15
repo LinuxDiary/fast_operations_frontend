@@ -66,6 +66,7 @@ const componentMap = {
   'resource-manage': () => import('@/views/resourceManagement/index.vue'),
   'version-manage': () => import('@/views/versionManagement/index.vue'),
   'log-manage': () => import('@/views/logList/index.vue'),
+  'project-create': () => import('@/views/templateManagement/editTemplate.vue'),
   // 可以添加更多组件映射
 };
 
@@ -108,7 +109,7 @@ onMounted(async () => {
     try {
       const componentModule = await componentMap[component]();
       currentComponent.value = componentModule.default || componentModule;
-      
+
       // 记录到最近访问（新窗口打开）
       const path = route.query.path as string;
       if (path && windowTitle.value) {
