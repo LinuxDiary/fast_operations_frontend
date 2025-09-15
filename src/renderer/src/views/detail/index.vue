@@ -29,6 +29,7 @@
 import { ref, onMounted, defineAsyncComponent } from 'vue';
 import { useRoute } from 'vue-router';
 import WindowControls from '@/components/WindowControls/index.vue';
+import { globalRecentItems } from '@/composables/useRecentItems';
 
 const route = useRoute();
 const currentComponent = ref(null);
@@ -107,6 +108,12 @@ onMounted(async () => {
     try {
       const componentModule = await componentMap[component]();
       currentComponent.value = componentModule.default || componentModule;
+      
+      // 记录到最近访问（新窗口打开）
+      const path = route.query.path as string;
+      if (path && windowTitle.value) {
+        globalRecentItems.addToRecentItems(windowTitle.value, path, component);
+      }
     } catch (error) {
       console.error('加载组件失败:', error);
     }

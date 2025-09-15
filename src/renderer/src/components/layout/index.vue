@@ -37,6 +37,7 @@ import router from '@/router';
 import { useUserStore } from '@/stores/user';
 import { useLogStore } from '@/stores/log';
 import { useMenuStore } from '@/stores/menu';
+import { globalRecentItems } from '@/composables/useRecentItems';
 
 // 初始化任务日志WebSocket连接
 import { useTaskLogStore } from '@/stores/tasklog';
@@ -206,6 +207,20 @@ watch(
   },
   { immediate: true }
 );
+
+/**
+  * 监听路由变化，记录最近访问的页面
+  */
+ watch(
+   () => route.path,
+   (newPath) => {
+     if (newPath && newPath !== '/login' && newPath !== '/shell' && newPath !== '/initialization' && newPath !== '/detail') {
+       const title = getPageTitleByPath(newPath);
+       globalRecentItems.addCurrentPageToRecent(newPath, title);
+     }
+   },
+   { immediate: false }
+ );
 </script>
 
 <style scoped lang="scss">

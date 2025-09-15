@@ -24,6 +24,14 @@ interface PageMeta {
 export const useMenuStore = defineStore('menu', () => {
   const menus = ref<MenuItem[]>([
     {
+      path: '/home',
+      name: 'home',
+      meta: {
+        title: '首页',
+        icon: 'home',
+      },
+    },
+    {
       path: '/serverManage',
       name: 'serverManage',
       meta: {

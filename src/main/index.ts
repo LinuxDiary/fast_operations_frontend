@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, ipcMain, shell, dialog } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, shell, dialog, screen } from 'electron';
 
 // 判断是否为开发环境
 const isDev = process.env.NODE_ENV === 'development';
@@ -87,6 +87,83 @@ app.on('certificate-error', (event, webContents, url, error, certificate, callba
 // 垃圾回收的时候，窗口会被自动地关闭
 let mainWindow;
 
+// 屏幕尺寸和窗口尺寸配置
+interface WindowSizeConfig {
+  width: number;
+  height: number;
+  minWidth: number;
+  minHeight: number;
+}
+
+// 获取屏幕尺寸并计算合适的窗口尺寸
+function getWindowSizes() {
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { width: screenWidth, height: screenHeight } = primaryDisplay.workAreaSize;
+
+  // 根据屏幕尺寸计算窗口尺寸比例
+  const isLargeScreen = screenWidth >= 1920 && screenHeight >= 1080;
+  const isMediumScreen = screenWidth >= 1366 && screenHeight >= 768;
+
+  return {
+    // 主窗口 - 占屏幕的75%
+    main: {
+      width: Math.floor(screenWidth * 0.8),
+      height: Math.floor(screenHeight * 0.8),
+      minWidth: Math.floor(screenWidth * 0.5),
+      minHeight: Math.floor(screenHeight * 0.4),
+    } as WindowSizeConfig,
+
+    // Shell窗口 - 占屏幕的65%
+    shell: {
+      width: Math.floor(screenWidth * 0.65),
+      height: Math.floor(screenHeight * 0.7),
+      minWidth: Math.floor(screenWidth * 0.4),
+      minHeight: Math.floor(screenHeight * 0.3),
+    } as WindowSizeConfig,
+
+    // 初始化窗口 - 占屏幕的75%
+    initialization: {
+      width: Math.floor(screenWidth * 0.7),
+      height: Math.floor(screenHeight * 0.7),
+      minWidth: Math.floor(screenWidth * 0.5),
+      minHeight: Math.floor(screenHeight * 0.4),
+    } as WindowSizeConfig,
+
+    // 详情窗口 - 占屏幕的80%
+    detail: {
+      width: Math.floor(screenWidth * 0.7),
+      height: Math.floor(screenHeight * 0.7),
+      minWidth: Math.floor(screenWidth * 0.4),
+      minHeight: Math.floor(screenHeight * 0.3),
+    } as WindowSizeConfig,
+
+    // 更新窗口 - 占屏幕的小比例
+    update: {
+      width: Math.floor(screenWidth * 0.25),
+      height: Math.floor(screenHeight * 0.15),
+      minWidth: Math.floor(screenWidth * 0.2),
+      minHeight: Math.floor(screenHeight * 0.1),
+    } as WindowSizeConfig,
+  };
+}
+
+// 计算窗口偏移位置
+function getWindowPosition() {
+  const offsetStep = 40; // 每个窗口的偏移步长
+  const maxOffset = 200; // 最大偏移量，避免窗口跑到屏幕外
+
+  // 计算当前偏移量
+  const currentOffset = (windowManager.windowOffset * offsetStep) % maxOffset;
+
+  // 增加偏移计数器
+  windowManager.windowOffset++;
+
+  return {
+    x: currentOffset,
+    y: currentOffset,
+  };
+}
+
 // 管理所有打开的窗口
 const windowManager = {
   mainWindow: null as Electron.BrowserWindow | null,
@@ -95,6 +172,7 @@ const windowManager = {
   initializationWindow: null as Electron.BrowserWindow | null, // 初始化窗口
   pendingCommands: new Map(), // 存储待处理命令，key为serverId，value为命令数组
   readyWindows: new Set(), // 存储已准备好的窗口，key为serverId
+  windowOffset: 0, // 窗口偏移计数器
   // 添加shell窗口
   addShellWindow(serverId, window) {
     this.shellWindows.set(serverId, window);
@@ -187,11 +265,14 @@ const windowManager = {
 
 function createWindow(): void {
   // 创建浏览器窗口
+  const windowSizes = getWindowSizes();
+  const mainSize = windowSizes.main;
+
   mainWindow = new BrowserWindow({
-    width: 2000,
-    height: 1200,
-    minWidth: 1200,
-    minHeight: 800,
+    width: mainSize.width,
+    height: mainSize.height,
+    minWidth: mainSize.minWidth,
+    minHeight: mainSize.minHeight,
     icon: path.join(__dirname, '../../resources/max-logo.png'),
     frame: false, // 隐藏原生标题栏，使用自定义控制栏
     webPreferences: {
@@ -263,9 +344,12 @@ export const checkPendingUpdate = async (): Promise<boolean> => {
         console.log('检测到待处理的更新，开始自动更新...');
 
         // 创建更新进度窗口
+        const windowSizes = getWindowSizes();
+        const updateSize = windowSizes.update;
+
         const updateWindow = new BrowserWindow({
-          width: 400,
-          height: 200,
+          width: updateSize.width,
+          height: updateSize.height,
           frame: false,
           alwaysOnTop: true,
           center: true,
@@ -733,11 +817,17 @@ ipcMain.on('command-execution-result', (event, data) => {
 function createShellWindow(options: { serverId: string; serverName: string; url: string }): Electron.BrowserWindow {
   const serverId = options.serverId;
 
+  const windowSizes = getWindowSizes();
+  const shellSize = windowSizes.shell;
+  const position = getWindowPosition();
+
   const shellWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
-    minWidth: 800,
-    minHeight: 600,
+    width: shellSize.width,
+    height: shellSize.height,
+    minWidth: shellSize.minWidth,
+    minHeight: shellSize.minHeight,
+    x: position.x,
+    y: position.y,
     icon: path.join(__dirname, '../../resources/max-logo.png'),
     frame: false, // 使用自定义标题栏
     webPreferences: {
@@ -799,11 +889,17 @@ function createInitializationWindow(): Electron.BrowserWindow | null {
   }
 
   // 创建新的初始化窗口
+  const windowSizes = getWindowSizes();
+  const initSize = windowSizes.initialization;
+  const position = getWindowPosition();
+
   const initWindow = new BrowserWindow({
-    width: 1400,
-    height: 900,
-    minWidth: 1200,
-    minHeight: 700,
+    width: initSize.width,
+    height: initSize.height,
+    minWidth: initSize.minWidth,
+    minHeight: initSize.minHeight,
+    x: position.x,
+    y: position.y,
     icon: path.join(__dirname, '../../resources/max-logo.png'),
     frame: false,
     webPreferences: {
@@ -814,7 +910,6 @@ function createInitializationWindow(): Electron.BrowserWindow | null {
     },
     show: false,
     titleBarStyle: 'hidden',
-    parent: mainWindow, // 设置为主窗口的子窗口
     modal: false, // 不设置为模态窗口，允许独立操作
   });
 
@@ -856,11 +951,17 @@ function createDetailWindow(options: {
   const { windowId, title, component, params } = options;
 
   try {
+    const windowSizes = getWindowSizes();
+    const detailSize = windowSizes.detail;
+    const position = getWindowPosition();
+
     const detailWindow = new BrowserWindow({
-      width: 1600,
-      height: 900,
-      minWidth: 800,
-      minHeight: 600,
+      width: detailSize.width,
+      height: detailSize.height,
+      minWidth: detailSize.minWidth,
+      minHeight: detailSize.minHeight,
+      x: position.x,
+      y: position.y,
       frame: false, // 无边框窗口
       titleBarStyle: 'hidden',
       icon: path.join(__dirname, '../../resources/max-logo.png'),
@@ -1260,7 +1361,8 @@ ipcMain.handle('load-default-script', async () => {
     // 在生产环境中使用正确的资源路径
     let scriptPath;
     if (isDev) {
-      scriptPath = path.join(__dirname, '../../../resources/快速运维一键环境初始化.sh');
+      // 开发环境：从项目根目录的resources目录获取
+      scriptPath = path.join(process.cwd(), 'resources/快速运维一键环境初始化.sh');
     } else {
       // 生产环境中，资源文件在resources目录下
       scriptPath = path.join(process.resourcesPath, 'app.asar.unpacked/public/快速运维一键环境初始化.sh');
@@ -1293,7 +1395,8 @@ ipcMain.handle('get-default-app-path', async () => {
     // 在生产环境中使用正确的资源路径
     let appPath;
     if (isDev) {
-      appPath = path.join(__dirname, '../../../resources/dist.zip');
+      // 开发环境：从项目根目录的resources目录获取
+      appPath = path.join(process.cwd(), 'resources/dist.zip');
     } else {
       // 生产环境中，资源文件在resources目录下
       appPath = path.join(process.resourcesPath, 'app.asar.unpacked/public/dist.zip');
