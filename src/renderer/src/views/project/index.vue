@@ -108,16 +108,13 @@
       />
     </div>
   </div>
-  <!-- 创建项目 -->
-  <editProject ref="editClientConfigRef" @callback="getCloseCallBack" isPorject />
 
   <!-- <PrrojectDetail ref="detailRef" /> -->
   <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
 </template>
 <script setup lang="ts">
-import { ref, onMounted, reactive, computed } from 'vue';
+import { ref, onMounted, reactive, computed, onUnmounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import editProject from '@/views/templateManagement/editTemplate.vue';
 // import PrrojectDetail from './detail.vue';
 import { cloneProject, deleteProject, getProjectList, importProject } from '@/api';
 import { useClipboard } from '@vueuse/core';
@@ -125,6 +122,8 @@ import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import { SourceType, useDownloadStore } from '@/stores/download';
 import TagSelector from '@/components/TagSelector/index.vue';
 import dateUtil from '@/utils/date';
+import { windowCommunication } from '@/utils/windowCommunication';
+
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -206,9 +205,6 @@ const handleOpenDetail = async (row: any) => {
       console.error('打开详情窗口异常:', error);
       ElMessage.error('打开详情窗口异常');
     }
-  } else {
-    // 降级到原有方式
-    detailRef.value.open(row);
   }
 };
 const getList = async () => {
@@ -221,12 +217,45 @@ const getList = async () => {
 };
 
 //创建项目
-const createClientHandler = () => {
-  editClientConfigRef.value.open();
+const createClientHandler = async () => {
+  // editClientConfigRef.value.open();
+  // window.electronAPI?.creatrD
+  // 使用新的详情窗口
+  if (window.electronAPI) {
+    try {
+      window.electronAPI.openDetailWindow({
+        windowId: `project-create`,
+        title: `创建项目`,
+        component: 'project-create',
+        params: {
+          isProject: true,
+        },
+      });
+    } catch (error) {
+      console.error('打开详情窗口异常:', error);
+      ElMessage.error('打开详情窗口异常');
+    }
+  }
 };
 //修改项目项目
 const updateClientConfigHandler = (row: any) => {
-  editClientConfigRef.value.open(row);
+  // editClientConfigRef.value.open(row);
+  if (window.electronAPI) {
+    try {
+      window.electronAPI.openDetailWindow({
+        windowId: `project-create-${row.id}`,
+        title: `创建项目`,
+        component: 'project-create',
+        params: {
+          id: row.id,
+          isProject: true,
+        },
+      });
+    } catch (error) {
+      console.error('打开详情窗口异常:', error);
+      ElMessage.error('打开详情窗口异常');
+    }
+  }
 };
 // 创建项目回调
 const getCloseCallBack = () => {
@@ -293,8 +322,23 @@ const handleBatchDelete = () => {
       ElMessage.info('已取消删除');
     });
 };
+let unsubscribeOperationComplete: (() => void) | null = null;
+
 onMounted(async () => {
   getData();
+  // 监听脚本操作完成事件
+  unsubscribeOperationComplete = windowCommunication.onOperationComplete((operation, success, data) => {
+    if (operation === 'project-save' && success) {
+      ElMessage.success(data?.operation === 'create' ? '项目创建成功' : '项目更新成功');
+      getData(); // 刷新项目列表
+    }
+  });
+});
+
+onUnmounted(() => {
+  if (unsubscribeOperationComplete) {
+    unsubscribeOperationComplete();
+  }
 });
 
 /**

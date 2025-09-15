@@ -1,5 +1,5 @@
 <template>
-  <el-container style="height: 100%">
+  <el-container style="height: calc(100% - 60px)">
     <el-header style="padding: 0">
       <div class="action-header template-action-header">
         <span class="template-action-title">分组</span>
@@ -30,7 +30,7 @@
               <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
               <div class="menu-item-tools">
                 <hostCheckBox
-                  v-if="isPorject"
+                  v-if="isProject"
                   :hosts="hosts"
                   displayMode
                   :cloudHosts="cloudHosts"
@@ -95,7 +95,7 @@
       <el-form-item label="名称" prop="name">
         <el-input v-model="actionForm.name" placeholder="请输入" clearable style="width: 20rem" />
       </el-form-item>
-      <el-form-item label="运行环境" prop="run_env" v-if="isPorject">
+      <el-form-item label="运行环境" prop="run_env" v-if="isProject">
         <el-radio-group v-model="actionForm.run_env">
           <el-radio :label="1">本地执行</el-radio>
           <el-radio :label="2">线上执行</el-radio>
@@ -164,7 +164,7 @@ defineProps({
     type: Array,
     default: () => [],
   },
-  isPorject: {
+  isProject: {
     type: Boolean,
     default: false,
   },

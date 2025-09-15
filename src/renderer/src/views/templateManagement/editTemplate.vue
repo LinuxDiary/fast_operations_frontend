@@ -8,17 +8,11 @@ import selectHost from '@/components/selectHost/index.vue';
 import selectTemplate from '@/components/selectTemplate/index.vue';
 import selectCloudHost from '@/components/selectCloudHost/index.vue';
 
-const props = defineProps({
-  isPorject: {
-    type: Boolean,
-    default: false,
-  },
-});
+const isProject = ref(false);
 const rulesDataRules = {
-  name: { required: true, message: `请输入${props.isPorject ? '项目' : '模板'}名称` },
+  name: { required: true, message: `请输入${isProject.value ? '项目' : '模板'}名称` },
 };
 
-const drawer = ref(false);
 // 项目模板的值
 const formData = ref<any>({
   action_script: [],
@@ -33,7 +27,7 @@ const fileList = ref<any>([]);
 const loading = ref(false);
 const getTemplateDetail = async (id: number) => {
   const res = await template.detail(id);
-  if (props.isPorject) {
+  if (isProject.value) {
     // rulesDataRules.name.message = `请输入项目名称`
     formData.value.config = res.config[0].params;
   } else {
@@ -143,8 +137,7 @@ const getProjectDetail = async (id: number) => {
     scriptList.value = groupList.value[0].scripts;
   }
 };
-const open = async (row: any) => {
-  drawer.value = true;
+const open = async (row?: any) => {
   rightScript.value = {};
   fileList.value = [];
   isEdit.value = !!row;
@@ -155,7 +148,7 @@ const open = async (row: any) => {
 
   if (row) {
     loading.value = true;
-    if (props.isPorject) {
+    if (isProject.value) {
       // formData.value.config = {}
       await getProjectDetail(row.id);
     } else {
@@ -167,6 +160,16 @@ const open = async (row: any) => {
       formData.value = {};
       formRef.value.resetFields();
     } catch {}
+  }
+};
+const route = useRoute();
+const initData = () => {
+  isProject.value = route.query.isProject == 'true';
+  const id = route.query.id;
+  if (id) {
+    open({ id });
+  } else {
+    open();
   }
 };
 // 确定设置模板
@@ -226,7 +229,7 @@ const handleConfirm = async () => {
   // return
   try {
     await formRef.value.validate();
-    if (props.isPorject) {
+    if (isProject.value) {
       // params.config = [{ params: params.config }]
       const files = selectedResources.value.map((item: { inputValue: any; id: any; path: any }) => {
         return {
@@ -243,15 +246,31 @@ const handleConfirm = async () => {
       } else {
         await project.create(params);
       }
+      // project-save
+      windowCommunication.sendOperationComplete('main', 'project-save', true, {
+        operation: isEdit.value ? 'update' : 'create',
+      });
+      setTimeout(() => {
+        if (window.electronAPI) {
+          window.electronAPI.closeCurrentWindow();
+        }
+      }, 500);
     } else {
       if (isEdit.value) {
         await template.update(params);
       } else {
         await template.create(params);
       }
+      windowCommunication.sendOperationComplete('main', 'template-save', true, {
+        operation: isEdit.value ? 'update' : 'create',
+      });
+      setTimeout(() => {
+        if (window.electronAPI) {
+          window.electronAPI.closeCurrentWindow();
+        }
+      }, 500);
     }
     // await setClientTemplate(formData.value);
-    drawer.value = false;
     emit('callback');
   } catch (err) {
     console.log(err);
@@ -268,6 +287,7 @@ defineExpose({
 onMounted(() => {
   // 初始化类型选项
   getCloudeFuncs();
+  initData();
 });
 const rightScript = ref<any>({});
 
@@ -302,13 +322,13 @@ const removeScript = (index: number) => {
 const editScript = (index: number) => {
   selectScript(index);
 };
-const drawerTitle = computed(() => {
-  console.log(formData.value.name);
-  return (
-    formData.value.name ||
-    (isEdit.value ? (props.isPorject ? '编辑项目' : '编辑模板') : props.isPorject ? '创建项目' : '创建模板')
-  );
-});
+// const drawerTitle = computed(() => {
+//   console.log(formData.value.name);
+//   return (
+//     formData.value.name ||
+//     (isEdit.value ? (isProject.value ? '编辑项目' : '编辑模板') : isProject.value ? '创建项目' : '创建模板')
+//   );
+// });
 
 const handleTemplateChange = async (val: any) => {
   await getTemplateDetail(val.id);
@@ -316,6 +336,9 @@ const handleTemplateChange = async (val: any) => {
 
 import selectResource from '@/components/selectResource/index.vue';
 import FileNameDisplay from '@/components/FileNameDisplay/index.vue';
+import { useRoute } from 'vue-router';
+import { windowCommunication } from '@renderer/utils/windowCommunication';
+
 const selectedResourceId = ref<any>([]);
 const selectedResources = ref<any>([]);
 const selectResourceRef = ref();
@@ -390,170 +413,170 @@ const initFieldGroups = () => {
 };
 </script>
 <template>
-  <div>
-    <el-drawer v-model="drawer" :title="drawerTitle" size="100%" class="custom-drawer">
-      <el-row style="height: 100%" v-loading="loading">
-        <el-col :span="12" class="tmp-drawer-left">
-          <div class="templat-left-top">
-            <el-form
-              :model="formData"
-              ref="formRef"
-              label-width="auto"
-              require-asterisk-position="right"
-              :rules="rulesDataRules"
-            >
-              <div style="margin-bottom: 20px">
-                <el-row :gutter="20">
-                  <el-col :span="12" v-if="!isPorject">
-                    <el-form-item label="模板名称" prop="name" class="template-name-field">
-                      <el-input v-model="formData.name" placeholder="请输入模板名称" style="width: 100%" clearable />
-                    </el-form-item>
-                  </el-col>
-                  <el-col :span="12" v-if="isPorject">
-                    <el-form-item label="项目名称" prop="name" class="template-name-field">
-                      <el-input v-model="formData.name" placeholder="请输入项目名称" style="width: 100%" clearable />
-                    </el-form-item>
-                  </el-col>
-                  <el-col :span="12" v-if="isPorject">
-                    <el-form-item label="选择模板" prop="template" class="template-name-field">
-                      <selectTemplate
-                        v-model="formData.template_id"
-                        @change="handleTemplateChange"
-                        placeholder="请选择模板"
-                        style="width: 100%"
-                      />
-                    </el-form-item>
-                  </el-col>
-                  <el-col :span="12">
-                    <el-form-item label="标签">
-                      <TagSelector v-model="formData.tags" style="width: 100%" type="template" />
-                    </el-form-item>
-                  </el-col>
-                  <el-col :span="12">
-                    <el-form-item label="描述" prop="description">
-                      <el-input v-model="formData.description" placeholder="请输入描述" />
-                    </el-form-item>
-                  </el-col>
-                  <el-col :span="12">
-                    <el-form-item v-if="isPorject" label="请选择服务器" prop="hosts" class="template-name-field">
-                      <selectHost v-model="formData.hosts" placeholder="请选择服务器" style="width: 100%" />
-                    </el-form-item>
-                  </el-col>
-                  <el-col :span="12">
-                    <el-form-item v-if="isPorject" label="请选择云主机" prop="hosts" class="template-name-field">
-                      <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%" />
-                    </el-form-item>
-                  </el-col>
-                  <el-col :span="24" v-if="isPorject">
-                    <el-form-item label="选择资源">
-                      <selectResource
-                        ref="selectResourceRef"
-                        style="width: 100%"
-                        multiple
-                        v-model="selectedResourceId"
-                        placeholder="请选择资源文件"
-                        :onlyDirectory="false"
-                        rootPath="/"
-                        @change="handleResourceChange"
-                      />
-                    </el-form-item>
-                  </el-col>
-                  <el-col :span="24" v-if="selectedResources.length > 0">
-                    <el-form-item label="资源配置">
-                      <div class="resource-config-container">
-                        <div v-for="resource in selectedResources" :key="resource.id" class="resource-config-item">
-                          <div class="resource-label">
-                            <FileNameDisplay :path="resource.label" :maxWidth="'300px'" />
-                          </div>
-                          <el-input v-model="resource.inputValue" placeholder="请输入远程路径" class="resource-input" />
-                        </div>
+  <el-row class="row-box" v-loading="loading">
+    <el-col :span="12" class="tmp-drawer-left">
+      <div class="templat-left-top">
+        <el-form
+          :model="formData"
+          ref="formRef"
+          label-width="auto"
+          require-asterisk-position="right"
+          :rules="rulesDataRules"
+        >
+          <div style="margin-bottom: 20px">
+            <el-row :gutter="20">
+              <el-col :span="12" v-if="!isProject">
+                <el-form-item label="模板名称" prop="name" class="template-name-field">
+                  <el-input v-model="formData.name" placeholder="请输入模板名称" style="width: 100%" clearable />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12" v-if="isProject">
+                <el-form-item label="项目名称" prop="name" class="template-name-field">
+                  <el-input v-model="formData.name" placeholder="请输入项目名称" style="width: 100%" clearable />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12" v-if="isProject">
+                <el-form-item label="选择模板" prop="template" class="template-name-field">
+                  <selectTemplate
+                    v-model="formData.template_id"
+                    @change="handleTemplateChange"
+                    placeholder="请选择模板"
+                    style="width: 100%"
+                  />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="标签">
+                  <TagSelector v-model="formData.tags" style="width: 100%" type="template" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="描述" prop="description">
+                  <el-input v-model="formData.description" placeholder="请输入描述" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item v-if="isProject" label="请选择服务器" prop="hosts" class="template-name-field">
+                  <selectHost v-model="formData.hosts" placeholder="请选择服务器" style="width: 100%" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item v-if="isProject" label="请选择云主机" prop="hosts" class="template-name-field">
+                  <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="24" v-if="isProject">
+                <el-form-item label="选择资源">
+                  <selectResource
+                    ref="selectResourceRef"
+                    style="width: 100%"
+                    multiple
+                    v-model="selectedResourceId"
+                    placeholder="请选择资源文件"
+                    :onlyDirectory="false"
+                    rootPath="/"
+                    @change="handleResourceChange"
+                  />
+                </el-form-item>
+              </el-col>
+              <el-col :span="24" v-if="selectedResources.length > 0">
+                <el-form-item label="资源配置">
+                  <div class="resource-config-container">
+                    <div v-for="resource in selectedResources" :key="resource.id" class="resource-config-item">
+                      <div class="resource-label">
+                        <FileNameDisplay :path="resource.label" :maxWidth="'300px'" />
                       </div>
-                    </el-form-item>
-                  </el-col>
-                  <el-col :span="24">
-                    <el-form-item label="自定义字段">
-                      <div class="fields-container">
-                        <div class="custom-fields-groups">
-                          <div class="group-header">
-                            <span class="group-title">字段分组</span>
-                            <el-button size="small" type="primary" @click="handleAddFieldGroup">添加分组</el-button>
+                      <el-input v-model="resource.inputValue" placeholder="请输入远程路径" class="resource-input" />
+                    </div>
+                  </div>
+                </el-form-item>
+              </el-col>
+              <el-col :span="24">
+                <el-form-item label="自定义字段">
+                  <div class="fields-container">
+                    <div class="custom-fields-groups">
+                      <div class="group-header">
+                        <span class="group-title">字段分组</span>
+                        <el-button size="small" type="primary" @click="handleAddFieldGroup">添加分组</el-button>
+                      </div>
+                      <div class="field-groups-list" v-if="fieldGroups.length > 0">
+                        <div v-for="(group, index) in fieldGroups" :key="index" class="field-group-item">
+                          <div class="field-group-header">
+                            <el-input
+                              v-model="group.name"
+                              placeholder="请输入分组名"
+                              class="group-name-input"
+                              @blur="handleGroupNameChange(index)"
+                            />
+                            <el-button
+                              size="small"
+                              type="danger"
+                              @click="handleRemoveFieldGroup(index)"
+                              class="remove-group-btn"
+                            >
+                              删除
+                            </el-button>
                           </div>
-                          <div class="field-groups-list" v-if="fieldGroups.length > 0">
-                            <div v-for="(group, index) in fieldGroups" :key="index" class="field-group-item">
-                              <div class="field-group-header">
-                                <el-input
-                                  v-model="group.name"
-                                  placeholder="请输入分组名"
-                                  class="group-name-input"
-                                  @blur="handleGroupNameChange(index)"
-                                />
-                                <el-button
-                                  size="small"
-                                  type="danger"
-                                  @click="handleRemoveFieldGroup(index)"
-                                  class="remove-group-btn"
-                                >
-                                  删除
-                                </el-button>
-                              </div>
-                              <div class="field-group-content">
-                                <DataEditor v-model="formData.config[group.name]" />
-                              </div>
-                            </div>
-                          </div>
-                          <div v-else class="empty-groups">
-                            <el-empty description="暂无字段分组，点击上方按钮添加" :image-size="80" />
+                          <div class="field-group-content">
+                            <DataEditor v-model="formData.config[group.name]" />
                           </div>
                         </div>
                       </div>
-                    </el-form-item>
-                  </el-col>
-                </el-row>
-              </div>
-            </el-form>
+                      <div v-else class="empty-groups">
+                        <el-empty description="暂无字段分组，点击上方按钮添加" :image-size="80" />
+                      </div>
+                    </div>
+                  </div>
+                </el-form-item>
+              </el-col>
+            </el-row>
           </div>
-          <div class="templat-left-bottom">
-            <GroupList
-              v-model:groupList="groupList"
-              v-model:scriptList="scriptList"
-              v-model:rightScript="rightScript"
-              v-model:currentGroupIndex="currentGroupIndex"
-              v-model:selectedIndex="selectedIndex"
-              :hosts="formData.hosts"
-              :cloudHosts="formData.cloudHosts"
-              @selectScript="selectScript"
-              :isPorject="isPorject"
-              @handleScriptChange="handleScriptChange"
-              @editScript="editScript"
-              @removeScript="removeScript"
-            />
-          </div>
-        </el-col>
-        <el-col :span="12" style="height: 100%">
-          <div class="templat-right">
-            <div class="templat-right-bottom">
-              <ScriptDetail
-                v-model="scriptList"
-                :isPorject="isPorject"
-                v-model:selectedIndex="selectedIndex"
-                ref="scriptDetailRef"
-                :hosts="formData.hosts"
-                :cloudHosts="formData.cloudHosts"
-              />
-            </div>
-          </div>
-        </el-col>
-      </el-row>
-      <template #footer>
-        <span class="dialog-footer template-footer-actions">
-          <el-button @click="drawer = false">取消</el-button>
-          <el-button type="primary" @click="handleConfirm">确定</el-button>
-        </span>
-      </template>
-    </el-drawer>
-  </div>
+        </el-form>
+      </div>
+      <div class="templat-left-bottom">
+        <GroupList
+          v-model:groupList="groupList"
+          v-model:scriptList="scriptList"
+          v-model:rightScript="rightScript"
+          v-model:currentGroupIndex="currentGroupIndex"
+          v-model:selectedIndex="selectedIndex"
+          :hosts="formData.hosts"
+          :cloudHosts="formData.cloudHosts"
+          @selectScript="selectScript"
+          :isProject="isProject"
+          @handleScriptChange="handleScriptChange"
+          @editScript="editScript"
+          @removeScript="removeScript"
+        />
+      </div>
+    </el-col>
+    <el-col :span="12" style="height: 100%">
+      <div class="templat-right">
+        <div class="templat-right-bottom">
+          <ScriptDetail
+            v-model="scriptList"
+            :isProject="isProject"
+            v-model:selectedIndex="selectedIndex"
+            ref="scriptDetailRef"
+            :hosts="formData.hosts"
+            :cloudHosts="formData.cloudHosts"
+          />
+        </div>
+      </div>
+    </el-col>
+  </el-row>
+  <span class="dialog-footer template-footer-actions">
+    <el-button type="primary" @click="handleConfirm">确定</el-button>
+  </span>
 </template>
 <style lang="scss">
+.row-box{
+  height: calc(100% - 60px);
+}
+.dialog-footer{
+  display: flex;
+  justify-content: end;
+}
 .tmp-drawer {
   .el-drawer__header {
     padding-bottom: 20px;

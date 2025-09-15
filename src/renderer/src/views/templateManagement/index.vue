@@ -96,12 +96,13 @@
   <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
 </template>
 <script setup lang="ts">
-import { ref, onMounted, reactive, computed } from 'vue';
+import { ref, onMounted, reactive, computed, onUnmounted } from 'vue';
 import editTemplate from './editTemplate.vue';
 import { importTemplate, cloneTemplate, template } from '@/api';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import { SourceType, useDownloadStore } from '@/stores/download';
+import { windowCommunication } from '@/utils/windowCommunication';
 
 const downloadStore = useDownloadStore(); // 下载管理
 const query = ref({
@@ -180,13 +181,27 @@ const updateClientConfigHandler = (row: any) => {
   console.log('updateClientConfigHandler', row);
   editTemplateRef.value.open(row);
 };
+let unsubscribeOperationComplete: (() => void) | null = null;
 
 // 创建回调
 const getCloseCallBack = () => {
   getData();
+    // 监听脚本操作完成事件
+  unsubscribeOperationComplete = windowCommunication.onOperationComplete((operation, success, data) => {
+    if (operation === 'template-save' && success) {
+      ElMessage.success(data?.operation === 'create' ? '模板创建成功' : '模板更新成功');
+      getData(); // 刷新项目列表
+    }
+  });
 };
 onMounted(() => {
   getData();
+
+});
+onUnmounted(() => {
+  if (unsubscribeOperationComplete) {
+    unsubscribeOperationComplete();
+  }
 });
 
 const handleDelete = async (id: string) => {

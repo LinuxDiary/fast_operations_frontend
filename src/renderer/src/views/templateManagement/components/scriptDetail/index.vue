@@ -35,7 +35,7 @@
               <el-form-item label="备注">
                 <el-input v-model="script.remark" clearable />
               </el-form-item>
-              <el-form-item label="运行环境" prop="run_env" v-if="isPorject">
+              <el-form-item label="运行环境" prop="run_env" v-if="isProject">
                 <template #label>
                   <div class="label-box">
                     运行环境
@@ -105,7 +105,7 @@ defineProps({
     type: Array,
     default: () => [],
   },
-  isPorject: {
+  isProject: {
     type: Boolean,
     default: false,
   },

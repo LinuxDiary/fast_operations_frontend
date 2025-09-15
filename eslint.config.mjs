@@ -75,6 +75,7 @@ export default tseslint.config(
       'vue/max-attributes-per-line': 'off', // 由 Prettier 处理
       'vue/singleline-html-element-content-newline': 'off', // 由 Prettier 处理
       'vue/multiline-html-element-content-newline': 'off', // 由 Prettier 处理
+      'vue/attribute-hyphenation': 'off', // 关闭属性连字符检查
     },
   },
   // 必须放在最后，用于禁用与 Prettier 冲突的规则
