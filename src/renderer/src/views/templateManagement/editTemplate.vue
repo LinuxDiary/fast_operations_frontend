@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, nextTick } from 'vue';
 import { getCloudFuncs, project, template } from '@/api';
 import DataEditor from '@/components/DataEditor/index.vue';
 import ScriptDetail from '@/views/templateManagement/components/scriptDetail/index.vue';
@@ -7,6 +7,7 @@ import GroupList from '@/views/templateManagement/components/groupList/index.vue
 import selectHost from '@/components/selectHost/index.vue';
 import selectTemplate from '@/components/selectTemplate/index.vue';
 import selectCloudHost from '@/components/selectCloudHost/index.vue';
+import { Edit, ArrowDown, ArrowRight } from '@element-plus/icons-vue';
 
 const isProject = ref(false);
 const rulesDataRules = {
@@ -29,12 +30,12 @@ const getTemplateDetail = async (id: number) => {
   const res = await template.detail(id);
   if (isProject.value) {
     // rulesDataRules.name.message = `请输入项目名称`
-    formData.value.config = res.config[0].params;
+    formData.value.config = convertToPageFormat(res.config[0].params);
   } else {
     formData.value = {
       name: res.name,
       id: res.id,
-      config: res.config[0].params,
+      config: convertToPageFormat(res.config[0].params),
       description: res.description,
       tags: res.tags,
       hosts: res.hosts,
@@ -74,7 +75,7 @@ const getProjectDetail = async (id: number) => {
   formData.value = {
     name: res.name,
     id: res.id,
-    config: res.config[0].params,
+    config: convertToPageFormat(res.config[0].params),
     description: res.description,
     tags: res.tags,
     template_id: res.template_id,
@@ -222,7 +223,7 @@ const handleConfirm = async () => {
   const params = {
     ...formData.value,
     cloud_hosts: formData.value.cloudHosts,
-    config: [{ params: formData.value.config }],
+    config: [{ params: convertToBackendFormat(formData.value.config) }],
     script_groups,
   };
   // console.log(params)
@@ -332,6 +333,8 @@ const editScript = (index: number) => {
 
 const handleTemplateChange = async (val: any) => {
   await getTemplateDetail(val.id);
+  // 重新初始化字段分组以反映模板的配置结构
+  initFieldGroups();
 };
 
 import selectResource from '@/components/selectResource/index.vue';
@@ -361,12 +364,20 @@ const handleResourceChange = (val: any) => {
 // 字段分组相关
 const fieldGroups = ref<any>([]);
 
+// 保存原始分组名，用于处理分组名变化时的数据迁移
+const originalGroupNames = ref<Map<number, string>>(new Map());
+
 // 添加字段分组
 const handleAddFieldGroup = () => {
   const groupName = '';
+  const newIndex = fieldGroups.value.length;
   fieldGroups.value.push({
     name: groupName,
+    isEditing: true, // 新添加的分组默认为编辑状态
+    isCollapsed: false, // 新添加的分组默认展开
   });
+  // 记录原始分组名
+  originalGroupNames.value.set(newIndex, groupName);
   // 同步到formData.config
   if (!formData.value.config) {
     formData.value.config = {};
@@ -378,38 +389,190 @@ const handleAddFieldGroup = () => {
 const handleRemoveFieldGroup = (index: number) => {
   const groupName = fieldGroups.value[index].name;
   fieldGroups.value.splice(index, 1);
+  // 清理原始分组名记录
+  originalGroupNames.value.delete(index);
+  // 重新调整后续索引的映射
+  const newMap = new Map();
+  originalGroupNames.value.forEach((value, key) => {
+    if (key > index) {
+      newMap.set(key - 1, value);
+    } else if (key < index) {
+      newMap.set(key, value);
+    }
+  });
+  originalGroupNames.value = newMap;
   // 从formData.config中删除对应的分组
   if (formData.value.config && formData.value.config[groupName]) {
     delete formData.value.config[groupName];
   }
 };
 
-// 分组名称变化处理
-const handleGroupNameChange = (index: number) => {
-  // 这个函数现在主要用于确保formData.config中有对应的键
+// 开始编辑分组名
+const handleEditGroupName = (index: number) => {
+  fieldGroups.value[index].isEditing = true;
+  // 保存当前名称作为临时备份
+  fieldGroups.value[index].tempName = fieldGroups.value[index].name;
+};
+
+// 确认保存分组名修改
+const handleConfirmGroupNameChange = (index: number) => {
   const group = fieldGroups.value[index];
+  // 如果名称为空，恢复原名称
+  if (!group.name || !group.name.trim()) {
+    group.name = group.tempName || '';
+  }
+
+  // 执行名称变化处理逻辑
+  handleGroupNameChange(index);
+
+  // 退出编辑状态
+  group.isEditing = false;
+  delete group.tempName;
+};
+
+// 取消编辑分组名
+const handleCancelGroupNameChange = (index: number) => {
+  const group = fieldGroups.value[index];
+  // 恢复原名称
+  group.name = group.tempName || group.name;
+  // 退出编辑状态
+  group.isEditing = false;
+  delete group.tempName;
+};
+
+// 切换分组折叠状态
+const toggleGroupCollapse = (index: number) => {
+  fieldGroups.value[index].isCollapsed = !fieldGroups.value[index].isCollapsed;
+};
+
+// 处理分组名称变化
+const handleGroupNameChange = (index: number) => {
+  const group = fieldGroups.value[index];
+  const newGroupName = group.name;
+  const originalGroupName = originalGroupNames.value.get(index);
 
   // 确保formData.config存在
   if (!formData.value.config) {
     formData.value.config = {};
   }
 
-  // 如果新键名不存在，则创建
-  if (!formData.value.config[group.name]) {
-    formData.value.config[group.name] = {};
+  // 如果分组名发生了变化且原分组名存在
+  if (originalGroupName !== undefined && originalGroupName !== newGroupName) {
+    // 保存原分组的内容
+    const originalContent = formData.value.config[originalGroupName] || {};
+
+    // 如果新分组名不为空
+    if (newGroupName && newGroupName.trim()) {
+      // 将原分组内容迁移到新分组名下
+      formData.value.config[newGroupName] = originalContent;
+
+      // 删除原分组（如果原分组名不为空）
+      if (originalGroupName && originalGroupName.trim()) {
+        delete formData.value.config[originalGroupName];
+      }
+
+      // 更新原始分组名记录
+      originalGroupNames.value.set(index, newGroupName);
+    } else {
+      // 如果新分组名为空，保持原有内容但不创建新键
+      if (!formData.value.config['']) {
+        formData.value.config[''] = originalContent;
+      }
+      // 删除原分组（如果原分组名不为空）
+      if (originalGroupName && originalGroupName.trim()) {
+        delete formData.value.config[originalGroupName];
+      }
+      // 更新原始分组名记录
+      originalGroupNames.value.set(index, '');
+    }
+
+    // 强制触发响应式更新
+    nextTick(() => {
+      // 触发config对象的深度更新
+      formData.value.config = { ...formData.value.config };
+    });
+  } else {
+    // 如果是首次设置分组名或分组名没有变化，确保config中有对应的键
+    if (!formData.value.config[newGroupName]) {
+      formData.value.config[newGroupName] = {};
+    }
+    // 更新原始分组名记录
+    originalGroupNames.value.set(index, newGroupName);
   }
 };
 
 // 初始化字段分组
 const initFieldGroups = () => {
   fieldGroups.value = [];
+  originalGroupNames.value.clear();
   if (formData.value.config && typeof formData.value.config === 'object') {
-    Object.keys(formData.value.config).forEach(key => {
+    Object.keys(formData.value.config).forEach((key, index) => {
       fieldGroups.value.push({
         name: key,
+        isEditing: false, // 已存在的分组默认不处于编辑状态
+        isCollapsed: false, // 已存在的分组默认展开
       });
+      // 初始化原始分组名记录
+      originalGroupNames.value.set(index, key);
     });
   }
+};
+
+// 将页面格式转换为后端接口格式
+const convertToBackendFormat = (pageConfig: any) => {
+  const backendConfig: any = {};
+
+  if (!pageConfig || typeof pageConfig !== 'object') {
+    return backendConfig;
+  }
+
+  // 遍历每个分组
+  Object.keys(pageConfig).forEach(groupName => {
+    const groupFields = pageConfig[groupName];
+    if (groupFields && typeof groupFields === 'object') {
+      // 遍历分组中的每个字段
+      Object.keys(groupFields).forEach(fieldName => {
+        const fieldData = groupFields[fieldName];
+        if (fieldData && typeof fieldData === 'object') {
+          // 添加group字段到每个字段数据中
+          backendConfig[fieldName] = {
+            ...fieldData,
+            group: groupName,
+          };
+        }
+      });
+    }
+  });
+
+  return backendConfig;
+};
+
+// 将后端格式转换为页面格式
+const convertToPageFormat = (backendConfig: any) => {
+  const pageConfig: any = {};
+
+  if (!backendConfig || typeof backendConfig !== 'object') {
+    return pageConfig;
+  }
+
+  // 遍历后端配置中的每个字段
+  Object.keys(backendConfig).forEach(fieldName => {
+    const fieldData = backendConfig[fieldName];
+    if (fieldData && typeof fieldData === 'object') {
+      const groupName = fieldData.group || '默认分组'; // 如果没有group字段，使用默认分组
+
+      // 确保分组存在
+      if (!pageConfig[groupName]) {
+        pageConfig[groupName] = {};
+      }
+
+      // 复制字段数据，但排除group字段
+      const { group, ...fieldDataWithoutGroup } = fieldData;
+      pageConfig[groupName][fieldName] = fieldDataWithoutGroup;
+    }
+  });
+
+  return pageConfig;
 };
 </script>
 <template>
@@ -497,17 +660,47 @@ const initFieldGroups = () => {
                     <div class="custom-fields-groups">
                       <div class="group-header">
                         <span class="group-title">字段分组</span>
-                        <el-button size="small" type="primary" @click="handleAddFieldGroup">添加分组</el-button>
                       </div>
                       <div class="field-groups-list" v-if="fieldGroups.length > 0">
                         <div v-for="(group, index) in fieldGroups" :key="index" class="field-group-item">
                           <div class="field-group-header">
-                            <el-input
-                              v-model="group.name"
-                              placeholder="请输入分组名"
-                              class="group-name-input"
-                              @blur="handleGroupNameChange(index)"
-                            />
+                            <!-- 折叠/展开图标 -->
+                            <el-icon @click="toggleGroupCollapse(index)" class="collapse-group-icon">
+                              <ArrowDown v-if="!group.isCollapsed" />
+                              <ArrowRight v-else />
+                            </el-icon>
+                            <!-- 非编辑状态：显示分组名和编辑图标 -->
+                            <div v-if="!group.isEditing" class="group-name-display">
+                              <span class="group-name-text">{{ group.name || '未命名分组' }}</span>
+                              <el-icon @click="handleEditGroupName(index)" class="edit-group-icon">
+                                <Edit />
+                              </el-icon>
+                            </div>
+                            <!-- 编辑状态：显示输入框和确认/取消按钮 -->
+                            <div v-else class="group-name-edit">
+                              <el-input
+                                v-model="group.name"
+                                placeholder="请输入分组名"
+                                class="group-name-input"
+                                @keyup.enter="handleConfirmGroupNameChange(index)"
+                                @keyup.esc="handleCancelGroupNameChange(index)"
+                              />
+                              <el-button
+                                size="small"
+                                type="success"
+                                @click="handleConfirmGroupNameChange(index)"
+                                class="confirm-group-btn"
+                              >
+                                确认
+                              </el-button>
+                              <el-button
+                                size="small"
+                                @click="handleCancelGroupNameChange(index)"
+                                class="cancel-group-btn"
+                              >
+                                取消
+                              </el-button>
+                            </div>
                             <el-button
                               size="small"
                               type="danger"
@@ -517,14 +710,16 @@ const initFieldGroups = () => {
                               删除
                             </el-button>
                           </div>
-                          <div class="field-group-content">
+                          <div v-if="!group.isCollapsed" class="field-group-content">
                             <DataEditor v-model="formData.config[group.name]" />
                           </div>
                         </div>
                       </div>
+
                       <div v-else class="empty-groups">
-                        <el-empty description="暂无字段分组，点击上方按钮添加" :image-size="80" />
+                        <el-empty description="暂无字段分组，点击添加分组按钮添加" :image-size="80" />
                       </div>
+                      <el-button size="small" type="primary" @click="handleAddFieldGroup">添加分组</el-button>
                     </div>
                   </div>
                 </el-form-item>
@@ -570,10 +765,10 @@ const initFieldGroups = () => {
   </span>
 </template>
 <style lang="scss">
-.row-box{
+.row-box {
   height: calc(100% - 60px);
 }
-.dialog-footer{
+.dialog-footer {
   display: flex;
   justify-content: end;
 }
@@ -624,7 +819,8 @@ const initFieldGroups = () => {
         justify-content: space-between;
         align-items: center;
         margin-bottom: 16px;
-        padding: 12px;
+        // padding: 12px;
+        padding-left: 12px;
         background-color: #f8f9fa;
         border-radius: 6px;
 
@@ -649,9 +845,61 @@ const initFieldGroups = () => {
             background-color: #f5f7fa;
             border-bottom: 1px solid #e4e7ed;
 
-            .group-name-input {
+            .collapse-group-icon {
+              flex-shrink: 0;
+              cursor: pointer;
+              color: #606266;
+              font-size: 16px;
+              margin-right: 8px;
+              transition: all 0.3s;
+
+              &:hover {
+                color: #409eff;
+                transform: scale(1.1);
+              }
+            }
+
+            .group-name-display {
+              display: flex;
+              align-items: center;
               flex: 1;
               margin-right: 12px;
+
+              .group-name-text {
+                font-weight: 500;
+                color: #303133;
+                margin-right: 12px;
+                min-width: 100px;
+              }
+
+              .edit-group-icon {
+                flex-shrink: 0;
+                cursor: pointer;
+                color: #409eff;
+                font-size: 16px;
+                transition: color 0.3s;
+
+                &:hover {
+                  color: #66b1ff;
+                }
+              }
+            }
+
+            .group-name-edit {
+              display: flex;
+              align-items: center;
+              flex: 1;
+              margin-right: 12px;
+              gap: 8px;
+
+              .group-name-input {
+                flex: 1;
+              }
+
+              .confirm-group-btn,
+              .cancel-group-btn {
+                flex-shrink: 0;
+              }
             }
 
             .remove-group-btn {
@@ -661,6 +909,9 @@ const initFieldGroups = () => {
 
           .field-group-content {
             padding: 16px;
+            background-color: #ffffff;
+            transition: all 0.3s ease;
+            overflow: hidden;
           }
         }
       }
