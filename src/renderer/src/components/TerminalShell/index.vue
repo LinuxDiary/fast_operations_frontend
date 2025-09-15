@@ -136,6 +136,251 @@ const open = async (serverInfo: ServerInfo | any) => {
 };
 
 /**
+ * 设置复制粘贴功能
+ */
+const setupCopyPaste = () => {
+  if (!terminal) return;
+
+  // 拦截键盘事件处理复制粘贴
+  terminal.attachCustomKeyEventHandler((event) => {
+    // 检查是否是复制操作 (Ctrl+C 或 Cmd+C)
+    if ((event.ctrlKey || event.metaKey) && event.code === 'KeyC' && event.type === 'keydown') {
+      const selection = terminal.getSelection();
+      if (selection) {
+        copyToClipboard(selection);
+        return false; // 阻止默认行为
+      }
+    }
+    
+    // 检查是否是粘贴操作 (Ctrl+V 或 Cmd+V)
+    if ((event.ctrlKey || event.metaKey) && event.code === 'KeyV' && event.type === 'keydown') {
+      pasteFromClipboard();
+      return false; // 阻止默认行为
+    }
+    
+    return true; // 允许其他键盘事件正常处理
+  });
+};
+
+/**
+ * 复制文本到剪贴板
+ */
+const copyToClipboard = async (text: string) => {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      // 使用现代 Clipboard API
+      await navigator.clipboard.writeText(text);
+    } else {
+      // 降级方案：使用 execCommand
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-999999px';
+      textArea.style.top = '-999999px';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      document.execCommand('copy');
+      textArea.remove();
+    }
+    console.log('文本已复制到剪贴板');
+  } catch (error) {
+    console.error('复制到剪贴板失败:', error);
+  }
+};
+
+/**
+ * 从剪贴板粘贴文本
+ */
+const pasteFromClipboard = async () => {
+  try {
+    let text = '';
+    
+    if (navigator.clipboard && window.isSecureContext) {
+      // 使用现代 Clipboard API
+      text = await navigator.clipboard.readText();
+    } else {
+      // 降级方案：提示用户手动粘贴
+      ElMessage.info('请使用右键菜单粘贴或按 Ctrl+Shift+V');
+      return;
+    }
+    
+    if (text && terminal) {
+      // 如果SSH已连接，直接发送到服务器
+      if (isSSHReady && socket) {
+        socket.emit('ssh_input', text);
+      } else {
+        // 否则写入终端
+        terminal.write(text);
+      }
+    }
+  } catch (error) {
+    console.error('从剪贴板粘贴失败:', error);
+    ElMessage.error('粘贴失败，请检查剪贴板权限');
+  }
+};
+
+/**
+ * 设置右键菜单
+ */
+const setupContextMenu = () => {
+  if (!terminalContainer.value) return;
+
+  // 阻止默认右键菜单
+  terminalContainer.value.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    showContextMenu(event);
+  });
+};
+
+/**
+ * 显示自定义右键菜单
+ */
+const showContextMenu = (event: MouseEvent) => {
+  if (!terminal) return;
+
+  const selection = terminal.getSelection();
+  const hasSelection = selection && selection.length > 0;
+
+  // 创建菜单元素
+  const menu = document.createElement('div');
+  menu.className = 'terminal-context-menu';
+  menu.style.cssText = `
+    position: fixed;
+    left: ${event.clientX}px;
+    top: ${event.clientY}px;
+    background: #2d2d30;
+    border: 1px solid #3e3e42;
+    border-radius: 4px;
+    padding: 4px 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    z-index: 9999;
+    min-width: 120px;
+    font-size: 13px;
+    color: #cccccc;
+  `;
+
+  // 复制选项
+  if (hasSelection) {
+    const copyItem = document.createElement('div');
+    copyItem.className = 'menu-item';
+    copyItem.textContent = '复制';
+    copyItem.style.cssText = `
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    `;
+    copyItem.addEventListener('mouseenter', () => {
+      copyItem.style.backgroundColor = '#37373d';
+    });
+    copyItem.addEventListener('mouseleave', () => {
+      copyItem.style.backgroundColor = 'transparent';
+    });
+    copyItem.addEventListener('click', () => {
+      copyToClipboard(selection);
+      removeContextMenu();
+    });
+    menu.appendChild(copyItem);
+  }
+
+  // 粘贴选项
+  const pasteItem = document.createElement('div');
+  pasteItem.className = 'menu-item';
+  pasteItem.textContent = '粘贴';
+  pasteItem.style.cssText = `
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  `;
+  pasteItem.addEventListener('mouseenter', () => {
+    pasteItem.style.backgroundColor = '#37373d';
+  });
+  pasteItem.addEventListener('mouseleave', () => {
+    pasteItem.style.backgroundColor = 'transparent';
+  });
+  pasteItem.addEventListener('click', () => {
+    pasteFromClipboard();
+    removeContextMenu();
+  });
+  menu.appendChild(pasteItem);
+
+  // 分隔线
+  if (hasSelection) {
+    const separator = document.createElement('div');
+    separator.style.cssText = `
+      height: 1px;
+      background: #3e3e42;
+      margin: 4px 0;
+    `;
+    menu.appendChild(separator);
+  }
+
+  // 全选选项
+  const selectAllItem = document.createElement('div');
+  selectAllItem.className = 'menu-item';
+  selectAllItem.textContent = '全选';
+  selectAllItem.style.cssText = `
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  `;
+  selectAllItem.addEventListener('mouseenter', () => {
+    selectAllItem.style.backgroundColor = '#37373d';
+  });
+  selectAllItem.addEventListener('mouseleave', () => {
+    selectAllItem.style.backgroundColor = 'transparent';
+  });
+  selectAllItem.addEventListener('click', () => {
+    terminal.selectAll();
+    removeContextMenu();
+  });
+  menu.appendChild(selectAllItem);
+
+  // 清屏选项
+  const clearItem = document.createElement('div');
+  clearItem.className = 'menu-item';
+  clearItem.textContent = '清屏';
+  clearItem.style.cssText = `
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  `;
+  clearItem.addEventListener('mouseenter', () => {
+    clearItem.style.backgroundColor = '#37373d';
+  });
+  clearItem.addEventListener('mouseleave', () => {
+    clearItem.style.backgroundColor = 'transparent';
+  });
+  clearItem.addEventListener('click', () => {
+    clearTerminal();
+    removeContextMenu();
+  });
+  menu.appendChild(clearItem);
+
+  // 添加到页面
+  document.body.appendChild(menu);
+
+  // 点击其他地方关闭菜单
+  const closeMenu = (e: MouseEvent) => {
+    if (!menu.contains(e.target as Node)) {
+      removeContextMenu();
+    }
+  };
+
+  setTimeout(() => {
+    document.addEventListener('click', closeMenu);
+  }, 0);
+
+  // 移除菜单函数
+  const removeContextMenu = () => {
+    if (menu.parentNode) {
+      menu.parentNode.removeChild(menu);
+    }
+    document.removeEventListener('click', closeMenu);
+  };
+};
+
+/**
  * 初始化xterm终端
  */
 const initTerminal = () => {
@@ -169,11 +414,25 @@ const initTerminal = () => {
   terminal.open(terminalContainer.value);
   fitAddon.fit();
 
+  // 添加复制粘贴功能
+  setupCopyPaste();
+
   // 监听用户输入
   terminal.onData(data => {
     if (!isSocketConnected) return;
     handleUserInput(data);
   });
+
+  // 监听选择变化（可选：自动复制功能，如果不需要可以注释掉）
+  // terminal.onSelectionChange(() => {
+  //   const selection = terminal.getSelection();
+  //   if (selection) {
+  //     copyToClipboard(selection);
+  //   }
+  // });
+
+  // 添加右键菜单
+  setupContextMenu();
 
   // 显示连接状态
   terminal.writeln('\x1b[32m正在连接SSH服务器...\x1b[0m');
