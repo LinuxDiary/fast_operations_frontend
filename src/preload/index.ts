@@ -144,6 +144,9 @@ try {
     removeDetailWindowMessageListener: () => {
       ipcRenderer.removeAllListeners('detail-window-message');
     },
+
+    // 窗口管理相关API
+    closeAllChildWindows: () => ipcRenderer.invoke('close-all-child-windows'),
   });
   console.log('electronAPI exposed successfully');
 } catch (error) {

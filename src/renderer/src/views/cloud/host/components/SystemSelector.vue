@@ -15,7 +15,39 @@
         </el-icon>
       </template>
     </el-input>
-
+    <!-- 选中系统镜像信息显示 -->
+    <div v-if="selectedImage" class="selected-image-info">
+      <div class="info-content">
+        <div class="info-item">
+          <span class="info-label">镜像ID:</span>
+          <span class="info-value">{{ selectedImage.ImageId }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">镜像名称:</span>
+          <span class="info-value">{{ selectedImage.Name || '未知' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">平台类型:</span>
+          <span class="info-value">{{ selectedImage.PlatformDetails || '未知' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">镜像类型:</span>
+          <span class="info-value">{{ selectedImage.ImageType || '未知' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">架构:</span>
+          <span class="info-value">{{ selectedImage.Architecture || '未知' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">状态:</span>
+          <span class="info-value">{{ selectedImage.State || '未知' }}</span>
+        </div>
+        <div class="info-item" v-if="selectedImage.Public === false">
+          <span class="info-label">类型:</span>
+          <span class="info-value custom-tag">私有镜像</span>
+        </div>
+      </div>
+    </div>
     <!-- 选择对话框 -->
     <el-dialog
       v-model="dialogVisible"
@@ -25,277 +57,177 @@
       :close-on-click-modal="false"
       class="system-selector-dialog"
     >
-      <!-- 对话框头部筛选区域 -->
-      <div class="dialog-header">
-        <!-- 系统类型选择 -->
-        <div class="system-type-section">
-          <div class="section-title">系统类型</div>
-          <div class="system-type-list">
-            <div
-              class="system-type-item"
-              v-for="item in systemTypeList"
-              :key="item.value"
-              :class="{ active: checkedType === item.value }"
-              @click="handleTypeChange(item.value)"
-            >
-              <component :is="item.icon" class="type-icon" />
-              <span class="type-name">{{ item.name }}</span>
+      <div class="dialog-container">
+        <!-- 对话框头部筛选区域 -->
+        <div class="dialog-header">
+          <!-- 系统类型选择 -->
+          <div class="system-type-section">
+            <div class="section-title">系统类型</div>
+            <div class="system-type-list">
+              <div
+                class="system-type-item"
+                v-for="item in systemTypeList"
+                :key="item.value"
+                :class="{ active: checkedType === item.value }"
+                @click="handleTypeChange(item.value)"
+              >
+                <component :is="item.icon" class="type-icon" />
+                <span class="type-name">{{ item.name }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 活跃筛选标签 -->
+          <div class="active-filters" v-if="activeFilters.length > 0">
+            <div class="filter-tags">
+              <el-tag
+                v-for="filter in activeFilters"
+                :key="filter.key"
+                closable
+                @close="removeFilter(filter.key)"
+                class="filter-tag"
+              >
+                {{ filter.label }}: {{ filter.displayValue }}
+              </el-tag>
             </div>
           </div>
         </div>
 
-        <!-- 筛选条件 -->
-        <div class="filter-section">
-          <el-row :gutter="16">
-            <el-col :span="6">
-              <el-form-item label="镜像ID">
-                <el-input v-model="filterForm.imageId" placeholder="搜索镜像ID" clearable />
-              </el-form-item>
-            </el-col>
-            <el-col :span="6">
-              <el-form-item label="镜像名称">
-                <el-input v-model="filterForm.imageName" placeholder="搜索镜像名称" clearable />
-              </el-form-item>
-            </el-col>
-            <el-col :span="6">
-              <el-form-item label="描述">
-                <el-input v-model="filterForm.description" placeholder="搜索描述" clearable />
-              </el-form-item>
-            </el-col>
-            <el-col :span="6">
-              <el-form-item label="架构">
-                <el-select v-model="filterForm.architecture" placeholder="选择架构" clearable multiple>
-                  <el-option v-for="arch in architectureOptions" :key="arch" :label="arch" :value="arch" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-          </el-row>
-
-          <el-row :gutter="16">
-            <el-col :span="6">
-              <el-form-item label="平台">
-                <el-select v-model="filterForm.platform" placeholder="选择平台" clearable multiple>
-                  <el-option v-for="platform in platformOptions" :key="platform" :label="platform" :value="platform" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="6">
-              <el-form-item label="状态">
-                <el-select v-model="filterForm.state" placeholder="选择状态" clearable multiple>
-                  <el-option v-for="state in stateOptions" :key="state" :label="state" :value="state" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="6">
-              <el-form-item label="镜像类型">
-                <el-select v-model="filterForm.imageType" placeholder="选择镜像类型" clearable multiple>
-                  <el-option v-for="type in imageTypeOptions" :key="type" :label="type" :value="type" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="6">
-              <el-form-item label="可见性">
-                <el-select v-model="filterForm.visibility" placeholder="选择可见性" clearable>
-                  <el-option label="全部" value="" />
-                  <el-option label="公共镜像" value="public" />
-                  <el-option label="私有镜像" value="private" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-          </el-row>
-
-          <el-row :gutter="16">
-            <el-col :span="6">
-              <el-form-item label="虚拟化类型">
-                <el-select v-model="filterForm.virtualizationType" placeholder="选择虚拟化类型" clearable multiple>
-                  <el-option v-for="vType in virtualizationTypeOptions" :key="vType" :label="vType" :value="vType" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="6">
-              <el-form-item label="根设备类型">
-                <el-select v-model="filterForm.rootDeviceType" placeholder="选择根设备类型" clearable multiple>
-                  <el-option v-for="rType in rootDeviceTypeOptions" :key="rType" :label="rType" :value="rType" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="6">
-              <el-form-item label="拥有者ID">
-                <el-input v-model="filterForm.ownerId" placeholder="搜索拥有者ID" clearable />
-              </el-form-item>
-            </el-col>
-            <el-col :span="6">
-              <el-form-item label="ENA支持">
-                <el-select v-model="filterForm.enaSupport" placeholder="选择ENA支持" clearable>
-                  <el-option label="全部" value="" />
-                  <el-option label="支持" value="true" />
-                  <el-option label="不支持" value="false" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-          </el-row>
-
-          <el-row :gutter="16">
-            <el-col :span="6">
-              <el-form-item label="免费套餐">
-                <el-select v-model="filterForm.freeTier" placeholder="选择免费套餐" clearable>
-                  <el-option label="全部" value="" />
-                  <el-option label="支持免费套餐" value="true" />
-                  <el-option label="不支持免费套餐" value="false" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="6">
-              <el-form-item label="Hypervisor">
-                <el-select v-model="filterForm.hypervisor" placeholder="选择Hypervisor" clearable multiple>
-                  <el-option v-for="hyper in hypervisorOptions" :key="hyper" :label="hyper" :value="hyper" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="6">
-              <el-form-item label="启动模式">
-                <el-select v-model="filterForm.bootMode" placeholder="选择启动模式" clearable multiple>
-                  <el-option v-for="boot in bootModeOptions" :key="boot" :label="boot" :value="boot" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="6">
-              <el-form-item>
-                <el-button type="primary" @click="applyAdvancedFilter">搜索</el-button>
-                <el-button @click="resetAdvancedFilter">重置</el-button>
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </div>
-      </div>
-
-      <!-- 数据列表 -->
-      <div class="dialog-content" v-loading="loading">
-        <vxe-table
-          ref="tableRef"
-          :data="paginatedData"
-          :row-config="{ keyField: 'ImageId', isHover: true }"
-          :column-config="{ resizable: true }"
-          :sort-config="{ multiple: true, remote: false }"
-          :custom-config="{ storage: true }"
-          :toolbar-config="toolbarConfig"
-          height="500"
-          @cell-click="handleCellClick"
-          @current-change="handleCurrentChange"
-          class="image-table"
-        >
-          <template #toolbar_buttons>
-            <vxe-button @click="openCustomColumns">列设置</vxe-button>
-            <vxe-button @click="resetColumns">重置列</vxe-button>
-          </template>
-          <vxe-column type="radio" width="50" fixed="left"></vxe-column>
-
-          <vxe-column field="groupName" title="镜像组" sortable min-width="200">
-            <template #default="{ row }">
-              <div class="image-group">
-                <div class="group-name">{{ row.groupName }}</div>
-                <div class="group-info">
-                  <el-tag size="small" type="info">{{ row.groupCount }}个版本</el-tag>
-                  <el-tag v-if="row.isLatest" size="small" type="success">最新</el-tag>
-                </div>
-              </div>
+        <!-- 数据列表 -->
+        <div class="dialog-content" v-loading="loading">
+          <vxe-toolbar ref="toolbarRef" :refresh="{ queryMethod: applyAdvancedFilter }" custom>
+            <template #buttons>
+              <vxe-button @click="openFilterDialog" icon="vxe-icon-funnel" content="筛选设置"></vxe-button>
             </template>
-          </vxe-column>
-
-          <vxe-column field="Name" title="镜像名称" sortable min-width="250" show-overflow></vxe-column>
-
-          <vxe-column field="Description" title="描述" sortable min-width="300" show-overflow></vxe-column>
-
-          <vxe-column field="Architecture" title="架构" sortable width="100"></vxe-column>
-
-          <vxe-column field="PlatformDetails" title="平台" sortable width="150" show-overflow></vxe-column>
-
-          <vxe-column field="State" title="状态" sortable width="100">
-            <template #default="{ row }">
-              <el-tag :type="row.State === 'available' ? 'success' : 'warning'" size="small">
-                {{ row.State }}
-              </el-tag>
-            </template>
-          </vxe-column>
-
-          <vxe-column field="ImageType" title="镜像类型" sortable width="100"></vxe-column>
-
-          <vxe-column field="Public" title="可见性" sortable width="100">
-            <template #default="{ row }">
-              <el-tag :type="row.Public ? 'primary' : 'info'" size="small">
-                {{ row.Public ? '公共' : '私有' }}
-              </el-tag>
-            </template>
-          </vxe-column>
-
-          <vxe-column field="ImageId" title="镜像ID" sortable width="150" show-overflow></vxe-column>
-
-          <vxe-column field="VirtualizationType" title="虚拟化类型" sortable width="120"></vxe-column>
-
-          <vxe-column field="RootDeviceType" title="根设备类型" sortable width="120"></vxe-column>
-
-          <vxe-column field="RootDeviceName" title="根设备名称" sortable width="120" show-overflow></vxe-column>
-
-          <vxe-column field="EnaSupport" title="ENA支持" sortable width="100">
-            <template #default="{ row }">
-              <el-tag :type="row.EnaSupport ? 'success' : 'info'" size="small">
-                {{ row.EnaSupport ? '支持' : '不支持' }}
-              </el-tag>
-            </template>
-          </vxe-column>
-
-          <vxe-column field="FreeTierEligible" title="免费套餐" sortable width="100">
-            <template #default="{ row }">
-              <el-tag v-if="row.FreeTierEligible" type="warning" size="small"> 免费 </el-tag>
-              <span v-else class="text-gray-400">-</span>
-            </template>
-          </vxe-column>
-
-          <vxe-column field="Hypervisor" title="Hypervisor" sortable width="100"></vxe-column>
-
-          <vxe-column field="BootMode" title="启动模式" sortable width="120"></vxe-column>
-
-          <vxe-column field="SriovNetSupport" title="SRIOV支持" sortable width="120">
-            <template #default="{ row }">
-              <el-tag v-if="row.SriovNetSupport" type="primary" size="small">
-                {{ row.SriovNetSupport }}
-              </el-tag>
-              <span v-else class="text-gray-400">-</span>
-            </template>
-          </vxe-column>
-
-          <vxe-column field="OwnerId" title="拥有者ID" sortable width="120" show-overflow></vxe-column>
-
-          <vxe-column field="DeprecationTime" title="弃用时间" sortable width="150">
-            <template #default="{ row }">
-              {{ row.DeprecationTime ? formatDate(row.DeprecationTime) : '-' }}
-            </template>
-          </vxe-column>
-
-          <vxe-column field="BlockDeviceMappings" title="块设备映射" sortable width="200" show-overflow>
-            <template #default="{ row }">
-              {{ formatBlockDeviceMappings(row.BlockDeviceMappings) }}
-            </template>
-          </vxe-column>
-
-          <vxe-column field="CreationDate" title="创建时间" sortable width="150">
-            <template #default="{ row }">
-              {{ formatDate(row.CreationDate) }}
-            </template>
-          </vxe-column>
-        </vxe-table>
-
-        <!-- 分页 -->
-        <div class="pagination-wrapper">
-          <el-pagination
-            v-model:current-page="currentPage"
-            v-model:page-size="pageSize"
-            :page-sizes="[10, 20, 50, 100]"
-            :total="filteredData.length"
-            layout="total, sizes, prev, pager, next, jumper"
-            @size-change="handleSizeChange"
+          </vxe-toolbar>
+          <vxe-table
+            ref="tableRef"
+            :data="paginatedData"
+            :row-config="{ keyField: 'ImageId', isHover: true }"
+            :column-config="{ resizable: true }"
+            :sort-config="{ multiple: true, remote: false }"
+            id="systemSelectorStorage"
+            height="500"
+            @cell-click="handleCellClick"
             @current-change="handleCurrentChange"
-          />
+            class="image-table"
+            :custom-config="customConfig"
+          >
+            <vxe-column type="radio" width="50" fixed="left"></vxe-column>
+
+            <vxe-column field="groupName" title="镜像组" sortable min-width="200" show-overflow="tooltip">
+              <template #default="{ row }">
+                <div class="image-group">
+                  <div class="group-name">{{ row.groupName }}</div>
+                  <div class="group-info">
+                    <el-tag size="small" type="info">{{ row.groupCount }}个版本</el-tag>
+                    <el-tag v-if="row.isLatest" size="small" type="success">最新</el-tag>
+                  </div>
+                </div>
+              </template>
+            </vxe-column>
+
+            <vxe-column field="Name" title="镜像名称" sortable min-width="250" show-overflow="tooltip"></vxe-column>
+
+            <vxe-column field="Description" title="描述" sortable min-width="300" show-overflow="tooltip"></vxe-column>
+
+            <vxe-column field="Architecture" title="架构" sortable width="100"></vxe-column>
+
+            <vxe-column field="PlatformDetails" title="平台" sortable width="150" show-overflow="tooltip"></vxe-column>
+
+            <vxe-column field="State" title="状态" sortable width="100">
+              <template #default="{ row }">
+                <el-tag :type="row.State === 'available' ? 'success' : 'warning'" size="small">
+                  {{ row.State }}
+                </el-tag>
+              </template>
+            </vxe-column>
+
+            <vxe-column field="ImageType" title="镜像类型" sortable width="100"></vxe-column>
+
+            <vxe-column field="Public" title="可见性" sortable width="100">
+              <template #default="{ row }">
+                <el-tag :type="row.Public ? 'primary' : 'info'" size="small">
+                  {{ row.Public ? '公共' : '私有' }}
+                </el-tag>
+              </template>
+            </vxe-column>
+
+            <vxe-column field="ImageId" title="镜像ID" sortable width="150" show-overflow="tooltip"></vxe-column>
+
+            <vxe-column field="VirtualizationType" title="虚拟化类型" sortable width="120"></vxe-column>
+
+            <vxe-column field="RootDeviceType" title="根设备类型" sortable width="120"></vxe-column>
+
+            <vxe-column
+              field="RootDeviceName"
+              title="根设备名称"
+              sortable
+              width="120"
+              show-overflow="tooltip"
+            ></vxe-column>
+
+            <vxe-column field="EnaSupport" title="ENA支持" sortable width="100">
+              <template #default="{ row }">
+                <el-tag :type="row.EnaSupport ? 'success' : 'info'" size="small">
+                  {{ row.EnaSupport ? '支持' : '不支持' }}
+                </el-tag>
+              </template>
+            </vxe-column>
+
+            <vxe-column field="FreeTierEligible" title="免费套餐" sortable width="100">
+              <template #default="{ row }">
+                <el-tag v-if="row.FreeTierEligible" type="warning" size="small"> 免费 </el-tag>
+                <span v-else class="text-gray-400">-</span>
+              </template>
+            </vxe-column>
+
+            <vxe-column field="Hypervisor" title="Hypervisor" sortable width="100"></vxe-column>
+
+            <vxe-column field="BootMode" title="启动模式" sortable width="120"></vxe-column>
+
+            <vxe-column field="SriovNetSupport" title="SRIOV支持" sortable width="120">
+              <template #default="{ row }">
+                <el-tag v-if="row.SriovNetSupport" type="primary" size="small">
+                  {{ row.SriovNetSupport }}
+                </el-tag>
+                <span v-else class="text-gray-400">-</span>
+              </template>
+            </vxe-column>
+
+            <vxe-column field="OwnerId" title="拥有者ID" sortable width="120" show-overflow="tooltip"></vxe-column>
+
+            <vxe-column field="DeprecationTime" title="弃用时间" sortable width="150">
+              <template #default="{ row }">
+                {{ row.DeprecationTime ? formatDate(row.DeprecationTime) : '-' }}
+              </template>
+            </vxe-column>
+
+            <vxe-column field="BlockDeviceMappings" title="块设备映射" sortable width="200" show-overflow="tooltip">
+              <template #default="{ row }">
+                {{ formatBlockDeviceMappings(row.BlockDeviceMappings) }}
+              </template>
+            </vxe-column>
+
+            <vxe-column field="CreationDate" title="创建时间" sortable width="150">
+              <template #default="{ row }">
+                {{ formatDate(row.CreationDate) }}
+              </template>
+            </vxe-column>
+          </vxe-table>
+
+          <!-- 分页 -->
+          <div class="pagination-wrapper">
+            <el-pagination
+              v-model:current-page="currentPage"
+              v-model:page-size="pageSize"
+              :page-sizes="[10, 20, 50, 100]"
+              :total="filteredData.length"
+              layout="total, sizes, prev, pager, next, jumper"
+              @size-change="handleSizeChange"
+              @current-change="handleCurrentChange"
+            />
+          </div>
         </div>
       </div>
 
@@ -307,16 +239,179 @@
         </div>
       </template>
     </el-dialog>
+
+    <!-- 筛选设置弹窗 -->
+    <el-dialog v-model="filterDialogVisible" title="筛选设置" width="800px" :before-close="handleFilterDialogClose">
+      <el-form :model="filterForm" label-width="100px">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="镜像ID">
+              <el-input v-model="filterForm.imageId" placeholder="搜索镜像ID" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="镜像名称">
+              <el-input v-model="filterForm.imageName" placeholder="搜索镜像名称" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="描述">
+              <el-input v-model="filterForm.description" placeholder="搜索描述" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="拥有者ID">
+              <el-input v-model="filterForm.ownerId" placeholder="搜索拥有者ID" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="架构">
+              <el-select
+                v-model="filterForm.architecture"
+                placeholder="选择架构"
+                clearable
+                multiple
+                style="width: 100%"
+              >
+                <el-option v-for="arch in architectureOptions" :key="arch" :label="arch" :value="arch" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="平台">
+              <el-select v-model="filterForm.platform" placeholder="选择平台" clearable multiple style="width: 100%">
+                <el-option v-for="platform in platformOptions" :key="platform" :label="platform" :value="platform" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="状态">
+              <el-select v-model="filterForm.state" placeholder="选择状态" clearable multiple style="width: 100%">
+                <el-option v-for="state in stateOptions" :key="state" :label="state" :value="state" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="镜像类型">
+              <el-select
+                v-model="filterForm.imageType"
+                placeholder="选择镜像类型"
+                clearable
+                multiple
+                style="width: 100%"
+              >
+                <el-option v-for="type in imageTypeOptions" :key="type" :label="type" :value="type" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="可见性">
+              <el-select v-model="filterForm.visibility" placeholder="选择可见性" clearable style="width: 100%">
+                <el-option label="全部" value="" />
+                <el-option label="公共镜像" value="public" />
+                <el-option label="私有镜像" value="private" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="虚拟化类型">
+              <el-select
+                v-model="filterForm.virtualizationType"
+                placeholder="选择虚拟化类型"
+                clearable
+                multiple
+                style="width: 100%"
+              >
+                <el-option v-for="vType in virtualizationTypeOptions" :key="vType" :label="vType" :value="vType" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="根设备类型">
+              <el-select
+                v-model="filterForm.rootDeviceType"
+                placeholder="选择根设备类型"
+                clearable
+                multiple
+                style="width: 100%"
+              >
+                <el-option v-for="rType in rootDeviceTypeOptions" :key="rType" :label="rType" :value="rType" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="ENA支持">
+              <el-select v-model="filterForm.enaSupport" placeholder="选择ENA支持" clearable style="width: 100%">
+                <el-option label="全部" value="" />
+                <el-option label="支持" value="true" />
+                <el-option label="不支持" value="false" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="免费套餐">
+              <el-select v-model="filterForm.freeTier" placeholder="选择免费套餐" clearable style="width: 100%">
+                <el-option label="全部" value="" />
+                <el-option label="支持免费套餐" value="true" />
+                <el-option label="不支持免费套餐" value="false" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="Hypervisor">
+              <el-select
+                v-model="filterForm.hypervisor"
+                placeholder="选择Hypervisor"
+                clearable
+                multiple
+                style="width: 100%"
+              >
+                <el-option v-for="hyper in hypervisorOptions" :key="hyper" :label="hyper" :value="hyper" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="启动模式">
+              <el-select
+                v-model="filterForm.bootMode"
+                placeholder="选择启动模式"
+                clearable
+                multiple
+                style="width: 100%"
+              >
+                <el-option v-for="boot in bootModeOptions" :key="boot" :label="boot" :value="boot" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="resetAdvancedFilter">重置</el-button>
+          <el-button type="primary" @click="applyFilterAndClose">确定</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, defineAsyncComponent } from 'vue';
+import { ref, computed, watch, onMounted, reactive, defineAsyncComponent, nextTick } from 'vue';
 import { ArrowDown } from '@element-plus/icons-vue';
 import { searchAmiList } from '@/api';
 import { ElMessage } from 'element-plus';
-import { VxeTable, VxeColumn } from 'vxe-table';
+import {
+  VxeTable,
+  VxeColumn,
+  VxeToolbarPropTypes,
+  VxeToolbarInstance,
+  VxeTableInstance,
+  VxeTablePropTypes,
+} from 'vxe-table';
 import XEUtils from 'xe-utils';
+import domZIndex from 'dom-zindex';
+domZIndex.setCurrent(3000);
 
 // 系统类型配置
 const systemTypeList = [
@@ -384,14 +479,18 @@ const selectedImageId = ref('');
 const selectedImage = ref<any>(null);
 const currentPage = ref(1);
 const pageSize = ref(20);
-const tableRef = ref();
-
-// VXE表格工具栏配置
-const toolbarConfig = ref({
-  custom: true,
-  slots: {
-    buttons: 'toolbar_buttons',
-  },
+const toolbarRef = ref<VxeToolbarInstance>();
+const tableRef = ref<VxeTableInstance>();
+const filterDialogVisible = ref(false);
+const toolbarButtons = ref<VxeToolbarPropTypes.Buttons>([
+  { code: 'myToolbarExport', name: '点击导出' },
+  { code: 'myToolbarLink', name: '点击跳转' },
+  { code: 'myToolbarCustom', name: '打开个性化列' },
+]);
+const customConfig = reactive<VxeTablePropTypes.CustomConfig>({
+  mode: 'model',
+  storage: true,
+  enabled: true,
 });
 
 // 筛选表单
@@ -625,10 +724,145 @@ const paginatedData = computed(() => {
   return filteredData.value.slice(start, end);
 });
 
+// 筛选弹窗相关方法
+const openFilterDialog = () => {
+  filterDialogVisible.value = true;
+};
+
+const handleFilterDialogClose = () => {
+  filterDialogVisible.value = false;
+};
+
+const applyFilterAndClose = () => {
+  applyAdvancedFilter();
+  filterDialogVisible.value = false;
+};
+
+// 活跃筛选标签
+const activeFilters = computed(() => {
+  const filters: Array<{ key: string; label: string; displayValue: string }> = [];
+
+  if (filterForm.value.imageId) {
+    filters.push({ key: 'imageId', label: '镜像ID', displayValue: filterForm.value.imageId });
+  }
+  if (filterForm.value.imageName) {
+    filters.push({ key: 'imageName', label: '镜像名称', displayValue: filterForm.value.imageName });
+  }
+  if (filterForm.value.description) {
+    filters.push({ key: 'description', label: '描述', displayValue: filterForm.value.description });
+  }
+  if (filterForm.value.architecture.length > 0) {
+    filters.push({ key: 'architecture', label: '架构', displayValue: filterForm.value.architecture.join(', ') });
+  }
+  if (filterForm.value.platform.length > 0) {
+    filters.push({ key: 'platform', label: '平台', displayValue: filterForm.value.platform.join(', ') });
+  }
+  if (filterForm.value.state.length > 0) {
+    filters.push({ key: 'state', label: '状态', displayValue: filterForm.value.state.join(', ') });
+  }
+  if (filterForm.value.imageType.length > 0) {
+    filters.push({ key: 'imageType', label: '镜像类型', displayValue: filterForm.value.imageType.join(', ') });
+  }
+  if (filterForm.value.visibility) {
+    const visibilityMap: Record<string, string> = { public: '公共', private: '私有' };
+    filters.push({ key: 'visibility', label: '可见性', displayValue: visibilityMap[filterForm.value.visibility] });
+  }
+  if (filterForm.value.virtualizationType.length > 0) {
+    filters.push({
+      key: 'virtualizationType',
+      label: '虚拟化类型',
+      displayValue: filterForm.value.virtualizationType.join(', '),
+    });
+  }
+  if (filterForm.value.rootDeviceType.length > 0) {
+    filters.push({
+      key: 'rootDeviceType',
+      label: '根设备类型',
+      displayValue: filterForm.value.rootDeviceType.join(', '),
+    });
+  }
+  if (filterForm.value.ownerId) {
+    filters.push({ key: 'ownerId', label: '拥有者ID', displayValue: filterForm.value.ownerId });
+  }
+  if (filterForm.value.enaSupport) {
+    const enaSupportMap: Record<string, string> = { true: '支持', false: '不支持' };
+    filters.push({ key: 'enaSupport', label: 'ENA支持', displayValue: enaSupportMap[filterForm.value.enaSupport] });
+  }
+  if (filterForm.value.freeTier) {
+    const freeTierMap: Record<string, string> = { true: '支持免费套餐', false: '不支持免费套餐' };
+    filters.push({ key: 'freeTier', label: '免费套餐', displayValue: freeTierMap[filterForm.value.freeTier] });
+  }
+  if (filterForm.value.hypervisor.length > 0) {
+    filters.push({ key: 'hypervisor', label: 'Hypervisor', displayValue: filterForm.value.hypervisor.join(', ') });
+  }
+  if (filterForm.value.bootMode.length > 0) {
+    filters.push({ key: 'bootMode', label: '启动模式', displayValue: filterForm.value.bootMode.join(', ') });
+  }
+
+  return filters;
+});
+
+const removeFilter = (key: string) => {
+  switch (key) {
+    case 'imageId':
+      filterForm.value.imageId = '';
+      break;
+    case 'imageName':
+      filterForm.value.imageName = '';
+      break;
+    case 'description':
+      filterForm.value.description = '';
+      break;
+    case 'architecture':
+      filterForm.value.architecture = [];
+      break;
+    case 'platform':
+      filterForm.value.platform = [];
+      break;
+    case 'state':
+      filterForm.value.state = [];
+      break;
+    case 'imageType':
+      filterForm.value.imageType = [];
+      break;
+    case 'visibility':
+      filterForm.value.visibility = '';
+      break;
+    case 'virtualizationType':
+      filterForm.value.virtualizationType = [];
+      break;
+    case 'rootDeviceType':
+      filterForm.value.rootDeviceType = [];
+      break;
+    case 'ownerId':
+      filterForm.value.ownerId = '';
+      break;
+    case 'enaSupport':
+      filterForm.value.enaSupport = '';
+      break;
+    case 'freeTier':
+      filterForm.value.freeTier = '';
+      break;
+    case 'hypervisor':
+      filterForm.value.hypervisor = [];
+      break;
+    case 'bootMode':
+      filterForm.value.bootMode = [];
+      break;
+  }
+  applyAdvancedFilter();
+};
+
 // 方法
-const openDialog = () => {
+const openDialog = async () => {
   if (!props.disabled) {
     dialogVisible.value = true;
+    await nextTick();
+    const $table = tableRef.value;
+    const $toolbar = toolbarRef.value;
+    if ($table && $toolbar) {
+      $table.connect($toolbar);
+    }
     if (allImages.value.length === 0) {
       loadImages();
     }
@@ -702,18 +936,6 @@ const resetAdvancedFilter = () => {
 };
 
 // 打开列设置
-const openCustomColumns = () => {
-  if (tableRef.value) {
-    tableRef.value.openCustom();
-  }
-};
-
-// 重置列设置
-const resetColumns = () => {
-  if (tableRef.value) {
-    tableRef.value.resetColumn();
-  }
-};
 
 // 提取分组名称
 const extractGroupName = (description: string): string => {
@@ -857,6 +1079,63 @@ const loadImages = async () => {
 
     // 从API获取数据
     const data = await searchAmiList();
+
+//    [ {
+//     "id": 29,
+//     "imageId": "ami-006538ee338f83f68",
+//     "name": "ubuntu-minimal/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-minimal-20250915",
+//     "ownerId": "099720109477",
+//     "public": true,
+//     "architecture": "x86_64",
+//     "imageType": "machine",
+//     "image": {
+//         "Name": "ubuntu-minimal/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-minimal-20250915",
+//         "State": "available",
+//         "Public": true,
+//         "ImageId": "ami-006538ee338f83f68",
+//         "OwnerId": "099720109477",
+//         "BootMode": "uefi-preferred",
+//         "ImageType": "machine",
+//         "EnaSupport": true,
+//         "Hypervisor": "xen",
+//         "Description": "Canonical, Ubuntu Minimal, 24.04, amd64 noble image",
+//         "ImdsSupport": "v2.0",
+//         "Architecture": "x86_64",
+//         "CreationDate": "2025-09-15T13:19:39.000Z",
+//         "ImageLocation": "amazon/ubuntu-minimal/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-minimal-20250915",
+//         "RootDeviceName": "/dev/sda1",
+//         "RootDeviceType": "ebs",
+//         "UsageOperation": "RunInstances",
+//         "DeprecationTime": "2027-09-15T13:19:39.000Z",
+//         "ImageOwnerAlias": "amazon",
+//         "PlatformDetails": "Linux/UNIX",
+//         "SriovNetSupport": "simple",
+//         "FreeTierEligible": true,
+//         "VirtualizationType": "hvm",
+//         "BlockDeviceMappings": [
+//             {
+//                 "Ebs": {
+//                     "Encrypted": false,
+//                     "SnapshotId": "snap-0dd2c71baedf54714",
+//                     "VolumeSize": 8,
+//                     "VolumeType": "gp3",
+//                     "DeleteOnTermination": true
+//                 },
+//                 "DeviceName": "/dev/sda1"
+//             },
+//             {
+//                 "DeviceName": "/dev/sdb",
+//                 "VirtualName": "ephemeral0"
+//             },
+//             {
+//                 "DeviceName": "/dev/sdc",
+//                 "VirtualName": "ephemeral1"
+//             }
+//         ]
+//     },
+//     "creationDate": "1757942379000",
+//     "syncTime": "1757988571468"
+// }]
     allImages.value = data;
     categorizedImages.value = categorizeImages(data);
 
@@ -914,6 +1193,49 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+.selected-image-info {
+  margin-top: 6px;
+  padding: 6px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+
+  .info-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 6px;
+
+    .info-item {
+      display: flex;
+      align-items: center;
+      line-height: 14px;
+      .info-label {
+        font-weight: 500;
+        color: #606266;
+        margin-right: 8px;
+        min-width: 80px;
+        flex-shrink: 0;
+      }
+
+      .info-value {
+        color: #303133;
+        word-break: break-all;
+
+        &.custom-tag {
+          background-color: #e6f7ff;
+          color: #1890ff;
+          padding: 2px 8px;
+          border-radius: 4px;
+          font-size: 12px;
+          font-weight: 500;
+        }
+      }
+    }
+  }
+}
+.el-form-item .el-form-item {
+  margin-bottom: 12px;
+}
 .system-selector {
   width: 100%;
 
@@ -927,11 +1249,17 @@ onMounted(() => {
 }
 
 .system-selector-dialog {
+  .dialog-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
   .dialog-header {
-    margin-bottom: 20px;
+    // margin-bottom: 20px;
 
     .system-type-section {
-      margin-bottom: 20px;
+      // margin-bottom: 20px;
 
       .section-title {
         font-size: 16px;
@@ -968,17 +1296,44 @@ onMounted(() => {
           }
 
           .type-icon {
-             width: 32px;
-             height: 32px;
-             margin-bottom: 8px;
-             object-fit: contain;
-             display: block;
-           }
+            flex: 1;
+            width: 32px;
+            max-width: 48px;
+            max-height: 32px;
+            margin-bottom: 8px;
+            object-fit: contain;
+            display: block;
+          }
 
           .type-name {
             font-size: 12px;
             text-align: center;
             line-height: 1.2;
+          }
+        }
+      }
+    }
+
+    .active-filters {
+      margin-bottom: 16px;
+      padding: 12px;
+      background-color: #f8f9fa;
+      border-radius: 6px;
+      border: 1px solid #e9ecef;
+
+      .filter-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+
+        .filter-tag {
+          margin: 0;
+          font-size: 12px;
+
+          &:hover {
+            background-color: #f56c6c;
+            border-color: #f56c6c;
+            color: white;
           }
         }
       }
@@ -1021,9 +1376,9 @@ onMounted(() => {
 }
 
 :deep(.el-dialog) {
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
+  // max-height: 90vh;
+  // display: flex;
+  // flex-direction: column;
 
   .el-dialog__body {
     flex: 1;
@@ -1031,10 +1386,11 @@ onMounted(() => {
     display: flex;
     flex-direction: column;
 
-    .dialog-content {
-      flex: 1;
-      overflow: auto;
-    }
+    // .dialog-content {
+    //   flex: 1;
+    //   overflow: auto;
+    //   padding-bottom: 40px;
+    // }
   }
 }
 

@@ -177,7 +177,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick, onUnmounted, watch } from 'vue';
+import { ref, computed, onMounted, nextTick, onUnmounted, watch, reactive } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import codeEdit from '@/components/codeEdit/index.vue';
 import WindowControls from '@/components/WindowControls/index.vue';
@@ -188,8 +188,7 @@ import { useServerConfigStore } from '@/stores/serverConfig';
 
 // 服务器配置store
 const serverConfigStore = useServerConfigStore();
-const serverConfig = serverConfigStore.config;
-
+const serverConfig = computed(() => serverConfigStore.config);
 // 脚本内容
 const scriptContent = ref('');
 const defaultScript = ref('');
@@ -216,18 +215,18 @@ const terminalElement = ref<HTMLElement | null>(null);
 // 计算属性
 const canExecute = computed(() => {
   return (
-    serverConfig.host &&
-    serverConfig.username &&
-    (serverConfig.authType === 'key' ? serverConfig.keyFile : true) &&
+    serverConfig.value.host &&
+    serverConfig.value.username &&
+    (serverConfig.value.authType === 'key' ? serverConfig.value.keyFile : true) &&
     scriptContent.value.trim()
   );
 });
 
 const canConnect = computed(() => {
   return (
-    serverConfig.host &&
-    serverConfig.username &&
-    (serverConfig.authType === 'key' ? serverConfig.keyFile : serverConfig.password)
+    serverConfig.value.host &&
+    serverConfig.value.username &&
+    (serverConfig.value.authType === 'key' ? serverConfig.value.keyFile : serverConfig.value.password)
   );
 });
 
@@ -243,7 +242,7 @@ const selectKeyFile = async () => {
         ],
       });
       if (result && !result.canceled) {
-        serverConfig.keyFile = result.filePaths[0];
+        serverConfig.value.keyFile = result.filePaths[0];
       }
     } else {
       ElMessage.warning('文件选择功能仅在桌面端可用');
@@ -266,7 +265,7 @@ const selectAppFile = async () => {
         ],
       });
       if (result && !result.canceled) {
-        serverConfig.appFile = result.filePaths[0];
+        serverConfig.value.appFile = result.filePaths[0];
       }
     } else {
       ElMessage.warning('文件选择功能仅在桌面端可用');
@@ -375,13 +374,13 @@ const executeInitialization = async () => {
     activeTab.value = 'log'; // 自动切换到日志tab
 
     // 检查应用程序文件是否存在
-    if (serverConfig.appFile) {
+    if (serverConfig.value.appFile) {
       addLog('检查应用程序文件...', 'info');
 
       if (window.electronAPI && window.electronAPI.checkFileExists) {
-        const fileExists = await window.electronAPI.checkFileExists(serverConfig.appFile);
+        const fileExists = await window.electronAPI.checkFileExists(serverConfig.value.appFile);
         if (!fileExists) {
-          addLog(`应用程序文件不存在: ${serverConfig.appFile}`, 'error');
+          addLog(`应用程序文件不存在: ${serverConfig.value.appFile}`, 'error');
           ElMessage.error('应用程序文件不存在，请重新选择文件');
           executing.value = false;
           return;
@@ -414,17 +413,17 @@ const executeInitialization = async () => {
         // 调用Electron API执行初始化
         // 将reactive对象转换为普通对象以避免序列化问题
         const plainServerConfig = {
-          host: serverConfig.host,
-          port: serverConfig.port,
-          username: serverConfig.username,
-          authType: serverConfig.authType,
-          password: serverConfig.password,
-          keyFile: serverConfig.keyFile,
-          appFile: serverConfig.appFile,
+          host: serverConfig.value.host,
+          port: serverConfig.value.port,
+          username: serverConfig.value.username,
+          authType: serverConfig.value.authType,
+          password: serverConfig.value.password,
+          keyFile: serverConfig.value.keyFile,
+          appFile: serverConfig.value.appFile,
         };
 
         // 将脚本内容中的123456替换为实际密码
-        const processedScript = scriptContent.value.replace(/123456/g, serverConfig.password);
+        const processedScript = scriptContent.value.replace(/123456/g, serverConfig.value.password);
 
         const result = await window.electronAPI.executeServerInitialization({
           server: plainServerConfig,
@@ -445,13 +444,6 @@ const executeInitialization = async () => {
           window.electronAPI.removeInitializationLogListener();
         }
       }
-    } else {
-      // 浏览器环境下的模拟
-      addLog('模拟执行: 上传应用程序...', 'info');
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      addLog('模拟执行: 执行初始化脚本...', 'info');
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      addLog('模拟执行完成', 'success');
     }
   } catch (error) {
     console.error('执行初始化失败:', error);
@@ -562,12 +554,12 @@ const connectTerminal = async () => {
     if (window.electronAPI) {
       // 创建SSH连接配置
       const plainServerConfig = {
-        host: serverConfig.host,
-        port: serverConfig.port,
-        username: serverConfig.username,
-        authType: serverConfig.authType,
-        password: serverConfig.password,
-        keyFile: serverConfig.keyFile,
+        host: serverConfig.value.host,
+        port: serverConfig.value.port,
+        username: serverConfig.value.username,
+        authType: serverConfig.value.authType,
+        password: serverConfig.value.password,
+        keyFile: serverConfig.value.keyFile,
       };
 
       const result = await window.electronAPI.connectTerminal(plainServerConfig);
@@ -575,7 +567,7 @@ const connectTerminal = async () => {
       if (result.success) {
         terminalConnected.value = true;
         terminal.value?.writeln('\r\n\x1b[32m已连接到服务器\x1b[0m');
-        terminal.value?.writeln(`\x1b[36m${serverConfig.username}@${serverConfig.host}\x1b[0m`);
+        terminal.value?.writeln(`\x1b[36m${serverConfig.value.username}@${serverConfig.value.host}\x1b[0m`);
 
         // 只在第一次连接时绑定数据处理器
         if (!terminalDataHandler.value) {
@@ -604,7 +596,7 @@ const connectTerminal = async () => {
       // 浏览器环境模拟
       terminalConnected.value = true;
       terminal.value?.writeln('\r\n\x1b[33m模拟终端连接（浏览器环境）\x1b[0m');
-      terminal.value?.writeln(`\x1b[36m${serverConfig.username}@${serverConfig.host}\x1b[0m`);
+      terminal.value?.writeln(`\x1b[36m${serverConfig.value.username}@${serverConfig.value.host}\x1b[0m`);
       ElMessage.success('模拟终端连接成功');
     }
   } catch (error) {
@@ -648,6 +640,11 @@ const resetServerConfig = async () => {
     });
 
     serverConfigStore.resetConfig();
+    const defaultAppPath = await window.electronAPI?.getDefaultAppPath();
+    if (defaultAppPath) {
+      serverConfigStore.updateConfig({ appFile: defaultAppPath });
+    }
+    // serverConfig = serverConfigStore.config;
     ElMessage.success('配置已重置');
   } catch {
     // 用户取消
@@ -660,7 +657,7 @@ onMounted(async () => {
   initTerminal();
 
   // 设置默认应用文件路径（如果store中没有配置）
-  if (window.electronAPI && !serverConfig.appFile) {
+  if (window.electronAPI) {
     try {
       const defaultAppPath = await window.electronAPI.getDefaultAppPath();
       if (defaultAppPath) {

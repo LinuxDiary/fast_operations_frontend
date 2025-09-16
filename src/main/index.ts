@@ -261,6 +261,43 @@ const windowManager = {
       window.show();
     }
   },
+
+  // 关闭所有子窗口，只保留主窗口
+  closeAllChildWindows() {
+    console.log('开始关闭所有子窗口...');
+
+    // 关闭所有shell窗口
+    this.shellWindows.forEach((window, serverId) => {
+      if (window && !window.isDestroyed()) {
+        console.log(`关闭shell窗口: ${serverId}`);
+        window.close();
+      }
+    });
+    this.shellWindows.clear();
+
+    // 关闭所有详情窗口
+    this.detailWindows.forEach((window, windowId) => {
+      if (window && !window.isDestroyed()) {
+        console.log(`关闭详情窗口: ${windowId}`);
+        window.close();
+      }
+    });
+    this.detailWindows.clear();
+
+    // 关闭初始化窗口
+    if (this.initializationWindow && !this.initializationWindow.isDestroyed()) {
+      console.log('关闭初始化窗口');
+      this.initializationWindow.close();
+      this.initializationWindow = null;
+    }
+
+    // 清理相关状态
+    this.pendingCommands.clear();
+    this.readyWindows.clear();
+    this.windowOffset = 0;
+
+    console.log('所有子窗口已关闭');
+  },
 };
 
 function createWindow(): void {
@@ -808,6 +845,17 @@ ipcMain.on('command-execution-result', (event, data) => {
         detail: ${JSON.stringify(data)}
       }))
     `);
+  }
+});
+
+// 关闭所有子窗口
+ipcMain.handle('close-all-child-windows', async () => {
+  try {
+    windowManager.closeAllChildWindows();
+    return { success: true, message: '所有子窗口已关闭' };
+  } catch (error) {
+    console.error('关闭子窗口失败:', error);
+    return { success: false, error: (error as Error).message };
   }
 });
 
