@@ -340,10 +340,67 @@ onMounted(async () => {
   // 如果有初始选中值，需要同步到selectedTags
   if (selectedValue.value) {
     const values = Array.isArray(selectedValue.value) ? selectedValue.value : [selectedValue.value];
-    // 这里可能需要等待数据加载完成后再同步
-    // 暂时先设置空数组，实际使用时可能需要根据初始值查找对应的节点
+    await syncSelectedTags(values);
   }
 });
+
+// 根据选中的ID值同步selectedTags
+const syncSelectedTags = async (selectedIds: string[]) => {
+  if (selectedIds.length === 0) return;
+  
+  // 从所有已加载的节点中查找匹配的资源
+  const findNodeById = (nodes: TreeNode[], targetId: string): TreeNode | null => {
+    for (const node of nodes) {
+      if (node.value === targetId) {
+        return node;
+      }
+      if (node.children) {
+        const found = findNodeById(node.children, targetId);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  
+  // 通过API获取资源详情
+  const getResourceById = async (resourceId: string): Promise<ResourceItem | null> => {
+    try {
+      const queryData = {
+        page: 1,
+        pageSize: 999,
+        rs_name: '',
+        rs_type: '',
+        rs_path: '/',
+        rs_id: resourceId
+      };
+      const res = await resourceSpace.getResourceList(queryData);
+      return res.list && res.list.length > 0 ? res.list[0] : null;
+    } catch (error) {
+      console.error('获取资源详情失败:', error);
+      return null;
+    }
+  };
+  
+  // 查找并添加匹配的节点到selectedTags
+  for (const id of selectedIds) {
+    let foundNode = findNodeById(treeData.value, id);
+    
+    // 如果在已加载的节点中没找到，尝试通过API获取
+    if (!foundNode) {
+      const resourceItem = await getResourceById(id);
+      if (resourceItem) {
+        foundNode = convertToTreeNode(resourceItem, 0);
+      }
+    }
+    
+    if (foundNode) {
+      const existingIndex = selectedTags.value.findIndex(tag => tag.value === foundNode.value);
+      if (existingIndex === -1) {
+        selectedTags.value.push(foundNode);
+      }
+    }
+  }
+};
 
 // 根据文件路径预加载目录结构
 const preloadPathStructure = async (filePaths: string[]) => {
@@ -400,7 +457,14 @@ const loadDirectoryByPath = async (targetPath: string) => {
 defineExpose({
   refresh: loadRootData,
   expandNode: toggleExpand,
-  preloadPathStructure,
+  preloadPathStructure: async (filePaths: string[]) => {
+    await preloadPathStructure(filePaths);
+    // 预加载完成后，重新同步选中的标签
+    if (selectedValue.value) {
+      const values = Array.isArray(selectedValue.value) ? selectedValue.value : [selectedValue.value];
+      await syncSelectedTags(values);
+    }
+  },
 });
 </script>
 <style lang="scss">
