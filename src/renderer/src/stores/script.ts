@@ -40,6 +40,7 @@ export const useScriptStore = defineStore('script', () => {
   const searchKeyword = ref('');
   const lastFetchTime = ref(0);
   const lastRequestTime = ref(0); // 用于组件级别的刷新检查
+  const lastSelectedScriptId = ref<string>(''); // 记录最近选中的脚本ID
   const cacheExpireTime = 5 * 60 * 1000; // 5分钟缓存
 
   const pagination = ref({
@@ -96,6 +97,15 @@ export const useScriptStore = defineStore('script', () => {
       total.value = res.total || 0;
       hasMore.value = scriptList.value.length < total.value;
 
+      // 如果有最近选中的脚本，重新排序到顶部
+      if (lastSelectedScriptId.value && (reset || pagination.value.page === 1)) {
+        const index = scriptList.value.findIndex(item => item.id === lastSelectedScriptId.value);
+        if (index > 0) {
+          const selectedScript = scriptList.value.splice(index, 1)[0];
+          scriptList.value.unshift(selectedScript);
+        }
+      }
+
       // 只有在非搜索状态下才更新缓存时间
       if (!keyword) {
         lastFetchTime.value = Date.now();
@@ -139,6 +149,18 @@ export const useScriptStore = defineStore('script', () => {
     return scriptList.value.find(item => item.id === id);
   };
 
+  // 将选中的脚本移到列表顶部
+  const moveSelectedToTop = (id: string) => {
+    // 记录最近选中的脚本ID
+    lastSelectedScriptId.value = id;
+    
+    const index = scriptList.value.findIndex(item => item.id === id);
+    if (index > 0) {
+      const selectedScript = scriptList.value.splice(index, 1)[0];
+      scriptList.value.unshift(selectedScript);
+    }
+  };
+
   // 清除缓存
   const clearCache = () => {
     scriptList.value = [];
@@ -166,6 +188,7 @@ export const useScriptStore = defineStore('script', () => {
     pagination,
     lastFetchTime,
     lastRequestTime,
+    lastSelectedScriptId,
     cacheExpireTime,
 
     // 计算属性
@@ -178,6 +201,7 @@ export const useScriptStore = defineStore('script', () => {
     searchScripts,
     refreshData,
     findScriptById,
+    moveSelectedToTop,
     clearCache,
     initializeData,
   };

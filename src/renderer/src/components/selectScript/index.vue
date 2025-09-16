@@ -157,6 +157,10 @@ const handleScroll = (e: Event) => {
 const emit = defineEmits(['change']);
 const handleChange = (val: string) => {
   const find = scriptStore.findScriptById(val);
+  // 将选中的脚本移到列表顶部
+  if (val) {
+    scriptStore.moveSelectedToTop(val);
+  }
   emit('change', find);
 };
 const handleEditScript = (item: any) => {
@@ -190,6 +194,11 @@ onMounted(async () => {
     if (scriptStore.lastRequestTime === 0) {
       scriptStore.lastRequestTime = now;
     }
+  }
+  
+  // 如果组件初始化时已有选中值，将其移到顶部
+  if (value.value) {
+    scriptStore.moveSelectedToTop(value.value);
   }
 });
 </script>
