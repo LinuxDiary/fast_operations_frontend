@@ -177,7 +177,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, nextTick, onUnmounted, watch } from 'vue';
+import { ref, computed, onMounted, nextTick, onUnmounted, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import codeEdit from '@/components/codeEdit/index.vue';
 import WindowControls from '@/components/WindowControls/index.vue';
@@ -331,18 +331,6 @@ const saveScript = async () => {
       } else if (!result.canceled) {
         ElMessage.error(`保存失败: ${result.error}`);
       }
-    } else {
-      // 浏览器环境：使用下载功能
-      const blob = new Blob([scriptContent.value], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `initialization-script-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.sh`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      ElMessage.success('脚本已下载到本地');
     }
   } catch (error) {
     console.error('保存脚本失败:', error);

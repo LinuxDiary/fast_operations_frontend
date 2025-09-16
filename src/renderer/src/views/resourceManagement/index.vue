@@ -339,7 +339,6 @@ const imgList: ImgList = reactive({
   imgloadlist: [],
 });
 
-
 const props = defineProps({
   slsectFile: {
     type: Boolean,
@@ -794,9 +793,9 @@ const uploadFormDataWithProgress = async (
         xhr.abort();
       });
     }
-
+    const baseURL = routeInterceptor.getBaseURL();
     // 设置请求
-    xhr.open('POST', '/api/resource-spaces/upload');
+    xhr.open('POST', `${baseURL}/resource-spaces/upload`);
     xhr.setRequestHeader('Authorization', userStore.token);
 
     // 发送FormData
