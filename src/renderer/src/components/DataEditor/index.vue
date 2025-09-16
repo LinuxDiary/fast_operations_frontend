@@ -485,7 +485,7 @@ defineExpose({
             font-weight: 500;
             color: #303133;
             font-size: 14px;
-            min-width: 100px;
+            min-width: 50px;
             max-width: 300px;
             overflow: hidden;
             text-overflow: ellipsis;
