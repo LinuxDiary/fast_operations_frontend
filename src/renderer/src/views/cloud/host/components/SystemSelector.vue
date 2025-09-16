@@ -102,20 +102,21 @@
           </vxe-toolbar>
           <vxe-table
             ref="tableRef"
-            :data="paginatedData"
+            :data="tableData"
             :row-config="{ keyField: 'ImageId', isHover: true }"
             :column-config="{ resizable: true }"
-            :sort-config="{ multiple: true, remote: false }"
+            :sort-config="{ multiple: true, remote: true }"
             id="systemSelectorStorage"
             height="500"
             @cell-click="handleCellClick"
             @current-change="handleCurrentChange"
+            @sort-change="handleSortChange"
             class="image-table"
             :custom-config="customConfig"
           >
             <vxe-column type="radio" width="50" fixed="left"></vxe-column>
 
-            <vxe-column field="groupName" title="镜像组" sortable min-width="200" show-overflow="tooltip">
+            <vxe-column field="groupName" title="镜像组" min-width="200" show-overflow="tooltip">
               <template #default="{ row }">
                 <div class="image-group">
                   <div class="group-name">{{ row.groupName }}</div>
@@ -203,7 +204,7 @@
               </template>
             </vxe-column>
 
-            <vxe-column field="BlockDeviceMappings" title="块设备映射" sortable width="200" show-overflow="tooltip">
+            <vxe-column field="BlockDeviceMappings" title="块设备映射" width="200" show-overflow="tooltip">
               <template #default="{ row }">
                 {{ formatBlockDeviceMappings(row.BlockDeviceMappings) }}
               </template>
@@ -222,10 +223,10 @@
               v-model:current-page="currentPage"
               v-model:page-size="pageSize"
               :page-sizes="[10, 20, 50, 100]"
-              :total="filteredData.length"
+              :total="totalCount"
               layout="total, sizes, prev, pager, next, jumper"
               @size-change="handleSizeChange"
-              @current-change="handleCurrentChange"
+              @current-change="handlePageChange"
             />
           </div>
         </div>
@@ -417,7 +418,7 @@ domZIndex.setCurrent(3000);
 const systemTypeList = [
   {
     name: 'Amazon Linux',
-    value: 'amazon',
+    value: 'amzn',
     icon: defineAsyncComponent(() => import('@/components/svgIcon/amazon.vue')),
   },
   {
@@ -472,16 +473,18 @@ const emit = defineEmits<Emits>();
 
 // 响应式数据
 const dialogVisible = ref(false);
+const filterDialogVisible = ref(false);
+const imageList = ref<any[]>([]);
+const totalCount = ref(0);
 const loading = ref(false);
-const checkedType = ref('amazon');
-const allImages = ref<any[]>([]);
 const selectedImageId = ref('');
 const selectedImage = ref<any>(null);
 const currentPage = ref(1);
 const pageSize = ref(20);
+const checkedType = ref('amzn');
 const toolbarRef = ref<VxeToolbarInstance>();
 const tableRef = ref<VxeTableInstance>();
-const filterDialogVisible = ref(false);
+const sortParams = ref<Array<{ key: string; value: string }>>([{ key: 'CreationDate', value: 'ASC' }]);
 const toolbarButtons = ref<VxeToolbarPropTypes.Buttons>([
   { code: 'myToolbarExport', name: '点击导出' },
   { code: 'myToolbarLink', name: '点击跳转' },
@@ -512,216 +515,160 @@ const filterForm = ref({
   bootMode: [] as string[],
 });
 
-// IndexedDB 相关
-const DB_NAME = 'SystemImagesDB';
-const DB_VERSION = 1;
-const STORE_NAME = 'images';
-
-// 计算属性
+// 系统类型映射
+const systemTypeMap: Record<string, string> = {
+  amazon: 'amazon',
+  macos: 'macos',
+  ubuntu: 'ubuntu',
+  windows: 'windows',
+  redhat: 'redhat',
+  suse: 'suse',
+  debian: 'debian',
+};
 const displayValue = computed(() => {
   if (selectedImage.value) {
-    return `${selectedImage.value.groupName} (${selectedImage.value.Name})`;
+    return selectedImage.value.ImageId;
   }
   return '';
+});
+const fetchImageInfo = async (imageId: string) => {
+  try {
+    // 构建查询参数，根据ImageId查找镜像
+    const params = {
+      page: 1,
+      size: 1,
+      find: [{ key: 'ImageId', value: imageId }],
+      sort: [{ key: 'CreationDate', value: 'ASC' }],
+    };
+
+    const response = await searchAmiList(params);
+
+    if (response && response.list && response.list.length > 0) {
+      const imageData = response.list[0];
+      selectedImage.value = imageData.image;
+      // 触发SystemSelector组件的system-change事件
+    } else {
+      console.warn('未找到对应的镜像信息:', imageId);
+    }
+  } catch (error) {
+    console.error('获取镜像信息失败:', error);
+  }
+  return '';
+};
+defineExpose({
+  fetchImageInfo,
 });
 
 // 筛选选项
 const architectureOptions = computed(() => {
   const architectures = new Set<string>();
-  categorizedImages.value[checkedType.value]?.forEach(img => {
-    if (img.Architecture) architectures.add(img.Architecture);
+  imageList.value.forEach(item => {
+    if (item.image?.Architecture) architectures.add(item.image.Architecture);
   });
   return Array.from(architectures).sort();
 });
 
 const platformOptions = computed(() => {
   const platforms = new Set<string>();
-  categorizedImages.value[checkedType.value]?.forEach(img => {
-    if (img.PlatformDetails) platforms.add(img.PlatformDetails);
+  imageList.value.forEach(item => {
+    if (item.image?.PlatformDetails) platforms.add(item.image.PlatformDetails);
   });
   return Array.from(platforms).sort();
 });
 
 const stateOptions = computed(() => {
   const states = new Set<string>();
-  categorizedImages.value[checkedType.value]?.forEach(img => {
-    if (img.State) states.add(img.State);
+  imageList.value.forEach(item => {
+    if (item.image?.State) states.add(item.image.State);
   });
   return Array.from(states).sort();
 });
 
 const imageTypeOptions = computed(() => {
   const types = new Set<string>();
-  categorizedImages.value[checkedType.value]?.forEach(img => {
-    if (img.ImageType) types.add(img.ImageType);
+  imageList.value.forEach(item => {
+    if (item.image?.ImageType) types.add(item.image.ImageType);
   });
   return Array.from(types).sort();
 });
 
 const virtualizationTypeOptions = computed(() => {
   const types = new Set<string>();
-  categorizedImages.value[checkedType.value]?.forEach(img => {
-    if (img.VirtualizationType) types.add(img.VirtualizationType);
+  imageList.value.forEach(item => {
+    if (item.image?.VirtualizationType) types.add(item.image.VirtualizationType);
   });
   return Array.from(types).sort();
 });
 
 const rootDeviceTypeOptions = computed(() => {
   const types = new Set<string>();
-  categorizedImages.value[checkedType.value]?.forEach(img => {
-    if (img.RootDeviceType) types.add(img.RootDeviceType);
+  imageList.value.forEach(item => {
+    if (item.image?.RootDeviceType) types.add(item.image.RootDeviceType);
   });
   return Array.from(types).sort();
 });
 
 const hypervisorOptions = computed(() => {
   const hypervisors = new Set<string>();
-  categorizedImages.value[checkedType.value]?.forEach(img => {
-    if (img.Hypervisor) hypervisors.add(img.Hypervisor);
+  imageList.value.forEach(item => {
+    if (item.image?.Hypervisor) hypervisors.add(item.image.Hypervisor);
   });
   return Array.from(hypervisors).sort();
 });
 
 const bootModeOptions = computed(() => {
   const modes = new Set<string>();
-  categorizedImages.value[checkedType.value]?.forEach(img => {
-    if (img.BootMode) modes.add(img.BootMode);
+  imageList.value.forEach(item => {
+    if (item.image?.BootMode) modes.add(item.image.BootMode);
   });
   return Array.from(modes).sort();
 });
 
-// 分类后的镜像数据
-const categorizedImages = ref<Record<string, any[]>>({});
+// 处理后的镜像数据（按Description归类分组）
+const processedImages = computed(() => {
+  // 按Description分组
+  const groupedByDescription = new Map<string, any[]>();
 
-// 分组后的镜像数据
-const groupedImages = computed(() => {
-  const typeImages = categorizedImages.value[checkedType.value] || [];
-  const groups = new Map<string, any[]>();
+  imageList.value.forEach(item => {
+    const image = item.image;
+    const description = image?.Description || image?.Name || 'Unknown';
 
-  typeImages.forEach(image => {
-    const groupKey = extractGroupName(image.Description || image.Name || '');
-    if (!groups.has(groupKey)) {
-      groups.set(groupKey, []);
+    if (!groupedByDescription.has(description)) {
+      groupedByDescription.set(description, []);
     }
-    groups.get(groupKey)!.push(image);
+    groupedByDescription.get(description)!.push(image);
   });
 
-  // 为每个组选择最新的镜像作为代表
+  // 处理每个分组，选择最新的镜像作为代表
   const result: any[] = [];
-  groups.forEach((images, groupName) => {
-    // 按创建时间排序，选择最新的
-    const sortedImages = images.sort((a, b) => new Date(b.CreationDate).getTime() - new Date(a.CreationDate).getTime());
+
+  groupedByDescription.forEach((images, description) => {
+    // 按创建时间排序，选择最新的作为代表
+    const sortedImages = images.sort((a, b) => {
+      const dateA = new Date(a.CreationDate || 0).getTime();
+      const dateB = new Date(b.CreationDate || 0).getTime();
+      return dateB - dateA; // 降序，最新的在前
+    });
 
     const latestImage = sortedImages[0];
+    const groupName = extractGroupName(description);
+
     result.push({
       ...latestImage,
       groupName,
-      groupCount: images.length,
+      groupCount: images.length, // 该组的镜像数量
       isLatest: true,
-      allVersions: sortedImages,
+      originalDescription: description, // 保存原始描述用于分组
+      allImages: images, // 保存该组的所有镜像
     });
   });
 
   return result;
 });
 
-// 筛选后的数据
-const filteredData = computed(() => {
-  let data = [...groupedImages.value];
-
-  // 镜像ID筛选
-  if (filterForm.value.imageId) {
-    const keyword = filterForm.value.imageId.toLowerCase();
-    data = data.filter(item => item.ImageId?.toLowerCase().includes(keyword));
-  }
-
-  // 镜像名称筛选
-  if (filterForm.value.imageName) {
-    const keyword = filterForm.value.imageName.toLowerCase();
-    data = data.filter(item => item.Name?.toLowerCase().includes(keyword));
-  }
-
-  // 描述筛选
-  if (filterForm.value.description) {
-    const keyword = filterForm.value.description.toLowerCase();
-    data = data.filter(item => item.Description?.toLowerCase().includes(keyword));
-  }
-
-  // 架构筛选
-  if (filterForm.value.architecture.length > 0) {
-    data = data.filter(item => filterForm.value.architecture.includes(item.Architecture));
-  }
-
-  // 平台筛选
-  if (filterForm.value.platform.length > 0) {
-    data = data.filter(item => filterForm.value.platform.includes(item.PlatformDetails));
-  }
-
-  // 状态筛选
-  if (filterForm.value.state.length > 0) {
-    data = data.filter(item => filterForm.value.state.includes(item.State));
-  }
-
-  // 镜像类型筛选
-  if (filterForm.value.imageType.length > 0) {
-    data = data.filter(item => filterForm.value.imageType.includes(item.ImageType));
-  }
-
-  // 可见性筛选
-  if (filterForm.value.visibility === 'public') {
-    data = data.filter(item => item.Public === true);
-  } else if (filterForm.value.visibility === 'private') {
-    data = data.filter(item => item.Public === false);
-  }
-
-  // 虚拟化类型筛选
-  if (filterForm.value.virtualizationType.length > 0) {
-    data = data.filter(item => filterForm.value.virtualizationType.includes(item.VirtualizationType));
-  }
-
-  // 根设备类型筛选
-  if (filterForm.value.rootDeviceType.length > 0) {
-    data = data.filter(item => filterForm.value.rootDeviceType.includes(item.RootDeviceType));
-  }
-
-  // 拥有者ID筛选
-  if (filterForm.value.ownerId) {
-    const keyword = filterForm.value.ownerId.toLowerCase();
-    data = data.filter(item => item.OwnerId?.toLowerCase().includes(keyword));
-  }
-
-  // ENA支持筛选
-  if (filterForm.value.enaSupport === 'true') {
-    data = data.filter(item => item.EnaSupport === true);
-  } else if (filterForm.value.enaSupport === 'false') {
-    data = data.filter(item => item.EnaSupport === false);
-  }
-
-  // 免费套餐筛选
-  if (filterForm.value.freeTier === 'true') {
-    data = data.filter(item => item.FreeTierEligible === true);
-  } else if (filterForm.value.freeTier === 'false') {
-    data = data.filter(item => item.FreeTierEligible === false);
-  }
-
-  // Hypervisor筛选
-  if (filterForm.value.hypervisor.length > 0) {
-    data = data.filter(item => filterForm.value.hypervisor.includes(item.Hypervisor));
-  }
-
-  // 启动模式筛选
-  if (filterForm.value.bootMode.length > 0) {
-    data = data.filter(item => filterForm.value.bootMode.includes(item.BootMode));
-  }
-
-  return data;
-});
-
-// 分页后的数据
-const paginatedData = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value;
-  const end = start + pageSize.value;
-  return filteredData.value.slice(start, end);
+// 表格显示的数据（后端已处理筛选和分页）
+const tableData = computed(() => {
+  return processedImages.value;
 });
 
 // 筛选弹窗相关方法
@@ -863,9 +810,7 @@ const openDialog = async () => {
     if ($table && $toolbar) {
       $table.connect($toolbar);
     }
-    if (allImages.value.length === 0) {
-      loadImages();
-    }
+    loadImages();
   }
 };
 
@@ -873,6 +818,7 @@ const handleTypeChange = (type: string) => {
   checkedType.value = type;
   currentPage.value = 1;
   resetFilters();
+  loadImages();
 };
 
 const handleCellClick = ({ row }: any) => {
@@ -902,6 +848,31 @@ const confirmSelection = () => {
 const handleSizeChange = (size: number) => {
   pageSize.value = size;
   currentPage.value = 1;
+  loadImages();
+};
+
+const handlePageChange = (page: number) => {
+  currentPage.value = page;
+  loadImages();
+};
+
+// 处理排序变化
+const handleSortChange = ({ field, order }: { field: string; order: string | null }) => {
+  if (order) {
+    // 将vxe-table的排序方向转换为后端需要的格式
+    const sortValue = order === 'asc' ? 'ASC' : 'DESC';
+    if (field === 'groupName') {
+      field = 'Description';
+    }
+    sortParams.value = [{ key: field, value: sortValue }];
+  } else {
+    // 如果取消排序，恢复默认排序
+    sortParams.value = [];
+  }
+
+  // 重置到第一页并重新加载数据
+  currentPage.value = 1;
+  loadImages();
 };
 
 const resetFilters = () => {
@@ -927,12 +898,14 @@ const resetFilters = () => {
 // 应用高级筛选
 const applyAdvancedFilter = () => {
   currentPage.value = 1;
+  loadImages();
 };
 
 // 重置高级筛选
 const resetAdvancedFilter = () => {
   resetFilters();
   currentPage.value = 1;
+  loadImages();
 };
 
 // 打开列设置
@@ -942,12 +915,7 @@ const extractGroupName = (description: string): string => {
   if (!description) return 'Unknown';
 
   // 移除版本号和日期等变化的部分
-  let groupName = description
-    .replace(/\d{4}\.\d{2}\.\d{2}[\d\.]*/, '') // 移除日期版本
-    .replace(/v\d+\.\d+[\d\.]*/, '') // 移除版本号
-    .replace(/\d{8,}/, '') // 移除长数字
-    .replace(/\s+/g, ' ') // 合并多个空格
-    .trim();
+  let groupName = description;
 
   // 如果处理后为空，使用原始描述的前50个字符
   if (!groupName) {
@@ -957,111 +925,83 @@ const extractGroupName = (description: string): string => {
   return groupName;
 };
 
-// 分类镜像数据
-const categorizeImages = (images: any[]) => {
-  const categories: Record<string, any[]> = {
-    amazon: [],
-    macos: [],
-    ubuntu: [],
-    windows: [],
-    redhat: [],
-    suse: [],
-    debian: [],
+// 构建查询参数
+const buildQueryParams = () => {
+  const params: Record<string, any> = {
+    page: currentPage.value,
+    pageSize: pageSize.value,
   };
 
-  images.forEach(item => {
-    const description = item.Description?.toLowerCase() || '';
-    const name = item.Name?.toLowerCase() || '';
+  // 构建find数组用于查询条件
+  const find: Array<{ key: string; value: any }> = [];
 
-    if (description.includes('amazon') || description.includes('amzn') || name.includes('amazon')) {
-      categories.amazon.push(item);
-    }
-    if (description.includes('macos') || description.includes('mac') || name.includes('macos')) {
-      categories.macos.push(item);
-    }
-    if (description.includes('ubuntu') || name.includes('ubuntu')) {
-      categories.ubuntu.push(item);
-    }
-    if (description.includes('windows') || description.includes('win') || name.includes('windows')) {
-      categories.windows.push(item);
-    }
-    if (
-      description.includes('red hat') ||
-      description.includes('redhat') ||
-      description.includes('rhel') ||
-      name.includes('redhat')
-    ) {
-      categories.redhat.push(item);
-    }
-    if (description.includes('suse') || description.includes('opensuse') || name.includes('suse')) {
-      categories.suse.push(item);
-    }
-    if (description.includes('debian') || name.includes('debian')) {
-      categories.debian.push(item);
-    }
-  });
+  // 固定添加ImageType条件
+  // find.push({ key: 'ImageType', value: 'machine' });
 
-  return categories;
-};
-
-// IndexedDB 操作
-const openDB = (): Promise<IDBDatabase> => {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve(request.result);
-
-    request.onupgradeneeded = event => {
-      const db = (event.target as IDBOpenDBRequest).result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-        store.createIndex('timestamp', 'timestamp', { unique: false });
-      }
-    };
-  });
-};
-
-const saveToIndexedDB = async (data: any[]) => {
-  try {
-    const db = await openDB();
-    const transaction = db.transaction([STORE_NAME], 'readwrite');
-    const store = transaction.objectStore(STORE_NAME);
-
-    await store.put({
-      id: 'system_images',
-      data,
-      timestamp: Date.now(),
-    });
-  } catch (error) {
-    console.error('保存到IndexedDB失败:', error);
+  // 根据系统类型添加筛选条件
+  if (checkedType.value) {
+    // 这里可以根据系统类型添加相应的筛选条件
+    find.push({ key: 'Name', value: checkedType.value });
   }
-};
 
-const loadFromIndexedDB = async (): Promise<any[] | null> => {
-  try {
-    const db = await openDB();
-    const transaction = db.transaction([STORE_NAME], 'readonly');
-    const store = transaction.objectStore(STORE_NAME);
-
-    return new Promise((resolve, reject) => {
-      const request = store.get('system_images');
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => {
-        const result = request.result;
-        if (result && result.data) {
-          // 检查数据是否过期（24小时）
-          const isExpired = Date.now() - result.timestamp > 24 * 60 * 60 * 1000;
-          resolve(isExpired ? null : result.data);
-        } else {
-          resolve(null);
-        }
-      };
-    });
-  } catch (error) {
-    console.error('从IndexedDB加载失败:', error);
-    return null;
+  // 添加筛选表单的条件到find数组
+  if (filterForm.value.imageId) {
+    find.push({ key: 'ImageId', value: filterForm.value.imageId });
   }
+  if (filterForm.value.imageName) {
+    find.push({ key: 'Name', value: filterForm.value.imageName });
+  }
+  if (filterForm.value.description) {
+    find.push({ key: 'Description', value: filterForm.value.description });
+  }
+  if (filterForm.value.architecture.length > 0) {
+    find.push({ key: 'Architecture', value: filterForm.value.architecture });
+  }
+  if (filterForm.value.platform.length > 0) {
+    find.push({ key: 'PlatformDetails', value: filterForm.value.platform });
+  }
+  if (filterForm.value.state.length > 0) {
+    find.push({ key: 'State', value: filterForm.value.state });
+  }
+  if (filterForm.value.imageType.length > 0) {
+    find.push({ key: 'ImageType', value: filterForm.value.imageType });
+  }
+  if (filterForm.value.visibility === 'public') {
+    find.push({ key: 'Public', value: true });
+  } else if (filterForm.value.visibility === 'private') {
+    find.push({ key: 'Public', value: false });
+  }
+  if (filterForm.value.virtualizationType.length > 0) {
+    find.push({ key: 'VirtualizationType', value: filterForm.value.virtualizationType });
+  }
+  if (filterForm.value.rootDeviceType.length > 0) {
+    find.push({ key: 'RootDeviceType', value: filterForm.value.rootDeviceType });
+  }
+  if (filterForm.value.ownerId) {
+    find.push({ key: 'OwnerId', value: filterForm.value.ownerId });
+  }
+  if (filterForm.value.enaSupport) {
+    find.push({ key: 'EnaSupport', value: filterForm.value.enaSupport === 'true' });
+  }
+  if (filterForm.value.freeTier) {
+    find.push({ key: 'FreeTierEligible', value: filterForm.value.freeTier === 'true' });
+  }
+  if (filterForm.value.hypervisor.length > 0) {
+    find.push({ key: 'Hypervisor', value: filterForm.value.hypervisor });
+  }
+  if (filterForm.value.bootMode.length > 0) {
+    find.push({ key: 'BootMode', value: filterForm.value.bootMode });
+  }
+
+  // 添加find数组到参数中
+  if (find.length > 0) {
+    params.find = find;
+  }
+
+  // 添加排序参数
+  params.sort = sortParams.value;
+
+  return params;
 };
 
 // 加载镜像数据
@@ -1069,81 +1009,27 @@ const loadImages = async () => {
   try {
     loading.value = true;
 
-    // 先尝试从IndexedDB加载
-    const cachedData = await loadFromIndexedDB();
-    if (cachedData) {
-      allImages.value = cachedData;
-      categorizedImages.value = categorizeImages(cachedData);
-      return;
+    // 构建查询参数
+    const params = buildQueryParams();
+
+    // 从API获取分页数据
+    const response = await searchAmiList(params);
+
+    // 处理返回的数据结构
+    // 假设返回格式为: { list: [...], total: number }
+    if (response && response.list) {
+      imageList.value = response.list;
+      totalCount.value = response.total || 0;
+    } else {
+      // 兼容旧格式，如果直接返回数组
+      imageList.value = Array.isArray(response) ? response : [];
+      totalCount.value = imageList.value.length;
     }
-
-    // 从API获取数据
-    const data = await searchAmiList();
-
-//    [ {
-//     "id": 29,
-//     "imageId": "ami-006538ee338f83f68",
-//     "name": "ubuntu-minimal/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-minimal-20250915",
-//     "ownerId": "099720109477",
-//     "public": true,
-//     "architecture": "x86_64",
-//     "imageType": "machine",
-//     "image": {
-//         "Name": "ubuntu-minimal/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-minimal-20250915",
-//         "State": "available",
-//         "Public": true,
-//         "ImageId": "ami-006538ee338f83f68",
-//         "OwnerId": "099720109477",
-//         "BootMode": "uefi-preferred",
-//         "ImageType": "machine",
-//         "EnaSupport": true,
-//         "Hypervisor": "xen",
-//         "Description": "Canonical, Ubuntu Minimal, 24.04, amd64 noble image",
-//         "ImdsSupport": "v2.0",
-//         "Architecture": "x86_64",
-//         "CreationDate": "2025-09-15T13:19:39.000Z",
-//         "ImageLocation": "amazon/ubuntu-minimal/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-minimal-20250915",
-//         "RootDeviceName": "/dev/sda1",
-//         "RootDeviceType": "ebs",
-//         "UsageOperation": "RunInstances",
-//         "DeprecationTime": "2027-09-15T13:19:39.000Z",
-//         "ImageOwnerAlias": "amazon",
-//         "PlatformDetails": "Linux/UNIX",
-//         "SriovNetSupport": "simple",
-//         "FreeTierEligible": true,
-//         "VirtualizationType": "hvm",
-//         "BlockDeviceMappings": [
-//             {
-//                 "Ebs": {
-//                     "Encrypted": false,
-//                     "SnapshotId": "snap-0dd2c71baedf54714",
-//                     "VolumeSize": 8,
-//                     "VolumeType": "gp3",
-//                     "DeleteOnTermination": true
-//                 },
-//                 "DeviceName": "/dev/sda1"
-//             },
-//             {
-//                 "DeviceName": "/dev/sdb",
-//                 "VirtualName": "ephemeral0"
-//             },
-//             {
-//                 "DeviceName": "/dev/sdc",
-//                 "VirtualName": "ephemeral1"
-//             }
-//         ]
-//     },
-//     "creationDate": "1757942379000",
-//     "syncTime": "1757988571468"
-// }]
-    allImages.value = data;
-    categorizedImages.value = categorizeImages(data);
-
-    // 保存到IndexedDB
-    await saveToIndexedDB(data);
   } catch (error) {
     console.error('获取系统镜像列表失败:', error);
     ElMessage.error('获取系统镜像列表失败');
+    imageList.value = [];
+    totalCount.value = 0;
   } finally {
     loading.value = false;
   }
@@ -1175,20 +1061,20 @@ const formatBlockDeviceMappings = (blockDeviceMappings: any[]) => {
 watch(
   () => props.modelValue,
   newValue => {
-    if (newValue && allImages.value.length > 0) {
-      const image = allImages.value.find(img => img.ImageId === newValue);
-      if (image) {
+    if (newValue && imageList.value.length > 0) {
+      const item = imageList.value.find(item => item.image?.ImageId === newValue);
+      if (item && item.image) {
         selectedImageId.value = newValue;
-        selectedImage.value = image;
+        selectedImage.value = item.image;
       }
     }
   },
   { immediate: true }
 );
 
-// 组件挂载时预加载数据
+// 组件挂载时不预加载数据，等用户打开对话框时再加载
 onMounted(() => {
-  loadImages();
+  // 不再预加载数据
 });
 </script>
 
