@@ -224,6 +224,7 @@ const updateGlobalRoute = async (route: RouteItem) => {
 
   // 同时更新环境变量管理器
   envManager.setApiBaseUrl(route.baseUrl);
+  window.electronAPI?.closeAllChildWindows();
   if (route.wsUrl) {
     envManager.setWsUrl(route.wsUrl);
   }
@@ -289,7 +290,7 @@ const handleSaveRoute = async () => {
 
         // 如果修改的是当前激活的线路，在Electron环境中刷新页面
         if (isCurrentActiveRoute) {
-          window.location.reload();
+          updateGlobalRoute(editingRoute.value);
         }
       } else {
         ElMessage.error('线路更新失败');

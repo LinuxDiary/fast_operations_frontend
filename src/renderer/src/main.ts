@@ -9,6 +9,8 @@ import './style/electron.scss';
 import App from './App.vue';
 import VXETable from 'vxe-table';
 import 'vxe-table/lib/style.css';
+import VxeUIAll from 'vxe-pc-ui';
+import 'vxe-pc-ui/lib/style.css';
 import 'md-editor-v3/lib/style.css';
 import router from './router';
 import { createTerminal } from 'vue-web-terminal';
@@ -19,7 +21,10 @@ import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
 import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
 import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
 import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
-
+import { VxeUI } from 'vxe-table';
+VxeUI.setConfig({
+  zIndex: 3000,
+});
 self.MonacoEnvironment = {
   getWorker(_: any, label: string) {
     if (label === 'json') {
@@ -59,7 +64,7 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
   app.component(key, component);
 }
 app.use(pinia);
-app.use(router).use(ElementPlus).use(VXETable).use(createTerminal());
+app.use(router).use(ElementPlus).use(VXETable).use(VxeUIAll).use(createTerminal());
 
 // 初始化路由配置
 import { useRoutesStore } from '@/stores/routes';
