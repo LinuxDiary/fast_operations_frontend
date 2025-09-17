@@ -94,7 +94,7 @@
         </div>
 
         <!-- 数据列表 -->
-        <div class="dialog-content" v-loading="loading">
+        <div class="dialog-content" >
           <vxe-toolbar ref="toolbarRef" :refresh="{ queryMethod: applyAdvancedFilter }" custom>
             <template #buttons>
               <vxe-button @click="openFilterDialog" icon="vxe-icon-funnel" content="筛选设置"></vxe-button>
@@ -105,7 +105,7 @@
             :data="tableData"
             :row-config="{ keyField: 'ImageId', isHover: true }"
             :column-config="{ resizable: true }"
-            :sort-config="{ multiple: true, remote: true }"
+            :sort-config="{ multiple: false, remote: true }"
             id="systemSelectorStorage"
             height="500"
             @cell-click="handleCellClick"
@@ -113,10 +113,11 @@
             @sort-change="handleSortChange"
             class="image-table"
             :custom-config="customConfig"
+            :loading="loading"
           >
             <vxe-column type="radio" width="50" fixed="left"></vxe-column>
 
-            <vxe-column field="groupName" title="镜像组" min-width="200" show-overflow="tooltip">
+            <vxe-column field="groupName" title="镜像组" width="200" show-overflow="tooltip">
               <template #default="{ row }">
                 <div class="image-group">
                   <div class="group-name">{{ row.groupName }}</div>
@@ -128,9 +129,14 @@
               </template>
             </vxe-column>
 
-            <vxe-column field="Name" title="镜像名称" sortable min-width="250" show-overflow="tooltip"></vxe-column>
-
-            <vxe-column field="Description" title="描述" sortable min-width="300" show-overflow="tooltip"></vxe-column>
+            <vxe-column field="Name" title="镜像名称" width="250" show-overflow="tooltip"></vxe-column>
+            <vxe-column field="storage" title="存储信息" sortable width="120">
+              <template #default="{ row }">
+                <div class="storage-info">
+                  {{ getStorageInfo(row) }}
+                </div>
+              </template>
+            </vxe-column>
 
             <vxe-column field="Architecture" title="架构" sortable width="100"></vxe-column>
 
@@ -160,13 +166,14 @@
 
             <vxe-column field="RootDeviceType" title="根设备类型" sortable width="120"></vxe-column>
 
-            <vxe-column
-              field="RootDeviceName"
+            <vxe-column field="RootDeviceName"
               title="根设备名称"
               sortable
               width="120"
               show-overflow="tooltip"
             ></vxe-column>
+
+
 
             <vxe-column field="EnaSupport" title="ENA支持" sortable width="100">
               <template #default="{ row }">
@@ -538,7 +545,7 @@ const fetchImageInfo = async (imageId: string) => {
       page: 1,
       size: 1,
       find: [{ key: 'ImageId', value: imageId }],
-      sort: [{ key: 'CreationDate', value: 'ASC' }],
+      sort: [],
     };
 
     const response = await searchAmiList(params);
@@ -631,7 +638,7 @@ const processedImages = computed(() => {
 
   imageList.value.forEach(item => {
     const image = item.image;
-    const description = image?.Description || image?.Name || 'Unknown';
+    const description = image?.Description || ''; // 确保description不为undefined
 
     if (!groupedByDescription.has(description)) {
       groupedByDescription.set(description, []);
@@ -650,27 +657,49 @@ const processedImages = computed(() => {
       return dateB - dateA; // 降序，最新的在前
     });
 
+    // 选择创建时间最新的镜像作为代表
     const latestImage = sortedImages[0];
-    const groupName = extractGroupName(description);
+    const groupName = description
 
+    // 合并相同Description的镜像，使用最新的镜像数据
     result.push({
-      ...latestImage,
+      ...latestImage, // 使用最新镜像的所有属性
       groupName,
       groupCount: images.length, // 该组的镜像数量
       isLatest: true,
       originalDescription: description, // 保存原始描述用于分组
-      allImages: images, // 保存该组的所有镜像
+      allImages: sortedImages, // 保存该组的所有镜像，按时间排序
     });
   });
 
-  return result;
+  // 按组名排序返回结果
+  return result.sort((a, b) => a.groupName.localeCompare(b.groupName));
 });
 
+// BlockDeviceMappings:[
+//     {
+//         "Ebs": {
+//             "Encrypted": false,
+//             "SnapshotId": "snap-03f0c1014e4596cab",
+//             "VolumeSize": 8,
+//             "VolumeType": "gp2",
+//             "DeleteOnTermination": true
+//         },
+//         "DeviceName": "/dev/sda1"
+//     },
+//     {
+//         "DeviceName": "/dev/sdb",
+//         "VirtualName": "ephemeral0"
+//     },
+//     {
+//         "DeviceName": "/dev/sdc",
+//         "VirtualName": "ephemeral1"
+//     }
+// ]
 // 表格显示的数据（后端已处理筛选和分页）
 const tableData = computed(() => {
   return processedImages.value;
 });
-
 // 筛选弹窗相关方法
 const openFilterDialog = () => {
   filterDialogVisible.value = true;
@@ -925,6 +954,35 @@ const extractGroupName = (description: string): string => {
   return groupName;
 };
 
+// 获取存储信息
+const getStorageInfo = (row: any): string => {
+  if (!row.BlockDeviceMappings || !Array.isArray(row.BlockDeviceMappings)) {
+    return '-';
+  }
+
+  // 查找根设备的存储信息
+  const rootDevice = row.BlockDeviceMappings.find((device: any) =>
+    device.Ebs && device.Ebs.VolumeSize
+  );
+
+  if (rootDevice && rootDevice.Ebs) {
+    const size = rootDevice.Ebs.VolumeSize;
+    const type = rootDevice.Ebs.VolumeType || 'gp2';
+    return `${size}GB (${type.toUpperCase()})`;
+  }
+
+  // 如果没找到EBS设备，检查是否有其他存储信息
+  const storageDevices = row.BlockDeviceMappings.filter((device: any) =>
+    device.Ebs || device.VirtualName
+  );
+
+  if (storageDevices.length > 0) {
+    return `${storageDevices.length}个设备`;
+  }
+
+  return '-';
+};
+
 // 构建查询参数
 const buildQueryParams = () => {
   const params: Record<string, any> = {
@@ -1020,10 +1078,6 @@ const loadImages = async () => {
     if (response && response.list) {
       imageList.value = response.list;
       totalCount.value = response.total || 0;
-    } else {
-      // 兼容旧格式，如果直接返回数组
-      imageList.value = Array.isArray(response) ? response : [];
-      totalCount.value = imageList.value.length;
     }
   } catch (error) {
     console.error('获取系统镜像列表失败:', error);

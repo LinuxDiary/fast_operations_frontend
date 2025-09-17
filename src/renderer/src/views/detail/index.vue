@@ -70,6 +70,7 @@ const componentMap = {
   'cloud-host-create':()=>import('@/views/cloud/host/edit.vue'),
   'log-drawer': () => import('@/components/logDrawer/index.vue'),
   'log-window': () => import('@/views/logWindow/index.vue'),
+  'download-window': () => import('@/views/downloadWindow/index.vue'),
   // 可以添加更多组件映射
 };
 

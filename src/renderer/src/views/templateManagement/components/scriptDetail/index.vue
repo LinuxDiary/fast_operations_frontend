@@ -5,7 +5,7 @@
         <span class="template-action-title">脚本详情</span>
       </div>
     </el-header>
-    <el-container style="height: 100%">
+    <el-container style="height: calc(100% - 64px)">
       <el-main style="padding: 16px; border-left: 1px solid #eee">
         <div class="scripts-container" ref="scriptsContainerRef" @scroll="handleScroll">
           <div

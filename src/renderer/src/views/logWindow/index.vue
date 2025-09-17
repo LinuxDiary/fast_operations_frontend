@@ -163,7 +163,7 @@ const getLogById = (logId: string): LogData | null => {
  */
 const updateLogData = (logData: LogData, autoSwitch: boolean = false) => {
   const existingLog = logs.get(logData.log_id);
-  
+
   if (existingLog) {
     // 更新现有日志
     const updatedLog = {

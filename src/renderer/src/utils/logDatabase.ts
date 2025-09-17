@@ -54,16 +54,16 @@ export class LogDatabase {
 
       request.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
-        
+
         // 创建日志存储对象
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           const store = db.createObjectStore(STORE_NAME, { keyPath: 'log_id' });
-          
+
           // 创建索引
           store.createIndex('created_at', 'created_at', { unique: false });
           store.createIndex('status', 'status', { unique: false });
           store.createIndex('button_id', 'button_id', { unique: false });
-          
+
           console.log('IndexedDB对象存储创建成功');
         }
       };
@@ -87,7 +87,7 @@ export class LogDatabase {
    */
   async saveLog(logData: Omit<LogData, 'created_at' | 'updated_at'>): Promise<void> {
     await this.ensureInit();
-    
+
     return new Promise((resolve, reject) => {
       if (!this.db) {
         reject(new Error('数据库未初始化'));
@@ -96,16 +96,16 @@ export class LogDatabase {
 
       const transaction = this.db.transaction([STORE_NAME], 'readwrite');
       const store = transaction.objectStore(STORE_NAME);
-      
+
       // 先尝试获取现有数据
       const getRequest = store.get(logData.log_id);
-      
+
       getRequest.onsuccess = () => {
         const existingData = getRequest.result;
         const now = Date.now();
-        
+
         let dataToSave: LogData;
-        
+
         if (existingData) {
           // 更新现有数据，累加stdout和stderr
           dataToSave = {
@@ -127,20 +127,20 @@ export class LogDatabase {
             updated_at: now,
           };
         }
-        
+
         const putRequest = store.put(dataToSave);
-        
+
         putRequest.onsuccess = () => {
           console.log(`日志数据已保存: ${logData.log_id}`);
           resolve();
         };
-        
+
         putRequest.onerror = () => {
           console.error('保存日志数据失败:', putRequest.error);
           reject(putRequest.error);
         };
       };
-      
+
       getRequest.onerror = () => {
         console.error('获取现有日志数据失败:', getRequest.error);
         reject(getRequest.error);
@@ -154,7 +154,7 @@ export class LogDatabase {
    */
   async getLog(logId: string): Promise<LogData | null> {
     await this.ensureInit();
-    
+
     return new Promise((resolve, reject) => {
       if (!this.db) {
         reject(new Error('数据库未初始化'));
@@ -164,11 +164,11 @@ export class LogDatabase {
       const transaction = this.db.transaction([STORE_NAME], 'readonly');
       const store = transaction.objectStore(STORE_NAME);
       const request = store.get(logId);
-      
+
       request.onsuccess = () => {
         resolve(request.result || null);
       };
-      
+
       request.onerror = () => {
         console.error('获取日志数据失败:', request.error);
         reject(request.error);
@@ -182,7 +182,7 @@ export class LogDatabase {
    */
   async getAllLogs(limit?: number): Promise<LogData[]> {
     await this.ensureInit();
-    
+
     return new Promise((resolve, reject) => {
       if (!this.db) {
         reject(new Error('数据库未初始化'));
@@ -192,12 +192,12 @@ export class LogDatabase {
       const transaction = this.db.transaction([STORE_NAME], 'readonly');
       const store = transaction.objectStore(STORE_NAME);
       const index = store.index('created_at');
-      
+
       // 按创建时间倒序获取
       const request = index.openCursor(null, 'prev');
       const results: LogData[] = [];
       let count = 0;
-      
+
       request.onsuccess = () => {
         const cursor = request.result;
         if (cursor && (!limit || count < limit)) {
@@ -208,7 +208,7 @@ export class LogDatabase {
           resolve(results);
         }
       };
-      
+
       request.onerror = () => {
         console.error('获取所有日志数据失败:', request.error);
         reject(request.error);
@@ -222,7 +222,7 @@ export class LogDatabase {
    */
   async deleteLog(logId: string): Promise<void> {
     await this.ensureInit();
-    
+
     return new Promise((resolve, reject) => {
       if (!this.db) {
         reject(new Error('数据库未初始化'));
@@ -232,12 +232,12 @@ export class LogDatabase {
       const transaction = this.db.transaction([STORE_NAME], 'readwrite');
       const store = transaction.objectStore(STORE_NAME);
       const request = store.delete(logId);
-      
+
       request.onsuccess = () => {
         console.log(`日志数据已删除: ${logId}`);
         resolve();
       };
-      
+
       request.onerror = () => {
         console.error('删除日志数据失败:', request.error);
         reject(request.error);
@@ -250,7 +250,7 @@ export class LogDatabase {
    */
   async clearAllLogs(): Promise<void> {
     await this.ensureInit();
-    
+
     return new Promise((resolve, reject) => {
       if (!this.db) {
         reject(new Error('数据库未初始化'));
@@ -260,12 +260,12 @@ export class LogDatabase {
       const transaction = this.db.transaction([STORE_NAME], 'readwrite');
       const store = transaction.objectStore(STORE_NAME);
       const request = store.clear();
-      
+
       request.onsuccess = () => {
         console.log('所有日志数据已清空');
         resolve();
       };
-      
+
       request.onerror = () => {
         console.error('清空日志数据失败:', request.error);
         reject(request.error);
@@ -278,7 +278,7 @@ export class LogDatabase {
    */
   async getLogCount(): Promise<number> {
     await this.ensureInit();
-    
+
     return new Promise((resolve, reject) => {
       if (!this.db) {
         reject(new Error('数据库未初始化'));
@@ -288,11 +288,11 @@ export class LogDatabase {
       const transaction = this.db.transaction([STORE_NAME], 'readonly');
       const store = transaction.objectStore(STORE_NAME);
       const request = store.count();
-      
+
       request.onsuccess = () => {
         resolve(request.result);
       };
-      
+
       request.onerror = () => {
         console.error('获取日志数量失败:', request.error);
         reject(request.error);
