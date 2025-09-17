@@ -1,102 +1,410 @@
 <template>
-  <!-- <div class="instance-type-selector"> -->
-  <el-select
-    v-model="selectedValue"
-    fit-input-width
-    popper-class="instance-type-option"
-    filterable
-    remote
-    reserve-keyword
-    placeholder="请选择或输入实例类型"
-    :remote-method="remoteMethod"
-    :loading="loading"
-    loading-text="正在加载实例类型..."
-    no-data-text="暂无匹配的实例类型"
-    allow-create
-    default-first-option
-    :disabled="disabled"
-    style="width: 100%"
-  >
-    <el-option
-      v-for="item in systemOption"
-      :key="item.InstanceType"
-      :value="item.InstanceType"
-      :class="{ 'custom-instance-option': item.isCustom }"
+  <div class="instance-type-selector">
+    <!-- 选择框 -->
+    <el-input
+      v-model="displayValue"
+      placeholder="请选择实例类型"
+      readonly
+      @click="openDialog"
+      :disabled="disabled"
+      class="selector-input"
     >
-      <template #default>
-        <div class="system-option-description">
-          <el-popover placement="left" :width="300" trigger="hover">
-            <template #reference>
-              <div class="system-option-title" :class="{ 'custom-title': item.isCustom }">
-                {{ item.InstanceType }}
-                <el-tag v-if="item.isCustom" type="success" size="small" style="margin-left: 8px">自定义</el-tag>
-                <div class="instance-details-compact" :class="{ 'custom-description': item.isCustom }">
-                  {{ getCompactDescription(item) }}
-                </div>
-              </div>
-            </template>
-            <div class="instance-details-full">
-              <div class="detail-row" v-for="detail in getDetailsList(item)" :key="detail.label">
-                <span class="detail-label">{{ detail.label }}:</span>
-                <span class="detail-value">{{ detail.value }}</span>
-              </div>
+      <template #suffix>
+        <el-icon class="cursor-pointer">
+          <ArrowDown />
+        </el-icon>
+      </template>
+    </el-input>
+
+    <!-- 选择对话框 -->
+    <el-dialog
+      v-model="dialogVisible"
+      title="选择实例类型"
+      width="90%"
+      align-center
+      :close-on-click-modal="false"
+      class="instance-type-dialog"
+    >
+      <div class="dialog-container">
+        <!-- 对话框头部筛选区域 -->
+        <div class="dialog-header">
+          <!-- 活跃筛选标签 -->
+          <div class="active-filters" v-if="activeFilters.length > 0">
+            <div class="filter-tags">
+              <el-tag
+                v-for="filter in activeFilters"
+                :key="filter.key"
+                closable
+                @close="removeFilter(filter.key)"
+                class="filter-tag"
+              >
+                {{ filter.label }}: {{ filter.displayValue }}
+              </el-tag>
             </div>
-          </el-popover>
+          </div>
+        </div>
+
+        <!-- 数据列表 -->
+        <div class="dialog-content" v-loading="loading">
+          <vxe-toolbar ref="toolbarRef" :refresh="{ queryMethod: applyAdvancedFilter }" custom>
+            <template #buttons>
+              <vxe-button @click="openFilterDialog" icon="vxe-icon-funnel" content="筛选设置"></vxe-button>
+            </template>
+          </vxe-toolbar>
+          <vxe-table
+            ref="tableRef"
+            :data="paginatedData"
+            :row-config="{ keyField: 'InstanceType', isHover: true }"
+            :column-config="{ resizable: true }"
+            :sort-config="{ multiple: false, remote: false }"
+            id="instanceTypeSelectorStorage"
+            height="500"
+            @cell-click="handleCellClick"
+            @current-change="handleCurrentChange"
+            class="instance-table"
+            :custom-config="customConfig"
+          >
+            <vxe-column type="radio" width="50" fixed="left"></vxe-column>
+
+            <vxe-column field="InstanceType" title="实例类型" sortable width="150" show-overflow="tooltip">
+              <template #default="{ row }">
+                <div class="instance-type-cell">
+                  <span class="instance-type-name">{{ row.InstanceType }}</span>
+                  <el-tag v-if="row.isCustom" type="success" size="small" style="margin-left: 8px">自定义</el-tag>
+                </div>
+              </template>
+            </vxe-column>
+
+            <vxe-column field="VCpuInfo.DefaultVCpus" title="CPU" sortable width="100">
+              <template #default="{ row }"> {{ row.VCpuInfo?.DefaultVCpus || 0 }}vCPU </template>
+            </vxe-column>
+
+            <vxe-column field="MemoryInfo.SizeInMiB" title="内存" sortable width="100">
+              <template #default="{ row }"> {{ Math.round((row.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB </template>
+            </vxe-column>
+
+            <vxe-column
+              field="ProcessorInfo.Manufacturer"
+              title="处理器"
+              sortable
+              width="120"
+              show-overflow="tooltip"
+            ></vxe-column>
+
+            <vxe-column field="ProcessorInfo.SupportedArchitectures" title="架构" sortable width="120">
+              <template #default="{ row }">
+                {{ row.ProcessorInfo?.SupportedArchitectures?.join(', ') || '未知' }}
+              </template>
+            </vxe-column>
+
+            <vxe-column
+              field="NetworkInfo.NetworkPerformance"
+              title="网络性能"
+              sortable
+              width="150"
+              show-overflow="tooltip"
+            ></vxe-column>
+
+            <vxe-column field="CurrentGeneration" title="代次" sortable width="100">
+              <template #default="{ row }">
+                <el-tag :type="row.CurrentGeneration ? 'success' : 'info'" size="small">
+                  {{ row.CurrentGeneration ? '最新一代' : '上一代' }}
+                </el-tag>
+              </template>
+            </vxe-column>
+
+            <vxe-column field="FreeTierEligible" title="免费套餐" sortable width="100">
+              <template #default="{ row }">
+                <el-tag v-if="row.FreeTierEligible" type="warning" size="small">免费</el-tag>
+                <span v-else class="text-gray-400">-</span>
+              </template>
+            </vxe-column>
+
+            <vxe-column field="InstanceStorageInfo.TotalSizeInGB" title="存储类型" sortable width="150">
+              <template #default="{ row }">
+                {{ row.InstanceStorageSupported ? `${row.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD` : 'EBS存储' }}
+              </template>
+            </vxe-column>
+
+            <vxe-column field="SupportedVirtualizationTypes" title="虚拟化类型" sortable width="120">
+              <template #default="{ row }">
+                {{ row.SupportedVirtualizationTypes?.join(', ') || '未知' }}
+              </template>
+            </vxe-column>
+
+            <vxe-column field="Hypervisor" title="Hypervisor" sortable width="120"></vxe-column>
+
+            <vxe-column field="HibernationSupported" title="休眠支持" sortable width="100">
+              <template #default="{ row }">
+                <el-tag :type="row.HibernationSupported ? 'success' : 'info'" size="small">
+                  {{ row.HibernationSupported ? '支持' : '不支持' }}
+                </el-tag>
+              </template>
+            </vxe-column>
+
+            <vxe-column field="DedicatedHostsSupported" title="专用主机" sortable width="100">
+              <template #default="{ row }">
+                <el-tag :type="row.DedicatedHostsSupported ? 'success' : 'info'" size="small">
+                  {{ row.DedicatedHostsSupported ? '支持' : '不支持' }}
+                </el-tag>
+              </template>
+            </vxe-column>
+          </vxe-table>
+
+          <!-- 分页 -->
+          <div class="pagination-wrapper">
+            <el-pagination
+              v-model:current-page="currentPage"
+              v-model:page-size="pageSize"
+              :page-sizes="[10, 20, 50, 100]"
+              :total="filteredData.length"
+              layout="total, sizes, prev, pager, next, jumper"
+              @size-change="handleSizeChange"
+              @current-change="handlePageChange"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- 对话框底部 -->
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="dialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="confirmSelection" :disabled="!selectedInstanceType">确定</el-button>
         </div>
       </template>
-    </el-option>
-  </el-select>
+    </el-dialog>
 
-  <!-- 选中实例类型信息显示 -->
-  <div v-if="selectedInstanceInfo" class="selected-instance-info">
-    <!-- <div class="info-title">选中的实例类型信息</div> -->
-    <div class="info-content">
-      <div class="info-item">
-        <span class="info-label">实例类型:</span>
-        <span class="info-value">{{ selectedInstanceInfo.InstanceType }}</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">CPU:</span>
-        <span class="info-value">{{ selectedInstanceInfo.VCpuInfo?.DefaultVCpus || 0 }}vCPU</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">内存:</span>
-        <span class="info-value">{{ Math.round((selectedInstanceInfo.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">处理器:</span>
-        <span class="info-value">{{ selectedInstanceInfo.ProcessorInfo?.Manufacturer || '未知' }}</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">架构:</span>
-        <span class="info-value">{{
-          selectedInstanceInfo.ProcessorInfo?.SupportedArchitectures?.join(', ') || '未知'
-        }}</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">网络性能:</span>
-        <span class="info-value">{{ selectedInstanceInfo.NetworkInfo?.NetworkPerformance || '未知' }}</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">存储类型:</span>
-        <span class="info-value">{{
-          selectedInstanceInfo.InstanceStorageSupported
-            ? `${selectedInstanceInfo.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD`
-            : 'EBS存储'
-        }}</span>
-      </div>
-      <div class="info-item" v-if="selectedInstanceInfo.isCustom">
-        <span class="info-label">类型:</span>
-        <span class="info-value custom-tag">自定义实例</span>
+    <!-- 筛选设置弹窗 -->
+    <el-dialog v-model="filterDialogVisible" title="筛选设置" width="800px" :before-close="handleFilterDialogClose">
+      <el-form :model="filterForm" label-width="100px">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="实例类型">
+              <el-input v-model="filterForm.instanceType" placeholder="搜索实例类型" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="处理器制造商">
+              <el-select
+                v-model="filterForm.processorManufacturer"
+                placeholder="选择处理器制造商"
+                clearable
+                multiple
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="manufacturer in processorManufacturerOptions"
+                  :key="manufacturer"
+                  :label="manufacturer"
+                  :value="manufacturer"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="CPU范围">
+              <div style="display: flex; gap: 8px; align-items: center; width: 100%">
+                <el-select v-model="filterForm.cpuMin" placeholder="最小CPU" clearable style="flex: 1">
+                  <el-option v-for="cpu in cpuOptions" :key="cpu" :label="`${cpu}vCPU`" :value="cpu" />
+                </el-select>
+                <span>-</span>
+                <el-select v-model="filterForm.cpuMax" placeholder="最大CPU" clearable style="flex: 1">
+                  <el-option v-for="cpu in cpuOptions" :key="cpu" :label="`${cpu}vCPU`" :value="cpu" />
+                </el-select>
+              </div>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="内存范围">
+              <div style="display: flex; gap: 8px; align-items: center; width: 100%">
+                <el-select v-model="filterForm.memoryMin" placeholder="最小内存" clearable style="flex: 1">
+                  <el-option v-for="memory in memoryOptions" :key="memory" :label="`${memory}GB`" :value="memory" />
+                </el-select>
+                <span>-</span>
+                <el-select v-model="filterForm.memoryMax" placeholder="最大内存" clearable style="flex: 1">
+                  <el-option v-for="memory in memoryOptions" :key="memory" :label="`${memory}GB`" :value="memory" />
+                </el-select>
+              </div>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="架构">
+              <el-select
+                v-model="filterForm.architecture"
+                placeholder="选择架构"
+                clearable
+                multiple
+                style="width: 100%"
+              >
+                <el-option v-for="arch in architectureOptions" :key="arch" :label="arch" :value="arch" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="代次">
+              <el-select v-model="filterForm.generation" placeholder="选择代次" clearable style="width: 100%">
+                <el-option label="全部" value="" />
+                <el-option label="最新一代" value="current" />
+                <el-option label="上一代" value="previous" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="免费套餐">
+              <el-select v-model="filterForm.freeTier" placeholder="选择免费套餐" clearable style="width: 100%">
+                <el-option label="全部" value="" />
+                <el-option label="符合条件" value="true" />
+                <el-option label="不符合" value="false" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="存储类型">
+              <el-select v-model="filterForm.storageType" placeholder="选择存储类型" clearable style="width: 100%">
+                <el-option label="全部" value="" />
+                <el-option label="本地存储" value="instance" />
+                <el-option label="EBS存储" value="ebs" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="虚拟化类型">
+              <el-select
+                v-model="filterForm.virtualizationType"
+                placeholder="选择虚拟化类型"
+                clearable
+                multiple
+                style="width: 100%"
+              >
+                <el-option v-for="vType in virtualizationTypeOptions" :key="vType" :label="vType" :value="vType" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="Hypervisor">
+              <el-select
+                v-model="filterForm.hypervisor"
+                placeholder="选择Hypervisor"
+                clearable
+                multiple
+                style="width: 100%"
+              >
+                <el-option v-for="hyper in hypervisorOptions" :key="hyper" :label="hyper" :value="hyper" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="休眠支持">
+              <el-select v-model="filterForm.hibernation" placeholder="选择休眠支持" clearable style="width: 100%">
+                <el-option label="全部" value="" />
+                <el-option label="支持" value="true" />
+                <el-option label="不支持" value="false" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="专用主机">
+              <el-select
+                v-model="filterForm.dedicatedHost"
+                placeholder="选择专用主机支持"
+                clearable
+                style="width: 100%"
+              >
+                <el-option label="全部" value="" />
+                <el-option label="支持" value="true" />
+                <el-option label="不支持" value="false" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="resetAdvancedFilter">重置</el-button>
+          <el-button type="primary" @click="applyFilterAndClose">确定</el-button>
+        </div>
+      </template>
+    </el-dialog>
+
+    <!-- 选中实例类型信息显示 -->
+    <div v-if="selectedInstanceInfo" class="selected-instance-info">
+      <!-- <div class="info-title">选中的实例类型信息</div> -->
+      <div class="info-content">
+        <div class="info-item">
+          <span class="info-label">实例类型:</span>
+          <span class="info-value">{{ selectedInstanceInfo.InstanceType }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">CPU:</span>
+          <span class="info-value">{{ selectedInstanceInfo.VCpuInfo?.DefaultVCpus || 0 }}vCPU</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">内存:</span>
+          <span class="info-value">{{ Math.round((selectedInstanceInfo.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">处理器:</span>
+          <span class="info-value">{{ selectedInstanceInfo.ProcessorInfo?.Manufacturer || '未知' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">架构:</span>
+          <span class="info-value">{{
+            selectedInstanceInfo.ProcessorInfo?.SupportedArchitectures?.join(', ') || '未知'
+          }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">网络性能:</span>
+          <span class="info-value">{{ selectedInstanceInfo.NetworkInfo?.NetworkPerformance || '未知' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">存储类型:</span>
+          <span class="info-value">{{
+            selectedInstanceInfo.InstanceStorageSupported
+              ? `${selectedInstanceInfo.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD`
+              : 'EBS存储'
+          }}</span>
+        </div>
+        <div class="info-item" v-if="selectedInstanceInfo.isCustom">
+          <span class="info-label">类型:</span>
+          <span class="info-value custom-tag">自定义实例</span>
+        </div>
       </div>
     </div>
   </div>
-  <!-- </div> -->
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, watch } from 'vue';
+import { ref, onMounted, computed, watch, reactive, nextTick } from 'vue';
+import { ArrowDown } from '@element-plus/icons-vue';
 import { getInstanceType } from '@/api';
+import {
+  VxeTable,
+  VxeColumn,
+  VxeToolbarPropTypes,
+  VxeToolbarInstance,
+  VxeTableInstance,
+  VxeTablePropTypes,
+} from 'vxe-table';
+import XEUtils from 'xe-utils';
+import domZIndex from 'dom-zindex';
+domZIndex.setCurrent(3000);
 
 // 定义props和emits
 interface Props {
@@ -107,6 +415,7 @@ interface Props {
 
 interface Emits {
   (e: 'update:modelValue', value: any): void;
+  (e: 'instance-type-change', params: { find: Array<{ key: string; value: any }> }): void;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -118,14 +427,118 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<Emits>();
 
 // 响应式数据
+const dialogVisible = ref(false);
+const filterDialogVisible = ref(false);
 const systemOption = ref<any[]>([]);
 const allInstanceTypes = ref<any[]>([]);
 const loading = ref(false);
+const selectedInstanceType = ref('');
+const currentPage = ref(1);
+const pageSize = ref(20);
+const toolbarRef = ref<VxeToolbarInstance>();
+const tableRef = ref<VxeTableInstance>();
+const customConfig = reactive<VxeTablePropTypes.CustomConfig>({
+  mode: 'model',
+  storage: true,
+  enabled: true,
+});
+
+// 筛选表单
+const filterForm = ref({
+  instanceType: '',
+  processor: '',
+  architecture: [] as string[],
+  generation: '',
+  freeTier: '',
+  storageType: '',
+  virtualizationType: [] as string[],
+  hypervisor: [] as string[],
+  hibernation: '',
+  dedicatedHost: '',
+  // 新增筛选项
+  cpuMin: null as number | null,
+  cpuMax: null as number | null,
+  memoryMin: null as number | null,
+  memoryMax: null as number | null,
+  processorManufacturer: [] as string[],
+});
 
 // 计算属性实现v-model
 const selectedValue = computed({
   get: () => props.modelValue,
   set: (value: any) => emit('update:modelValue', value),
+});
+
+// 显示值
+const displayValue = computed(() => {
+  if (props.modelValue) {
+    const instance = allInstanceTypes.value.find(item => item.InstanceType === props.modelValue);
+    return instance ? instance.InstanceType : props.modelValue;
+  }
+  return '';
+});
+
+// 筛选选项
+const architectureOptions = computed(() => {
+  const architectures = new Set<string>();
+  allInstanceTypes.value.forEach(item => {
+    item.ProcessorInfo?.SupportedArchitectures?.forEach((arch: string) => {
+      architectures.add(arch);
+    });
+  });
+  return Array.from(architectures).sort();
+});
+
+const virtualizationTypeOptions = computed(() => {
+  const types = new Set<string>();
+  allInstanceTypes.value.forEach(item => {
+    item.SupportedVirtualizationTypes?.forEach((type: string) => {
+      types.add(type);
+    });
+  });
+  return Array.from(types).sort();
+});
+
+const hypervisorOptions = computed(() => {
+  const hypervisors = new Set<string>();
+  allInstanceTypes.value.forEach(item => {
+    if (item.Hypervisor) hypervisors.add(item.Hypervisor);
+  });
+  return Array.from(hypervisors).sort();
+});
+
+// 处理器制造商选项
+const processorManufacturerOptions = computed(() => {
+  const manufacturers = new Set<string>();
+  allInstanceTypes.value.forEach(item => {
+    if (item.ProcessorInfo?.Manufacturer) {
+      manufacturers.add(item.ProcessorInfo.Manufacturer);
+    }
+  });
+  return Array.from(manufacturers).sort();
+});
+
+// CPU范围选项
+const cpuOptions = computed(() => {
+  const cpus = new Set<number>();
+  allInstanceTypes.value.forEach(item => {
+    if (item.VCpuInfo?.DefaultVCpus) {
+      cpus.add(item.VCpuInfo.DefaultVCpus);
+    }
+  });
+  return Array.from(cpus).sort((a, b) => a - b);
+});
+
+// 内存范围选项
+const memoryOptions = computed(() => {
+  const memories = new Set<number>();
+  allInstanceTypes.value.forEach(item => {
+    if (item.MemoryInfo?.SizeInMiB) {
+      const memoryGB = Math.round(item.MemoryInfo.SizeInMiB / 1024);
+      memories.add(memoryGB);
+    }
+  });
+  return Array.from(memories).sort((a, b) => a - b);
 });
 
 // 计算属性：获取选中的实例类型信息
@@ -158,6 +571,185 @@ const filteredInstanceTypes = computed(() => {
     const supportedArchitectures = instance.ProcessorInfo?.SupportedArchitectures || [];
     return supportedArchitectures.includes(props.architectureFilter);
   });
+});
+
+// 筛选后的数据
+const filteredData = computed(() => {
+  let data = [...filteredInstanceTypes.value];
+
+  // 实例类型筛选
+  if (filterForm.value.instanceType) {
+    const keyword = filterForm.value.instanceType.toLowerCase();
+    data = data.filter(item => item.InstanceType?.toLowerCase().includes(keyword));
+  }
+
+  // 处理器制造商筛选
+  if (filterForm.value.processorManufacturer.length > 0) {
+    data = data.filter(item => {
+      const manufacturer = item.ProcessorInfo?.Manufacturer;
+      return manufacturer && filterForm.value.processorManufacturer.includes(manufacturer);
+    });
+  }
+
+  // CPU范围筛选
+  if (filterForm.value.cpuMin !== null) {
+    data = data.filter(item => {
+      const cpu = item.VCpuInfo?.DefaultVCpus || 0;
+      return cpu >= filterForm.value.cpuMin!;
+    });
+  }
+  if (filterForm.value.cpuMax !== null) {
+    data = data.filter(item => {
+      const cpu = item.VCpuInfo?.DefaultVCpus || 0;
+      return cpu <= filterForm.value.cpuMax!;
+    });
+  }
+
+  // 内存范围筛选
+  if (filterForm.value.memoryMin !== null) {
+    data = data.filter(item => {
+      const memory = Math.round((item.MemoryInfo?.SizeInMiB || 0) / 1024);
+      return memory >= filterForm.value.memoryMin!;
+    });
+  }
+  if (filterForm.value.memoryMax !== null) {
+    data = data.filter(item => {
+      const memory = Math.round((item.MemoryInfo?.SizeInMiB || 0) / 1024);
+      return memory <= filterForm.value.memoryMax!;
+    });
+  }
+
+  // 架构筛选
+  if (filterForm.value.architecture.length > 0) {
+    data = data.filter(item => {
+      const supportedArchs = item.ProcessorInfo?.SupportedArchitectures || [];
+      return filterForm.value.architecture.some(arch => supportedArchs.includes(arch));
+    });
+  }
+
+  // 代次筛选
+  if (filterForm.value.generation === 'current') {
+    data = data.filter(item => item.CurrentGeneration === true);
+  } else if (filterForm.value.generation === 'previous') {
+    data = data.filter(item => item.CurrentGeneration === false);
+  }
+
+  // 免费套餐筛选
+  if (filterForm.value.freeTier === 'true') {
+    data = data.filter(item => item.FreeTierEligible === true);
+  } else if (filterForm.value.freeTier === 'false') {
+    data = data.filter(item => item.FreeTierEligible === false);
+  }
+
+  // 存储类型筛选
+  if (filterForm.value.storageType === 'instance') {
+    data = data.filter(item => item.InstanceStorageSupported === true);
+  } else if (filterForm.value.storageType === 'ebs') {
+    data = data.filter(item => item.InstanceStorageSupported === false);
+  }
+
+  // 虚拟化类型筛选
+  if (filterForm.value.virtualizationType.length > 0) {
+    data = data.filter(item => {
+      const supportedTypes = item.SupportedVirtualizationTypes || [];
+      return filterForm.value.virtualizationType.some(type => supportedTypes.includes(type));
+    });
+  }
+
+  // Hypervisor筛选
+  if (filterForm.value.hypervisor.length > 0) {
+    data = data.filter(item => filterForm.value.hypervisor.includes(item.Hypervisor));
+  }
+
+  // 休眠支持筛选
+  if (filterForm.value.hibernation === 'true') {
+    data = data.filter(item => item.HibernationSupported === true);
+  } else if (filterForm.value.hibernation === 'false') {
+    data = data.filter(item => item.HibernationSupported === false);
+  }
+
+  // 专用主机筛选
+  if (filterForm.value.dedicatedHost === 'true') {
+    data = data.filter(item => item.DedicatedHostsSupported === true);
+  } else if (filterForm.value.dedicatedHost === 'false') {
+    data = data.filter(item => item.DedicatedHostsSupported === false);
+  }
+
+  return data;
+});
+
+// 分页后的数据
+const paginatedData = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return filteredData.value.slice(start, end);
+});
+
+// 活跃筛选标签
+const activeFilters = computed(() => {
+  const filters: Array<{ key: string; label: string; displayValue: string }> = [];
+
+  if (filterForm.value.instanceType) {
+    filters.push({ key: 'instanceType', label: '实例类型', displayValue: filterForm.value.instanceType });
+  }
+  if (filterForm.value.processorManufacturer.length > 0) {
+    filters.push({
+      key: 'processorManufacturer',
+      label: '处理器制造商',
+      displayValue: filterForm.value.processorManufacturer.join(', '),
+    });
+  }
+  if (filterForm.value.cpuMin !== null || filterForm.value.cpuMax !== null) {
+    const cpuRange = [];
+    if (filterForm.value.cpuMin !== null) cpuRange.push(`≥${filterForm.value.cpuMin}vCPU`);
+    if (filterForm.value.cpuMax !== null) cpuRange.push(`≤${filterForm.value.cpuMax}vCPU`);
+    filters.push({ key: 'cpuRange', label: 'CPU范围', displayValue: cpuRange.join(' ') });
+  }
+  if (filterForm.value.memoryMin !== null || filterForm.value.memoryMax !== null) {
+    const memoryRange = [];
+    if (filterForm.value.memoryMin !== null) memoryRange.push(`≥${filterForm.value.memoryMin}GB`);
+    if (filterForm.value.memoryMax !== null) memoryRange.push(`≤${filterForm.value.memoryMax}GB`);
+    filters.push({ key: 'memoryRange', label: '内存范围', displayValue: memoryRange.join(' ') });
+  }
+  if (filterForm.value.architecture.length > 0) {
+    filters.push({ key: 'architecture', label: '架构', displayValue: filterForm.value.architecture.join(', ') });
+  }
+  if (filterForm.value.generation) {
+    const generationMap: Record<string, string> = { current: '最新一代', previous: '上一代' };
+    filters.push({ key: 'generation', label: '代次', displayValue: generationMap[filterForm.value.generation] });
+  }
+  if (filterForm.value.freeTier) {
+    const freeTierMap: Record<string, string> = { true: '符合条件', false: '不符合' };
+    filters.push({ key: 'freeTier', label: '免费套餐', displayValue: freeTierMap[filterForm.value.freeTier] });
+  }
+  if (filterForm.value.storageType) {
+    const storageTypeMap: Record<string, string> = { instance: '本地存储', ebs: 'EBS存储' };
+    filters.push({ key: 'storageType', label: '存储类型', displayValue: storageTypeMap[filterForm.value.storageType] });
+  }
+  if (filterForm.value.virtualizationType.length > 0) {
+    filters.push({
+      key: 'virtualizationType',
+      label: '虚拟化类型',
+      displayValue: filterForm.value.virtualizationType.join(', '),
+    });
+  }
+  if (filterForm.value.hypervisor.length > 0) {
+    filters.push({ key: 'hypervisor', label: 'Hypervisor', displayValue: filterForm.value.hypervisor.join(', ') });
+  }
+  if (filterForm.value.hibernation) {
+    const hibernationMap: Record<string, string> = { true: '支持', false: '不支持' };
+    filters.push({ key: 'hibernation', label: '休眠支持', displayValue: hibernationMap[filterForm.value.hibernation] });
+  }
+  if (filterForm.value.dedicatedHost) {
+    const dedicatedHostMap: Record<string, string> = { true: '支持', false: '不支持' };
+    filters.push({
+      key: 'dedicatedHost',
+      label: '专用主机',
+      displayValue: dedicatedHostMap[filterForm.value.dedicatedHost],
+    });
+  }
+
+  return filters;
 });
 
 // watch(()=>props.aws_account_id,()=>{
@@ -194,40 +786,144 @@ const getInstanceTypeList = async () => {
   }
 };
 
-/**
- * 远程搜索方法（本地搜索）
- * @param query 搜索关键词
- */
-const remoteMethod = (query: string) => {
-  if (query) {
-    const searchText = query.toLowerCase();
-    const filteredOptions = filteredInstanceTypes.value.filter(item => {
-      return (
-        item.InstanceType?.toLowerCase().includes(searchText) ||
-        getCompactDescription(item).toLowerCase().includes(searchText)
-      );
-    });
-
-    // 如果没有匹配的选项且输入不为空，添加自定义选项
-    if (filteredOptions.length === 0 && query.trim()) {
-      systemOption.value = [
-        {
-          InstanceType: query.trim(),
-          isCustom: true,
-          VCpuInfo: { DefaultVCpus: 0 },
-          MemoryInfo: { SizeInMiB: 0 },
-          ProcessorInfo: { SupportedArchitectures: [props.architectureFilter || '自定义'] },
-          CurrentGeneration: true,
-          InstanceStorageSupported: false,
-          NetworkInfo: { NetworkPerformance: '自定义' },
-        },
-      ];
-    } else {
-      systemOption.value = filteredOptions;
+// 对话框相关方法
+const openDialog = async () => {
+  if (!props.disabled) {
+    dialogVisible.value = true;
+    await nextTick();
+    const $table = tableRef.value;
+    const $toolbar = toolbarRef.value;
+    if ($table && $toolbar) {
+      $table.connect($toolbar);
     }
-  } else {
-    systemOption.value = filteredInstanceTypes.value;
   }
+};
+
+const handleCellClick = ({ row }: any) => {
+  selectedInstanceType.value = row.InstanceType;
+  // 设置单选框选中状态
+  if (tableRef.value) {
+    tableRef.value.setRadioRow(row);
+  }
+};
+
+const handleCurrentChange = ({ row }: any) => {
+  if (row) {
+    selectedInstanceType.value = row.InstanceType;
+  }
+};
+
+const confirmSelection = () => {
+  if (selectedInstanceType.value) {
+    emit('update:modelValue', selectedInstanceType.value);
+
+    // 构建find参数，将实例类型名称作为Name查询条件
+    const find: Array<{ key: string; value: any }> = [{ key: 'Name', value: selectedInstanceType.value }];
+
+    // 如果有筛选条件，也添加到find数组中
+    if (filterForm.value.instanceType) {
+      find.push({ key: 'Name', value: filterForm.value.instanceType });
+    }
+
+    // emit实例类型变化事件，传递find参数
+    emit('instance-type-change', { find });
+
+    dialogVisible.value = false;
+  }
+};
+
+// 分页相关方法
+const handleSizeChange = (size: number) => {
+  pageSize.value = size;
+  currentPage.value = 1;
+};
+
+const handlePageChange = (page: number) => {
+  currentPage.value = page;
+};
+
+// 筛选相关方法
+const openFilterDialog = () => {
+  filterDialogVisible.value = true;
+};
+
+const handleFilterDialogClose = () => {
+  filterDialogVisible.value = false;
+};
+
+const applyFilterAndClose = () => {
+  applyAdvancedFilter();
+  filterDialogVisible.value = false;
+};
+
+const applyAdvancedFilter = () => {
+  currentPage.value = 1;
+};
+
+const resetAdvancedFilter = () => {
+  filterForm.value = {
+    instanceType: '',
+    processor: '',
+    architecture: [],
+    generation: '',
+    freeTier: '',
+    storageType: '',
+    virtualizationType: [],
+    hypervisor: [],
+    hibernation: '',
+    dedicatedHost: '',
+    // 重置新增筛选项
+    cpuMin: null,
+    cpuMax: null,
+    memoryMin: null,
+    memoryMax: null,
+    processorManufacturer: [],
+  };
+  currentPage.value = 1;
+};
+
+const removeFilter = (key: string) => {
+  switch (key) {
+    case 'instanceType':
+      filterForm.value.instanceType = '';
+      break;
+    case 'processorManufacturer':
+      filterForm.value.processorManufacturer = [];
+      break;
+    case 'cpuRange':
+      filterForm.value.cpuMin = null;
+      filterForm.value.cpuMax = null;
+      break;
+    case 'memoryRange':
+      filterForm.value.memoryMin = null;
+      filterForm.value.memoryMax = null;
+      break;
+    case 'architecture':
+      filterForm.value.architecture = [];
+      break;
+    case 'generation':
+      filterForm.value.generation = '';
+      break;
+    case 'freeTier':
+      filterForm.value.freeTier = '';
+      break;
+    case 'storageType':
+      filterForm.value.storageType = '';
+      break;
+    case 'virtualizationType':
+      filterForm.value.virtualizationType = [];
+      break;
+    case 'hypervisor':
+      filterForm.value.hypervisor = [];
+      break;
+    case 'hibernation':
+      filterForm.value.hibernation = '';
+      break;
+    case 'dedicatedHost':
+      filterForm.value.dedicatedHost = '';
+      break;
+  }
+  applyAdvancedFilter();
 };
 
 /**
@@ -334,112 +1030,113 @@ onMounted(() => {
 });
 </script>
 
-<style lang="scss">
-.instance-type-option {
-  max-width: 100%;
+<style lang="scss" scoped>
+.instance-type-selector {
+  width: 100%;
 
-  .el-select-dropdown__item {
-    &.is-selected {
-      // height: 100px;
-      color: #000;
-      background: rgba(3, 191, 138, 0.1);
-      border-radius: 4px 4px 4px 4px;
-      border: 1px solid #03bf8a;
-    }
+  .selector-input {
+    cursor: pointer;
 
-    height: 100px;
-    padding: 8px;
-
-    .system-option-title {
-      font-size: 14px;
-      font-weight: 500;
-      margin-bottom: 4px;
-      line-height: 1.4;
-
-      &.custom-title {
-        color: #67c23a;
-        font-weight: 600;
-      }
-    }
-
-    &.custom-instance-option {
-      background-color: #f0f9ff;
-      border-left: 3px solid #67c23a;
-
-      &:hover {
-        background-color: #e6f7ff;
-      }
-
-      &.is-selected {
-        background: rgba(103, 194, 58, 0.1);
-        border: 1px solid #67c23a;
-      }
+    :deep(.el-input__inner) {
+      cursor: pointer;
     }
   }
 }
-.system-option-title {
-  height: 16px;
+.el-form-item .el-form-item {
+  margin-bottom: 12px;
 }
-
-.instance-details-compact {
-  margin-top: 4px;
-  font-size: 12px;
-  color: #00000080;
-  height: 51px;
-  overflow: hidden;
-  cursor: pointer;
-  margin: 8px 0;
-  line-height: 1.4;
-  word-wrap: break-word;
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  text-overflow: ellipsis;
-
-  &:hover {
-    // color: #409eff;
-  }
-
-  &.custom-description {
-    color: #67c23a;
-    font-weight: 500;
-    font-style: italic;
-  }
-}
-
-.instance-details-full {
-  .detail-row {
+.instance-type-dialog {
+  .dialog-container {
+    width: 100%;
+    height: 100%;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
-    padding: 4px 0;
-    border-bottom: 1px solid #f0f0f0;
+    flex-direction: column;
+  }
 
-    &:last-child {
-      margin-bottom: 0;
-      border-bottom: none;
-    }
+  .dialog-header {
+    .active-filters {
+      margin-bottom: 16px;
+      padding: 12px;
+      background-color: #f8f9fa;
+      border-radius: 6px;
+      border: 1px solid #e9ecef;
 
-    .detail-label {
-      font-weight: 500;
-      color: #333;
-      min-width: 80px;
-      flex-shrink: 0;
-      font-size: 12px;
-    }
+      .filter-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
 
-    .detail-value {
-      color: #666;
-      text-align: right;
-      font-size: 12px;
-      word-break: break-all;
+        .filter-tag {
+          margin: 0;
+          font-size: 12px;
 
-      &.eligible {
-        color: #67c23a;
-        font-weight: 500;
+          &:hover {
+            background-color: #f56c6c;
+            border-color: #f56c6c;
+            color: white;
+          }
+        }
       }
+    }
+  }
+
+  .dialog-content {
+    .instance-table {
+      .instance-type-cell {
+        display: flex;
+        align-items: center;
+
+        .instance-type-name {
+          font-weight: 500;
+        }
+      }
+    }
+
+    .pagination-wrapper {
+      margin-top: 10px;
+      display: flex;
+      justify-content: center;
+    }
+  }
+
+  .dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+}
+
+:deep(.el-dialog) {
+  .el-dialog__body {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+:deep(.vxe-table) {
+  .vxe-body--row {
+    cursor: pointer;
+
+    &.row--hover {
+      background-color: #f5f7fa;
+    }
+
+    &.row--current {
+      background-color: #ecf5ff;
+    }
+  }
+
+  .vxe-header--column {
+    .vxe-cell {
+      font-weight: 600;
+    }
+  }
+
+  .vxe-table--custom-wrapper {
+    .vxe-custom--option-wrapper {
+      max-height: 400px;
     }
   }
 }

@@ -1,37 +1,67 @@
-// 详情窗口配置类型
-interface DetailWindowOptions {
-  windowId: string;
-  title: string;
-  component: string;
-  params: Record<string, any>;
+
+
+```
+
+// 日志数据类型
+interface LogData {
+  cmd: string;
+  start_time: string;
+  stdout: string;
+  stderr: string;
+  log_id: string;
+  end_time?: string;
+  status?: 'running' | 'completed' | 'failed';
+  button_name?: string;
+  button_id?: string;
 }
 
-// 详情窗口结果类型
-interface DetailWindowResult {
+// 下载数据类型
+interface DownloadChunkData {
+  downloadId: string;
+  chunkIndex: number;
+  chunkData: number[];
+}
+
+interface CompleteDownloadData {
+  downloadId: string;
+  filename: string;
+  totalSize: number;
+}
+
+interface CompleteDownloadResult {
+  success: boolean;
+  filePath?: string;
+  error?: string;
+}
+
+interface OpenFolderData {
+  filePath: string;
+}
+
+// 关闭窗口结果类型
+interface CloseWindowsResult {
   success: boolean;
   message?: string;
   error?: string;
 }
 
-// 详情窗口消息类型
-interface DetailWindowMessage {
-  targetWindowId: string;
-  message: any;
-}
-
-// 扩展Electron类型声明
-declare module 'electron' {
-  interface BrowserWindow {
-    windowType?: 'main' | 'shell';
-    shellServerId?: string;
-  }
-}
-
 // ElectronAPI接口
 interface ElectronAPI {
-  // 详情窗口相关API
-  openDetailWindow: (options: DetailWindowOptions) => Promise<DetailWindowResult>;
-  sendDetailWindowMessage: (data: DetailWindowMessage) => void;
-  onDetailWindowMessage: (callback: (message: any) => void) => void;
-  removeDetailWindowMessageListener: () => void;
+  // 窗口管理相关API
+  closeAllChildWindows: () => Promise<CloseWindowsResult>;
+
+  // 日志相关API
+    loadLogHistory: (logId: string) => Promise<LogData[]>;
+    onLoadLogHistoryRequest: (callback: (data: { logId: string }) => void) => void;
+    sendLogHistoryResponse: (data: { requestId: string; logs: LogData[] }) => void;
+    removeLogHistoryListeners: () => void;
+
+    // 下载相关API
+    writeDownloadChunk: (data: DownloadChunkData) => Promise<void>;
+    completeDownload: (data: CompleteDownloadData) => Promise<CompleteDownloadResult>;
+    openFileFolder: (data: OpenFolderData) => Promise<void>;
+    loadDownloadHistory: (downloadId: string) => Promise<DownloadData[]>;
+    onLoadDownloadHistoryRequest: (callback: (data: { downloadId: string }) => void) => void;
+    sendDownloadHistoryResponse: (data: { requestId: string; downloads: DownloadData[] }) => void;
+    removeDownloadHistoryListeners: () => void;
 }

@@ -173,7 +173,7 @@ const getData = () => {
 const editTempHandler = () => {
   // 新增项目模板按钮方法
   editTemplateRef.value.open();
-    if (window.electronAPI) {
+  if (window.electronAPI) {
     try {
       window.electronAPI.openDetailWindow({
         windowId: `template-create`,
@@ -194,16 +194,16 @@ const editTempHandler = () => {
 const updateClientConfigHandler = (row: any) => {
   // console.log('updateClientConfigHandler', row);
   // editTemplateRef.value.open(row);
-    editTemplateRef.value.open();
-    if (window.electronAPI) {
+  editTemplateRef.value.open();
+  if (window.electronAPI) {
     try {
       window.electronAPI.openDetailWindow({
-        windowId: `project-create`,
-        title: `修改模板`,
+        windowId: `template-create-${row.id}`,
+        title: `${row.name}-修改模板`,
         component: 'project-create',
         params: {
           // isProject: true,
-          id:row.id
+          id: row.id,
         },
       });
     } catch (error) {
@@ -217,7 +217,7 @@ let unsubscribeOperationComplete: (() => void) | null = null;
 // 创建回调
 const getCloseCallBack = () => {
   getData();
-    // 监听脚本操作完成事件
+  // 监听脚本操作完成事件
   unsubscribeOperationComplete = windowCommunication.onOperationComplete((operation, success, data) => {
     if (operation === 'template-save' && success) {
       ElMessage.success(data?.operation === 'create' ? '模板创建成功' : '模板更新成功');
@@ -227,7 +227,6 @@ const getCloseCallBack = () => {
 };
 onMounted(() => {
   getData();
-
 });
 onUnmounted(() => {
   if (unsubscribeOperationComplete) {

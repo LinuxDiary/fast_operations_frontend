@@ -6,7 +6,7 @@
       title: getCurrentTitle(),
       params: getCurrentParams(),
       showRefresh: true,
-      onOpenNewWindow: handleOpenCurrentPageInNewWindow
+      onOpenNewWindow: handleOpenCurrentPageInNewWindow,
     }"
   >
     <el-aside width="220px" class="aside">
@@ -36,6 +36,7 @@ import { useGuide } from '@/composables/useGuide';
 import router from '@/router';
 import { useUserStore } from '@/stores/user';
 import { useLogStore } from '@/stores/log';
+import { useDownloadStore } from '@/stores/download';
 import { useMenuStore } from '@/stores/menu';
 import { globalRecentItems } from '@/composables/useRecentItems';
 
@@ -47,11 +48,117 @@ taskLogStore.initSocket();
 
 // 初始化日志store
 const logStore = useLogStore();
+// 确保Socket连接已建立
+logStore.initSocket();
+
+// 初始化下载store
+const downloadStore = useDownloadStore();
+// 确保Socket连接已建立
+downloadStore.initSocket();
 
 const store = useUserStore();
 if (!store.token) {
   router.push('/login');
 }
+
+/**
+ * 处理历史日志数据请求
+ */
+const handleLogHistoryRequest = async (data: { logId: string }) => {
+  console.log('主窗口收到历史日志数据请求:', data);
+
+  try {
+    // 从store加载历史数据
+    const historyLogs = await logStore.loadHistoryFromDatabase();
+
+    // 如果指定了logId，只返回该日志的数据
+    let responseData = historyLogs;
+    if (data.logId) {
+      const targetLog = historyLogs.find(log => log.log_id === data.logId);
+      responseData = targetLog ? [targetLog] : [];
+    }
+
+    // 发送响应给主进程
+    if (window.electronAPI) {
+      window.electronAPI.sendLogHistoryResponse({
+        requestId: data.logId,
+        logs: responseData,
+      });
+    }
+
+    console.log('已发送历史日志数据响应:', responseData.length, '条记录');
+  } catch (error) {
+    console.error('处理历史日志请求失败:', error);
+
+    // 发送空响应
+    if (window.electronAPI) {
+      window.electronAPI.sendLogHistoryResponse({
+        requestId: data.logId,
+        logs: [],
+      });
+    }
+  }
+};
+
+/**
+ * 处理历史下载数据请求
+ */
+const handleDownloadHistoryRequest = async (data: { downloadId: string }) => {
+  console.log('主窗口收到历史下载数据请求:', data);
+
+  try {
+    // 从store加载历史数据
+    const historyDownloads = await downloadStore.loadHistoryFromDatabase();
+
+    // 如果指定了downloadId，只返回该下载的数据
+    let responseData = historyDownloads;
+    if (data.downloadId) {
+      const targetDownload = historyDownloads.find(download => download.download_id === data.downloadId);
+      responseData = targetDownload ? [targetDownload] : [];
+    }
+
+    // 发送响应给主进程
+    if (window.electronAPI) {
+      window.electronAPI.sendDownloadHistoryResponse({
+        requestId: data.downloadId,
+        downloads: responseData
+      });
+    }
+
+    console.log('已发送历史下载数据响应:', responseData.length, '条记录');
+  } catch (error) {
+    console.error('处理历史下载请求失败:', error);
+
+    // 发送空响应
+    if (window.electronAPI) {
+      window.electronAPI.sendDownloadHistoryResponse({
+        requestId: data.downloadId,
+        downloads: []
+      });
+    }
+  }
+};
+
+/**
+ * 处理来自日志窗口的消息
+ */
+const handleLogWindowMessage = (message: any) => {
+  console.log('主窗口收到日志窗口消息:', message);
+
+  switch (message.type) {
+    case 'DELETE_LOG':
+      if (message.data?.log_id) {
+        // 删除指定日志
+        logStore.removeLog(message.data.log_id);
+      }
+      break;
+
+    case 'CLEAR_ALL_LOGS':
+      // 清空所有日志
+      logStore.clearAllLogs();
+      break;
+  }
+};
 
 // 处理来自详情窗口的消息
 const handleDetailWindowMessage = (message: any) => {
@@ -68,16 +175,37 @@ const handleDetailWindowMessage = (message: any) => {
     if (success) {
       // 切换到当前日志标签页
       logStore.switchToLog(runId);
-      // 打开日志抽屉
-      logStore.openLogDrawer();
+      // 打开日志独立窗口
+      if (window.electronAPI) {
+        window.electronAPI.openDetailWindow({
+          windowId: `log-window`,
+          component: 'log-window',
+          title: '操作日志',
+          params: {
+            logId: runId,
+          },
+        });
+      }
     }
   }
+
+  // 处理来自日志窗口的消息
+  handleLogWindowMessage(message);
 };
 
 // 组件挂载时添加消息监听
 onMounted(() => {
   if (window.electronAPI) {
+    // 监听来自详情窗口的消息
     window.electronAPI.onDetailWindowMessage(handleDetailWindowMessage);
+
+    // 监听历史日志数据请求
+    window.electronAPI.onLoadLogHistoryRequest(handleLogHistoryRequest);
+
+    // 监听历史下载数据请求
+    window.electronAPI.onLoadDownloadHistoryRequest(handleDownloadHistoryRequest);
+
+    console.log('主窗口已设置通信监听');
   }
 });
 
@@ -85,7 +213,16 @@ onMounted(() => {
 onUnmounted(() => {
   if (window.electronAPI) {
     window.electronAPI.removeDetailWindowMessageListener();
+    window.electronAPI.removeLogHistoryListeners();
+    window.electronAPI.removeDownloadHistoryListeners();
+    console.log('主窗口已移除通信监听');
   }
+
+  // 断开日志store连接
+  logStore.disconnect();
+
+  // 断开下载store连接
+  downloadStore.disconnect();
 });
 
 const route = useRoute();
@@ -122,7 +259,13 @@ const getComponentNameByPath = (path: string): string => {
     '/log': 'log-manage',
   };
 
-  return componentMap[path] || path.replace('/', '').replace(/([A-Z])/g, '-$1').toLowerCase();
+  return (
+    componentMap[path] ||
+    path
+      .replace('/', '')
+      .replace(/([A-Z])/g, '-$1')
+      .toLowerCase()
+  );
 };
 
 /**
@@ -209,18 +352,24 @@ watch(
 );
 
 /**
-  * 监听路由变化，记录最近访问的页面
-  */
- watch(
-   () => route.path,
-   (newPath) => {
-     if (newPath && newPath !== '/login' && newPath !== '/shell' && newPath !== '/initialization' && newPath !== '/detail') {
-       const title = getPageTitleByPath(newPath);
-       globalRecentItems.addCurrentPageToRecent(newPath, title);
-     }
-   },
-   { immediate: false }
- );
+ * 监听路由变化，记录最近访问的页面
+ */
+watch(
+  () => route.path,
+  newPath => {
+    if (
+      newPath &&
+      newPath !== '/login' &&
+      newPath !== '/shell' &&
+      newPath !== '/initialization' &&
+      newPath !== '/detail'
+    ) {
+      const title = getPageTitleByPath(newPath);
+      globalRecentItems.addCurrentPageToRecent(newPath, title);
+    }
+  },
+  { immediate: false }
+);
 </script>
 
 <style scoped lang="scss">

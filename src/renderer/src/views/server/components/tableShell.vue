@@ -34,7 +34,7 @@ const open = (row: API.ServerInfo): void => {
   currentRow.value = row;
   nextTick(() => {
     initTerminal();
-    initSocket();
+    // initSocket();
   });
 };
 
@@ -289,82 +289,6 @@ const redrawCurrentLine = (): void => {
   }
 };
 
-/**
- * 初始化Socket.IO连接
- */
-const initSocket = (): void => {
-  if (!terminal) return;
-
-  socket = io(`${import.meta.env.VITE_API_BASE_URL}/host`, {
-    query: {
-      host: currentRow.value.id,
-      token: userStore.token.replace('Bearer ', ''),
-    },
-    autoConnect: true,
-    reconnection: true,
-    reconnectionAttempts: 3,
-    reconnectionDelay: 5000,
-    reconnectionDelayMax: 5000,
-    timeout: 5000,
-    transports: ['websocket'],
-  });
-
-  // 连接成功
-  socket.on('connect', () => {
-    terminal?.writeln('\x1b[32m✓ Socket连接成功\x1b[0m');
-    terminal?.writeln(`\x1b[36m连接ID: ${socket.id}\x1b[0m`);
-    terminal?.writeln('\x1b[33m正在建立SSH连接...\x1b[0m');
-    isSocketConnected = true;
-  });
-  // socket.on('connected', (data:any) => {
-  //     terminal?.writeln(`\x1b[32m ${data.msg}x1b[0m`)
-
-  // })
-  // SSH准备就绪
-  socket.on('ssh_ready', (data: any) => {
-    isSSHReady = true;
-    terminal?.writeln('\x1b[32m✓ SSH连接已建立\x1b[0m');
-    terminal?.writeln(`\x1b[36m服务器: ${currentRow.value.name || currentRow.value.id}\x1b[0m`);
-    terminal?.writeln('\x1b[90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\x1b[0m');
-    if (data.message) {
-      terminal?.write(data.message);
-    } else {
-      // 显示初始提示符
-      terminal?.write('$ ');
-    }
-  });
-
-  // SSH输出
-  socket.on('ssh_output', (data: any) => {
-    if (terminal && data) {
-      terminal.write(data);
-      // 标记已收到SSH输出，表示SSH连接就绪
-      if (!hasReceivedOutput) {
-        hasReceivedOutput = true;
-        isSSHReady = true;
-        console.log('首次收到SSH输出，SSH连接就绪');
-      }
-    }
-  });
-
-  // SSH错误
-  socket.on('ssh_error', (data: any) => {
-    terminal?.writeln(`\x1b[31m✗ SSH错误: ${data.msg}\x1b[0m`);
-  });
-
-  // 连接错误
-  socket.on('connect_error', (error: any) => {
-    terminal?.writeln(`\x1b[31m✗ 连接失败: ${error.msg}\x1b[0m`);
-  });
-
-  // 断开连接
-  socket.on('disconnect', (reason: string) => {
-    isSocketConnected = false;
-    isSSHReady = false;
-    terminal?.writeln(`\x1b[33m⚠ 连接已断开: ${reason}\x1b[0m`);
-    terminal?.write('$ '); // 显示本地提示符
-  });
-};
 
 /**
  * 处理对话框关闭

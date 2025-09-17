@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, reactive } from 'vue';
 import { socketManager } from '@/utils/socketManager';
+import { downloadDatabase, type DownloadData as DatabaseDownloadData } from '@/utils/downloadDatabase';
 import CryptoJS from 'crypto-js';
 
 /**
@@ -42,6 +43,18 @@ interface DownloadData {
   md5?: string;
   total_chunks?: number;
   mime_type?: string;
+  speed: number;
+  remaining_time: number;
+  file_path?: string; // 完成后的文件路径
+  temp_path?: string; // 临时文件路径
+}
+
+/**
+ * 下载窗口间通信消息类型
+ */
+interface DownloadWindowMessage {
+  type: 'DOWNLOAD_UPDATE' | 'DOWNLOAD_COMPLETE' | 'DOWNLOAD_DELETED' | 'LOAD_HISTORY' | 'CLEAR_ALL';
+  data?: DownloadData | { download_id: string } | { downloadIds: string[] };
 }
 
 /**
@@ -52,6 +65,7 @@ export const useDownloadStore = defineStore('download', () => {
   const currentDownloadId = ref<string>('');
   const downloads = reactive<Map<string, DownloadData>>(new Map());
   const downloadIds = ref<string[]>([]);
+  const isSocketInitialized = ref(false);
 
   const NAMESPACE = '/download';
   const HANDLER_ID = 'download';
@@ -90,14 +104,83 @@ export const useDownloadStore = defineStore('download', () => {
   };
 
   /**
+   * 发送消息给下载窗口
+   * @param message 消息内容
+   */
+  const sendMessageToDownloadWindow = (message: DownloadWindowMessage) => {
+    if (window.electronAPI) {
+      try {
+        // 创建可序列化的消息副本，移除不可克隆的属性
+        const serializableMessage = {
+          type: message.type,
+          data: message.data ? {
+            ...message.data,
+            chunks: undefined // 移除Uint8Array，因为它不能被克隆
+          } : undefined
+        };
+
+        window.electronAPI.sendDetailWindowMessage({
+          targetWindowId: 'download-window',
+          message: serializableMessage
+        });
+      } catch (error) {
+        console.error('发送消息到下载窗口失败:', error);
+      }
+    }
+  };
+
+  /**
+   * 从数据库加载历史下载数据
+   */
+  const loadHistoryFromDatabase = async (): Promise<DownloadData[]> => {
+    try {
+      const dbDownloads = await downloadDatabase.getAllDownloads();
+      return dbDownloads.map(dbDownload => ({
+        download_id: dbDownload.download_id,
+        filename: dbDownload.filename,
+        total_size: dbDownload.total_size,
+        downloaded_size: dbDownload.downloaded_size,
+        progress: dbDownload.progress,
+        status: dbDownload.status as DownloadStatus,
+        start_time: new Date(dbDownload.created_at).toISOString(),
+        end_time: dbDownload.completed_at ? new Date(dbDownload.completed_at).toISOString() : undefined,
+        error_message: dbDownload.error_message,
+        chunks: [], // 不加载chunks到内存
+        source_type: dbDownload.source_type as SourceType,
+        source_id: dbDownload.source_id,
+        source_name: dbDownload.name,
+        speed: dbDownload.speed,
+        remaining_time: dbDownload.remaining_time,
+        file_path: dbDownload.file_path,
+        temp_path: dbDownload.temp_path
+      }));
+    } catch (error) {
+      console.error('从数据库加载历史下载数据失败:', error);
+      return [];
+    }
+  };
+
+  /**
    * 初始化Socket连接
    */
   const initSocket = () => {
+    // 防止重复初始化
+    if (isSocketInitialized.value) {
+      console.log('下载Socket已经初始化，跳过重复初始化');
+      return;
+    }
+
+    // 先移除可能存在的旧监听器
+    socketManager.off(NAMESPACE, 'download_started', `${HANDLER_ID}_download_started`);
+    socketManager.off(NAMESPACE, 'download_data_chunk', `${HANDLER_ID}_download_data_chunk`);
+    socketManager.off(NAMESPACE, 'download_completed', `${HANDLER_ID}_download_completed`);
+    socketManager.off(NAMESPACE, 'download_error', `${HANDLER_ID}_download_error`);
+
     // 注册下载开始事件监听器
     socketManager.on(
       NAMESPACE,
       'download_started',
-      (data: {
+      async (data: {
         msg: string;
         fileName: string;
         fileSize: number;
@@ -116,8 +199,36 @@ export const useDownloadStore = defineStore('download', () => {
             md5: data.md5,
             total_chunks: data.totalChunks,
             mime_type: data.mimeType,
+            speed: 0,
+            remaining_time: 0
           });
           currentDownloadId.value = data.downloadId;
+
+          // 保存到IndexedDB
+          try {
+            await downloadDatabase.saveDownload({
+              download_id: download.download_id,
+              source_type: download.source_type,
+              source_id: download.source_id,
+              name: download.source_name || download.filename,
+              filename: download.filename,
+              total_size: download.total_size,
+              downloaded_size: download.downloaded_size,
+              progress: download.progress,
+              status: 'downloading',
+              speed: download.speed,
+              remaining_time: download.remaining_time,
+              temp_path: download.temp_path
+            });
+          } catch (error) {
+            console.error('保存下载记录到数据库失败:', error);
+          }
+
+          // 发送消息给下载窗口
+          sendMessageToDownloadWindow({
+            type: 'DOWNLOAD_UPDATE',
+            data: download
+          });
         }
       },
       `${HANDLER_ID}_download_started`
@@ -127,7 +238,7 @@ export const useDownloadStore = defineStore('download', () => {
     socketManager.on(
       NAMESPACE,
       'download_data_chunk',
-      (data: {
+      async (data: {
         chunk: string;
         size: number;
         chunkIndex: number;
@@ -144,6 +255,20 @@ export const useDownloadStore = defineStore('download', () => {
           for (let i = 0; i < binaryString.length; i++) {
             bytes[i] = binaryString.charCodeAt(i);
           }
+
+          // 写入临时文件而不是存储在内存中
+          if (window.electronAPI) {
+            try {
+              await window.electronAPI.writeDownloadChunk({
+                downloadId: data.downloadId,
+                chunkIndex: data.chunkIndex,
+                chunkData: Array.from(bytes)
+              });
+            } catch (error) {
+              console.error('写入下载分片失败:', error);
+            }
+          }
+
           addDownloadChunk(data.downloadId, bytes, data.chunkIndex);
           socketManager.emit(NAMESPACE, 'chunk_received', {
             downloadId: data.downloadId,
@@ -152,6 +277,39 @@ export const useDownloadStore = defineStore('download', () => {
           // 更新下载进度
           download.progress = data.progress;
           download.downloaded_size = Math.floor((data.progress / 100) * download.total_size);
+
+          // 计算下载速度和剩余时间
+          const now = Date.now();
+          const startTime = new Date(download.start_time).getTime();
+          const elapsedTime = (now - startTime) / 1000; // 秒
+          download.speed = elapsedTime > 0 ? download.downloaded_size / elapsedTime : 0;
+          download.remaining_time = download.speed > 0 ? (download.total_size - download.downloaded_size) / download.speed : 0;
+
+          // 保存到IndexedDB
+          try {
+            await downloadDatabase.saveDownload({
+              download_id: download.download_id,
+              source_type: download.source_type,
+              source_id: download.source_id,
+              name: download.source_name || download.filename,
+              filename: download.filename,
+              total_size: download.total_size,
+              downloaded_size: download.downloaded_size,
+              progress: download.progress,
+              status: 'downloading',
+              speed: download.speed,
+              remaining_time: download.remaining_time,
+              temp_path: download.temp_path
+            });
+          } catch (error) {
+            console.error('保存下载进度到数据库失败:', error);
+          }
+
+          // 发送消息给下载窗口
+          sendMessageToDownloadWindow({
+            type: 'DOWNLOAD_UPDATE',
+            data: download
+          });
         }
       },
       `${HANDLER_ID}_download_data_chunk`
@@ -165,8 +323,53 @@ export const useDownloadStore = defineStore('download', () => {
         // 使用服务器传来的downloadId直接查找下载记录
         const download = getOrCreateDownload(data.downloadId, true);
         if (download) {
-          // 直接完成下载，使用已有的文件信息
-          await completeDownload(data.downloadId, download.filename, download.total_size);
+          // 合并文件并移动到最终位置
+          if (window.electronAPI) {
+            try {
+              const result = await window.electronAPI.completeDownload({
+                downloadId: data.downloadId,
+                filename: download.filename,
+                totalSize: download.total_size
+              });
+
+              download.file_path = result.filePath;
+              download.status = DownloadStatus.COMPLETED;
+              download.end_time = new Date().toISOString();
+              download.progress = 100;
+              download.downloaded_size = download.total_size;
+
+              // 保存到IndexedDB
+              await downloadDatabase.saveDownload({
+                download_id: download.download_id,
+                source_type: download.source_type,
+                source_id: download.source_id,
+                name: download.source_name || download.filename,
+                filename: download.filename,
+                total_size: download.total_size,
+                downloaded_size: download.downloaded_size,
+                progress: download.progress,
+                status: 'completed',
+                speed: download.speed,
+                remaining_time: 0,
+                file_path: download.file_path,
+                completed_at: Date.now()
+              });
+
+              // 发送消息给下载窗口
+              sendMessageToDownloadWindow({
+                type: 'DOWNLOAD_COMPLETE',
+                data: download
+              });
+
+            } catch (error) {
+              console.error('完成下载失败:', error);
+              download.status = DownloadStatus.ERROR;
+              download.error_message = error instanceof Error ? error.message : '下载完成处理失败';
+            }
+          } else {
+            // 直接完成下载，使用已有的文件信息
+            await completeDownload(data.downloadId, download.filename, download.total_size);
+          }
         }
       },
       `${HANDLER_ID}_download_complete`
@@ -176,14 +379,47 @@ export const useDownloadStore = defineStore('download', () => {
     socketManager.on(
       NAMESPACE,
       'download_error',
-      (data: { downloadId: string; msg: string }) => {
+      async (data: { downloadId: string; msg: string }) => {
         const download = getOrCreateDownload(data.downloadId, true);
         if (download) {
+          download.status = DownloadStatus.ERROR;
+          download.error_message = data.msg;
+          download.end_time = new Date().toISOString();
+
+          // 保存到IndexedDB
+          try {
+            await downloadDatabase.saveDownload({
+              download_id: download.download_id,
+              source_type: download.source_type,
+              source_id: download.source_id,
+              name: download.source_name || download.filename,
+              filename: download.filename,
+              total_size: download.total_size,
+              downloaded_size: download.downloaded_size,
+              progress: download.progress,
+              status: 'failed',
+              speed: download.speed,
+              remaining_time: 0,
+              error_message: download.error_message
+            });
+          } catch (error) {
+            console.error('保存下载错误到数据库失败:', error);
+          }
+
+          // 发送消息给下载窗口
+          sendMessageToDownloadWindow({
+            type: 'DOWNLOAD_UPDATE',
+            data: download
+          });
+
           errorDownload(data.downloadId, data.msg);
         }
       },
       `${HANDLER_ID}_download_error`
     );
+
+    isSocketInitialized.value = true;
+    console.log('下载Socket初始化完成');
   };
 
   /**
@@ -451,10 +687,27 @@ export const useDownloadStore = defineStore('download', () => {
   };
 
   /**
-   * 打开下载抽屉
+   * 打开下载独立窗口
    */
   const openDownloadDrawer = () => {
-    downloadDrawerVisible.value = true;
+    window.electronAPI.openDetailWindow({
+      windowId: `download-window`,
+      component: 'download-window',
+      title: '下载管理',
+      params: {}
+    });
+  };
+
+  /**
+   * 打开下载独立窗口
+   */
+  const openDownloadWindow = () => {
+    window.electronAPI.openDetailWindow({
+      windowId: `download-window`,
+      component: 'download-window',
+      title: '下载管理',
+      params: {}
+    });
   };
 
   /**
@@ -473,6 +726,10 @@ export const useDownloadStore = defineStore('download', () => {
     socketManager.off(NAMESPACE, 'download_data_chunk', `${HANDLER_ID}_download_data_chunk`);
     socketManager.off(NAMESPACE, 'download_complete', `${HANDLER_ID}_download_complete`);
     socketManager.off(NAMESPACE, 'download_error', `${HANDLER_ID}_download_error`);
+
+    // 重置初始化标志
+    isSocketInitialized.value = false;
+    console.log('下载Socket连接已断开');
   };
 
   /**
@@ -563,6 +820,8 @@ export const useDownloadStore = defineStore('download', () => {
     return success;
   };
 
+
+
   return {
     // 响应式数据
     downloadDrawerVisible,
@@ -584,10 +843,13 @@ export const useDownloadStore = defineStore('download', () => {
     removeDownload,
     clearAllDownloads,
     openDownloadDrawer,
+    openDownloadWindow,
     closeDownloadDrawer,
     disconnect,
     formatFileSize,
     cancelDownload,
     retryDownload,
+    sendMessageToDownloadWindow,
+    loadHistoryFromDatabase,
   };
 });

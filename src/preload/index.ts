@@ -144,6 +144,36 @@ try {
     removeDetailWindowMessageListener: () => {
       ipcRenderer.removeAllListeners('detail-window-message');
     },
+
+    // 窗口管理相关API
+    closeAllChildWindows: () => ipcRenderer.invoke('close-all-child-windows'),
+
+    // 日志相关API
+    loadLogHistory: (logId: string) => ipcRenderer.invoke('load-log-history', logId),
+    onLoadLogHistoryRequest: (callback: (data: { logId: string }) => void) => {
+      ipcRenderer.on('load-log-history-request', (_, data) => callback(data));
+    },
+    sendLogHistoryResponse: (data: { requestId: string; logs: LogData[] }) => {
+      ipcRenderer.send('load-log-history-response', data);
+    },
+    removeLogHistoryListeners: () => {
+      ipcRenderer.removeAllListeners('load-log-history-request');
+    },
+
+    // 下载相关API
+    writeDownloadChunk: (data: DownloadChunkData) => ipcRenderer.invoke('write-download-chunk', data),
+    completeDownload: (data: CompleteDownloadData) => ipcRenderer.invoke('complete-download', data),
+    openFileFolder: (data: OpenFolderData) => ipcRenderer.invoke('open-file-folder', data),
+    loadDownloadHistory: (downloadId: string) => ipcRenderer.invoke('load-download-history', downloadId),
+    onLoadDownloadHistoryRequest: (callback: (data: { downloadId: string }) => void) => {
+      ipcRenderer.on('load-download-history-request', (_, data) => callback(data));
+    },
+    sendDownloadHistoryResponse: (data: { requestId: string; downloads: DownloadData[] }) => {
+      ipcRenderer.send('load-download-history-response', data);
+    },
+    removeDownloadHistoryListeners: () => {
+      ipcRenderer.removeAllListeners('load-download-history-request');
+    },
   });
   console.log('electronAPI exposed successfully');
 } catch (error) {

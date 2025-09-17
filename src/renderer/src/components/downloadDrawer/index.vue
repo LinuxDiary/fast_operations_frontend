@@ -368,10 +368,10 @@ const handleClose = () => {
 
 // 组件挂载时初始化Socket（仅在有token时）
 onMounted(() => {
-  const userStore = useUserStore();
-  if (userStore.token) {
-    downloadStore.initSocket();
-  }
+  // const userStore = useUserStore();
+  // if (userStore.token) {
+  //   downloadStore.initSocket();
+  // }
 });
 
 // 组件卸载时断开Socket连接

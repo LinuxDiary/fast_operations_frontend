@@ -130,8 +130,8 @@ export const getCommandDetail = (data: any): Promise<any> => {
 export const getInstanceType = (): Promise<any> => {
   return request.get(`/ec2instance/instance_type/list`);
 };
-export const searchAmiList = (): Promise<any> => {
-  return request.get(`/ec2instance/ami`);
+export const searchAmiList = (data: any): Promise<any> => {
+  return request.post(`/ec2instance/ami`, data);
 };
 // 安全组
 export const getSecurityGroups = (aws_account_id: string): Promise<any> => {

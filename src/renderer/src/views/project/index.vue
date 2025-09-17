@@ -244,7 +244,7 @@ const updateClientConfigHandler = (row: any) => {
     try {
       window.electronAPI.openDetailWindow({
         windowId: `project-create-${row.id}`,
-        title: `创建项目`,
+        title: `${row.name}-修改项目`,
         component: 'project-create',
         params: {
           id: row.id,

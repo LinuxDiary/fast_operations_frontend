@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, useTemplateRef } from 'vue';
 import { ElMessage } from 'element-plus';
-import { account, createCloudHost, ec2instance } from '@/api';
+import { account, createCloudHost, ec2instance, searchAmiList } from '@/api';
 import { deepClone } from '@/utils';
 import KeyPairSelector from './components/KeyPairSelector.vue';
 import SystemSelector from './components/SystemSelector.vue';
@@ -56,6 +56,7 @@ const selectedImageArchitecture = ref<string>('');
 const validateFormData = () => {
   const requiredFields = [
     { key: 'name', label: '名称' },
+    { key: 'account_id', label: '用户' },
     { key: 'key_id', label: '密钥' },
     { key: 'image_id', label: '系统' },
     { key: 'instance_type', label: '实例类型' },
@@ -145,14 +146,19 @@ const handleConfirm = async () => {
     createLoading.value = false;
   }
 };
-
-const handleTemplateChange = (val: any) => {
+const systemSelectorRef = useTemplateRef('systemSelectorRef');
+const handleTemplateChange = async (val: any) => {
   console.log(val);
   serverData.value.image_id = val.image_id;
   serverData.value.instance_type = val.instance_type;
   serverData.value.name = val.name;
   serverData.value.size = val.ssd_size;
   serverData.value.tags = val.tags;
+
+  // 当image_id变化时，获取对应的镜像信息
+  if (val.image_id) {
+    await systemSelectorRef.value?.fetchImageInfo(val.image_id);
+  }
 };
 
 const emit = defineEmits(['close']);
@@ -194,7 +200,7 @@ defineExpose({
       <el-row :gutter="20">
         <el-col :span="12">
           <div class="form-warp">
-            <span class="form-title">用户</span>
+            <span class="form-title required">用户</span>
             <el-form-item label="用户：">
               <el-select v-model="serverData.account_id" placeholder="请选择用户">
                 <el-option
@@ -224,25 +230,43 @@ defineExpose({
         </el-form-item>
       </div>
     </el-col>
+
     <el-col :span="12">
-      <div class="form-warp" v-if="!isEdit">
-        <span class="form-title required">创建数量</span>
-        <el-form-item label="创建数量：">
-          <el-input-number
-            v-model="serverData.max_count"
-            style="width: 200px"
-            step="1"
-            min="1"
-            max="100"
-          ></el-input-number>
-        </el-form-item>
-      </div>
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <div class="form-warp" v-if="!isEdit">
+            <span class="form-title required">创建数量</span>
+            <el-form-item label="创建数量：">
+              <el-input-number
+                v-model="serverData.max_count"
+                style="width: 200px"
+                step="1"
+                min="1"
+                max="100"
+              ></el-input-number>
+            </el-form-item>
+          </div>
+        </el-col>
+        <el-col :span="12">
+          <div class="form-warp">
+            <span class="form-title">硬盘配置</span>
+            <el-form-item label="大小：">
+              <el-input v-model="serverData.size" style="width: 200px" step="1" min="1" max="100">
+                <template #append>
+                  <span>GB</span>
+                </template>
+              </el-input>
+            </el-form-item>
+          </div>
+        </el-col>
+      </el-row>
     </el-col>
     <el-col :span="12">
       <div class="form-warp">
         <span class="form-title required">选择系统</span>
         <el-form-item label="系统：">
           <SystemSelector
+            ref="systemSelectorRef"
             v-model="serverData.image_id"
             @system-change="handleSystemChange"
             :disabled="serverData.template_id"
@@ -262,28 +286,17 @@ defineExpose({
         </el-form-item>
       </div>
     </el-col>
-    <el-col :span="12">
+
+    <el-col :span="12" v-if="serverData.account_id">
       <div class="form-warp">
-        <span class="form-title">硬盘配置</span>
-        <el-form-item label="大小：">
-          <el-input v-model="serverData.size" style="width: 200px" step="1" min="1" max="100">
-            <template #append>
-              <span>GB</span>
-            </template>
-          </el-input>
-        </el-form-item>
-      </div>
-    </el-col>
-    <el-col :span="12">
-      <div class="form-warp" v-if="serverData.account_id">
         <span class="form-title">策略安全组</span>
         <el-form-item label="策略安全组：">
           <SecurityGroupSelector v-model="serverData.security_group_ids" :aws_account_id="serverData.account_id" />
         </el-form-item>
       </div>
     </el-col>
-    <el-col :span="12">
-      <div class="form-warp" v-if="serverData.account_id">
+    <el-col :span="12" v-if="serverData.account_id">
+      <div class="form-warp">
         <span class="form-title required">子网</span>
         <el-form-item label="子网：">
           <SubnetSelector v-model="serverData.subnet_id" :aws_account_id="serverData.account_id" />
@@ -301,7 +314,7 @@ defineExpose({
   </el-row>
 
   <div class="comfirm-buttom">
-    <el-button type="primary" @click="handleConfirm" :loading="createLoading">确定</el-button>
+    <el-button type="primary" @click="handleConfirm" :loading="createLoading">保持并关闭窗口</el-button>
   </div>
 </template>
 
