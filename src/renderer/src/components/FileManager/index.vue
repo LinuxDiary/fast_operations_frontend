@@ -159,24 +159,49 @@ let lastRequestParams: { instanceId: string; path: string } | null = null;
 
 // 获取文件列表
 const getFileList = async () => {
-  if (!props.serverData?.instance_id || !currentPath.value) {
+  // 检查服务器类型
+  const isCloudHost = props.serverData?.id?.includes('host_');
+  const isServer = props.serverData?.id?.includes('server_');
+  
+  if (!isCloudHost && !isServer) {
+    console.log('非云主机或服务器，跳过文件列表获取');
+    return;
+  }
+
+  // 云主机需要instance_id，服务器不需要
+  if (isCloudHost && (!props.serverData?.instance_id || !currentPath.value)) {
     console.log('获取文件列表条件不满足:', {
       instanceId: props.serverData?.instance_id,
       currentPath: currentPath.value,
     });
     return;
   }
+  
+  if (isServer && !currentPath.value) {
+    console.log('服务器获取文件列表条件不满足:', {
+      currentPath: currentPath.value,
+    });
+    return;
+  }
 
   // 检查是否与上次请求参数相同，避免重复请求
-  const currentParams = {
-    instanceId: props.serverData.instance_id,
-    path: currentPath.value,
-  };
+  let currentParams: any;
+  if (isServer) {
+    const hostId = props.serverData.id.replace('server_', '');
+    currentParams = {
+      host_id: hostId,
+      path: currentPath.value,
+    };
+  } else {
+    currentParams = {
+      instanceId: props.serverData.instance_id,
+      path: currentPath.value,
+    };
+  }
 
   if (
     lastRequestParams &&
-    lastRequestParams.instanceId === currentParams.instanceId &&
-    lastRequestParams.path === currentParams.path &&
+    JSON.stringify(lastRequestParams) === JSON.stringify(currentParams) &&
     fileListLoading.value
   ) {
     console.log('相同参数的请求正在进行中，跳过重复请求');
@@ -198,29 +223,60 @@ const getFileList = async () => {
   hasError.value = false;
 
   try {
-    // 构造请求参数，只包含instanceId和path
-    const requestParams = {
-      instanceId: props.serverData.instance_id,
-      path: currentPath.value,
-    };
+    let requestParams: any;
+    let response: any;
+    
+    if (isServer) {
+      // 服务器获取文件列表
+      const hostId = props.serverData.id.replace('server_', '');
+      requestParams = {
+        host_id: hostId,
+        path: currentPath.value,
+      };
+      
+      console.log('调用服务器listFiles API:', requestParams);
+      
+      // 设置请求超时
+      const timeoutId = setTimeout(() => {
+        if (currentRequest) {
+          currentRequest.abort();
+        }
+      }, 10000); // 10秒超时
+      
+      response = await Promise.race([
+        ec2instance.getFileList(requestParams),
+        new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('请求超时')), 10000);
+        }),
+      ]);
+      
+      clearTimeout(timeoutId);
+    } else {
+      // 云主机获取文件列表
+      requestParams = {
+        instanceId: props.serverData.instance_id,
+        path: currentPath.value,
+      };
 
-    console.log('调用listFiles API:', requestParams);
+      console.log('调用云主机listFiles API:', requestParams);
 
-    // 设置请求超时
-    const timeoutId = setTimeout(() => {
-      if (currentRequest) {
-        currentRequest.abort();
-      }
-    }, 10000); // 10秒超时
+      // 设置请求超时
+      const timeoutId = setTimeout(() => {
+        if (currentRequest) {
+          currentRequest.abort();
+        }
+      }, 10000); // 10秒超时
 
-    const response = await Promise.race([
-      ec2instance.listFiles(requestParams),
-      new Promise((_, reject) => {
-        setTimeout(() => reject(new Error('请求超时')), 10000);
-      }),
-    ]);
+      response = await Promise.race([
+        ec2instance.listFiles(requestParams),
+        new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('请求超时')), 10000);
+        }),
+      ]);
+      
+      clearTimeout(timeoutId);
+    }
 
-    clearTimeout(timeoutId);
     console.log('listFiles API响应:', response);
 
     // 检查响应数据
@@ -298,10 +354,21 @@ const handleFileClick = (file: FileItem) => {
 
 // 处理文件上传
 const handleUpload = () => {
-  if (!props.serverData?.instance_id) {
+  // 检查服务器类型
+  const isCloudHost = props.serverData?.id?.includes('host_');
+  const isServer = props.serverData?.id?.includes('server_');
+  
+  if (!isCloudHost && !isServer) {
+    ElMessage.warning('不支持的服务器类型，无法上传文件');
+    return;
+  }
+
+  // 云主机需要instance_id，服务器不需要
+  if (isCloudHost && !props.serverData?.instance_id) {
     ElMessage.warning('服务器数据不可用');
     return;
   }
+  
   uploadDialogRef.value?.open();
 };
 
@@ -310,8 +377,23 @@ let uploadRequest: AbortController | null = null;
 
 // 处理文件上传提交
 const handleFileUpload = async (formData: FormData) => {
-  if (!props.serverData?.instance_id || !currentPath.value) {
+  // 检查服务器类型
+  const isCloudHost = props.serverData?.id?.includes('host_');
+  const isServer = props.serverData?.id?.includes('server_');
+  
+  if (!isCloudHost && !isServer) {
+    ElMessage.warning('不支持的服务器类型，无法上传文件');
+    return;
+  }
+
+  // 云主机需要instance_id，服务器不需要
+  if (isCloudHost && (!props.serverData?.instance_id || !currentPath.value)) {
     ElMessage.error('服务器数据或路径不可用');
+    return;
+  }
+  
+  if (isServer && !currentPath.value) {
+    ElMessage.error('路径不可用');
     return;
   }
 
@@ -324,15 +406,24 @@ const handleFileUpload = async (formData: FormData) => {
   uploadRequest = new AbortController();
 
   try {
-    // 添加必要的参数，只包含instanceId和path
-    formData.append('instanceId', props.serverData.instance_id);
+    // 根据服务器类型添加不同的参数
+    if (isServer) {
+      const hostId = props.serverData.id.replace('server_', '');
+      formData.append('host_id', hostId);
+    } else {
+      formData.append('instanceId', props.serverData.instance_id);
+    }
     formData.append('path', currentPath.value);
     formData.append('overwrite', 'true');
 
     uploadDialogRef.value?.startLoading();
 
-    // 直接调用API，不使用Promise.race避免重复超时处理
-    await ec2instance.uploadFiles(formData);
+    // 根据服务器类型调用不同的API
+    if (isServer) {
+      await ec2instance.hostUploadFiles(formData);
+    } else {
+      await ec2instance.uploadFiles(formData);
+    }
 
     ElMessage.success('文件上传成功');
 
@@ -343,7 +434,7 @@ const handleFileUpload = async (formData: FormData) => {
     uploadDialogRef.value?.close();
 
     emit('file-upload', {
-      instanceId: props.serverData.instance_id,
+      instanceId: isServer ? props.serverData.id.replace('server_', '') : props.serverData.instance_id,
       targetPath: currentPath.value,
     });
   } catch (error: any) {
@@ -438,14 +529,16 @@ onMounted(() => {
   // 如果有serverData，初始化路径并获取文件列表
   if (props.serverData) {
     console.log('FileManager接收到serverData:', props.serverData);
+    console.log('serverData中的username:', props.serverData.username);
     console.log('serverData中的ssh_user:', props.serverData.ssh_user);
     console.log('serverData中的instance_id:', props.serverData.instance_id);
 
-    // 设置初始路径为用户home目录
-    if (props.serverData.ssh_user) {
-      currentPath.value = `/home/${props.serverData.ssh_user}`;
+    // 设置初始路径为用户home目录，优先使用username
+    const userForPath = props.serverData.username || props.serverData.ssh_user;
+    if (userForPath) {
+      currentPath.value = `/home/${userForPath}`;
     } else {
-      console.warn('ssh_user参数缺失，使用默认路径');
+      console.warn('username和ssh_user参数均缺失，使用默认路径');
       currentPath.value = '/home';
     }
 

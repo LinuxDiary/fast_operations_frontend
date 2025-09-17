@@ -114,16 +114,20 @@ const parseServerData = (): ServerInfo | null => {
         port: parseInt(route.query.port as string) || 22,
       };
       
-      // 添加instance_id和ssh_user参数
+      // 添加instance_id、ssh_user和username参数
       if (route.query.instance_id) {
         serverInfo.instance_id = route.query.instance_id as string;
       }
       if (route.query.ssh_user) {
         serverInfo.ssh_user = route.query.ssh_user as string;
       }
+      if (route.query.username) {
+        serverInfo.username = route.query.username as string;
+      }
       
       console.log('URL参数中的instance_id:', route.query.instance_id);
       console.log('URL参数中的ssh_user:', route.query.ssh_user);
+      console.log('URL参数中的username:', route.query.username);
       console.log('从URL参数构建的服务器数据:', serverInfo);
       return serverInfo as ServerInfo;
     }

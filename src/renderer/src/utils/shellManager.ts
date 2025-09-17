@@ -15,6 +15,7 @@ export interface ServerInfo {
   host?: string;
   port?: number;
   sshport?: number;
+  username?: string;
   instance_id?: string;
   instance?: {
     PublicIpAddress?: string;
@@ -99,13 +100,15 @@ export class ShellManager {
       const serverName = server.name;
       const { host, port } = this.getConnectionInfo(server);
       
-      // 提取instance_id和ssh_user参数
+      // 提取instance_id、ssh_user和username参数
       const instanceId = (server as any).instance_id || '';
       const sshUser = (server as any).ssh_user || '';
+      const username = server.username || '';
       
       console.log('Shell管理器接收到的server数据:', server);
       console.log('提取的instanceId:', instanceId);
       console.log('提取的sshUser:', sshUser);
+      console.log('提取的username:', username);
 
       // 监听窗口聚焦事件
       const handleWindowFocused = (data: { serverId: string; serverName: string }) => {
@@ -122,14 +125,15 @@ export class ShellManager {
         (window as any).electronAPI.onShellWindowFocused(handleWindowFocused);
       }
 
-      // 构建URL参数，包含instance_id和ssh_user
+      // 构建URL参数，包含instance_id、ssh_user和username
       const urlParams = new URLSearchParams({
         serverId,
         serverName,
         host,
         port: port.toString(),
         ...(instanceId && { instance_id: instanceId }),
-        ...(sshUser && { ssh_user: sshUser })
+        ...(sshUser && { ssh_user: sshUser }),
+        ...(username && { username: username })
       });
 
       // 使用Electron API创建新窗口或聚焦现有窗口
