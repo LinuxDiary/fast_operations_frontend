@@ -643,6 +643,19 @@ export const ec2instance = {
   listFiles: (data: any): Promise<any> => {
     return request.post('/ec2instance/ec2instance/listFiles', data);
   },
+  // 服务器获取文件列表
+  getFileList: (data: any): Promise<any> => {
+    return request.post('/host/listFiles', data);
+  },
+  // 服务器上传文件
+  hostUploadFiles: (formData: FormData): Promise<any> => {
+    return request.post(`/host/uploadFiles`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+  },
+
   uploadFiles: (formData: FormData): Promise<any> => {
     return request.post(`/ec2instance/ec2instance/uploadFiles`, formData, {
       headers: {

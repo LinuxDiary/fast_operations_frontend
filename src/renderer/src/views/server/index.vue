@@ -436,6 +436,7 @@ const handleShell = (row: any): void => {
     name: row.name,
     ip: row.ip,
     sshport: row.sshport,
+    username: row.username, // 添加username字段
   };
 
   // 使用shell管理器处理
