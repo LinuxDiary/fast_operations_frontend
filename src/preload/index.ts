@@ -147,6 +147,18 @@ try {
 
     // 窗口管理相关API
     closeAllChildWindows: () => ipcRenderer.invoke('close-all-child-windows'),
+    
+    // 日志相关API
+    loadLogHistory: (logId: string) => ipcRenderer.invoke('load-log-history', logId),
+    onLoadLogHistoryRequest: (callback: (data: { logId: string }) => void) => {
+      ipcRenderer.on('load-log-history-request', (event, data) => callback(data));
+    },
+    sendLogHistoryResponse: (data: { requestId: string; logs: any[] }) => {
+      ipcRenderer.send('load-log-history-response', data);
+    },
+    removeLogHistoryListeners: () => {
+      ipcRenderer.removeAllListeners('load-log-history-request');
+    },
   });
   console.log('electronAPI exposed successfully');
 } catch (error) {

@@ -1247,11 +1247,54 @@ ipcMain.on('detail-window-message', (event, data) => {
     return;
   }
 
+  // 如果是发送给日志窗口，广播给所有日志窗口
+  if (targetWindowId === 'log-window') {
+    windowManager.detailWindows.forEach((window, windowId) => {
+      if (windowId && typeof windowId === 'string' && windowId.includes('log-window') && !window.isDestroyed()) {
+        window.webContents.send('detail-window-message', message);
+      }
+    });
+    return;
+  }
+
   // 发送给其他详情窗口
   const targetWindow = windowManager.getDetailWindow(targetWindowId);
   if (targetWindow) {
     targetWindow.webContents.send('detail-window-message', message);
   }
+});
+
+// 处理日志窗口的历史数据请求
+ipcMain.handle('load-log-history', async (event, logId) => {
+  // 转发请求给主窗口
+  if (windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()) {
+    return new Promise((resolve) => {
+      // 发送请求给主窗口
+      windowManager.mainWindow.webContents.send('load-log-history-request', { logId });
+      
+      // 监听主窗口的响应
+      const handleResponse = (event: any, data: any) => {
+        if (data.requestId === logId) {
+          ipcMain.removeListener('load-log-history-response', handleResponse);
+          resolve(data.logs);
+        }
+      };
+      
+      ipcMain.on('load-log-history-response', handleResponse);
+      
+      // 设置超时
+      setTimeout(() => {
+        ipcMain.removeListener('load-log-history-response', handleResponse);
+        resolve([]);
+      }, 5000);
+    });
+  }
+  return [];
+});
+
+// 处理主窗口的历史数据响应
+ipcMain.on('load-log-history-response', (event, data) => {
+  // 这个事件由上面的handle处理，这里只是为了完整性
 });
 
 // 应用更新相关

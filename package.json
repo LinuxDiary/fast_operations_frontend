@@ -1,6 +1,6 @@
 {
   "name": "fast-operations-frontend",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "快速运维桌面应用",
   "main": "./out/main/index.js",
   "author": "example.com",
@@ -34,6 +34,7 @@
     "element-plus": "^2.10.2",
     "http-proxy-agent": "^7.0.2",
     "https-proxy-agent": "^7.0.6",
+    "idb": "^8.0.3",
     "lottie-web": "^5.13.0",
     "masonry-layout": "^4.2.2",
     "md-editor-v3": "^5.7.0",

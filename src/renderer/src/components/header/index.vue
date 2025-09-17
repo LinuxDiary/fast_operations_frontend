@@ -69,7 +69,15 @@ const userStore = useUserStore();
 const userName = userStore.getUsername();
 
 const handleDocumentClick = () => {
-  logDrawerVisibel.value = true;
+  // logDrawerVisibel.value = true;
+  if (window.electronAPI) {
+    window.electronAPI.openDetailWindow({
+      windowId: `log-window`,
+      component: 'log-window',
+      title: `操作日志`,
+      params: {},
+    });
+  }
 };
 
 const handleDownloadClick = () => {

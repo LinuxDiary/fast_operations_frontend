@@ -168,7 +168,7 @@ import {
   template,
 } from '@/api';
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 // import LogDrawer from '@/components/logDrawer/index.vue'
 import { useLogStore } from '@/stores/log';
@@ -255,6 +255,66 @@ const open = async (row: any) => {
   getLogList();
 };
 
+/**
+ * 处理来自日志窗口的消息
+ */
+const handleLogWindowMessage = (message: any) => {
+  console.log('主窗口收到日志窗口消息:', message);
+
+  switch (message.type) {
+    case 'DELETE_LOG':
+      if (message.data?.log_id) {
+        // 删除指定日志
+        logStore.removeLog(message.data.log_id);
+      }
+      break;
+
+    case 'CLEAR_ALL_LOGS':
+      // 清空所有日志
+      logStore.clearAllLogs();
+      break;
+  }
+};
+
+/**
+ * 处理历史日志数据请求
+ */
+const handleLogHistoryRequest = async (data: { logId: string }) => {
+  console.log('收到历史日志数据请求:', data);
+
+  try {
+    // 从store加载历史数据
+    const historyLogs = await logStore.loadHistoryFromDatabase();
+
+    // 如果指定了logId，只返回该日志的数据
+    let responseData = historyLogs;
+    if (data.logId) {
+      const targetLog = historyLogs.find(log => log.log_id === data.logId);
+      responseData = targetLog ? [targetLog] : [];
+    }
+
+    // 发送响应给主进程
+    if (window.electronAPI) {
+      window.electronAPI.sendLogHistoryResponse({
+        requestId: data.logId,
+        logs: responseData
+      });
+    }
+
+    console.log('已发送历史日志数据响应:', responseData.length, '条记录');
+  } catch (error) {
+    console.error('处理历史日志请求失败:', error);
+
+    // 发送空响应
+    if (window.electronAPI) {
+      window.electronAPI.sendLogHistoryResponse({
+        requestId: data.logId,
+        logs: []
+      });
+    }
+  }
+};
+
 // 在独立窗口模式下，组件挂载时自动初始化
 onMounted(() => {
   // 如果是在独立窗口中（有projectId或URL参数），则自动初始化
@@ -264,7 +324,33 @@ onMounted(() => {
     // 初始化Socket连接
     logStore.initSocket();
   }
-});
+
+  // 设置窗口间通信监听
+  if (window.electronAPI) {
+    // 监听来自详情窗口的消息
+    window.electronAPI.onDetailWindowMessage(handleLogWindowMessage);
+
+    // 监听历史日志数据请求
+    window.electronAPI.onLoadLogHistoryRequest(handleLogHistoryRequest);
+
+    console.log('已设置主窗口通信监听');
+   }
+ });
+
+ // 组件卸载时清理
+ onUnmounted(() => {
+   console.log('项目详情组件卸载');
+
+   // 移除窗口间通信监听
+   if (window.electronAPI) {
+     window.electronAPI.removeDetailWindowMessageListener();
+     window.electronAPI.removeLogHistoryListeners();
+     console.log('已移除主窗口通信监听');
+   }
+
+   // 断开日志store连接
+   logStore.disconnect();
+ });
 const buttonList = computed(() => {
   if (rightGroup.value) {
     return rightGroup.value.scripts;
@@ -379,9 +465,18 @@ const runProjectLog = async (params: any, name: any) => {
       if (success) {
         // 切换到当前日志标签页
         logStore.switchToLog(result.runId);
-        // 打开日志抽屉
-        logStore.openLogDrawer();
-        ElMessage.success('执行成功，日志已开始记录');
+        // 打开日志独立窗口
+        if (window.electronAPI) {
+          window.electronAPI.openDetailWindow({
+            windowId: `log-window`,
+            component: 'log-window',
+            title: `操作日志 - ${name}`,
+            params: {
+              logId: result.runId
+            }
+          });
+        }
+        ElMessage.success('执行成功，日志窗口已打开');
       } else {
         ElMessage.warning('执行成功，但日志连接失败');
       }
