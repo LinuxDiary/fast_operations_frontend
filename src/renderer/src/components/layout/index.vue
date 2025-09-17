@@ -36,7 +36,7 @@ import { useGuide } from '@/composables/useGuide';
 import router from '@/router';
 import { useUserStore } from '@/stores/user';
 import { useLogStore } from '@/stores/log';
-import { useDownloadStore } from '@/stores/download';
+import { SourceType, useDownloadStore } from '@/stores/download';
 import { useMenuStore } from '@/stores/menu';
 import { globalRecentItems } from '@/composables/useRecentItems';
 
@@ -121,7 +121,7 @@ const handleDownloadHistoryRequest = async (data: { downloadId: string }) => {
     if (window.electronAPI) {
       window.electronAPI.sendDownloadHistoryResponse({
         requestId: data.downloadId,
-        downloads: responseData
+        downloads: responseData,
       });
     }
 
@@ -133,7 +133,7 @@ const handleDownloadHistoryRequest = async (data: { downloadId: string }) => {
     if (window.electronAPI) {
       window.electronAPI.sendDownloadHistoryResponse({
         requestId: data.downloadId,
-        downloads: []
+        downloads: [],
       });
     }
   }
@@ -188,11 +188,37 @@ const handleDetailWindowMessage = (message: any) => {
       }
     }
   }
+  switch (message.type) {
+    case 'DELETE_LOG':
+      if (message.data?.log_id) {
+        // 删除指定日志
+        logStore.removeLog(message.data.log_id);
+      }
+      break;
 
+    case 'CLEAR_ALL_LOGS':
+      // 清空所有日志
+      logStore.clearAllLogs();
+      break;
+    case 'download':
+      //开启下载
+      handleDownloadStart(message.data);
+      break;
+  }
   // 处理来自日志窗口的消息
-  handleLogWindowMessage(message);
+  // handleLogWindowMessage(message);
 };
-
+const handleDownloadStart = (data: {
+  downloadId: string;
+  type: SourceType;
+  id: string;
+  name: string;
+  filename: string;
+  hostId?: string;
+  path?: string;
+}) => {
+  downloadStore.startDownload(data.downloadId, data.type, data.id, data.name, data.filename, data.hostId, data.path);
+};
 // 组件挂载时添加消息监听
 onMounted(() => {
   if (window.electronAPI) {

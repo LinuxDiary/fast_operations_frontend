@@ -67,6 +67,11 @@
                 <span v-else>-</span>
               </template>
             </el-table-column>
+            <el-table-column label="操作" width="80">
+              <template #default="scope">
+                <el-button size="small" type="primary" @click="handleDownload(scope.row)">下载</el-button>
+              </template>
+            </el-table-column>
           </el-table>
         </div>
       </div>
@@ -95,7 +100,8 @@ import { ElMessage } from 'element-plus';
 import { Refresh, Upload, Folder, Document } from '@element-plus/icons-vue';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import { ec2instance } from '@/api';
-
+import { SourceType, useDownloadStore } from '@renderer/stores/download';
+const downloadStore = useDownloadStore(); // 下载管理
 interface FileItem {
   name: string;
   type: string; // 'd' for directory, '-' for file
@@ -124,6 +130,45 @@ const emit = defineEmits<{
   'path-change': [path: string];
   'file-upload': [fileData: any];
 }>();
+
+const handleDownload = (file: FileItem) => {
+  console.log(file, 'file');
+  // 使用WebSocket下载功能
+  const isDirectory = file.type === 'd';
+  const filename = file.name
+    ? `host_${props.serverData?.id}_${file.name}${isDirectory ? '.zip' : ''}`
+    : `host_${props.serverData?.id}${isDirectory ? '.zip' : ''}`;
+  const downloadId = `host_${props.serverData?.id}_${Date.now()}`;
+  // props.serverData?.id?.includes('host_')
+  if (window.electronAPI) {
+    window.electronAPI.sendDetailWindowMessage({
+      targetWindowId: 'main',
+      message: {
+        type: 'download',
+        data: {
+          downloadId,
+          type: SourceType.HOST,
+          id: undefined,
+          name: file.name || `主机${props.serverData?.id}`,
+          filename,
+          hostId: props.serverData?.id,
+          path: currentPath.value + '/' + file.name,
+        },
+      },
+    });
+    ElMessage.success('已添加到下载队列');
+  }
+  // downloadStore.startDownload(
+  //   downloadId,
+  //   SourceType.HOST,
+  //   '',
+  //   file.name || `项目${props.serverData?.id}`,
+  //   filename,
+  //   props.serverData?.id,
+  //   currentPath.value + file.name
+  // );
+  // ElMessage.success('已添加到下载队列');
+};
 
 // 响应式数据
 const currentPath = ref<string>('/home');
@@ -758,15 +803,15 @@ defineExpose({
   font-size: 12px;
   height: 28px;
 
-  &.el-button--primary {
-    background-color: #0e639c;
-    border-color: #0e639c;
+  // &.el-button--primary {
+  //   background-color: #0e639c;
+  //   border-color: #0e639c;
 
-    &:hover {
-      background-color: #1177bb;
-      border-color: #1177bb;
-    }
-  }
+  //   &:hover {
+  //     background-color: #1177bb;
+  //     border-color: #1177bb;
+  //   }
+  // }
 }
 
 :deep(.el-select-dropdown) {
@@ -782,7 +827,7 @@ defineExpose({
     }
 
     &.selected {
-      background-color: #0e639c;
+      // background-color: #0e639c;
       color: #fff;
     }
   }

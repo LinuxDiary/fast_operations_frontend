@@ -350,15 +350,22 @@ const handleExport = async (item: any) => {
     // 使用WebSocket下载功能
     const filename = item.name ? `project_${item.name}_${item.id}.zip` : `project_${item.id}.zip`;
     const downloadId = `project_${item.id}_${Date.now()}`;
-    downloadStore.startDownload(
-      downloadId,
-      SourceType.PROJECT,
-      item.id.toString(),
-      item.name || `项目${item.id}`,
-      filename
-    );
-
-    ElMessage.success('已添加到下载队列');
+    if (window.electronAPI) {
+      window.electronAPI.sendDetailWindowMessage({
+        targetWindowId: 'main',
+        message: {
+          type: 'download',
+          data: {
+            downloadId,
+            type: SourceType.PROJECT,
+            id: item.id.toString(),
+            name: item.name || `项目${item.id}`,
+            filename,
+          },
+        },
+      });
+      ElMessage.success('已添加到下载队列');
+    }
   } catch (error) {
     console.error('导出项目失败:', error);
     ElMessage.error('导出项目失败');

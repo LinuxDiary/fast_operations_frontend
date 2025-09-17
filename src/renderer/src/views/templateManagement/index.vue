@@ -92,12 +92,10 @@
     @change="getData"
   />
   <!-- 添加模板 -->
-  <editTemplate ref="editTemplateRef" @callback="getCloseCallBack" />
   <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
 </template>
 <script setup lang="ts">
 import { ref, onMounted, reactive, computed, onUnmounted } from 'vue';
-import editTemplate from './editTemplate.vue';
 import { importTemplate, cloneTemplate, template } from '@/api';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
@@ -172,7 +170,6 @@ const getData = () => {
 //添加模板
 const editTempHandler = () => {
   // 新增项目模板按钮方法
-  editTemplateRef.value.open();
   if (window.electronAPI) {
     try {
       window.electronAPI.openDetailWindow({
@@ -290,7 +287,6 @@ const handleBatchDelete = () => {
       ElMessage.info('已取消删除');
     });
 };
-
 /**
  * 导出模板配置为二进制文件
  * @param {any} item - 模板项数据
@@ -300,15 +296,22 @@ const handleExport = async (item: any) => {
     // 使用WebSocket下载功能
     const filename = item.name ? `template_${item.name}_${item.id}.zip` : `template_${item.id}.zip`;
     const downloadId = `template_${item.id}_${Date.now()}`;
-    downloadStore.startDownload(
-      downloadId,
-      SourceType.TEMPLATE,
-      item.id.toString(),
-      item.name || `模板${item.id}`,
-      filename
-    );
-
-    ElMessage.success('已添加到下载队列');
+    if (window.electronAPI) {
+      window.electronAPI.sendDetailWindowMessage({
+        targetWindowId: 'main',
+        message: {
+          type: 'download',
+          data: {
+            downloadId,
+            type: SourceType.TEMPLATE,
+            id: item.id.toString(),
+            name: item.name || `模板${item.id}`,
+            filename,
+          },
+        },
+      });
+      ElMessage.success('已添加到下载队列');
+    }
   } catch (error) {
     console.error('导出模板失败:', error);
     ElMessage.error('导出模板失败');

@@ -433,9 +433,12 @@ const loadHistoryDownloads = async (targetDownloadId?: string) => {
     // 清空现有数据
     clearAllDownloadData();
 
-    // 添加历史下载数据
+    // 添加历史下载数据（按时间倒序添加，确保最新的在最上面）
     historyDownloads.forEach((downloadData: DownloadData) => {
-      updateDownloadData(downloadData);
+      // 直接添加到downloads Map
+      downloads.set(downloadData.download_id, downloadData);
+      // 按顺序添加到downloadIds数组（数据库已经按时间倒序返回）
+      downloadIds.value.push(downloadData.download_id);
     });
 
     // 如果指定了目标下载ID，切换到该下载

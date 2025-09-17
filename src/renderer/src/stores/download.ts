@@ -21,6 +21,7 @@ export enum SourceType {
   PROJECT = 'project',
   TEMPLATE = 'template',
   TASK = 'task',
+  HOST = 'host_file_download',
 }
 
 /**
@@ -113,15 +114,17 @@ export const useDownloadStore = defineStore('download', () => {
         // 创建可序列化的消息副本，移除不可克隆的属性
         const serializableMessage = {
           type: message.type,
-          data: message.data ? {
-            ...message.data,
-            chunks: undefined // 移除Uint8Array，因为它不能被克隆
-          } : undefined
+          data: message.data
+            ? {
+                ...message.data,
+                chunks: undefined, // 移除Uint8Array，因为它不能被克隆
+              }
+            : undefined,
         };
 
         window.electronAPI.sendDetailWindowMessage({
           targetWindowId: 'download-window',
-          message: serializableMessage
+          message: serializableMessage,
         });
       } catch (error) {
         console.error('发送消息到下载窗口失败:', error);
@@ -152,7 +155,7 @@ export const useDownloadStore = defineStore('download', () => {
         speed: dbDownload.speed,
         remaining_time: dbDownload.remaining_time,
         file_path: dbDownload.file_path,
-        temp_path: dbDownload.temp_path
+        temp_path: dbDownload.temp_path,
       }));
     } catch (error) {
       console.error('从数据库加载历史下载数据失败:', error);
@@ -200,7 +203,7 @@ export const useDownloadStore = defineStore('download', () => {
             total_chunks: data.totalChunks,
             mime_type: data.mimeType,
             speed: 0,
-            remaining_time: 0
+            remaining_time: 0,
           });
           currentDownloadId.value = data.downloadId;
 
@@ -218,7 +221,7 @@ export const useDownloadStore = defineStore('download', () => {
               status: 'downloading',
               speed: download.speed,
               remaining_time: download.remaining_time,
-              temp_path: download.temp_path
+              temp_path: download.temp_path,
             });
           } catch (error) {
             console.error('保存下载记录到数据库失败:', error);
@@ -227,7 +230,7 @@ export const useDownloadStore = defineStore('download', () => {
           // 发送消息给下载窗口
           sendMessageToDownloadWindow({
             type: 'DOWNLOAD_UPDATE',
-            data: download
+            data: download,
           });
         }
       },
@@ -262,7 +265,7 @@ export const useDownloadStore = defineStore('download', () => {
               await window.electronAPI.writeDownloadChunk({
                 downloadId: data.downloadId,
                 chunkIndex: data.chunkIndex,
-                chunkData: Array.from(bytes)
+                chunkData: Array.from(bytes),
               });
             } catch (error) {
               console.error('写入下载分片失败:', error);
@@ -283,7 +286,8 @@ export const useDownloadStore = defineStore('download', () => {
           const startTime = new Date(download.start_time).getTime();
           const elapsedTime = (now - startTime) / 1000; // 秒
           download.speed = elapsedTime > 0 ? download.downloaded_size / elapsedTime : 0;
-          download.remaining_time = download.speed > 0 ? (download.total_size - download.downloaded_size) / download.speed : 0;
+          download.remaining_time =
+            download.speed > 0 ? (download.total_size - download.downloaded_size) / download.speed : 0;
 
           // 保存到IndexedDB
           try {
@@ -299,7 +303,7 @@ export const useDownloadStore = defineStore('download', () => {
               status: 'downloading',
               speed: download.speed,
               remaining_time: download.remaining_time,
-              temp_path: download.temp_path
+              temp_path: download.temp_path,
             });
           } catch (error) {
             console.error('保存下载进度到数据库失败:', error);
@@ -308,7 +312,7 @@ export const useDownloadStore = defineStore('download', () => {
           // 发送消息给下载窗口
           sendMessageToDownloadWindow({
             type: 'DOWNLOAD_UPDATE',
-            data: download
+            data: download,
           });
         }
       },
@@ -329,7 +333,7 @@ export const useDownloadStore = defineStore('download', () => {
               const result = await window.electronAPI.completeDownload({
                 downloadId: data.downloadId,
                 filename: download.filename,
-                totalSize: download.total_size
+                totalSize: download.total_size,
               });
 
               download.file_path = result.filePath;
@@ -352,15 +356,14 @@ export const useDownloadStore = defineStore('download', () => {
                 speed: download.speed,
                 remaining_time: 0,
                 file_path: download.file_path,
-                completed_at: Date.now()
+                completed_at: Date.now(),
               });
 
               // 发送消息给下载窗口
               sendMessageToDownloadWindow({
                 type: 'DOWNLOAD_COMPLETE',
-                data: download
+                data: download,
               });
-
             } catch (error) {
               console.error('完成下载失败:', error);
               download.status = DownloadStatus.ERROR;
@@ -400,7 +403,7 @@ export const useDownloadStore = defineStore('download', () => {
               status: 'failed',
               speed: download.speed,
               remaining_time: 0,
-              error_message: download.error_message
+              error_message: download.error_message,
             });
           } catch (error) {
             console.error('保存下载错误到数据库失败:', error);
@@ -409,7 +412,7 @@ export const useDownloadStore = defineStore('download', () => {
           // 发送消息给下载窗口
           sendMessageToDownloadWindow({
             type: 'DOWNLOAD_UPDATE',
-            data: download
+            data: download,
           });
 
           errorDownload(data.downloadId, data.msg);
@@ -434,7 +437,9 @@ export const useDownloadStore = defineStore('download', () => {
     sourceType: SourceType,
     sourceId: string,
     sourceName?: string,
-    filename?: string
+    filename?: string,
+    hostId?: string,
+    path?: string
   ) => {
     if (!socketManager.isConnected(NAMESPACE)) {
       console.warn('Socket未连接，无法开始下载');
@@ -453,18 +458,38 @@ export const useDownloadStore = defineStore('download', () => {
           source_name: sourceName,
         });
       }
-
+      interface StartDownloadParams {
+        downloadId: string;
+        type: SourceType;
+        path?: string;
+        host_id?: string;
+        cloud_host_id?: string;
+      }
       currentDownloadId.value = id;
-
-      // 发送下载请求
-      socketManager.emit(NAMESPACE, 'start_download', {
-        downloadId: downloadId,
-        type: sourceType,
-        id: sourceId,
-        // downloadId: id,
-        // type: sourceType,
-        // id: sourceId
-      });
+      if (path) {
+        const params: StartDownloadParams = {
+          downloadId: downloadId,
+          type: sourceType,
+          path: path,
+        };
+        if (hostId?.includes('server_')) {
+          params.host_id = hostId.replace('server_', '');
+        }
+        if (hostId?.includes('host_')) {
+          params.cloud_host_id = hostId.replace('host_', '');
+        }
+        socketManager.emit(NAMESPACE, 'start_download', params);
+      } else {
+        // 发送下载请求
+        socketManager.emit(NAMESPACE, 'start_download', {
+          downloadId: downloadId,
+          type: sourceType,
+          id: sourceId,
+          // downloadId: id,
+          // type: sourceType,
+          // id: sourceId
+        });
+      }
 
       openDownloadDrawer();
 
@@ -694,7 +719,7 @@ export const useDownloadStore = defineStore('download', () => {
       windowId: `download-window`,
       component: 'download-window',
       title: '下载管理',
-      params: {}
+      params: {},
     });
   };
 
@@ -706,7 +731,7 @@ export const useDownloadStore = defineStore('download', () => {
       windowId: `download-window`,
       component: 'download-window',
       title: '下载管理',
-      params: {}
+      params: {},
     });
   };
 
@@ -819,8 +844,6 @@ export const useDownloadStore = defineStore('download', () => {
 
     return success;
   };
-
-
 
   return {
     // 响应式数据
