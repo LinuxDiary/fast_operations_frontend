@@ -39,7 +39,7 @@
       <div class="file-list-section" v-if="props.serverData && fileList.length > 0">
         <el-divider>文件列表</el-divider>
         <div class="file-table" v-loading="fileListLoading">
-          <el-table :data="fileList" style="width: 100%" @row-click="handleFileClick">
+          <el-table :data="fileList" style="width: 100%" @row-dblclick="handleFileClick">
             <el-table-column prop="name" label="名称" min-width="120">
               <template #default="scope">
                 <div class="file-name-cell">
@@ -135,7 +135,7 @@ const hasError = ref(false);
 
 // 处理路径变化
 const handlePathChange = () => {
-  if (props.serverData?.instance_id && currentPath.value) {
+  if (currentPath.value) {
     emit('path-change', currentPath.value);
 
     // 清除之前的防抖定时器
@@ -162,7 +162,7 @@ const getFileList = async () => {
   // 检查服务器类型
   const isCloudHost = props.serverData?.id?.includes('host_');
   const isServer = props.serverData?.id?.includes('server_');
-  
+
   if (!isCloudHost && !isServer) {
     console.log('非云主机或服务器，跳过文件列表获取');
     return;
@@ -176,7 +176,7 @@ const getFileList = async () => {
     });
     return;
   }
-  
+
   if (isServer && !currentPath.value) {
     console.log('服务器获取文件列表条件不满足:', {
       currentPath: currentPath.value,
@@ -225,7 +225,7 @@ const getFileList = async () => {
   try {
     let requestParams: any;
     let response: any;
-    
+
     if (isServer) {
       // 服务器获取文件列表
       const hostId = props.serverData.id.replace('server_', '');
@@ -233,23 +233,23 @@ const getFileList = async () => {
         host_id: hostId,
         path: currentPath.value,
       };
-      
+
       console.log('调用服务器listFiles API:', requestParams);
-      
+
       // 设置请求超时
       const timeoutId = setTimeout(() => {
         if (currentRequest) {
           currentRequest.abort();
         }
       }, 10000); // 10秒超时
-      
+
       response = await Promise.race([
         ec2instance.getFileList(requestParams),
         new Promise((_, reject) => {
           setTimeout(() => reject(new Error('请求超时')), 10000);
         }),
       ]);
-      
+
       clearTimeout(timeoutId);
     } else {
       // 云主机获取文件列表
@@ -273,7 +273,7 @@ const getFileList = async () => {
           setTimeout(() => reject(new Error('请求超时')), 10000);
         }),
       ]);
-      
+
       clearTimeout(timeoutId);
     }
 
@@ -332,6 +332,7 @@ const getFileList = async () => {
 
 // 处理文件点击
 const handleFileClick = (file: FileItem) => {
+  // 只有点击目录类型的文件才处理路径变化
   if (file.type === 'd') {
     if (file.name === '..') {
       // 返回上级目录
@@ -343,11 +344,20 @@ const handleFileClick = (file: FileItem) => {
         currentPath.value = '/';
       }
     } else {
-      // 进入子目录
-      currentPath.value = currentPath.value.endsWith('/')
-        ? currentPath.value + file.name
-        : currentPath.value + '/' + file.name;
+      // 进入子目录 - 确保路径正确拼接
+      let newPath = currentPath.value;
+      // 确保路径以/结尾，然后添加目录名
+      if (!newPath.endsWith('/')) {
+        newPath += '/';
+      }
+      // 避免双斜杠
+      if (newPath === '/') {
+        currentPath.value = '/' + file.name;
+      } else {
+        currentPath.value = newPath + file.name;
+      }
     }
+    // 路径变化后重新获取文件列表
     handlePathChange();
   }
 };
@@ -357,7 +367,7 @@ const handleUpload = () => {
   // 检查服务器类型
   const isCloudHost = props.serverData?.id?.includes('host_');
   const isServer = props.serverData?.id?.includes('server_');
-  
+
   if (!isCloudHost && !isServer) {
     ElMessage.warning('不支持的服务器类型，无法上传文件');
     return;
@@ -368,7 +378,7 @@ const handleUpload = () => {
     ElMessage.warning('服务器数据不可用');
     return;
   }
-  
+
   uploadDialogRef.value?.open();
 };
 
@@ -380,7 +390,7 @@ const handleFileUpload = async (formData: FormData) => {
   // 检查服务器类型
   const isCloudHost = props.serverData?.id?.includes('host_');
   const isServer = props.serverData?.id?.includes('server_');
-  
+
   if (!isCloudHost && !isServer) {
     ElMessage.warning('不支持的服务器类型，无法上传文件');
     return;
@@ -391,7 +401,7 @@ const handleFileUpload = async (formData: FormData) => {
     ElMessage.error('服务器数据或路径不可用');
     return;
   }
-  
+
   if (isServer && !currentPath.value) {
     ElMessage.error('路径不可用');
     return;
@@ -809,9 +819,9 @@ defineExpose({
     th {
       background-color: #252526;
       border-bottom: 1px solid #333;
-      color: #cccccc;
-      font-size: 11px;
-      font-weight: 500;
+      color: #151313;
+      font-size: 14px;
+      font-weight: 600;
     }
   }
 
@@ -820,10 +830,6 @@ defineExpose({
       background-color: #1e1e1e;
       cursor: pointer;
 
-      &:hover {
-        background-color: #37373d !important;
-      }
-
       td {
         border-bottom: 1px solid #2d2d30;
         color: #e4e6ea;
@@ -831,11 +837,28 @@ defineExpose({
         font-family: 'Consolas', 'Monaco', monospace;
       }
     }
+
+    tr:hover {
+      background-color: #808080 !important;
+    }
+
+    tr:hover td {
+      background-color: #808080 !important;
+    }
   }
 
   .el-table__empty-block {
     background-color: #1e1e1e;
     color: #999;
+  }
+}
+:deep(.file-list-table) {
+  .el-table__row:hover {
+    background-color: #f5f7fa !important;
+  }
+
+  .el-table__row:hover td {
+    background-color: #f5f7fa !important;
   }
 }
 </style>
