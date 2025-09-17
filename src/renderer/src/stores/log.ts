@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, reactive } from 'vue';
 import { socketManager } from '@/utils/socketManager';
+import { logDatabase, type LogData as DatabaseLogData } from '@/utils/logDatabase';
 
 // 滚动事件类型
 type ScrollCallback = (logId: string) => void;
@@ -57,6 +58,14 @@ interface LogData {
 }
 
 /**
+ * 窗口间通信消息类型
+ */
+interface LogWindowMessage {
+  type: 'LOG_UPDATE' | 'LOG_COMPLETE' | 'LOG_DELETED' | 'LOAD_HISTORY' | 'CLEAR_ALL';
+  data?: LogData | { log_id: string } | { logIds: string[] };
+}
+
+/**
  * 日志存储管理
  */
 export const useLogStore = defineStore('log', () => {
@@ -64,6 +73,7 @@ export const useLogStore = defineStore('log', () => {
   const currentLogId = ref<string>('');
   const logs = reactive<Map<string, LogData>>(new Map());
   const logIds = ref<string[]>([]);
+  const isSocketInitialized = ref(false);
 
   const NAMESPACE = '/command';
   const HANDLER_ID = 'log';
@@ -72,6 +82,16 @@ export const useLogStore = defineStore('log', () => {
    * 初始化Socket连接
    */
   const initSocket = () => {
+    // 防止重复初始化
+    if (isSocketInitialized.value) {
+      console.log('Socket已经初始化，跳过重复初始化');
+      return;
+    }
+
+    // 先移除可能存在的旧监听器
+    socketManager.off(NAMESPACE, 'logs', `${HANDLER_ID}_logs`);
+    socketManager.off(NAMESPACE, 'complete', `${HANDLER_ID}_complete`);
+
     // 注册日志数据监听器
     socketManager.on(
       NAMESPACE,
@@ -91,6 +111,45 @@ export const useLogStore = defineStore('log', () => {
       },
       `${HANDLER_ID}_complete`
     );
+
+    isSocketInitialized.value = true;
+    console.log('Socket初始化完成');
+  };
+
+  /**
+   * 发送消息给日志窗口
+   * @param message 消息内容
+   */
+  const sendMessageToLogWindow = (message: LogWindowMessage) => {
+    if (window.electronAPI) {
+      window.electronAPI.sendDetailWindowMessage({
+        targetWindowId: 'log-window',
+        message
+      });
+    }
+  };
+
+  /**
+   * 从IndexedDB加载历史日志数据
+   */
+  const loadHistoryFromDatabase = async (): Promise<LogData[]> => {
+    try {
+      const dbLogs = await logDatabase.getAllLogs();
+      return dbLogs.map(dbLog => ({
+        cmd: dbLog.cmd,
+        start_time: dbLog.start_time,
+        stdout: dbLog.stdout,
+        stderr: dbLog.stderr,
+        log_id: dbLog.log_id,
+        end_time: dbLog.end_time,
+        status: dbLog.status,
+        button_name: dbLog.button_name,
+        button_id: dbLog.button_id
+      }));
+    } catch (error) {
+      console.error('从数据库加载历史日志失败:', error);
+      return [];
+    }
   };
 
   /**
@@ -142,7 +201,7 @@ export const useLogStore = defineStore('log', () => {
    * 更新日志数据
    * @param data 日志数据
    */
-  const updateLog = (data: LogData) => {
+  const updateLog = async (data: LogData) => {
     if (!data.log_id) {
       console.warn('收到无效的日志数据，缺少log_id');
       return;
@@ -150,9 +209,11 @@ export const useLogStore = defineStore('log', () => {
 
     // 更新或创建日志记录
     const existingLog = logs.get(data.log_id);
+    let updatedLog: LogData;
+    
     if (existingLog) {
       // 更新现有日志，累加stdout和stderr内容
-      const updatedLog = {
+      updatedLog = {
         ...existingLog,
         ...data,
         // 累加stdout内容
@@ -163,16 +224,30 @@ export const useLogStore = defineStore('log', () => {
         button_name: existingLog.button_name || data.button_name,
         button_id: existingLog.button_id || data.button_id,
       };
-      logs.set(data.log_id, updatedLog);
     } else {
       // 创建新日志记录
-      logs.set(data.log_id, { ...data, status: 'running' });
+      updatedLog = { ...data, status: 'running' };
     }
+    
+    logs.set(data.log_id, updatedLog);
 
     // 确保日志ID在列表中
     if (!logIds.value.includes(data.log_id)) {
       logIds.value.push(data.log_id);
     }
+
+    // 保存到IndexedDB
+    try {
+      await logDatabase.saveLog(updatedLog);
+    } catch (error) {
+      console.error('保存日志到数据库失败:', error);
+    }
+
+    // 发送消息给日志窗口
+    sendMessageToLogWindow({
+      type: 'LOG_UPDATE',
+      data: updatedLog
+    });
 
     // 触发滚动到底部事件
     triggerScrollToBottom(data.log_id);
@@ -183,7 +258,7 @@ export const useLogStore = defineStore('log', () => {
    * @param logId 日志ID
    * @param endTime 完成时间
    */
-  const completeLog = (logId: string, endTime: string) => {
+  const completeLog = async (logId: string, endTime: string) => {
     const existingLog = logs.get(logId);
     if (existingLog) {
       const updatedLog = {
@@ -192,6 +267,20 @@ export const useLogStore = defineStore('log', () => {
         status: 'completed' as const,
       };
       logs.set(logId, updatedLog);
+      
+      // 保存到IndexedDB
+      try {
+        await logDatabase.saveLog(updatedLog);
+      } catch (error) {
+        console.error('保存完成状态到数据库失败:', error);
+      }
+      
+      // 发送消息给日志窗口
+      sendMessageToLogWindow({
+        type: 'LOG_COMPLETE',
+        data: updatedLog
+      });
+      
       console.log(`日志 ${logId} 已完成`);
     } else {
       console.warn(`尝试完成不存在的日志: ${logId}`);
@@ -227,7 +316,7 @@ export const useLogStore = defineStore('log', () => {
    * 清除指定日志
    * @param logId 日志ID
    */
-  const removeLog = (logId: string) => {
+  const removeLog = async (logId: string) => {
     logs.delete(logId);
     const index = logIds.value.indexOf(logId);
     if (index > -1) {
@@ -238,22 +327,73 @@ export const useLogStore = defineStore('log', () => {
     if (currentLogId.value === logId) {
       currentLogId.value = logIds.value.length > 0 ? logIds.value[0] : '';
     }
+    
+    // 从IndexedDB删除
+    try {
+      await logDatabase.deleteLog(logId);
+    } catch (error) {
+      console.error('从数据库删除日志失败:', error);
+    }
+    
+    // 发送消息给日志窗口
+    sendMessageToLogWindow({
+      type: 'LOG_DELETED',
+      data: { log_id: logId }
+    });
   };
 
   /**
    * 清除所有日志
    */
-  const clearAllLogs = () => {
+  const clearAllLogs = async () => {
+    const clearedLogIds = [...logIds.value];
+    
     logs.clear();
     logIds.value = [];
     currentLogId.value = '';
+    
+    // 从IndexedDB清除所有数据
+    try {
+      await logDatabase.clearAllLogs();
+    } catch (error) {
+      console.error('清空数据库日志失败:', error);
+    }
+    
+    // 发送消息给日志窗口
+    sendMessageToLogWindow({
+      type: 'CLEAR_ALL',
+      data: { logIds: clearedLogIds }
+    });
   };
 
   /**
-   * 打开日志抽屉
+   * 打开日志窗口
+   * @param logId 日志ID（可选）
+   * @param title 窗口标题（可选）
+   */
+  const openLogWindow = (logId?: string, title?: string) => {
+    if (window.electronAPI) {
+      const windowTitle = title || '操作日志';
+      const params: any = {
+        component: 'log-window',
+        title: windowTitle,
+        path: '/log-window',
+      };
+
+      if (logId) {
+        params.logId = logId;
+      }
+
+      window.electronAPI.openDetailWindow(params);
+    }
+  };
+
+  /**
+   * 打开日志抽屉（保持兼容性）
+   * @deprecated 建议使用 openLogWindow
    */
   const openLogDrawer = () => {
-    logDrawerVisibel.value = true;
+    openLogWindow();
   };
 
   /**
@@ -278,6 +418,10 @@ export const useLogStore = defineStore('log', () => {
     // 移除事件监听器
     socketManager.off(NAMESPACE, 'logs', `${HANDLER_ID}_logs`);
     socketManager.off(NAMESPACE, 'complete', `${HANDLER_ID}_complete`);
+    
+    // 重置初始化标志
+    isSocketInitialized.value = false;
+    console.log('Socket连接已断开');
   };
 
   return {
@@ -301,7 +445,12 @@ export const useLogStore = defineStore('log', () => {
     scrollEventManager,
     clearAllLogs,
     openLogDrawer,
+    openLogWindow,
     closeLogDrawer,
     disconnect,
+    
+    // 新增方法
+    loadHistoryFromDatabase,
+    sendMessageToLogWindow,
   };
 });

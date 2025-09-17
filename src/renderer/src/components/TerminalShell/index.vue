@@ -151,13 +151,13 @@ const setupCopyPaste = () => {
         return false; // 阻止默认行为
       }
     }
-    
+
     // 检查是否是粘贴操作 (Ctrl+V 或 Cmd+V)
     if ((event.ctrlKey || event.metaKey) && event.code === 'KeyV' && event.type === 'keydown') {
       pasteFromClipboard();
       return false; // 阻止默认行为
     }
-    
+
     return true; // 允许其他键盘事件正常处理
   });
 };
@@ -195,7 +195,7 @@ const copyToClipboard = async (text: string) => {
 const pasteFromClipboard = async () => {
   try {
     let text = '';
-    
+
     if (navigator.clipboard && window.isSecureContext) {
       // 使用现代 Clipboard API
       text = await navigator.clipboard.readText();
@@ -204,7 +204,7 @@ const pasteFromClipboard = async () => {
       ElMessage.info('请使用右键菜单粘贴或按 Ctrl+Shift+V');
       return;
     }
-    
+
     if (text && terminal) {
       // 如果SSH已连接，直接发送到服务器
       if (isSSHReady && socket) {
