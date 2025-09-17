@@ -210,7 +210,7 @@ export const useLogStore = defineStore('log', () => {
     // 更新或创建日志记录
     const existingLog = logs.get(data.log_id);
     let updatedLog: LogData;
-    
+
     if (existingLog) {
       // 更新现有日志，累加stdout和stderr内容
       updatedLog = {
@@ -228,7 +228,7 @@ export const useLogStore = defineStore('log', () => {
       // 创建新日志记录
       updatedLog = { ...data, status: 'running' };
     }
-    
+
     logs.set(data.log_id, updatedLog);
 
     // 确保日志ID在列表中
@@ -267,20 +267,20 @@ export const useLogStore = defineStore('log', () => {
         status: 'completed' as const,
       };
       logs.set(logId, updatedLog);
-      
+
       // 保存到IndexedDB
       try {
         await logDatabase.saveLog(updatedLog);
       } catch (error) {
         console.error('保存完成状态到数据库失败:', error);
       }
-      
+
       // 发送消息给日志窗口
       sendMessageToLogWindow({
         type: 'LOG_COMPLETE',
         data: updatedLog
       });
-      
+
       console.log(`日志 ${logId} 已完成`);
     } else {
       console.warn(`尝试完成不存在的日志: ${logId}`);
@@ -327,14 +327,14 @@ export const useLogStore = defineStore('log', () => {
     if (currentLogId.value === logId) {
       currentLogId.value = logIds.value.length > 0 ? logIds.value[0] : '';
     }
-    
+
     // 从IndexedDB删除
     try {
       await logDatabase.deleteLog(logId);
     } catch (error) {
       console.error('从数据库删除日志失败:', error);
     }
-    
+
     // 发送消息给日志窗口
     sendMessageToLogWindow({
       type: 'LOG_DELETED',
@@ -347,18 +347,18 @@ export const useLogStore = defineStore('log', () => {
    */
   const clearAllLogs = async () => {
     const clearedLogIds = [...logIds.value];
-    
+
     logs.clear();
     logIds.value = [];
     currentLogId.value = '';
-    
+
     // 从IndexedDB清除所有数据
     try {
       await logDatabase.clearAllLogs();
     } catch (error) {
       console.error('清空数据库日志失败:', error);
     }
-    
+
     // 发送消息给日志窗口
     sendMessageToLogWindow({
       type: 'CLEAR_ALL',
@@ -418,7 +418,7 @@ export const useLogStore = defineStore('log', () => {
     // 移除事件监听器
     socketManager.off(NAMESPACE, 'logs', `${HANDLER_ID}_logs`);
     socketManager.off(NAMESPACE, 'complete', `${HANDLER_ID}_complete`);
-    
+
     // 重置初始化标志
     isSocketInitialized.value = false;
     console.log('Socket连接已断开');
@@ -448,7 +448,7 @@ export const useLogStore = defineStore('log', () => {
     openLogWindow,
     closeLogDrawer,
     disconnect,
-    
+
     // 新增方法
     loadHistoryFromDatabase,
     sendMessageToLogWindow,

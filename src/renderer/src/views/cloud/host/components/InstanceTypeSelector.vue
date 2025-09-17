@@ -56,7 +56,7 @@
             :data="paginatedData"
             :row-config="{ keyField: 'InstanceType', isHover: true }"
             :column-config="{ resizable: true }"
-            :sort-config="{ multiple: true, remote: false }"
+            :sort-config="{ multiple: false, remote: false }"
             id="instanceTypeSelectorStorage"
             height="500"
             @cell-click="handleCellClick"
@@ -66,7 +66,7 @@
           >
             <vxe-column type="radio" width="50" fixed="left"></vxe-column>
 
-            <vxe-column field="InstanceType" title="实例类型" sortable min-width="150" show-overflow="tooltip">
+            <vxe-column field="InstanceType" title="实例类型" sortable width="150" show-overflow="tooltip">
               <template #default="{ row }">
                 <div class="instance-type-cell">
                   <span class="instance-type-name">{{ row.InstanceType }}</span>
@@ -76,18 +76,20 @@
             </vxe-column>
 
             <vxe-column field="VCpuInfo.DefaultVCpus" title="CPU" sortable width="100">
-              <template #default="{ row }">
-                {{ row.VCpuInfo?.DefaultVCpus || 0 }}vCPU
-              </template>
+              <template #default="{ row }"> {{ row.VCpuInfo?.DefaultVCpus || 0 }}vCPU </template>
             </vxe-column>
 
             <vxe-column field="MemoryInfo.SizeInMiB" title="内存" sortable width="100">
-              <template #default="{ row }">
-                {{ Math.round((row.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB
-              </template>
+              <template #default="{ row }"> {{ Math.round((row.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB </template>
             </vxe-column>
 
-            <vxe-column field="ProcessorInfo.Manufacturer" title="处理器" sortable width="120" show-overflow="tooltip"></vxe-column>
+            <vxe-column
+              field="ProcessorInfo.Manufacturer"
+              title="处理器"
+              sortable
+              width="120"
+              show-overflow="tooltip"
+            ></vxe-column>
 
             <vxe-column field="ProcessorInfo.SupportedArchitectures" title="架构" sortable width="120">
               <template #default="{ row }">
@@ -95,7 +97,13 @@
               </template>
             </vxe-column>
 
-            <vxe-column field="NetworkInfo.NetworkPerformance" title="网络性能" sortable width="150" show-overflow="tooltip"></vxe-column>
+            <vxe-column
+              field="NetworkInfo.NetworkPerformance"
+              title="网络性能"
+              sortable
+              width="150"
+              show-overflow="tooltip"
+            ></vxe-column>
 
             <vxe-column field="CurrentGeneration" title="代次" sortable width="100">
               <template #default="{ row }">
@@ -112,11 +120,9 @@
               </template>
             </vxe-column>
 
-            <vxe-column field="InstanceStorageSupported" title="存储类型" sortable width="150">
+            <vxe-column field="InstanceStorageInfo.TotalSizeInGB" title="存储类型" sortable width="150">
               <template #default="{ row }">
-                {{ row.InstanceStorageSupported
-                  ? `${row.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD`
-                  : 'EBS存储' }}
+                {{ row.InstanceStorageSupported ? `${row.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD` : 'EBS存储' }}
               </template>
             </vxe-column>
 
@@ -179,8 +185,50 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="处理器">
-              <el-input v-model="filterForm.processor" placeholder="搜索处理器" clearable />
+            <el-form-item label="处理器制造商">
+              <el-select
+                v-model="filterForm.processorManufacturer"
+                placeholder="选择处理器制造商"
+                clearable
+                multiple
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="manufacturer in processorManufacturerOptions"
+                  :key="manufacturer"
+                  :label="manufacturer"
+                  :value="manufacturer"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="CPU范围">
+              <div style="display: flex; gap: 8px; align-items: center; width: 100%">
+                <el-select v-model="filterForm.cpuMin" placeholder="最小CPU" clearable style="flex: 1">
+                  <el-option v-for="cpu in cpuOptions" :key="cpu" :label="`${cpu}vCPU`" :value="cpu" />
+                </el-select>
+                <span>-</span>
+                <el-select v-model="filterForm.cpuMax" placeholder="最大CPU" clearable style="flex: 1">
+                  <el-option v-for="cpu in cpuOptions" :key="cpu" :label="`${cpu}vCPU`" :value="cpu" />
+                </el-select>
+              </div>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="内存范围">
+              <div style="display: flex; gap: 8px; align-items: center; width: 100%">
+                <el-select v-model="filterForm.memoryMin" placeholder="最小内存" clearable style="flex: 1">
+                  <el-option v-for="memory in memoryOptions" :key="memory" :label="`${memory}GB`" :value="memory" />
+                </el-select>
+                <span>-</span>
+                <el-select v-model="filterForm.memoryMax" placeholder="最大内存" clearable style="flex: 1">
+                  <el-option v-for="memory in memoryOptions" :key="memory" :label="`${memory}GB`" :value="memory" />
+                </el-select>
+              </div>
             </el-form-item>
           </el-col>
         </el-row>
@@ -188,7 +236,13 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="架构">
-              <el-select v-model="filterForm.architecture" placeholder="选择架构" clearable multiple style="width: 100%">
+              <el-select
+                v-model="filterForm.architecture"
+                placeholder="选择架构"
+                clearable
+                multiple
+                style="width: 100%"
+              >
                 <el-option v-for="arch in architectureOptions" :key="arch" :label="arch" :value="arch" />
               </el-select>
             </el-form-item>
@@ -228,14 +282,26 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="虚拟化类型">
-              <el-select v-model="filterForm.virtualizationType" placeholder="选择虚拟化类型" clearable multiple style="width: 100%">
+              <el-select
+                v-model="filterForm.virtualizationType"
+                placeholder="选择虚拟化类型"
+                clearable
+                multiple
+                style="width: 100%"
+              >
                 <el-option v-for="vType in virtualizationTypeOptions" :key="vType" :label="vType" :value="vType" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="Hypervisor">
-              <el-select v-model="filterForm.hypervisor" placeholder="选择Hypervisor" clearable multiple style="width: 100%">
+              <el-select
+                v-model="filterForm.hypervisor"
+                placeholder="选择Hypervisor"
+                clearable
+                multiple
+                style="width: 100%"
+              >
                 <el-option v-for="hyper in hypervisorOptions" :key="hyper" :label="hyper" :value="hyper" />
               </el-select>
             </el-form-item>
@@ -254,7 +320,12 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="专用主机">
-              <el-select v-model="filterForm.dedicatedHost" placeholder="选择专用主机支持" clearable style="width: 100%">
+              <el-select
+                v-model="filterForm.dedicatedHost"
+                placeholder="选择专用主机支持"
+                clearable
+                style="width: 100%"
+              >
                 <el-option label="全部" value="" />
                 <el-option label="支持" value="true" />
                 <el-option label="不支持" value="false" />
@@ -272,50 +343,50 @@
       </template>
     </el-dialog>
 
-  <!-- 选中实例类型信息显示 -->
-  <div v-if="selectedInstanceInfo" class="selected-instance-info">
-    <!-- <div class="info-title">选中的实例类型信息</div> -->
-    <div class="info-content">
-      <div class="info-item">
-        <span class="info-label">实例类型:</span>
-        <span class="info-value">{{ selectedInstanceInfo.InstanceType }}</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">CPU:</span>
-        <span class="info-value">{{ selectedInstanceInfo.VCpuInfo?.DefaultVCpus || 0 }}vCPU</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">内存:</span>
-        <span class="info-value">{{ Math.round((selectedInstanceInfo.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">处理器:</span>
-        <span class="info-value">{{ selectedInstanceInfo.ProcessorInfo?.Manufacturer || '未知' }}</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">架构:</span>
-        <span class="info-value">{{
-          selectedInstanceInfo.ProcessorInfo?.SupportedArchitectures?.join(', ') || '未知'
-        }}</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">网络性能:</span>
-        <span class="info-value">{{ selectedInstanceInfo.NetworkInfo?.NetworkPerformance || '未知' }}</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">存储类型:</span>
-        <span class="info-value">{{
-          selectedInstanceInfo.InstanceStorageSupported
-            ? `${selectedInstanceInfo.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD`
-            : 'EBS存储'
-        }}</span>
-      </div>
-      <div class="info-item" v-if="selectedInstanceInfo.isCustom">
-        <span class="info-label">类型:</span>
-        <span class="info-value custom-tag">自定义实例</span>
+    <!-- 选中实例类型信息显示 -->
+    <div v-if="selectedInstanceInfo" class="selected-instance-info">
+      <!-- <div class="info-title">选中的实例类型信息</div> -->
+      <div class="info-content">
+        <div class="info-item">
+          <span class="info-label">实例类型:</span>
+          <span class="info-value">{{ selectedInstanceInfo.InstanceType }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">CPU:</span>
+          <span class="info-value">{{ selectedInstanceInfo.VCpuInfo?.DefaultVCpus || 0 }}vCPU</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">内存:</span>
+          <span class="info-value">{{ Math.round((selectedInstanceInfo.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">处理器:</span>
+          <span class="info-value">{{ selectedInstanceInfo.ProcessorInfo?.Manufacturer || '未知' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">架构:</span>
+          <span class="info-value">{{
+            selectedInstanceInfo.ProcessorInfo?.SupportedArchitectures?.join(', ') || '未知'
+          }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">网络性能:</span>
+          <span class="info-value">{{ selectedInstanceInfo.NetworkInfo?.NetworkPerformance || '未知' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">存储类型:</span>
+          <span class="info-value">{{
+            selectedInstanceInfo.InstanceStorageSupported
+              ? `${selectedInstanceInfo.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD`
+              : 'EBS存储'
+          }}</span>
+        </div>
+        <div class="info-item" v-if="selectedInstanceInfo.isCustom">
+          <span class="info-label">类型:</span>
+          <span class="info-value custom-tag">自定义实例</span>
+        </div>
       </div>
     </div>
-  </div>
   </div>
 </template>
 
@@ -384,6 +455,12 @@ const filterForm = ref({
   hypervisor: [] as string[],
   hibernation: '',
   dedicatedHost: '',
+  // 新增筛选项
+  cpuMin: null as number | null,
+  cpuMax: null as number | null,
+  memoryMin: null as number | null,
+  memoryMax: null as number | null,
+  processorManufacturer: [] as string[],
 });
 
 // 计算属性实现v-model
@@ -430,6 +507,40 @@ const hypervisorOptions = computed(() => {
   return Array.from(hypervisors).sort();
 });
 
+// 处理器制造商选项
+const processorManufacturerOptions = computed(() => {
+  const manufacturers = new Set<string>();
+  allInstanceTypes.value.forEach(item => {
+    if (item.ProcessorInfo?.Manufacturer) {
+      manufacturers.add(item.ProcessorInfo.Manufacturer);
+    }
+  });
+  return Array.from(manufacturers).sort();
+});
+
+// CPU范围选项
+const cpuOptions = computed(() => {
+  const cpus = new Set<number>();
+  allInstanceTypes.value.forEach(item => {
+    if (item.VCpuInfo?.DefaultVCpus) {
+      cpus.add(item.VCpuInfo.DefaultVCpus);
+    }
+  });
+  return Array.from(cpus).sort((a, b) => a - b);
+});
+
+// 内存范围选项
+const memoryOptions = computed(() => {
+  const memories = new Set<number>();
+  allInstanceTypes.value.forEach(item => {
+    if (item.MemoryInfo?.SizeInMiB) {
+      const memoryGB = Math.round(item.MemoryInfo.SizeInMiB / 1024);
+      memories.add(memoryGB);
+    }
+  });
+  return Array.from(memories).sort((a, b) => a - b);
+});
+
 // 计算属性：获取选中的实例类型信息
 const selectedInstanceInfo = computed(() => {
   if (!props.modelValue || !allInstanceTypes.value.length) {
@@ -472,10 +583,40 @@ const filteredData = computed(() => {
     data = data.filter(item => item.InstanceType?.toLowerCase().includes(keyword));
   }
 
-  // 处理器筛选
-  if (filterForm.value.processor) {
-    const keyword = filterForm.value.processor.toLowerCase();
-    data = data.filter(item => item.ProcessorInfo?.Manufacturer?.toLowerCase().includes(keyword));
+  // 处理器制造商筛选
+  if (filterForm.value.processorManufacturer.length > 0) {
+    data = data.filter(item => {
+      const manufacturer = item.ProcessorInfo?.Manufacturer;
+      return manufacturer && filterForm.value.processorManufacturer.includes(manufacturer);
+    });
+  }
+
+  // CPU范围筛选
+  if (filterForm.value.cpuMin !== null) {
+    data = data.filter(item => {
+      const cpu = item.VCpuInfo?.DefaultVCpus || 0;
+      return cpu >= filterForm.value.cpuMin!;
+    });
+  }
+  if (filterForm.value.cpuMax !== null) {
+    data = data.filter(item => {
+      const cpu = item.VCpuInfo?.DefaultVCpus || 0;
+      return cpu <= filterForm.value.cpuMax!;
+    });
+  }
+
+  // 内存范围筛选
+  if (filterForm.value.memoryMin !== null) {
+    data = data.filter(item => {
+      const memory = Math.round((item.MemoryInfo?.SizeInMiB || 0) / 1024);
+      return memory >= filterForm.value.memoryMin!;
+    });
+  }
+  if (filterForm.value.memoryMax !== null) {
+    data = data.filter(item => {
+      const memory = Math.round((item.MemoryInfo?.SizeInMiB || 0) / 1024);
+      return memory <= filterForm.value.memoryMax!;
+    });
   }
 
   // 架构筛选
@@ -551,8 +692,24 @@ const activeFilters = computed(() => {
   if (filterForm.value.instanceType) {
     filters.push({ key: 'instanceType', label: '实例类型', displayValue: filterForm.value.instanceType });
   }
-  if (filterForm.value.processor) {
-    filters.push({ key: 'processor', label: '处理器', displayValue: filterForm.value.processor });
+  if (filterForm.value.processorManufacturer.length > 0) {
+    filters.push({
+      key: 'processorManufacturer',
+      label: '处理器制造商',
+      displayValue: filterForm.value.processorManufacturer.join(', '),
+    });
+  }
+  if (filterForm.value.cpuMin !== null || filterForm.value.cpuMax !== null) {
+    const cpuRange = [];
+    if (filterForm.value.cpuMin !== null) cpuRange.push(`≥${filterForm.value.cpuMin}vCPU`);
+    if (filterForm.value.cpuMax !== null) cpuRange.push(`≤${filterForm.value.cpuMax}vCPU`);
+    filters.push({ key: 'cpuRange', label: 'CPU范围', displayValue: cpuRange.join(' ') });
+  }
+  if (filterForm.value.memoryMin !== null || filterForm.value.memoryMax !== null) {
+    const memoryRange = [];
+    if (filterForm.value.memoryMin !== null) memoryRange.push(`≥${filterForm.value.memoryMin}GB`);
+    if (filterForm.value.memoryMax !== null) memoryRange.push(`≤${filterForm.value.memoryMax}GB`);
+    filters.push({ key: 'memoryRange', label: '内存范围', displayValue: memoryRange.join(' ') });
   }
   if (filterForm.value.architecture.length > 0) {
     filters.push({ key: 'architecture', label: '架构', displayValue: filterForm.value.architecture.join(', ') });
@@ -562,7 +719,7 @@ const activeFilters = computed(() => {
     filters.push({ key: 'generation', label: '代次', displayValue: generationMap[filterForm.value.generation] });
   }
   if (filterForm.value.freeTier) {
-    const freeTierMap: Record<string, string> = { 'true': '符合条件', 'false': '不符合' };
+    const freeTierMap: Record<string, string> = { true: '符合条件', false: '不符合' };
     filters.push({ key: 'freeTier', label: '免费套餐', displayValue: freeTierMap[filterForm.value.freeTier] });
   }
   if (filterForm.value.storageType) {
@@ -570,18 +727,26 @@ const activeFilters = computed(() => {
     filters.push({ key: 'storageType', label: '存储类型', displayValue: storageTypeMap[filterForm.value.storageType] });
   }
   if (filterForm.value.virtualizationType.length > 0) {
-    filters.push({ key: 'virtualizationType', label: '虚拟化类型', displayValue: filterForm.value.virtualizationType.join(', ') });
+    filters.push({
+      key: 'virtualizationType',
+      label: '虚拟化类型',
+      displayValue: filterForm.value.virtualizationType.join(', '),
+    });
   }
   if (filterForm.value.hypervisor.length > 0) {
     filters.push({ key: 'hypervisor', label: 'Hypervisor', displayValue: filterForm.value.hypervisor.join(', ') });
   }
   if (filterForm.value.hibernation) {
-    const hibernationMap: Record<string, string> = { 'true': '支持', 'false': '不支持' };
+    const hibernationMap: Record<string, string> = { true: '支持', false: '不支持' };
     filters.push({ key: 'hibernation', label: '休眠支持', displayValue: hibernationMap[filterForm.value.hibernation] });
   }
   if (filterForm.value.dedicatedHost) {
-    const dedicatedHostMap: Record<string, string> = { 'true': '支持', 'false': '不支持' };
-    filters.push({ key: 'dedicatedHost', label: '专用主机', displayValue: dedicatedHostMap[filterForm.value.dedicatedHost] });
+    const dedicatedHostMap: Record<string, string> = { true: '支持', false: '不支持' };
+    filters.push({
+      key: 'dedicatedHost',
+      label: '专用主机',
+      displayValue: dedicatedHostMap[filterForm.value.dedicatedHost],
+    });
   }
 
   return filters;
@@ -653,9 +818,7 @@ const confirmSelection = () => {
     emit('update:modelValue', selectedInstanceType.value);
 
     // 构建find参数，将实例类型名称作为Name查询条件
-    const find: Array<{ key: string; value: any }> = [
-      { key: 'Name', value: selectedInstanceType.value }
-    ];
+    const find: Array<{ key: string; value: any }> = [{ key: 'Name', value: selectedInstanceType.value }];
 
     // 如果有筛选条件，也添加到find数组中
     if (filterForm.value.instanceType) {
@@ -709,6 +872,12 @@ const resetAdvancedFilter = () => {
     hypervisor: [],
     hibernation: '',
     dedicatedHost: '',
+    // 重置新增筛选项
+    cpuMin: null,
+    cpuMax: null,
+    memoryMin: null,
+    memoryMax: null,
+    processorManufacturer: [],
   };
   currentPage.value = 1;
 };
@@ -718,8 +887,16 @@ const removeFilter = (key: string) => {
     case 'instanceType':
       filterForm.value.instanceType = '';
       break;
-    case 'processor':
-      filterForm.value.processor = '';
+    case 'processorManufacturer':
+      filterForm.value.processorManufacturer = [];
+      break;
+    case 'cpuRange':
+      filterForm.value.cpuMin = null;
+      filterForm.value.cpuMax = null;
+      break;
+    case 'memoryRange':
+      filterForm.value.memoryMin = null;
+      filterForm.value.memoryMax = null;
       break;
     case 'architecture':
       filterForm.value.architecture = [];
@@ -865,7 +1042,9 @@ onMounted(() => {
     }
   }
 }
-
+.el-form-item .el-form-item {
+  margin-bottom: 12px;
+}
 .instance-type-dialog {
   .dialog-container {
     width: 100%;

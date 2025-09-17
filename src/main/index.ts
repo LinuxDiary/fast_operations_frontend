@@ -1257,6 +1257,16 @@ ipcMain.on('detail-window-message', (event, data) => {
     return;
   }
 
+  // 如果是发送给下载窗口，广播给所有下载窗口
+  if (targetWindowId === 'download-window') {
+    windowManager.detailWindows.forEach((window, windowId) => {
+      if (windowId && typeof windowId === 'string' && windowId.includes('download-window') && !window.isDestroyed()) {
+        window.webContents.send('detail-window-message', message);
+      }
+    });
+    return;
+  }
+
   // 发送给其他详情窗口
   const targetWindow = windowManager.getDetailWindow(targetWindowId);
   if (targetWindow) {
@@ -1271,7 +1281,7 @@ ipcMain.handle('load-log-history', async (event, logId) => {
     return new Promise((resolve) => {
       // 发送请求给主窗口
       windowManager.mainWindow.webContents.send('load-log-history-request', { logId });
-      
+
       // 监听主窗口的响应
       const handleResponse = (event: any, data: any) => {
         if (data.requestId === logId) {
@@ -1279,9 +1289,9 @@ ipcMain.handle('load-log-history', async (event, logId) => {
           resolve(data.logs);
         }
       };
-      
+
       ipcMain.on('load-log-history-response', handleResponse);
-      
+
       // 设置超时
       setTimeout(() => {
         ipcMain.removeListener('load-log-history-response', handleResponse);
@@ -1295,6 +1305,149 @@ ipcMain.handle('load-log-history', async (event, logId) => {
 // 处理主窗口的历史数据响应
 ipcMain.on('load-log-history-response', (event, data) => {
   // 这个事件由上面的handle处理，这里只是为了完整性
+});
+
+// 处理下载窗口的历史数据请求
+ipcMain.handle('load-download-history', async (event, downloadId) => {
+  // 转发请求给主窗口
+  if (windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()) {
+    return new Promise((resolve) => {
+      // 发送请求给主窗口
+      windowManager.mainWindow.webContents.send('load-download-history-request', { downloadId });
+
+      // 监听主窗口的响应
+      const handleResponse = (event: any, data: any) => {
+        if (data.requestId === downloadId) {
+          ipcMain.removeListener('load-download-history-response', handleResponse);
+          resolve(data.downloads);
+        }
+      };
+
+      ipcMain.on('load-download-history-response', handleResponse);
+
+      // 设置超时
+      setTimeout(() => {
+        ipcMain.removeListener('load-download-history-response', handleResponse);
+        resolve([]);
+      }, 5000);
+    });
+  }
+  return [];
+});
+
+// 处理主窗口的下载历史数据响应
+ipcMain.on('load-download-history-response', (event, data) => {
+  // 这个事件由上面的handle处理，这里只是为了完整性
+});
+
+// 处理下载分片写入
+ipcMain.handle('write-download-chunk', async (event, data) => {
+  const { downloadId, chunkIndex, chunkData } = data;
+
+  try {
+    const tempDir = path.join(os.tmpdir(), 'fast-operations-downloads');
+
+    // 确保临时目录存在
+    if (!fs.existsSync(tempDir)) {
+      fs.mkdirSync(tempDir, { recursive: true });
+    }
+
+    const chunkPath = path.join(tempDir, `${downloadId}_chunk_${chunkIndex}`);
+    const buffer = Buffer.from(chunkData);
+
+    fs.writeFileSync(chunkPath, buffer);
+    console.log(`下载分片已写入: ${chunkPath}`);
+
+    return { success: true };
+  } catch (error) {
+    console.error('写入下载分片失败:', error);
+    throw error;
+  }
+});
+
+// 处理下载完成
+ipcMain.handle('complete-download', async (event, data) => {
+  const { downloadId, filename, totalSize } = data;
+
+  try {
+    const tempDir = path.join(os.tmpdir(), 'fast-operations-downloads');
+    const downloadsDir = path.join(os.homedir(), 'Downloads');
+
+    // 确保下载目录存在
+    if (!fs.existsSync(downloadsDir)) {
+      fs.mkdirSync(downloadsDir, { recursive: true });
+    }
+
+    // 生成唯一文件名（处理重复文件）
+    let finalFilename = filename;
+    let counter = 1;
+    let finalPath = path.join(downloadsDir, finalFilename);
+
+    while (fs.existsSync(finalPath)) {
+      const ext = path.extname(filename);
+      const name = path.basename(filename, ext);
+      finalFilename = `${name}(${counter})${ext}`;
+      finalPath = path.join(downloadsDir, finalFilename);
+      counter++;
+    }
+
+    // 合并分片文件
+    const writeStream = fs.createWriteStream(finalPath);
+    let chunkIndex = 0;
+    let totalWritten = 0;
+
+    while (true) {
+      const chunkPath = path.join(tempDir, `${downloadId}_chunk_${chunkIndex}`);
+
+      if (!fs.existsSync(chunkPath)) {
+        break;
+      }
+
+      const chunkData = fs.readFileSync(chunkPath);
+      writeStream.write(chunkData);
+      totalWritten += chunkData.length;
+
+      // 删除临时分片文件
+      fs.unlinkSync(chunkPath);
+      chunkIndex++;
+    }
+
+    writeStream.end();
+
+    console.log(`下载完成: ${finalPath}, 总大小: ${totalWritten} bytes`);
+
+    return {
+      success: true,
+      filePath: finalPath
+    };
+  } catch (error) {
+    console.error('完成下载失败:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : '未知错误'
+    };
+  }
+});
+
+// 处理打开文件夹
+ipcMain.handle('open-file-folder', async (event, data) => {
+  const { filePath } = data;
+
+  try {
+    // 在Windows上使用explorer选中文件
+    if (process.platform === 'win32') {
+      const { spawn } = require('child_process');
+      spawn('explorer', ['/select,', filePath]);
+    } else {
+      // 在其他平台上打开包含文件的目录
+      shell.showItemInFolder(filePath);
+    }
+
+    console.log(`已打开文件夹: ${filePath}`);
+  } catch (error) {
+    console.error('打开文件夹失败:', error);
+    throw error;
+  }
 });
 
 // 应用更新相关

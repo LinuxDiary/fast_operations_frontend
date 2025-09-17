@@ -15,6 +15,29 @@ interface LogData {
   button_id?: string;
 }
 
+// 下载数据类型
+interface DownloadChunkData {
+  downloadId: string;
+  chunkIndex: number;
+  chunkData: number[];
+}
+
+interface CompleteDownloadData {
+  downloadId: string;
+  filename: string;
+  totalSize: number;
+}
+
+interface CompleteDownloadResult {
+  success: boolean;
+  filePath?: string;
+  error?: string;
+}
+
+interface OpenFolderData {
+  filePath: string;
+}
+
 // 关闭窗口结果类型
 interface CloseWindowsResult {
   success: boolean;
@@ -26,10 +49,19 @@ interface CloseWindowsResult {
 interface ElectronAPI {
   // 窗口管理相关API
   closeAllChildWindows: () => Promise<CloseWindowsResult>;
-  
+
   // 日志相关API
-  loadLogHistory: (logId: string) => Promise<LogData[]>;
-  onLoadLogHistoryRequest: (callback: (data: { logId: string }) => void) => void;
-  sendLogHistoryResponse: (data: { requestId: string; logs: LogData[] }) => void;
-  removeLogHistoryListeners: () => void;
+    loadLogHistory: (logId: string) => Promise<LogData[]>;
+    onLoadLogHistoryRequest: (callback: (data: { logId: string }) => void) => void;
+    sendLogHistoryResponse: (data: { requestId: string; logs: LogData[] }) => void;
+    removeLogHistoryListeners: () => void;
+
+    // 下载相关API
+    writeDownloadChunk: (data: DownloadChunkData) => Promise<void>;
+    completeDownload: (data: CompleteDownloadData) => Promise<CompleteDownloadResult>;
+    openFileFolder: (data: OpenFolderData) => Promise<void>;
+    loadDownloadHistory: (downloadId: string) => Promise<DownloadData[]>;
+    onLoadDownloadHistoryRequest: (callback: (data: { downloadId: string }) => void) => void;
+    sendDownloadHistoryResponse: (data: { requestId: string; downloads: DownloadData[] }) => void;
+    removeDownloadHistoryListeners: () => void;
 }

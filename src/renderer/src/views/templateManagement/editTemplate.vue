@@ -17,6 +17,7 @@ const rulesDataRules = {
 // 项目模板的值
 const formData = ref<any>({
   action_script: [],
+  artifact: [{ artifact_path: '', scp_remote_path: '' }],
 });
 
 // form表单实例
@@ -61,6 +62,7 @@ const getTemplateDetail = async (id: number) => {
           name: script.name,
         };
       }),
+      artifact: res.artifact ? res.artifact : [{ artifact_path: '', scp_remote_path: '' }],
     };
   });
   if (groupList.value.length > 0) {
@@ -81,6 +83,7 @@ const getProjectDetail = async (id: number) => {
     template_id: res.template_id,
     hosts: res.hosts,
     cloudHosts: res.cloud_hosts,
+    artifact: res.artifact ? res.artifact : [{ artifact_path: '', scp_remote_path: '' }],
   };
 
   // 初始化字段分组
@@ -158,7 +161,7 @@ const open = async (row?: any) => {
     loading.value = false;
   } else {
     try {
-      formData.value = {};
+      formData.value = { artifact: [{ artifact_path: '', scp_remote_path: '' }] };
       formRef.value.resetFields();
     } catch {}
   }
@@ -518,6 +521,16 @@ const initFieldGroups = () => {
   }
 };
 
+// 添加产物配置项
+const addArtifactItem = () => {
+  formData.value.artifact.push({ artifact_path: '', scp_remote_path: '' });
+};
+
+// 删除产物配置项
+const removeArtifactItem = (index: number) => {
+  formData.value.artifact.splice(index, 1);
+};
+
 // 将页面格式转换为后端接口格式
 const convertToBackendFormat = (pageConfig: any) => {
   const backendConfig: any = {};
@@ -626,6 +639,26 @@ const convertToPageFormat = (backendConfig: any) => {
               <el-col :span="12">
                 <el-form-item v-if="isProject" label="请选择云主机" prop="hosts" class="template-name-field">
                   <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="产物配置" prop="artifact" class="template-name-field">
+                  <div class="artifact-config-container">
+                    <div v-for="(item, index) in formData.artifact" :key="index" class="artifact-item">
+                      <el-row :gutter="10">
+                        <el-col :span="10">
+                          <el-input v-model="item.artifact_path" placeholder="请输入产物地址" clearable />
+                        </el-col>
+                        <el-col :span="10">
+                          <el-input v-model="item.scp_remote_path" placeholder="请输入远程地址" clearable />
+                        </el-col>
+                        <el-col :span="4">
+                          <el-button type="danger" icon="Delete" @click="removeArtifactItem(index)" size="small" />
+                        </el-col>
+                      </el-row>
+                    </div>
+                    <el-button type="primary" icon="Plus" @click="addArtifactItem" size="small" />
+                  </div>
                 </el-form-item>
               </el-col>
               <el-col :span="24" v-if="isProject">
@@ -1044,6 +1077,31 @@ const convertToPageFormat = (backendConfig: any) => {
 
     .resource-input {
       flex: 1;
+    }
+  }
+}
+.template-name-field {
+  width: 100%;
+}
+.artifact-config-container {
+  width: 100%;
+  flex: 1;
+  .artifact-item {
+    flex: 1;
+    width: 100%;
+
+    margin-bottom: 12px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    .el-row {
+      align-items: center;
+    }
+
+    .el-button {
+      margin-left: 4px;
     }
   }
 }
