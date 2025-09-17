@@ -184,15 +184,22 @@ const handleDownloadFile = async () => {
 
     // 使用WebSocket下载功能
     const downloadId = `build_${serverData.value.task_id}_${Date.now()}`;
-    downloadStore.startDownload(
-      downloadId,
-      SourceType.TASK,
-      serverData.value.task_id.toString(),
-      serverData.value.name || `构建任务${serverData.value.task_id}`,
-      filename
-    );
-
-    ElMessage.success('已添加到下载队列');
+    if (window.electronAPI) {
+      window.electronAPI.sendDetailWindowMessage({
+        targetWindowId: 'main',
+        message: {
+          type: 'download',
+          data: {
+            downloadId,
+            type: SourceType.TASK,
+            id: serverData.value.task_id.toString(),
+            name: serverData.value.name || `构建任务${serverData.value.task_id}`,
+            filename,
+          },
+        },
+      });
+      ElMessage.success('已添加到下载队列');
+    }
   } catch (error) {
     console.error('下载文件失败:', error);
   } finally {

@@ -118,13 +118,11 @@
     </template>
   </el-dialog>
 
-  <createHost ref="createHostRef" @close="createCloseCallBack" />
 </template>
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
 import { security, syncAwsAccount, updateCloudHost } from '@/api';
 import EasyTime from '@/components/tooltipEasyTime/index.vue';
-import createHost from '@/views/cloud/host/edit.vue';
 import editAccount from './edit.vue';
 import SelectAccount from '@/components/selectAccount/index.vue';
 

@@ -449,9 +449,14 @@ const initSocket = async () => {
     terminal.writeln('\x1b[31m✗ 未找到认证token\x1b[0m');
     return;
   }
+  interface SocketQuery {
+    token: string;
+    host?: string;
+    ec2?: string;
+  }
   // console.log(currentServer)
   try {
-    const query = {
+    const query: SocketQuery = {
       token: userStore.token.replace('Bearer ', ''),
     };
     if (currentServer.id.includes('server_')) {
@@ -980,7 +985,7 @@ defineExpose({
 }
 
 .file-manager-section {
-  width: 450px;
+  width: 550px;
   min-width: 450px;
   max-width: 600px;
   height: 100%;
@@ -1099,15 +1104,11 @@ defineExpose({
   color: #cccccc !important;
 }
 
-:deep(.file-manager-section .el-button--primary) {
-  background-color: #007acc !important;
-  border-color: #007acc !important;
-}
 
-:deep(.file-manager-section .el-button--primary:hover) {
+/* :deep(.file-manager-section .el-button--primary:hover) {
   background-color: #1177bb !important;
   border-color: #1177bb !important;
-}
+} */
 
 :deep(.file-manager-section .file-item) {
   background: #2d2d30 !important;
@@ -1117,6 +1118,5 @@ defineExpose({
 
 :deep(.file-manager-section .file-item:hover) {
   background: #37373d !important;
-  border-color: #007acc !important;
 }
 </style>
