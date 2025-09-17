@@ -689,26 +689,55 @@ export const useDownloadStore = defineStore('download', () => {
    * 移除下载记录
    * @param downloadId 下载ID
    */
-  const removeDownload = (downloadId: string) => {
+  const removeDownload = async (downloadId: string) => {
+    // 从内存中删除
     downloads.delete(downloadId);
     const index = downloadIds.value.indexOf(downloadId);
     if (index > -1) {
       downloadIds.value.splice(index, 1);
     }
 
+    // 从数据库中删除
+    try {
+      await downloadDatabase.deleteDownload(downloadId);
+      console.log(`已从数据库删除下载记录: ${downloadId}`);
+    } catch (error) {
+      console.error('从数据库删除下载记录失败:', error);
+    }
+
     // 如果删除的是当前查看的下载，切换到第一个可用下载
     if (currentDownloadId.value === downloadId) {
       currentDownloadId.value = downloadIds.value.length > 0 ? downloadIds.value[0] : '';
     }
+
+    // 发送消息给下载窗口
+    sendMessageToDownloadWindow({
+      type: 'DOWNLOAD_DELETED',
+      data: { download_id: downloadId }
+    });
   };
 
   /**
    * 清除所有下载记录
    */
-  const clearAllDownloads = () => {
+  const clearAllDownloads = async () => {
+    // 从内存中清除
     downloads.clear();
     downloadIds.value = [];
     currentDownloadId.value = '';
+
+    // 从数据库中清除
+    try {
+      await downloadDatabase.clearAllDownloads();
+      console.log('已清空数据库中的所有下载记录');
+    } catch (error) {
+      console.error('清空数据库下载记录失败:', error);
+    }
+
+    // 发送消息给下载窗口
+    sendMessageToDownloadWindow({
+      type: 'CLEAR_ALL'
+    });
   };
 
   /**
