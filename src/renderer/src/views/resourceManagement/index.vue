@@ -107,7 +107,7 @@
                   </el-dropdown>
                 </div>
               </div>
-              <div>{{ item.rs_path }}</div>
+              <div class="resource-path-text">{{ item.rs_path }}</div>
               <!-- v-if="item.rs_type == 'image'" -->
               <!-- <div @dblclick="slsectfile(item)">
                 <el-image
@@ -151,7 +151,7 @@
                   </div>
                 </div>
                 <div style="padding: 14px; text-align: center">
-                  <span>{{ item.name }}</span>
+                  <span class="resourc-name-text">{{ item.name }}</span>
                 </div>
               </div>
 
@@ -184,7 +184,7 @@
 
                 <el-tooltip placement="top" effect="light" :content="item.rs_description">
                   <div style="padding: 14px; text-align: center; cursor: pointer">
-                    <span>{{ item.name }}</span>
+                    <span class="resourc-name-text">{{ item.name }}</span>
                   </div>
                 </el-tooltip>
               </div>
@@ -214,7 +214,7 @@
                   </div>
                 </div>
                 <div style="padding: 14px; text-align: center">
-                  <span>{{ item.name }}</span>
+                  <span class="resourc-name-text">{{ item.name }}</span>
                 </div>
               </div>
             </div>
@@ -987,6 +987,25 @@ watch(
       // &-sel {
       //   margin-top: 5px;
       // }
+    }
+
+    .resource-path-text {
+      word-wrap: break-word;
+      word-break: break-all;
+      white-space: normal;
+      overflow-wrap: break-word;
+      line-height: 1.4;
+      margin-top: 8px;
+      font-size: 12px;
+      color: #666;
+    }
+    .resourc-name-text {
+      word-wrap: break-word;
+      word-break: break-all;
+      white-space: normal;
+      overflow-wrap: break-word;
+
+      margin-top: 8px;
     }
   }
 }

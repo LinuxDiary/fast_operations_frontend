@@ -91,14 +91,14 @@
                 <el-button type="default" plain size="small" v-if="row.type === 'aws'" @click="handleSyncClick(row)"
                   >同步</el-button
                 >
-                <el-button
+                <!-- <el-button
                   type="default"
                   plain
                   size="small"
                   v-if="row.type === 'aws'"
                   @click="handleCreateHostClick(row)"
                   >创建云主机</el-button
-                >
+                > -->
               </div>
             </template>
           </el-table-column>

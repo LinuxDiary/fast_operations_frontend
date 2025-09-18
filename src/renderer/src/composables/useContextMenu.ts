@@ -1,5 +1,6 @@
 import { ref, nextTick } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
+import { useWindowManagerStore } from '@/stores/windowManager';
 
 export interface ContextMenuOptions {
   showCopy?: boolean;
@@ -12,6 +13,7 @@ export interface ContextMenuOptions {
 export function useContextMenu(options: ContextMenuOptions = {}) {
   const contextMenuRef = ref<ComponentPublicInstance>();
   const contextMenuVisible = ref(false);
+  const windowManagerStore = useWindowManagerStore();
 
   /**
    * 显示右键菜单
@@ -43,7 +45,7 @@ export function useContextMenu(options: ContextMenuOptions = {}) {
     } else {
       // 默认处理逻辑
       try {
-        const result = await window?.electronAPI?.openDetailWindow({
+        const result = await windowManagerStore.openDetailWindow({
           windowId: `context-menu-${Date.now()}`,
           title: data?.title || '新窗口',
           component: data?.component || 'default',

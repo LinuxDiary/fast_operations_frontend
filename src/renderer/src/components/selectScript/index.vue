@@ -98,6 +98,7 @@
 import { onMounted, ref, computed } from 'vue';
 import { Loading } from '@element-plus/icons-vue';
 import { useScriptStore } from '@/stores/script';
+import { useWindowManagerStore } from '@/stores/windowManager';
 
 interface Props {
   placeholder?: string;
@@ -115,6 +116,7 @@ const value = defineModel<string>({
 
 // 使用脚本store
 const scriptStore = useScriptStore();
+const windowManagerStore = useWindowManagerStore();
 const localSearchKeyword = ref('');
 const REFRESH_INTERVAL = 5 * 1000; // 5秒刷新间隔
 
@@ -164,7 +166,7 @@ const handleChange = (val: string) => {
   emit('change', find);
 };
 const handleEditScript = (item: any) => {
-  window?.electronAPI?.openDetailWindow({
+  windowManagerStore.openDetailWindow({
     windowId: `script-detail-${item.id}`,
     title: `脚本详情 - ${item.name}`,
     component: 'script-edit',

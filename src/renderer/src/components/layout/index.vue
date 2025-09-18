@@ -39,6 +39,8 @@ import { useLogStore } from '@/stores/log';
 import { SourceType, useDownloadStore } from '@/stores/download';
 import { useMenuStore } from '@/stores/menu';
 import { globalRecentItems } from '@/composables/useRecentItems';
+import { useWindowManagerStore } from '@/stores/windowManager';
+import { componentMap } from '@/utils/pageMapping';
 
 // 初始化任务日志WebSocket连接
 import { useTaskLogStore } from '@/stores/tasklog';
@@ -48,6 +50,7 @@ taskLogStore.initSocket();
 
 // 初始化日志store
 const logStore = useLogStore();
+const windowManagerStore = useWindowManagerStore();
 // 确保Socket连接已建立
 logStore.initSocket();
 
@@ -176,16 +179,14 @@ const handleDetailWindowMessage = (message: any) => {
       // 切换到当前日志标签页
       logStore.switchToLog(runId);
       // 打开日志独立窗口
-      if (window.electronAPI) {
-        window.electronAPI.openDetailWindow({
-          windowId: `log-window`,
-          component: 'log-window',
-          title: '操作日志',
-          params: {
-            logId: runId,
-          },
-        });
-      }
+      windowManagerStore.openDetailWindow({
+        windowId: `log-window`,
+        component: 'log-window',
+        title: '操作日志',
+        params: {
+          logId: runId,
+        },
+      });
     }
   }
 
@@ -270,32 +271,6 @@ const { checkAndStartGuide } = useGuide();
  * 根据路径获取组件名称映射
  */
 const getComponentNameByPath = (path: string): string => {
-  const componentMap: Record<string, string> = {
-    '/serverManage': 'server-manage',
-    '/project': 'project-manage',
-    '/template': 'template-manage',
-    '/cloudBuild': 'cloud-build',
-    '/cloudHost': 'cloud-host',
-    '/cloudeHostTemplate': 'cloud-host-template',
-    '/security': 'security-manage',
-    '/cloudDns': 'cloud-dns',
-    '/startTask': 'start-task',
-    '/awsStatement': 'aws-statement',
-    '/script': 'script-manage',
-    '/cron-job-management': 'cron-job-management',
-    '/task': 'task-manage',
-    '/account': 'account-manage',
-    '/key': 'key-manage',
-    '/internalNetworkManagement': 'internal-network-management',
-    '/integration': 'integration-manage',
-    '/workOrder': 'work-order',
-    '/userManagement': 'user-management',
-    '/adminManagement': 'admin-management',
-    '/resource': 'resource-manage',
-    '/version': 'version-manage',
-    '/log': 'log-manage',
-  };
-
   return (
     componentMap[path] ||
     path
@@ -358,7 +333,7 @@ const getCurrentParams = () => {
  */
 const handleOpenCurrentPageInNewWindow = async (data: any) => {
   try {
-    const result = await window?.electronAPI?.openDetailWindow({
+    const result = await windowManagerStore.openDetailWindow({
       windowId: `page-${route.name || route.path.replace('/', '')}-${Date.now()}`,
       title: `${getCurrentTitle()} - 新窗口`,
       component: getCurrentComponent(),
