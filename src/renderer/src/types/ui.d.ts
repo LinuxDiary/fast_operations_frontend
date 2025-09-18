@@ -47,6 +47,25 @@ declare namespace UI {
     [key: string]: any;
   }
 
+  // 快捷方式相关类型
+  interface ShortcutItem {
+    id: string;
+    title: string;
+    description: string;
+    path: string;
+    type: string;
+    component?: string;
+    isProject?: boolean;
+    params?: Record<string, unknown>;
+  }
+
+  interface ShortcutForm {
+    title: string;
+    description: string;
+    path: string;
+    type: string;
+  }
+
   // 表单字段配置
   interface FormField {
     prop: string;
