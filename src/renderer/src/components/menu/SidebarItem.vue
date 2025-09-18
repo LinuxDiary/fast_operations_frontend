@@ -47,6 +47,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { componentMap } from '@/utils/pageMapping';
 
 const router = useRouter();
 
@@ -140,32 +141,6 @@ const handleSubMenuMouseEnter = () => {
  * @param path 路径
  */
 const getComponentName = (path: string): string => {
-  const componentMap: Record<string, string> = {
-    '/serverManage': 'server-manage',
-    '/project': 'project-manage',
-    '/template': 'template-manage',
-    '/cloudBuild': 'cloud-build',
-    '/cloudHost': 'cloud-host',
-    '/cloudeHostTemplate': 'cloud-host-template',
-    '/security': 'security-manage',
-    '/cloudDns': 'cloud-dns',
-    '/startTask': 'start-task',
-    '/awsStatement': 'aws-statement',
-    '/script': 'script-manage',
-    '/cron-job-management': 'cron-job-management',
-    '/task': 'task-manage',
-    '/account': 'account-manage',
-    '/key': 'key-manage',
-    '/internalNetworkManagement': 'internal-network-management',
-    '/integration': 'integration-manage',
-    '/workOrder': 'work-order',
-    '/userManagement': 'user-management',
-    '/adminManagement': 'admin-management',
-    '/resource': 'resource-manage',
-    '/version': 'version-manage',
-    '/log': 'log-manage',
-  };
-
   return (
     componentMap[path] ||
     path

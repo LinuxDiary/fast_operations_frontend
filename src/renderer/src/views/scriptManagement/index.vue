@@ -107,6 +107,8 @@ import { script } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { windowCommunication } from '@/utils/windowCommunication';
+import { useWindowManagerStore } from '@/stores/windowManager';
+const windowManagerStore = useWindowManagerStore();
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
@@ -165,26 +167,23 @@ const getData = async () => {
 //创建项目
 const createScriptHandler = async () => {
   // 使用新的脚本编辑窗口
-  if (window.electronAPI) {
-    try {
-      const result = await window.electronAPI.openDetailWindow({
-        windowId: `script-create-${Date.now()}`,
-        title: '新增脚本',
-        component: 'script-edit',
-        params: {},
-      });
+  try {
+    const result = await windowManagerStore.openDetailWindow({
+      windowId: `script-create-${Date.now()}`,
+      title: '新增脚本',
+      component: 'script-create',
+      params: {},
+    });
 
-      if (result.success) {
-        console.log('脚本创建窗口打开成功');
-      } else {
-        console.error('脚本创建窗口打开失败:', result.error);
-        ElMessage.error('打开脚本创建窗口失败');
-      }
-    } catch (error) {
-      console.error('打开脚本创建窗口异常:', error);
-      ElMessage.error('打开脚本创建窗口异常');
+    if (result.success) {
+      console.log('脚本创建窗口打开成功');
+    } else {
+      console.error('脚本创建窗口打开失败:', result.error);
+      ElMessage.error('打开脚本创建窗口失败');
     }
-  } else {
+  } catch (error) {
+    console.error('打开脚本创建窗口异常:', error);
+    ElMessage.error('打开脚本创建窗口异常');
     // 降级到原有方式
     editScriptRef.value.open();
   }
@@ -192,28 +191,25 @@ const createScriptHandler = async () => {
 //修改脚本
 const updateClientConfigHandler = async (row: any) => {
   // 使用新的脚本编辑窗口
-  if (window.electronAPI) {
-    try {
-      const result = await window.electronAPI.openDetailWindow({
-        windowId: `script-edit-${row.id}`,
-        title: `编辑脚本 - ${row.name}`,
-        component: 'script-edit',
-        params: {
-          id: row.id,
-        },
-      });
+  try {
+    const result = await windowManagerStore.openDetailWindow({
+      windowId: `script-edit-${row.id}`,
+      title: `编辑脚本 - ${row.name}`,
+      component: 'script-edit',
+      params: {
+        id: row.id,
+      },
+    });
 
-      if (result.success) {
-        console.log('脚本编辑窗口打开成功');
-      } else {
-        console.error('脚本编辑窗口打开失败:', result.error);
-        ElMessage.error('打开脚本编辑窗口失败');
-      }
-    } catch (error) {
-      console.error('打开脚本编辑窗口异常:', error);
-      ElMessage.error('打开脚本编辑窗口异常');
+    if (result.success) {
+      console.log('脚本编辑窗口打开成功');
+    } else {
+      console.error('脚本编辑窗口打开失败:', result.error);
+      ElMessage.error('打开脚本编辑窗口失败');
     }
-  } else {
+  } catch (error) {
+    console.error('打开脚本编辑窗口异常:', error);
+    ElMessage.error('打开脚本编辑窗口异常');
     // 降级到原有方式
     editScriptRef.value.open(row);
   }

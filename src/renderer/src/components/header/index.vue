@@ -58,11 +58,13 @@ import LogDrawer from '../logDrawer/index.vue';
 import WindowControls from '../WindowControls/index.vue';
 import { useLogStore } from '@/stores/log';
 import { useDownloadStore } from '@/stores/download';
+import { useWindowManagerStore } from '@/stores/windowManager';
 import { storeToRefs } from 'pinia';
 import { useGuide } from '@/composables/useGuide';
 import { ElMessage } from 'element-plus';
 const logStore = useLogStore();
 const downloadStore = useDownloadStore();
+const windowManagerStore = useWindowManagerStore();
 const { logDrawerVisibel } = storeToRefs(logStore);
 const { resetAllGuides } = useGuide();
 const userStore = useUserStore();
@@ -70,14 +72,12 @@ const userName = userStore.getUsername();
 
 const handleDocumentClick = () => {
   // logDrawerVisibel.value = true;
-  if (window.electronAPI) {
-    window.electronAPI.openDetailWindow({
-      windowId: `log-window`,
-      component: 'log-window',
-      title: `操作日志`,
-      params: {},
-    });
-  }
+  windowManagerStore.openDetailWindow({
+    windowId: `log-window`,
+    component: 'log-window',
+    title: `操作日志`,
+    params: {},
+  });
 };
 
 const handleDownloadClick = () => {

@@ -172,6 +172,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 // import LogDrawer from '@/components/logDrawer/index.vue'
 import { useLogStore } from '@/stores/log';
+import { useWindowManagerStore } from '@/stores/windowManager';
 
 // 定义Props
 interface Props {
@@ -195,6 +196,7 @@ const route = useRoute();
 
 // 初始化log store
 const logStore = useLogStore();
+const windowManagerStore = useWindowManagerStore();
 
 const formData = ref<any>({});
 const drawer = ref(false);
@@ -466,16 +468,14 @@ const runProjectLog = async (params: any, name: any) => {
         // 切换到当前日志标签页
         logStore.switchToLog(result.runId);
         // 打开日志独立窗口
-        if (window.electronAPI) {
-          window.electronAPI.openDetailWindow({
-            windowId: `log-window`,
-            component: 'log-window',
-            title: `操作日志 - ${name}`,
-            params: {
-              logId: result.runId
-            }
-          });
-        }
+        windowManagerStore.openDetailWindow({
+          windowId: `log-window`,
+          component: 'log-window',
+          title: `操作日志 - ${name}`,
+          params: {
+            logId: result.runId
+          }
+        });
         ElMessage.success('执行成功，日志窗口已打开');
       } else {
         ElMessage.warning('执行成功，但日志连接失败');

@@ -1,6 +1,7 @@
 import type { Directive, DirectiveBinding } from 'vue';
 import { createApp } from 'vue';
 import ContextMenu from '@/components/contextMenu/index.vue';
+import { useWindowManagerStore } from '@/stores/windowManager';
 
 interface ContextMenuBinding {
   component?: string;
@@ -121,7 +122,8 @@ function handleGlobalRefresh() {
  */
 async function handleDefaultOpenNewWindow(bindingValue: ContextMenuBinding, data: any) {
   try {
-    const result = await window?.electronAPI?.openDetailWindow({
+    const windowManagerStore = useWindowManagerStore();
+    const result = await windowManagerStore.openDetailWindow({
       windowId: `context-menu-${Date.now()}`,
       title: bindingValue?.title || '新窗口',
       component: bindingValue?.component || 'default',
