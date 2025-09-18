@@ -22,7 +22,7 @@ install_deps:
     - corepack install -g yarn
     - yarn config set nodeLinker node-modules -H
     - yarn config set npmRegistryServer https://registry.npmmirror.com -H
-    - yarn install --immutable-cache # 使用yarn安装项目依赖（包括electron-builder）
+    - yarn install --no-immutable # 使用yarn安装项目依赖（包括electron-builder）
 
 # 阶段2：打包Electron应用（分系统打包，这里以多系统为例）
 build_app:
@@ -41,7 +41,7 @@ build_app:
     - corepack install -g yarn
     - yarn config set nodeLinker node-modules -H
     - yarn config set npmRegistryServer https://registry.npmmirror.com -H
-    - yarn install --immutable-cache    # 使用yarn安装项目依赖（包括electron-builder）
+    - yarn install --no-immutable    # 使用yarn安装项目依赖（包括electron-builder）
     # 执行构建和打包
     - yarn build -- --publish.token=$GITLAB_TOKEN   # 先执行electron-vite构建
     - yarn build:win -- --publish.token=$GITLAB_TOKEN  # Windows打包
