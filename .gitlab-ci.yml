@@ -33,11 +33,9 @@ install_deps:
       - node_modules/
       - .yarn/cache/
       - ~/.cache/electron/  # electron二进制文件缓存
-  artifacts:  # 保存依赖到下一个阶段
+  artifacts:  # 保存必要文件到下一个阶段
     paths:
-      - node_modules/  # 传递 node_modules 到下一阶段
-      - yarn.lock
-      - .yarn/cache/  # 传递 yarn 缓存
+      - yarn.lock  # 锁定文件，确保依赖版本一致
     expire_in: 1 day
   variables:
     # 设置electron下载镜像源（使用淘宝镜像）
@@ -93,9 +91,9 @@ build_app:
     - npm install -g yarn
     - yarn config set registry https://registry.npmmirror.com
     - yarn config set electron_mirror https://npmmirror.com/mirrors/electron/
-    # 确保依赖已安装（关键修复）
-    - echo "检查并安装项目依赖..."
-    - yarn install --no-immutable --network-timeout 300000
+    # 安装项目依赖（依赖缓存机制而非 artifacts）
+    - echo "开始安装项目依赖..."
+    - yarn install --frozen-lockfile --network-timeout 300000
     - echo "依赖安装完成，验证 electron-vite 是否可用..."
     - npx electron-vite --version || echo "electron-vite 版本检查失败，但继续执行"
   script:
