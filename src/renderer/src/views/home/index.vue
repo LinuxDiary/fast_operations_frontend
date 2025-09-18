@@ -121,6 +121,7 @@ import { Clock, Star, Plus, Close } from '@element-plus/icons-vue';
 import { useMenuStore } from '@/stores/menu';
 import { useWindowManagerStore } from '@/stores/windowManager';
 import { globalRecentItems } from '@/composables/useRecentItems';
+import { availablePages as availablePagesData } from '@/utils/pageMapping';
 
 interface RecentItem {
   id: string;
@@ -233,23 +234,7 @@ const shortcutRules = {
 
 // 可用页面列表
 const availablePages = computed(() => {
-  const pages = [
-    { path: '/serverManage', title: '服务器管理', component: 'server-manage' },
-    { path: '/project', title: '项目管理', component: 'project-manage' },
-    { path: '/template', title: '模板管理', component: 'template-manage' },
-    { path: '/cloudHost', title: '云主机管理', component: 'cloud-host' },
-    { path: '/cloudSecurity', title: '安全组管理', component: 'security-manage' },
-    { path: '/cloudDns', title: '域名解析', component: 'cloud-dns' },
-    { path: '/cloudBuild', title: '构建服务器', component: 'cloud-build' },
-    { path: '/scriptManage', title: '脚本管理', component: 'script-manage' },
-    { path: '/taskManage', title: '任务管理', component: 'task-manage' },
-    { path: '/userManagement', title: '用户管理', component: 'user-management' },
-    { path: '/admin', title: '管理员管理', component: 'admin-manage' },
-    { path: '/resource', title: '资源管理', component: 'resource-manage' },
-    { path: '/version', title: '版本管理', component: 'version-manage' },
-    { path: '/log', title: '日志管理', component: 'log-manage' },
-  ];
-  return pages;
+  return availablePagesData;
 });
 
 // 图标类型
@@ -698,6 +683,7 @@ defineExpose({
 
 // 快捷访问样式
 .shortcuts-grid {
+  padding-top: 5px;
   max-height: calc(100vh - 270px);
   overflow-y: auto;
   display: grid;

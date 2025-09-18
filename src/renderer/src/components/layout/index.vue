@@ -40,6 +40,7 @@ import { SourceType, useDownloadStore } from '@/stores/download';
 import { useMenuStore } from '@/stores/menu';
 import { globalRecentItems } from '@/composables/useRecentItems';
 import { useWindowManagerStore } from '@/stores/windowManager';
+import { componentMap } from '@/utils/pageMapping';
 
 // 初始化任务日志WebSocket连接
 import { useTaskLogStore } from '@/stores/tasklog';
@@ -259,32 +260,6 @@ const { checkAndStartGuide } = useGuide();
  * 根据路径获取组件名称映射
  */
 const getComponentNameByPath = (path: string): string => {
-  const componentMap: Record<string, string> = {
-    '/serverManage': 'server-manage',
-    '/project': 'project-manage',
-    '/template': 'template-manage',
-    '/cloudBuild': 'cloud-build',
-    '/cloudHost': 'cloud-host',
-    '/cloudeHostTemplate': 'cloud-host-template',
-    '/security': 'security-manage',
-    '/cloudDns': 'cloud-dns',
-    '/startTask': 'start-task',
-    '/awsStatement': 'aws-statement',
-    '/script': 'script-manage',
-    '/cron-job-management': 'cron-job-management',
-    '/task': 'task-manage',
-    '/account': 'account-manage',
-    '/key': 'key-manage',
-    '/internalNetworkManagement': 'internal-network-management',
-    '/integration': 'integration-manage',
-    '/workOrder': 'work-order',
-    '/userManagement': 'user-management',
-    '/adminManagement': 'admin-management',
-    '/resource': 'resource-manage',
-    '/version': 'version-manage',
-    '/log': 'log-manage',
-  };
-
   return (
     componentMap[path] ||
     path

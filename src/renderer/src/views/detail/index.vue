@@ -30,6 +30,7 @@ import { ref, onMounted, defineAsyncComponent } from 'vue';
 import { useRoute } from 'vue-router';
 import WindowControls from '@/components/WindowControls/index.vue';
 import { globalRecentItems } from '@/composables/useRecentItems';
+import { dynamicComponentMap } from '@/utils/pageMapping';
 
 const route = useRoute();
 const currentComponent = ref(null);
@@ -38,42 +39,8 @@ const projectId = ref('');
 const scriptId = ref('');
 const windowId = ref('');
 
-// 组件映射
-const componentMap = {
-  'project-detail': () => import('@/views/project/detail.vue'),
-  'script-create': () => import('@/views/scriptManagement/edit.vue'),
-  'script-edit': () => import('@/views/scriptManagement/edit.vue'),
-  // 菜单页面组件映射
-  'server-manage': () => import('@/views/server/index.vue'),
-  'project-manage': () => import('@/views/project/index.vue'),
-  'template-manage': () => import('@/views/templateManagement/index.vue'),
-  'cloud-build': () => import('@/views/cloud/build/index.vue'),
-  'cloud-host': () => import('@/views/cloud/host/index.vue'),
-  'cloud-host-template': () => import('@/views/cloud/hostTemplate/index.vue'),
-  'security-manage': () => import('@/views/securityGroupManagement/index.vue'),
-  'cloud-dns': () => import('@/views/cloud/dns/index.vue'),
-  'start-task': () => import('@/views/startTaskManagement/index.vue'),
-  'aws-statement': () => import('@/views/awsStatement/index.vue'),
-  'script-manage': () => import('@/views/scriptManagement/index.vue'),
-  'cron-job-management': () => import('@/views/cronJobManagement/index.vue'),
-  'task-manage': () => import('@/views/taskManagement/index.vue'),
-  'account-manage': () => import('@/views/accountManagement/index.vue'),
-  'key-manage': () => import('@/views/keyManagement/index.vue'),
-  'internal-network-management': () => import('@/views/internalNetworkManagement/index.vue'),
-  'integration-manage': () => import('@/views/integrationManagement/index.vue'),
-  'work-order': () => import('@/views/workOrder/index.vue'),
-  'user-management': () => import('@/views/userManagement/index.vue'),
-  'admin-management': () => import('@/views/adminManagement/index.vue'),
-  'resource-manage': () => import('@/views/resourceManagement/index.vue'),
-  'version-manage': () => import('@/views/versionManagement/index.vue'),
-  'log-manage': () => import('@/views/logList/index.vue'),
-  'project-create': () => import('@/views/templateManagement/editTemplate.vue'),
-  'cloud-host-create': () => import('@/views/cloud/host/edit.vue'),
-  'log-drawer': () => import('@/components/logDrawer/index.vue'),
-  'log-window': () => import('@/views/logWindow/index.vue'),
-  'download-window': () => import('@/views/downloadWindow/index.vue'),
-  // 可以添加更多组件映射
-};
+// 使用统一的动态组件映射
+const componentMap = dynamicComponentMap;
 
 // 处理窗口间通信
 const handleSendMessage = (message: any) => {

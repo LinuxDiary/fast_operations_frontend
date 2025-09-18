@@ -171,6 +171,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="ssh_user" label="ssh_user" sortable="custom" width="120"></el-table-column>
+          <el-table-column prop="Region" label="地区" width="120"></el-table-column>
           <el-table-column prop="account_name" label="账户名" width="120" sortable="custom">
             <template #default="{ row }">
               <div class="account-name">
