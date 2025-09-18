@@ -77,7 +77,7 @@
     "concurrently": "^8.2.2",
     "cross-env": "^10.0.0",
     "electron": "^37.2.3",
-    "electron-builder": "26.0.12",
+    "electron-builder": "^25.1.8",
     "electron-notarize": "^1.2.2",
     "electron-vite": "^4.0.0",
     "eslint": "^9.31.0",
@@ -186,12 +186,8 @@
     "generateUpdatesFilesForAllChannels": true,
     "disableSanityCheckAsar": false,
     "publish": {
-      "provider": "generic",
-      "url": "https://team.superbullb.com/wh/frontend/fast_operations_frontend/-/releases/",
-      "owner": "caishengp",
-      "requestHeaders": {
-        "Private-Token": "${GITLAB_TOKEN}"
-      }
+      "provider": "custom",
+      "url": "https://team.superbullb.com/wh/frontend/fast_operations_frontend/-/releases"
     }
   }
 }
