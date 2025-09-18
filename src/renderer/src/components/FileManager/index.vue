@@ -136,7 +136,7 @@ const handleDownload = (file: FileItem) => {
   // 使用WebSocket下载功能
   const isDirectory = file.type === 'd';
   const filename = file.name
-    ? `host_${props.serverData?.id}_${file.name}${isDirectory ? '.zip' : ''}`
+    ? `${file.name}${isDirectory ? '.zip' : ''}`
     : `host_${props.serverData?.id}${isDirectory ? '.zip' : ''}`;
   const downloadId = `host_${props.serverData?.id}_${Date.now()}`;
   // props.serverData?.id?.includes('host_')
