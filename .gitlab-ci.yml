@@ -35,7 +35,9 @@ install_deps:
       - ~/.cache/electron/  # electron二进制文件缓存
   artifacts:  # 保存依赖到下一个阶段
     paths:
+      - node_modules/  # 传递 node_modules 到下一阶段
       - yarn.lock
+      - .yarn/cache/  # 传递 yarn 缓存
     expire_in: 1 day
   variables:
     # 设置electron下载镜像源（使用淘宝镜像）
@@ -64,11 +66,13 @@ build_app:
   timeout: 2h  # 增加超时时间
   needs: ["install_deps"]  # 依赖install_deps阶段的产物
   cache:
-    key: "$CI_COMMIT_REF_SLUG-build"
+    key: "$CI_COMMIT_REF_SLUG-node-modules"
     paths:
+      - node_modules/
+      - .yarn/cache/
+      - ~/.cache/electron/
       - dist/
       - out/
-      - ~/.cache/electron/
   artifacts:  # 保存打包产物到后续发布阶段
     paths:
       - dist-electron-new/  # 项目配置的输出目录
@@ -79,6 +83,8 @@ build_app:
     ELECTRON_CUSTOM_DIR: "{{ version }}"
     # 设置构建缓存
     ELECTRON_CACHE: "~/.cache/electron"
+    # 设置yarn缓存目录
+    YARN_CACHE_FOLDER: ".yarn/cache"
   before_script:
     # 安装系统依赖（Alpine镜像需补充，否则打包失败）
     - dnf install -y git python3 make gcc-c++ kernel-devel
@@ -87,6 +93,11 @@ build_app:
     - npm install -g yarn
     - yarn config set registry https://registry.npmmirror.com
     - yarn config set electron_mirror https://npmmirror.com/mirrors/electron/
+    # 确保依赖已安装（关键修复）
+    - echo "检查并安装项目依赖..."
+    - yarn install --no-immutable --network-timeout 300000
+    - echo "依赖安装完成，验证 electron-vite 是否可用..."
+    - npx electron-vite --version || echo "electron-vite 版本检查失败，但继续执行"
   script:
     - echo "开始构建应用..."
     - echo "开始打包各平台应用..."
