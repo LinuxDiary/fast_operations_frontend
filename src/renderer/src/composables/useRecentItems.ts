@@ -23,14 +23,28 @@ const pageTypeMap: Record<string, { type: string; description: string }> = {
   '/cloudSecurity': { type: 'setting', description: '管理安全组和防火墙规则' },
   '/cloudDns': { type: 'connection', description: '管理域名解析配置' },
   '/cloudBuild': { type: 'tools', description: '管理构建服务器' },
+  '/script': { type: 'files', description: '管理自动化脚本' },
   '/scriptManage': { type: 'files', description: '管理自动化脚本' },
+  '/task': { type: 'monitor', description: '管理定时任务和作业' },
   '/taskManage': { type: 'monitor', description: '管理定时任务和作业' },
   '/userManagement': { type: 'user', description: '管理系统用户和权限' },
+  '/adminManagement': { type: 'user', description: '管理系统管理员' },
   '/admin': { type: 'user', description: '管理系统管理员' },
   '/resource': { type: 'analysis', description: '管理系统资源配置' },
   '/version': { type: 'setting', description: '管理系统版本信息' },
   '/log': { type: 'files', description: '查看系统日志记录' },
-  '/awsStatement': { type: 'analysis', description: 'AWS账单和费用分析' }
+  '/awsStatement': { type: 'analysis', description: 'AWS账单和费用分析' },
+  '/security': { type: 'setting', description: '管理安全组和防火墙规则' },
+  '/account': { type: 'user', description: '管理云平台账户' },
+  '/key': { type: 'setting', description: '管理SSH密钥' },
+  '/internalNetworkManagement': { type: 'connection', description: '管理内网配置' },
+  '/integration': { type: 'tools', description: '管理系统集成' },
+  '/workOrder': { type: 'monitor', description: '管理工单系统' },
+  '/cloudeHostTemplate': { type: 'document', description: '管理云主机模板' },
+  '/cron-job-management': { type: 'monitor', description: '管理定时任务' },
+  '/startTask': { type: 'tools', description: '启动任务管理' },
+  '/manual': { type: 'document', description: '系统使用手册' },
+  '/rustFs': { type: 'files', description: '文件系统管理' }
 };
 
 // 组件名称映射
@@ -43,14 +57,28 @@ const componentMap: Record<string, string> = {
   '/cloudSecurity': 'security-manage',
   '/cloudDns': 'cloud-dns',
   '/cloudBuild': 'cloud-build',
+  '/script': 'script-manage',
   '/scriptManage': 'script-manage',
+  '/task': 'task-manage',
   '/taskManage': 'task-manage',
   '/userManagement': 'user-management',
+  '/adminManagement': 'admin-management',
   '/admin': 'admin-manage',
   '/resource': 'resource-manage',
   '/version': 'version-manage',
   '/log': 'log-manage',
-  '/awsStatement': 'aws-statement'
+  '/awsStatement': 'aws-statement',
+  '/security': 'security-manage',
+  '/account': 'account-manage',
+  '/key': 'key-manage',
+  '/internalNetworkManagement': 'internal-network-management',
+  '/integration': 'integration-manage',
+  '/workOrder': 'work-order',
+  '/cloudeHostTemplate': 'cloud-host-template',
+  '/cron-job-management': 'cron-job-management',
+  '/startTask': 'start-task',
+  '/manual': 'manual',
+  '/rustFs': 'rust-fs'
 };
 
 export function useRecentItems() {
@@ -137,14 +165,28 @@ export function useRecentItems() {
       '/cloudSecurity': '安全组管理',
       '/cloudDns': '域名解析',
       '/cloudBuild': '构建服务器',
+      '/script': '脚本管理',
       '/scriptManage': '脚本管理',
+      '/task': '任务管理',
       '/taskManage': '任务管理',
       '/userManagement': '用户管理',
+      '/adminManagement': '管理员管理',
       '/admin': '管理员管理',
       '/resource': '资源管理',
       '/version': '版本管理',
       '/log': '日志管理',
-      '/awsStatement': 'AWS账单'
+      '/awsStatement': 'AWS账单',
+      '/security': '安全组管理',
+      '/account': '账户管理',
+      '/key': '密钥管理',
+      '/internalNetworkManagement': '内网管理',
+      '/integration': '集成管理',
+      '/workOrder': '工单管理',
+      '/cloudeHostTemplate': '云主机模板',
+      '/cron-job-management': '定时任务管理',
+      '/startTask': '启动任务',
+      '/manual': '使用手册',
+      '/rustFs': '文件系统'
     };
     return titleMap[path] || '未知页面';
   };

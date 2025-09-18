@@ -101,15 +101,17 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import { SourceType, useDownloadStore } from '@/stores/download';
 import { windowCommunication } from '@/utils/windowCommunication';
+import { useWindowManagerStore } from '@/stores/windowManager';
 
 const downloadStore = useDownloadStore(); // 下载管理
+const windowManagerStore = useWindowManagerStore(); // 窗口管理
 const query = ref({
   page: 1,
   size: 20,
 });
 
 const total = ref(0);
-const editTemplateRef = ref();
+
 const clientConfigTemplateData = ref<any[]>([]);
 const loading = ref(false);
 const tableRef = ref();
@@ -170,43 +172,37 @@ const getData = () => {
 //添加模板
 const editTempHandler = () => {
   // 新增项目模板按钮方法
-  if (window.electronAPI) {
-    try {
-      window.electronAPI.openDetailWindow({
-        windowId: `template-create`,
-        title: `创建模板`,
-        component: 'project-create',
-        params: {
-          isProject: false,
-        },
-      });
-    } catch (error) {
-      console.error('打开创建窗口异常:', error);
-      ElMessage.error('打开创建窗口异常');
-    }
+  try {
+    windowManagerStore.openDetailWindow({
+      windowId: `template-create`,
+      title: `创建模板`,
+      component: 'project-create',
+      params: {
+        isProject: false,
+      },
+    });
+  } catch (error) {
+    console.error('打开创建窗口异常:', error);
+    ElMessage.error('打开创建窗口异常');
   }
 };
 
 //修改配置
 const updateClientConfigHandler = (row: any) => {
   // console.log('updateClientConfigHandler', row);
-  // editTemplateRef.value.open(row);
-  editTemplateRef.value.open();
-  if (window.electronAPI) {
-    try {
-      window.electronAPI.openDetailWindow({
-        windowId: `template-create-${row.id}`,
-        title: `${row.name}-修改模板`,
-        component: 'project-create',
-        params: {
-          // isProject: true,
-          id: row.id,
-        },
-      });
-    } catch (error) {
-      console.error('打开修改窗口异常:', error);
-      ElMessage.error('打开修改窗口异常');
-    }
+  try {
+    windowManagerStore.openDetailWindow({
+      windowId: `template-create-${row.id}`,
+      title: `${row.name}-修改模板`,
+      component: 'project-create',
+      params: {
+        // isProject: true,
+        id: row.id,
+      },
+    });
+  } catch (error) {
+    console.error('打开修改窗口异常:', error);
+    ElMessage.error('打开修改窗口异常');
   }
 };
 let unsubscribeOperationComplete: (() => void) | null = null;

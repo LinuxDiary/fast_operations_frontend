@@ -123,6 +123,7 @@ import { SourceType, useDownloadStore } from '@/stores/download';
 import TagSelector from '@/components/TagSelector/index.vue';
 import {formatDate} from '@/utils/date';
 import { windowCommunication } from '@/utils/windowCommunication';
+import { useWindowManagerStore } from '@/stores/windowManager';
 
 
 const tableRef = ref();
@@ -130,6 +131,7 @@ const tableLoading = ref(false);
 
 const { copy } = useClipboard({ legacy: true }); // 复制
 const downloadStore = useDownloadStore(); // 下载管理
+const windowManagerStore = useWindowManagerStore(); // 窗口管理
 const total = ref(0);
 const query = ref({
   page: 1,
@@ -184,27 +186,25 @@ const getData = () => {
 
 const handleOpenDetail = async (row: any) => {
   // 使用新的详情窗口
-  if (window.electronAPI) {
-    try {
-      const result = await window.electronAPI.openDetailWindow({
-        windowId: `project-detail-${row.id}`,
-        title: `项目详情 - ${row.name}`,
-        component: 'project-detail',
-        params: {
-          id: row.id,
-        },
-      });
+  try {
+    const result = await windowManagerStore.openDetailWindow({
+      windowId: `project-detail-${row.id}`,
+      title: `项目详情 - ${row.name}`,
+      component: 'project-detail',
+      params: {
+        id: row.id,
+      },
+    });
 
-      if (result.success) {
-        console.log('详情窗口打开成功');
-      } else {
-        console.error('详情窗口打开失败:', result.error);
-        ElMessage.error('打开详情窗口失败');
-      }
-    } catch (error) {
-      console.error('打开详情窗口异常:', error);
-      ElMessage.error('打开详情窗口异常');
+    if (result.success) {
+      console.log('详情窗口打开成功');
+    } else {
+      console.error('详情窗口打开失败:', result.error);
+      ElMessage.error('打开详情窗口失败');
     }
+  } catch (error) {
+    console.error('打开详情窗口异常:', error);
+    ElMessage.error('打开详情窗口异常');
   }
 };
 const getList = async () => {
@@ -221,40 +221,36 @@ const createClientHandler = async () => {
   // editClientConfigRef.value.open();
   // window.electronAPI?.creatrD
   // 使用新的详情窗口
-  if (window.electronAPI) {
-    try {
-      window.electronAPI.openDetailWindow({
-        windowId: `project-create`,
-        title: `创建项目`,
-        component: 'project-create',
-        params: {
-          isProject: true,
-        },
-      });
-    } catch (error) {
-      console.error('打开详情窗口异常:', error);
-      ElMessage.error('打开详情窗口异常');
-    }
+  try {
+    windowManagerStore.openDetailWindow({
+      windowId: `project-create`,
+      title: `创建项目`,
+      component: 'project-create',
+      params: {
+        isProject: true,
+      },
+    });
+  } catch (error) {
+    console.error('打开详情窗口异常:', error);
+    ElMessage.error('打开详情窗口异常');
   }
 };
 //修改项目项目
 const updateClientConfigHandler = (row: any) => {
   // editClientConfigRef.value.open(row);
-  if (window.electronAPI) {
-    try {
-      window.electronAPI.openDetailWindow({
-        windowId: `project-create-${row.id}`,
-        title: `${row.name}-修改项目`,
-        component: 'project-create',
-        params: {
-          id: row.id,
+  try {
+    windowManagerStore.openDetailWindow({
+      windowId: `project-create-${row.id}`,
+      title: `${row.name}-修改项目`,
+      component: 'project-create',
+      params: {
+        id: row.id,
           isProject: true,
         },
       });
-    } catch (error) {
-      console.error('打开详情窗口异常:', error);
-      ElMessage.error('打开详情窗口异常');
-    }
+  } catch (error) {
+    console.error('打开详情窗口异常:', error);
+    ElMessage.error('打开详情窗口异常');
   }
 };
 // 创建项目回调

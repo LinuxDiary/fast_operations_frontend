@@ -413,8 +413,11 @@ import Shell from './components/shell.vue';
 import BatchCommandDialog from './components/BatchCommandDialog.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import selectTask from '@/components/selectTask/index.vue';
+import { useWindowManagerStore } from '@/stores/windowManager';
 import { searchParams } from '@/utils';
 import { createCloudHostShellManager, type ServerInfo, type BatchCommandData } from '@/utils/shellManager';
+
+const windowManagerStore = useWindowManagerStore();
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
@@ -446,18 +449,16 @@ const getList = async () => {
 };
 //创建项目
 const createClientHandler = () => {
-  if (window.electronAPI) {
-    try {
-      window.electronAPI.openDetailWindow({
-        windowId: `cloud-host-create`,
-        title: `创建云主机`,
-        component: 'cloud-host-create',
-        params: {},
-      });
-    } catch (error) {
-      console.error('打开详情窗口异常:', error);
-      ElMessage.error('打开详情窗口异常');
-    }
+  try {
+    windowManagerStore.openDetailWindow({
+      windowId: `cloud-host-create`,
+      title: `创建云主机`,
+      component: 'cloud-host-create',
+      params: {},
+    });
+  } catch (error) {
+    console.error('打开详情窗口异常:', error);
+    ElMessage.error('打开详情窗口异常');
   }
 };
 const hostConfigRef = ref();

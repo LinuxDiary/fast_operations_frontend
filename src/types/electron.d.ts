@@ -45,10 +45,37 @@ interface CloseWindowsResult {
   error?: string;
 }
 
+// 打开详情窗口参数类型
+interface OpenDetailWindowParams {
+  windowId: string;
+  component: string;
+  title: string;
+  params: Record<string, any>;
+}
+
+// 打开详情窗口结果类型
+interface OpenDetailWindowResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+}
+
+// 窗口调用记录类型
+interface WindowCallRecord {
+  id: string;
+  windowId: string;
+  component: string;
+  title: string;
+  params: Record<string, any>;
+  timestamp: number;
+  callTime: string;
+}
+
 // ElectronAPI接口
 interface ElectronAPI {
   // 窗口管理相关API
   closeAllChildWindows: () => Promise<CloseWindowsResult>;
+  openDetailWindow: (params: OpenDetailWindowParams) => Promise<OpenDetailWindowResult>;
 
   // 日志相关API
     loadLogHistory: (logId: string) => Promise<LogData[]>;

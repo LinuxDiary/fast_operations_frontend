@@ -112,6 +112,7 @@ import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Clock, Star, Plus } from '@element-plus/icons-vue';
 import { useMenuStore } from '@/stores/menu';
+import { useWindowManagerStore } from '@/stores/windowManager';
 import { globalRecentItems } from '@/composables/useRecentItems';
 
 interface RecentItem {
@@ -142,6 +143,7 @@ interface ShortcutForm {
 
 const router = useRouter();
 const menuStore = useMenuStore();
+const windowManagerStore = useWindowManagerStore();
 
 // 响应式数据
 const { recentItems, clearRecentItems: clearGlobalRecentItems } = globalRecentItems;
@@ -293,6 +295,7 @@ const clearRecentItems = async () => {
     });
 
     clearGlobalRecentItems();
+    // windowManagerStore.clearHistory();
     ElMessage.success('已清空最近使用记录');
   } catch {
     // 用户取消
@@ -474,6 +477,9 @@ defineExpose({
 
 // 最近使用样式
 .recent-items {
+  max-height: calc(100vh - 270px);
+  overflow-y: auto;
+
   .recent-item {
     display: flex;
     align-items: center;
@@ -539,6 +545,8 @@ defineExpose({
 
 // 快捷访问样式
 .shortcuts-grid {
+  max-height: calc(100vh - 270px);
+  overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 16px;

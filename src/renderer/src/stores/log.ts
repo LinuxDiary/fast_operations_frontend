@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, reactive } from 'vue';
 import { socketManager } from '@/utils/socketManager';
 import { logDatabase, type LogData as DatabaseLogData } from '@/utils/logDatabase';
+import { useWindowManagerStore } from './windowManager';
 
 // 滚动事件类型
 type ScrollCallback = (logId: string) => void;
@@ -69,6 +70,7 @@ interface LogWindowMessage {
  * 日志存储管理
  */
 export const useLogStore = defineStore('log', () => {
+  const windowManagerStore = useWindowManagerStore();
   const logDrawerVisibel = ref(false);
   const currentLogId = ref<string>('');
   const logs = reactive<Map<string, LogData>>(new Map());
@@ -384,7 +386,7 @@ export const useLogStore = defineStore('log', () => {
         params.logId = logId;
       }
 
-      window.electronAPI.openDetailWindow(params);
+      windowManagerStore.openDetailWindow(params);
     }
   };
 

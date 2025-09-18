@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, reactive } from 'vue';
 import { socketManager } from '@/utils/socketManager';
 import { downloadDatabase, type DownloadData as DatabaseDownloadData } from '@/utils/downloadDatabase';
+import { useWindowManagerStore } from './windowManager';
 import CryptoJS from 'crypto-js';
 
 /**
@@ -62,6 +63,7 @@ interface DownloadWindowMessage {
  * 下载存储管理
  */
 export const useDownloadStore = defineStore('download', () => {
+  const windowManagerStore = useWindowManagerStore();
   const downloadDrawerVisible = ref(false);
   const currentDownloadId = ref<string>('');
   const downloads = reactive<Map<string, DownloadData>>(new Map());
@@ -715,7 +717,7 @@ export const useDownloadStore = defineStore('download', () => {
    * 打开下载独立窗口
    */
   const openDownloadDrawer = () => {
-    window.electronAPI.openDetailWindow({
+    windowManagerStore.openDetailWindow({
       windowId: `download-window`,
       component: 'download-window',
       title: '下载管理',
@@ -727,7 +729,7 @@ export const useDownloadStore = defineStore('download', () => {
    * 打开下载独立窗口
    */
   const openDownloadWindow = () => {
-    window.electronAPI.openDetailWindow({
+    windowManagerStore.openDetailWindow({
       windowId: `download-window`,
       component: 'download-window',
       title: '下载管理',

@@ -39,6 +39,7 @@ import { useLogStore } from '@/stores/log';
 import { SourceType, useDownloadStore } from '@/stores/download';
 import { useMenuStore } from '@/stores/menu';
 import { globalRecentItems } from '@/composables/useRecentItems';
+import { useWindowManagerStore } from '@/stores/windowManager';
 
 // 初始化任务日志WebSocket连接
 import { useTaskLogStore } from '@/stores/tasklog';
@@ -48,6 +49,7 @@ taskLogStore.initSocket();
 
 // 初始化日志store
 const logStore = useLogStore();
+const windowManagerStore = useWindowManagerStore();
 // 确保Socket连接已建立
 logStore.initSocket();
 
@@ -176,16 +178,14 @@ const handleDetailWindowMessage = (message: any) => {
       // 切换到当前日志标签页
       logStore.switchToLog(runId);
       // 打开日志独立窗口
-      if (window.electronAPI) {
-        window.electronAPI.openDetailWindow({
-          windowId: `log-window`,
-          component: 'log-window',
-          title: '操作日志',
-          params: {
-            logId: runId,
-          },
-        });
-      }
+      windowManagerStore.openDetailWindow({
+        windowId: `log-window`,
+        component: 'log-window',
+        title: '操作日志',
+        params: {
+          logId: runId,
+        },
+      });
     }
   }
   switch (message.type) {
