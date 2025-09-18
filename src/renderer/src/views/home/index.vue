@@ -262,7 +262,7 @@ const navigateToPage = (item: RecentItem | ShortcutItem) => {
 const openInNewWindow = async (item: RecentItem | ShortcutItem) => {
   try {
     const component = item.component || getComponentByPath(item.path);
-    const result = await window?.electronAPI?.openDetailWindow({
+    const result = await windowManagerStore.openDetailWindow({
       windowId: `home-${item.path.replace('/', '')}-${Date.now()}`,
       title: `${item.title} - 新窗口`,
       component: component,

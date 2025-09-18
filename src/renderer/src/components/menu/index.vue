@@ -47,9 +47,11 @@ import { ref, computed, watch, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import { useMenuStore } from '@/stores/menu';
 import SidebarItem from '@/components/menu/SidebarItem.vue';
+import { useWindowManagerStore } from '@/stores/windowManager';
 
 const route = useRoute();
 const menuStore = useMenuStore();
+const windowManagerStore = useWindowManagerStore();
 const activeMenu = ref('');
 const menus = computed(() => menuStore.menus);
 const menuRef = ref<HTMLElement>();
@@ -63,7 +65,7 @@ const hoveredMenuPath = ref('');
 const handleOpenMenuInNewWindow = async (data: any) => {
   try {
     // 默认打开服务器管理页面
-    const result = await window?.electronAPI?.openDetailWindow({
+    const result = await windowManagerStore.openDetailWindow({
       windowId: `menu-default-${Date.now()}`,
       title: '服务器管理 - 新窗口',
       component: 'server-manage',

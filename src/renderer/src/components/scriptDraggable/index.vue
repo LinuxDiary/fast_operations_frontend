@@ -37,6 +37,7 @@ import moveIconActive from '@/assets/icon/move/move-active.png';
 import SelectScript from '@/components/selectScript/index.vue';
 import { nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
+import { useWindowManagerStore } from '@/stores/windowManager';
 
 const handleModelUpdate = async (newValue: any[]) => {
   // 确保数据同步更新
@@ -55,10 +56,12 @@ const selectedIndex = defineModel('selectedIndex', {
   default: -1,
 });
 
+const windowManagerStore = useWindowManagerStore();
+
 const handleEditScript = async (item): Promise<void> => {
   try {
     console.log(item)
-    const result = await window?.electronAPI?.openDetailWindow({
+    const result = await windowManagerStore.openDetailWindow({
       windowId: `script-edit-${item.script_id}`,
       title: `编辑脚本 - ${item.script_name}`,
       component: 'script-edit',

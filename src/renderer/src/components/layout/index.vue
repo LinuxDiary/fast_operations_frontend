@@ -347,7 +347,7 @@ const getCurrentParams = () => {
  */
 const handleOpenCurrentPageInNewWindow = async (data: any) => {
   try {
-    const result = await window?.electronAPI?.openDetailWindow({
+    const result = await windowManagerStore.openDetailWindow({
       windowId: `page-${route.name || route.path.replace('/', '')}-${Date.now()}`,
       title: `${getCurrentTitle()} - 新窗口`,
       component: getCurrentComponent(),
