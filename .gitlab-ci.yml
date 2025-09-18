@@ -25,7 +25,7 @@ variables:
 # 阶段1：安装依赖（基于Node镜像，适配Electron打包）
 install_deps:
   stage: install_deps
-  image: node:20-alpine  # 使用Node 20（匹配Electron 37.x版本要求）
+  image: node:18-alpine  # 使用Node 20（匹配Electron 37.x版本要求）
   timeout: 2h  # 增加超时时间到2小时
   cache:
     key: "$CI_COMMIT_REF_SLUG-node-modules"
@@ -60,7 +60,7 @@ install_deps:
 # 阶段2：打包Electron应用（分系统打包，这里以多系统为例）
 build_app:
   stage: build_app
-  image: node:20-alpine
+  image: node:18-alpine
   timeout: 2h  # 增加超时时间
   needs: ["install_deps"]  # 依赖install_deps阶段的产物
   cache:
@@ -81,7 +81,7 @@ build_app:
     ELECTRON_CACHE: "~/.cache/electron"
   before_script:
     # 安装系统依赖（Alpine镜像需补充，否则打包失败）
-    - apk add --no-cache git python3 make g++ libc6-compat
+    - apk add --no-cache git python3 make g++ libc6-compat linux-headers
     # 设置镜像源
     - npm config set registry https://registry.npmmirror.com
     - npm install -g yarn
