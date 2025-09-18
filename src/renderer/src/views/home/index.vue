@@ -340,7 +340,7 @@ const openInNewWindow = async (item: RecentItem | ShortcutItem) => {
       component: component,
       params: {
         path: item.path,
-        id: item.params?.id,
+        id: item.title.includes('创建') || component.includes('create') ? '' : item.params?.id,
         ...(item.params && item.params),
         ...(item.params?.isProject !== undefined && { isProject: item.params.isProject }),
       },

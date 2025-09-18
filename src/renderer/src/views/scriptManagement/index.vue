@@ -171,7 +171,7 @@ const createScriptHandler = async () => {
     const result = await windowManagerStore.openDetailWindow({
       windowId: `script-create-${Date.now()}`,
       title: '新增脚本',
-      component: 'script-edit',
+      component: 'script-create',
       params: {},
     });
 

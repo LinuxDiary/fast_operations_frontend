@@ -41,6 +41,7 @@ const windowId = ref('');
 // 组件映射
 const componentMap = {
   'project-detail': () => import('@/views/project/detail.vue'),
+  'script-create': () => import('@/views/scriptManagement/edit.vue'),
   'script-edit': () => import('@/views/scriptManagement/edit.vue'),
   // 菜单页面组件映射
   'server-manage': () => import('@/views/server/index.vue'),
@@ -67,7 +68,7 @@ const componentMap = {
   'version-manage': () => import('@/views/versionManagement/index.vue'),
   'log-manage': () => import('@/views/logList/index.vue'),
   'project-create': () => import('@/views/templateManagement/editTemplate.vue'),
-  'cloud-host-create':()=>import('@/views/cloud/host/edit.vue'),
+  'cloud-host-create': () => import('@/views/cloud/host/edit.vue'),
   'log-drawer': () => import('@/components/logDrawer/index.vue'),
   'log-window': () => import('@/views/logWindow/index.vue'),
   'download-window': () => import('@/views/downloadWindow/index.vue'),
@@ -79,7 +80,7 @@ const handleSendMessage = (message: any) => {
   if (window.electronAPI) {
     window.electronAPI.sendDetailWindowMessage({
       targetWindowId: 'main',
-      message
+      message,
     });
   }
 };
@@ -154,7 +155,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding:0 6px 0 16px;
+  padding: 0 6px 0 16px;
 
   .window-title {
     font-size: 14px;
@@ -162,7 +163,6 @@ onUnmounted(() => {
     font-weight: 500;
     flex: 1;
     -webkit-app-region: drag;
-
   }
 }
 
