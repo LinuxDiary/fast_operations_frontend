@@ -83,7 +83,7 @@ build_app:
     # 设置yarn缓存目录
     YARN_CACHE_FOLDER: ".yarn/cache"
   before_script:
-    # 安装系统依赖（Alpine镜像需补充，否则打包失败）
+    # 安装系统依赖（RHEL/CentOS系镜像需补充，否则打包失败）
     - dnf install -y git python3 make gcc-c++ kernel-devel
     # 设置镜像源
     - npm install -g yarn
@@ -98,9 +98,9 @@ build_app:
     - echo "开始构建应用..."
     - echo "开始打包各平台应用..."
     # 分别打包各平台（避免同时打包占用过多资源）
-    - yarn build:win -- --publish.token=$GITLAB_TOKEN  # Windows打包
-    - yarn build:mac -- --publish.token=$GITLAB_TOKEN  # Mac打包
-    - yarn build:linux -- --publish.token=$GITLAB_TOKEN  # Linux打包
+    - yarn build:win  # Windows打包
+    - yarn build:mac  # Mac打包
+    - yarn build:linux  # Linux打包
     - echo "打包完成，检查产物..."
     - ls -la dist-electron-new/
 
