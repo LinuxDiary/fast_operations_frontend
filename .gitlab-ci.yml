@@ -1,3 +1,15 @@
+# 1. 全局配置缓存：复用 node_modules 和 Yarn 缓存，避免重复安装
+cache:
+  key:
+    files:  # 缓存键基于 package.json 和 yarn.lock，依赖变更时自动更新缓存
+      - package.json
+      - yarn.lock
+  paths:
+    - node_modules/  # 缓存依赖目录（核心）
+    - .yarn/cache/   # 缓存 Yarn 下载的依赖包（加速后续安装）
+    - ~/.cache/electron/  # 缓存 Electron 二进制文件（避免重复下载）
+    - ~/.cache/electron-builder/  # 缓存 electron-builder 二进制文件
+
 # 定义流水线阶段（顺序执行：安装依赖 → 打包 → 发布）
 stages:
   - install_deps
@@ -23,7 +35,6 @@ install_deps:
       - ~/.cache/electron/  # electron二进制文件缓存
   artifacts:  # 保存依赖到下一个阶段
     paths:
-      - node_modules/
       - yarn.lock
     expire_in: 1 day
   variables:

@@ -4,12 +4,7 @@
 
     <!-- 窗口控制按钮 -->
     <div class="window-actions">
-      <button class="control-btn settings-btn" @click="openSettings" title="设置">
-        <!-- <svg width="12" height="12" viewBox="0 0 12 12">
-          <path d="M6 1.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM6 0a6 6 0 110 12A6 6 0 016 0z" fill="currentColor"/>
-          <path d="M6 3.75a2.25 2.25 0 100 4.5 2.25 2.25 0 000-4.5zM6 2.25a3.75 3.75 0 110 7.5 3.75 3.75 0 010-7.5z" fill="currentColor"/>
-          <path d="M5.25 1.5h1.5v1.5h-1.5V1.5zM5.25 9h1.5v1.5h-1.5V9zM1.5 5.25h1.5v1.5H1.5v-1.5zM9 5.25h1.5v1.5H9v-1.5z" fill="currentColor"/>
-        </svg> -->
+      <button class="control-btn settings-btn" @click="openSettings" title="设置" v-if="showSettingButton">
         <el-icon siz="12">
           <setting />
         </el-icon>
@@ -39,7 +34,14 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import SettingsWindow from '@/components/SettingsWindow/index.vue';
-
+interface Props {
+  showSettingButton?: boolean;
+}
+const props = withDefaults(defineProps<Props>(), {
+  showSettingButton: () => true,
+});
+console.log('showSettingButton', props.showSettingButton);
+// const props=
 // 设置窗口显示状态
 const showSettings = ref(false);
 

@@ -3,7 +3,7 @@
     <!-- 窗口控制栏 -->
     <div class="window-controls">
       <div class="window-title">{{ windowTitle }}</div>
-      <WindowControls />
+      <WindowControls :showSettingButton="false" />
     </div>
 
     <!-- 动态组件内容 -->
