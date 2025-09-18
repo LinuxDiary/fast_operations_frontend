@@ -3,6 +3,7 @@
   "version": "1.0.5",
   "description": "快速运维桌面应用",
   "main": "./out/main/index.js",
+  "license": "MIT",
   "author": "example.com",
   "homepage": "https://electron-vite.org",
   "scripts": {
@@ -44,7 +45,7 @@
     "socket.io-client": "^4.7.5",
     "ssh2": "^1.15.0",
     "ssh2-sftp-client": "^10.0.3",
-    "vue": "^3.5.13",
+    "vue": "^3.5.17",
     "vue-draggable-next": "^2.2.1",
     "vue-draggable-plus": "^0.6.0",
     "vue-router": "^4.5.0",
@@ -89,7 +90,6 @@
     "vite": "^7.0.5",
     "vite-plugin-pwa": "^1.0.1",
     "vite-plugin-vue-devtools": "^7.7.2",
-    "vue": "^3.5.17",
     "vue-eslint-parser": "^10.2.0",
     "vue-tsc": "^3.0.3",
     "wait-on": "^8.0.4"

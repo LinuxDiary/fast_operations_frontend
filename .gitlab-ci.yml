@@ -89,8 +89,6 @@ build_app:
     - yarn config set electron_mirror https://npmmirror.com/mirrors/electron/
   script:
     - echo "开始构建应用..."
-    # 先执行electron-vite构建
-    - yarn build
     - echo "开始打包各平台应用..."
     # 分别打包各平台（避免同时打包占用过多资源）
     - yarn build:win  # Windows打包
