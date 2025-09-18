@@ -107,7 +107,7 @@
                   </el-dropdown>
                 </div>
               </div>
-              <div>{{ item.rs_path }}</div>
+              <div class="resource-path-text">{{ item.rs_path }}</div>
               <!-- v-if="item.rs_type == 'image'" -->
               <!-- <div @dblclick="slsectfile(item)">
                 <el-image
@@ -987,6 +987,17 @@ watch(
       // &-sel {
       //   margin-top: 5px;
       // }
+    }
+
+    .resource-path-text {
+      word-wrap: break-word;
+      word-break: break-all;
+      white-space: normal;
+      overflow-wrap: break-word;
+      line-height: 1.4;
+      margin-top: 8px;
+      font-size: 12px;
+      color: #666;
     }
   }
 }
