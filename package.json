@@ -186,8 +186,10 @@
     "generateUpdatesFilesForAllChannels": true,
     "disableSanityCheckAsar": false,
     "publish": {
-      "provider": "generic",
-      "url": "http://localhost:8765/updates"
+      "provider": "gitlab",
+      "url": "https://team.superbullb.com/wh/frontend/fast_operations_frontend.git",
+      "owner":"caishengp",
+      "token": "${GITLAB_TOKEN}"
     }
   }
 }
