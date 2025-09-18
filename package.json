@@ -189,7 +189,6 @@
       "provider": "generic",
       "url": "https://team.superbullb.com/wh/frontend/fast_operations_frontend/-/releases/",
       "owner": "caishengp",
-      "token": "${GITLAB_TOKEN}",
       "requestHeaders": {
         "Private-Token": "${GITLAB_TOKEN}"
       }
