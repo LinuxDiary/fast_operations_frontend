@@ -81,7 +81,7 @@ build_app:
     ELECTRON_CACHE: "~/.cache/electron"
   before_script:
     # 安装系统依赖（Alpine镜像需补充，否则打包失败）
-    - apk add --no-cache git python3 make g++ libc6-compat linux-headers
+    - dnf install -y --no-cache git python3 make g++ libc6-compat linux-headers
     # 设置镜像源
     - npm config set registry https://registry.npmmirror.com
     - npm install -g yarn
@@ -108,7 +108,7 @@ publish_release:
     - if: $CI_COMMIT_TAG  # 仅当创建Git Tag时触发
   before_script:
     # 安装必要工具
-    - apk add --no-cache curl jq
+    - dnf install -y --no-cache curl jq
   script:
     # 1. 列出dist-electron-new目录下的所有产物（确认打包结果）
     - ls -la dist-electron-new/
