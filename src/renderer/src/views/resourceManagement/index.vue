@@ -151,7 +151,7 @@
                   </div>
                 </div>
                 <div style="padding: 14px; text-align: center">
-                  <span>{{ item.name }}</span>
+                  <span class="resourc-name-text">{{ item.name }}</span>
                 </div>
               </div>
 
@@ -184,7 +184,7 @@
 
                 <el-tooltip placement="top" effect="light" :content="item.rs_description">
                   <div style="padding: 14px; text-align: center; cursor: pointer">
-                    <span>{{ item.name }}</span>
+                    <span class="resourc-name-text">{{ item.name }}</span>
                   </div>
                 </el-tooltip>
               </div>
@@ -214,7 +214,7 @@
                   </div>
                 </div>
                 <div style="padding: 14px; text-align: center">
-                  <span>{{ item.name }}</span>
+                  <span class="resourc-name-text">{{ item.name }}</span>
                 </div>
               </div>
             </div>
@@ -998,6 +998,14 @@ watch(
       margin-top: 8px;
       font-size: 12px;
       color: #666;
+    }
+    .resourc-name-text {
+      word-wrap: break-word;
+      word-break: break-all;
+      white-space: normal;
+      overflow-wrap: break-word;
+
+      margin-top: 8px;
     }
   }
 }
