@@ -13,19 +13,21 @@ variables:
 # 阶段1：安装依赖（基于Node镜像，适配Electron打包）
 install_deps:
   stage: install_deps
-  image: node:18-alpine  # 使用Node 18（Electron推荐版本）
+  image: node:24-alpine  # 使用Node 20（匹配Electron 37.x版本要求）
   artifacts:  # 保存依赖到下一个阶段
     paths:
       - node_modules/
-      - yarn.lock
   script:
-    - npm install -g yarn  # 安装yarn包管理工具
+    - corepack enable
+    - corepack install -g yarn
+    - yarn config set nodeLinker node-modules -H
+    - yarn config set npmRegistryServer https://registry.npmmirror.com -H
     - yarn install  # 使用yarn安装项目依赖（包括electron-builder）
 
 # 阶段2：打包Electron应用（分系统打包，这里以多系统为例）
 build_app:
   stage: build_app
-  image: node:18-alpine
+  image: node:24-alpine
   needs: ["install_deps"]  # 依赖install_deps阶段的产物
   artifacts:  # 保存打包产物到后续发布阶段
     paths:
@@ -35,7 +37,10 @@ build_app:
     # 安装系统依赖（Alpine镜像需补充，否则打包失败）
     - apk add --no-cache git python3 make g++
     # 安装yarn
-    - npm install -g yarn
+    - corepack enable
+    - corepack install -g yarn
+    - yarn config set nodeLinker node-modules -H
+    - yarn config set npmRegistryServer https://registry.npmmirror.com -H
     # 执行构建和打包
     - yarn build -- --publish.token=$GITLAB_TOKEN   # 先执行electron-vite构建
     - yarn build:win -- --publish.token=$GITLAB_TOKEN  # Windows打包
