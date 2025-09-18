@@ -11,10 +11,17 @@
           </h2>
           <el-button text @click="clearRecentItems">清空记录</el-button>
         </div>
-        <div class="recent-items" v-if="recentItems.length > 0">
-          <div class="recent-item" v-for="item in recentItems" :key="item.id" @click="navigateToPage(item)">
+        <div class="recent-items" v-if="combinedRecentItems.length > 0">
+          <div class="recent-item" v-for="item in combinedRecentItems" :key="item.id" @click="navigateToPage(item)">
+            <div class="item-delete" @click.stop="removeItem(item)">
+              <el-icon><Close /></el-icon>
+            </div>
             <div class="item-icon">
               <img :src="getItemIcon(item.type)" style="width: 24px; height: 24px" :alt="item.title" />
+              <div class="source-badge" :class="item.source">
+                <span v-if="item.source === 'recent'">最近</span>
+                <span v-else-if="item.source === 'window'">窗口</span>
+              </div>
             </div>
             <div class="item-content">
               <h3 class="item-title">{{ item.title }}</h3>
@@ -27,7 +34,7 @@
           </div>
         </div>
         <div class="empty-state" v-else>
-          <el-empty description="暂无最近使用记录" />
+          <el-empty description="暂无最近使用记录和窗口调用历史" />
         </div>
       </div>
 
@@ -110,7 +117,7 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Clock, Star, Plus } from '@element-plus/icons-vue';
+import { Clock, Star, Plus, Close } from '@element-plus/icons-vue';
 import { useMenuStore } from '@/stores/menu';
 import { useWindowManagerStore } from '@/stores/windowManager';
 import { globalRecentItems } from '@/composables/useRecentItems';
@@ -123,6 +130,9 @@ interface RecentItem {
   type: string;
   lastVisited: number;
   component?: string;
+  source?: 'recent' | 'window';
+  params?: Record<string, unknown>;
+  isProject?: boolean;
 }
 
 interface ShortcutItem {
@@ -132,6 +142,8 @@ interface ShortcutItem {
   path: string;
   type: string;
   component?: string;
+  isProject?: boolean;
+  params?: Record<string, unknown>;
 }
 
 interface ShortcutForm {
@@ -147,6 +159,58 @@ const windowManagerStore = useWindowManagerStore();
 
 // 响应式数据
 const { recentItems, clearRecentItems: clearGlobalRecentItems } = globalRecentItems;
+
+// 合并最近使用项目和窗口调用历史
+const combinedRecentItems = computed(() => {
+  const items: RecentItem[] = [];
+
+  // 添加最近使用的项目
+  recentItems.value.forEach(item => {
+    items.push({
+      ...item,
+      source: 'recent',
+    });
+  });
+
+  // 添加窗口调用历史，转换为RecentItem格式
+  windowManagerStore.callHistory.forEach(record => {
+    // 避免重复添加相同的项目
+    const existingItem = items.find(item => item.component === record.component && item.title === record.title);
+
+    if (!existingItem) {
+      items.push({
+        id: record.id,
+        title: record.title,
+        description: `窗口调用 - ${record.callTime}`,
+        path: record.component, // 使用component作为path
+        type: getTypeFromComponent(record.component),
+        component: record.component,
+        lastVisited: record.timestamp,
+        params: record.params,
+        source: 'window',
+      });
+    }
+  });
+
+  // 按最后访问时间排序
+  return items.sort((a, b) => b.lastVisited - a.lastVisited).slice(0, 10);
+});
+
+// 根据组件名获取类型
+const getTypeFromComponent = (component: string): string => {
+  const typeMap: Record<string, string> = {
+    'server-manage': 'server',
+    'project-manage': 'project',
+    'cloud-host': 'cloud',
+    'script-manage': 'files',
+    'task-manage': 'monitor',
+    'user-management': 'user',
+    'admin-management': 'user',
+    'security-manage': 'setting',
+    default: 'tools',
+  };
+  return typeMap[component] || 'tools';
+};
 const shortcuts = ref<ShortcutItem[]>([]);
 const showAddShortcutDialog = ref(false);
 const shortcutFormRef = ref();
@@ -255,18 +319,31 @@ const formatTime = (timestamp: number) => {
 
 // 导航到页面
 const navigateToPage = (item: RecentItem | ShortcutItem) => {
-  router.push(item.path);
+  if ('source' in item && item.source === 'window') {
+    openInNewWindow(item);
+  } else {
+    router.push(item.path);
+  }
 };
 
 // 在新窗口打开
 const openInNewWindow = async (item: RecentItem | ShortcutItem) => {
+  console.log('openInNewWindow', item);
+
   try {
     const component = item.component || getComponentByPath(item.path);
+    // 检查标题是否已包含"新窗口"字样，避免重复添加
+    const windowTitle = item.title.includes('新窗口') ? item.title : `${item.title} - 新窗口`;
     const result = await windowManagerStore.openDetailWindow({
       windowId: `home-${item.path.replace('/', '')}-${Date.now()}`,
-      title: `${item.title} - 新窗口`,
+      title: windowTitle,
       component: component,
-      params: { path: item.path },
+      params: {
+        path: item.path,
+        id: item.params?.id,
+        ...(item.params && item.params),
+        ...(item.params?.isProject !== undefined && { isProject: item.params.isProject }),
+      },
     });
 
     // 记录新窗口打开操作
@@ -295,7 +372,7 @@ const clearRecentItems = async () => {
     });
 
     clearGlobalRecentItems();
-    // windowManagerStore.clearHistory();
+    windowManagerStore.clearHistory();
     ElMessage.success('已清空最近使用记录');
   } catch {
     // 用户取消
@@ -338,6 +415,29 @@ const removeShortcut = async (id: string) => {
     shortcuts.value = shortcuts.value.filter(item => item.id !== id);
     localStorage.setItem('shortcuts', JSON.stringify(shortcuts.value));
     ElMessage.success('快捷方式删除成功');
+  } catch {
+    // 用户取消
+  }
+};
+
+// 删除最近使用记录
+const removeItem = async (item: RecentItem) => {
+  try {
+    await ElMessageBox.confirm('确定要删除这条记录吗？', '确认删除', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+
+    if (item.source === 'recent') {
+      // 删除最近使用记录
+      globalRecentItems.removeRecentItem(item.id);
+    } else if (item.source === 'window') {
+      // 删除窗口调用历史
+      windowManagerStore.removeCallHistory(item.id);
+    }
+
+    ElMessage.success('记录删除成功');
   } catch {
     // 用户取消
   }
@@ -489,14 +589,46 @@ defineExpose({
     margin-bottom: 12px;
     cursor: pointer;
     transition: all 0.2s;
+    position: relative;
 
     &:hover {
       border-color: #3b82f6;
       box-shadow: 0 2px 8px rgba(59, 130, 246, 0.1);
+
+      .item-delete {
+        opacity: 1;
+      }
     }
 
     &:last-child {
       margin-bottom: 0;
+    }
+
+    .item-delete {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 18px;
+      height: 18px;
+      background: #ef4444;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transition: all 0.2s;
+      z-index: 10;
+
+      &:hover {
+        background: #dc2626;
+        transform: scale(1.1);
+      }
+
+      .el-icon {
+        font-size: 12px;
+        color: white;
+      }
     }
 
     .item-icon {
@@ -508,10 +640,31 @@ defineExpose({
       align-items: center;
       justify-content: center;
       margin-right: 16px;
+      position: relative;
 
       .el-icon {
         font-size: 24px;
         color: #3b82f6;
+      }
+
+      .source-badge {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        padding: 2px 6px;
+        border-radius: 10px;
+        font-size: 10px;
+        font-weight: 500;
+        color: white;
+        line-height: 1;
+
+        &.recent {
+          background: #10b981;
+        }
+
+        &.window {
+          background: #dcdc02;
+        }
       }
     }
 

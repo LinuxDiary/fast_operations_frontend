@@ -1,7 +1,5 @@
 
 
-```
-
 // 日志数据类型
 interface LogData {
   cmd: string;
@@ -16,6 +14,18 @@ interface LogData {
 }
 
 // 下载数据类型
+interface DownloadData {
+  id: string;
+  filename: string;
+  size: number;
+  downloadedSize: number;
+  status: 'downloading' | 'completed' | 'failed' | 'paused';
+  url: string;
+  savePath: string;
+  createdAt: number;
+  completedAt?: number;
+}
+
 interface DownloadChunkData {
   downloadId: string;
   chunkIndex: number;
@@ -45,6 +55,31 @@ interface CloseWindowsResult {
   error?: string;
 }
 
+// 扩展的Item类型，包含可能的额外参数
+interface ExtendedRecentItem {
+  id: string;
+  title: string;
+  description: string;
+  path: string;
+  type: string;
+  lastVisited: number;
+  component?: string;
+  source?: 'recent' | 'window';
+  isProject?: boolean;
+  params?: Record<string, unknown>;
+}
+
+interface ExtendedShortcutItem {
+  id: string;
+  title: string;
+  description: string;
+  path: string;
+  type: string;
+  component?: string;
+  isProject?: boolean;
+  params?: Record<string, unknown>;
+}
+
 // 打开详情窗口参数类型
 interface OpenDetailWindowParams {
   windowId: string;
@@ -66,7 +101,7 @@ interface WindowCallRecord {
   windowId: string;
   component: string;
   title: string;
-  params: Record<string, any>;
+  params?: Record<string, any>;
   timestamp: number;
   callTime: string;
 }

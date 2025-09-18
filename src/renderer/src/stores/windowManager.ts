@@ -8,7 +8,7 @@ import { ref } from 'vue';
 export const useWindowManagerStore = defineStore('windowManager', () => {
   // 窗口调用历史记录
   const callHistory = ref<WindowCallRecord[]>([]);
-  
+
   // 最大历史记录数量
   const MAX_HISTORY_SIZE = 50;
 
@@ -30,7 +30,7 @@ export const useWindowManagerStore = defineStore('windowManager', () => {
       day: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
-      second: '2-digit'
+      second: '2-digit',
     });
   };
 
@@ -46,15 +46,24 @@ export const useWindowManagerStore = defineStore('windowManager', () => {
       title: params.title,
       params: { ...params.params },
       timestamp,
-      callTime: formatTime(timestamp)
+      callTime: formatTime(timestamp),
     };
+
+    // 检查是否存在重复记录（相同component和params），如果存在则移除
+    const existingIndex = callHistory.value.findIndex(
+      item => item.component === params.component && JSON.stringify(item.params) === JSON.stringify(params.params)
+    );
+
+    if (existingIndex !== -1) {
+      callHistory.value.splice(existingIndex, 1);
+    }
 
     // 添加到历史记录开头
     callHistory.value.unshift(record);
 
-    // 限制历史记录数量
-    if (callHistory.value.length > MAX_HISTORY_SIZE) {
-      callHistory.value = callHistory.value.slice(0, MAX_HISTORY_SIZE);
+    // 限制历史记录数量，当达到50条时删除最早的10条
+    if (callHistory.value.length >= MAX_HISTORY_SIZE) {
+      callHistory.value = callHistory.value.slice(0, MAX_HISTORY_SIZE - 10);
     }
 
     // 保存到localStorage
@@ -99,6 +108,14 @@ export const useWindowManagerStore = defineStore('windowManager', () => {
   };
 
   /**
+   * 删除指定的历史记录
+   */
+  const removeCallHistory = (id: string): void => {
+    callHistory.value = callHistory.value.filter(record => record.id !== id);
+    saveHistoryToStorage();
+  };
+
+  /**
    * 获取最近使用的窗口记录
    */
   const getRecentWindows = (limit: number = 10): WindowCallRecord[] => {
@@ -128,13 +145,13 @@ export const useWindowManagerStore = defineStore('windowManager', () => {
 
       // 调用原方法
       const result = await window.electronAPI.openDetailWindow(params);
-      
+
       return result;
     } catch (error) {
       console.error('打开详情窗口失败:', error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : '未知错误'
+        error: error instanceof Error ? error.message : '未知错误',
       };
     }
   };
@@ -147,9 +164,9 @@ export const useWindowManagerStore = defineStore('windowManager', () => {
       windowId: record.windowId,
       component: record.component,
       title: record.title,
-      params: record.params
+      params: record.params,
     };
-    
+
     return await openDetailWindow(params);
   };
 
@@ -159,14 +176,15 @@ export const useWindowManagerStore = defineStore('windowManager', () => {
   return {
     // 状态
     callHistory,
-    
+
     // 方法
     openDetailWindow,
     reopenWindow,
     getRecentWindows,
     getHistoryByComponent,
     clearHistory,
+    removeCallHistory,
     addCallRecord,
-    loadHistoryFromStorage
+    loadHistoryFromStorage,
   };
 });
