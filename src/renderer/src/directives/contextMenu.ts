@@ -123,9 +123,11 @@ function handleGlobalRefresh() {
 async function handleDefaultOpenNewWindow(bindingValue: ContextMenuBinding, data: any) {
   try {
     const windowManagerStore = useWindowManagerStore();
+    const windowTitle = bindingValue?.title?.includes('新窗口') ? bindingValue.title : `${bindingValue.title} - 新窗口`;
     const result = await windowManagerStore.openDetailWindow({
       windowId: `context-menu-${Date.now()}`,
-      title: bindingValue?.title || '新窗口',
+      // title: bindingValue?.title || '新窗口',
+      title: windowTitle,
       component: bindingValue?.component || 'default',
       params: bindingValue?.params || {},
     });
