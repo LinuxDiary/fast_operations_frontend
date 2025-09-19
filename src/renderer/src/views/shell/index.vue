@@ -31,7 +31,7 @@
           </el-icon>
           清屏
         </el-button>
-        <WindowControls />
+        <WindowControls :showSettingButton="false" />
       </div>
     </div>
 
@@ -57,7 +57,7 @@
           </el-icon>
           清屏
         </el-button>
-        <WindowControls />
+        <WindowControls :showSettingButton="false" />
       </div>
     </div>
 
@@ -113,7 +113,7 @@ const parseServerData = (): ServerInfo | null => {
         host: route.query.host as string,
         port: parseInt(route.query.port as string) || 22,
       };
-      
+
       // 添加instance_id、ssh_user和username参数
       if (route.query.instance_id) {
         serverInfo.instance_id = route.query.instance_id as string;
@@ -124,7 +124,7 @@ const parseServerData = (): ServerInfo | null => {
       if (route.query.username) {
         serverInfo.username = route.query.username as string;
       }
-      
+
       console.log('URL参数中的instance_id:', route.query.instance_id);
       console.log('URL参数中的ssh_user:', route.query.ssh_user);
       console.log('URL参数中的username:', route.query.username);

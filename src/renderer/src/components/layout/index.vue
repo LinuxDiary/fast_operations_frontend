@@ -189,13 +189,13 @@ const handleDetailWindowMessage = (message: any) => {
       });
     }
   }
-  
+
   // 处理下载相关消息
   if (message.type === 'DELETE_DOWNLOAD' && message.data?.download_id) {
     // 删除指定下载记录
     downloadStore.removeDownload(message.data.download_id);
   }
-  
+
   if (message.type === 'CLEAR_ALL_DOWNLOADS') {
     // 清空所有下载记录
     downloadStore.clearAllDownloads();

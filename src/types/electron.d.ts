@@ -1,5 +1,4 @@
 
-
 // 日志数据类型
 interface LogData {
   cmd: string;
