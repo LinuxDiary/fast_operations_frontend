@@ -1,4 +1,4 @@
-      
+
 #!/bin/bash
 
 # Ubuntu 环境初始化及 Docker 部署脚本
@@ -62,7 +62,7 @@ is_sudo_nopasswd_set() {
     local user=$1
     local sudoers_files=(/etc/sudoers /etc/sudoers.d/*)
     local pattern="^$user ALL=(ALL) NOPASSWD: ALL"
-    
+
     for file in "${sudoers_files[@]}"; do
         if sudo test -f "$file"; then
             if sudo grep -q "$pattern" "$file" 2>/dev/null; then
@@ -71,7 +71,7 @@ is_sudo_nopasswd_set() {
             fi
         fi
     done
-    
+
     SUDO_NOPASSWD_SET=false
     return 1
 }
@@ -82,7 +82,7 @@ retry_command() {
     local max_attempts=3
     local attempt=1
     local delay=5
-    
+
     while [ $attempt -le $max_attempts ]; do
         if safe_exec "$@"; then
             return 0
@@ -92,7 +92,7 @@ retry_command() {
             ((attempt++))
         fi
     done
-    
+
     log_error "命令在 $max_attempts 次尝试后仍然失败: $*"
     return 1
 }
@@ -103,7 +103,7 @@ safe_download() {
     local output="$2"
     local max_attempts=3
     local attempt=1
-    
+
     while [ $attempt -le $max_attempts ]; do
         if curl -fsSL "$url" -o "$output" 2>/dev/null; then
             return 0
@@ -113,7 +113,7 @@ safe_download() {
             ((attempt++))
         fi
     done
-    
+
     log_error "无法下载文件: $url"
     return 1
 }
@@ -122,17 +122,17 @@ safe_download() {
 set_sudo_nopasswd() {
     local user=$CURRENT_USER
     log_info "检查用户 $user 是否已经设置sudo免密..."
-    
+
     if is_sudo_nopasswd_set "$user"; then
         log_info "用户 $user 的sudo免密已经设置，跳过设置"
         return 0
     fi
-    
+
     log_info "为用户 $user 设置sudo免密..."
-    
+
     # 仅此处使用run_sudo处理密码输入
     echo "$SUDO_PASSWORD" | sudo -S bash -c "echo '$user ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/$user" 2>/dev/null
-    
+
     if [ $? -eq 0 ]; then
         echo "$SUDO_PASSWORD" | sudo -S chmod 0440 "/etc/sudoers.d/$user" 2>/dev/null
         log_info "用户 $user 的sudo免密设置完成"
@@ -140,9 +140,9 @@ set_sudo_nopasswd() {
         return 0
     else
         log_error "sudo免密设置失败，尝试备用方法..."
-        
+
         echo "$SUDO_PASSWORD" | sudo -S sh -c "echo '$user ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/$user" 2>/dev/null
-        
+
         if [ $? -eq 0 ]; then
             echo "$SUDO_PASSWORD" | sudo -S chmod 0440 "/etc/sudoers.d/$user" 2>/dev/null
             log_info "用户 $user 的sudo免密设置完成（备用方法）"
@@ -177,7 +177,7 @@ verify_sudo_access() {
 update_system() {
     log_info "更新系统包列表..."
     sudo apt-get update -y
-    
+
     log_info "安装基础工具..."
     sudo apt-get install -y curl wget git vim net-tools gnupg2 software-properties-common ansible golang-go unzip
 }
@@ -185,29 +185,29 @@ update_system() {
 # 安装 Docker Compose
 install_docker_compose() {
     log_info "安装 Docker Compose..."
-    
+
     local compose_version="v2.39.2"
     local compose_url="https://github.com/docker/compose/releases/download/${compose_version}/docker-compose-linux-x86_64"
-    
+
     local mirror_urls=(
         "https://ghfast.top/${compose_url}"
         "https://download.fastgit.org/docker/compose/releases/download/${compose_version}/docker-compose-$(uname -s)-$(uname -m)"
         "${compose_url}"
     )
-    
+
     for url in "${mirror_urls[@]}"; do
         log_info "尝试从 ${url} 下载 Docker Compose..."
         if safe_download "$url" "/tmp/docker-compose"; then
             sudo mv /tmp/docker-compose /usr/local/bin/docker-compose
             sudo chmod +x /usr/local/bin/docker-compose
-            
+
             if docker-compose --version >/dev/null 2>&1; then
                 log_info "Docker Compose 安装成功: $(docker-compose --version)"
                 return 0
             fi
         fi
     done
-    
+
     log_info "尝试使用 pip 安装 Docker Compose..."
     if command -v pip3 >/dev/null 2>&1; then
         sudo pip3 install docker-compose
@@ -216,7 +216,7 @@ install_docker_compose() {
             return 0
         fi
     fi
-    
+
     log_error "Docker Compose 安装失败"
     return 1
 }
@@ -224,10 +224,10 @@ install_docker_compose() {
 # 安装 Docker
 install_docker() {
     log_info "安装 Docker..."
-    
+
     log_info "尝试使用 Ubuntu 官方仓库安装 Docker..."
     sudo apt-get install -y docker.io
-    
+
     if ! command -v docker >/dev/null 2>&1; then
         log_info "使用 Docker 官方安装脚本..."
         if safe_download "https://get.docker.com" "/tmp/get-docker.sh"; then
@@ -236,47 +236,47 @@ install_docker() {
             log_warning "无法下载 Docker 安装脚本"
         fi
     fi
-    
+
     if ! command -v docker >/dev/null 2>&1; then
         log_info "尝试手动安装 Docker..."
-        
+
         sudo apt-get install -y \
             ca-certificates \
             curl \
             gnupg \
             lsb-release
-        
+
         if safe_download "https://download.docker.com/linux/ubuntu/gpg" "/tmp/docker.gpg"; then
             sudo mkdir -p /etc/apt/keyrings
             sudo mv /tmp/docker.gpg /etc/apt/keyrings/docker.gpg
             sudo chmod a+r /etc/apt/keyrings/docker.gpg
-            
+
             echo \
               "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
               $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-              
+
             sudo apt-get update -y
             sudo apt-get install -y docker-ce docker-ce-cli containerd.io
         fi
     fi
-    
+
     if command -v docker >/dev/null 2>&1; then
         sudo systemctl start docker
         sudo systemctl enable docker
-        
+
         install_docker_compose
-        
+
         log_info "将用户 $CURRENT_USER 添加到 docker 组..."
         sudo usermod -aG docker $CURRENT_USER
-        
+
         log_info "Docker 版本: $(docker --version 2>/dev/null || echo '未安装')"
-        
+
         if command -v docker-compose >/dev/null 2>&1; then
             log_info "Docker Compose 版本: $(docker-compose --version)"
         else
             log_warning "Docker Compose 未安装"
         fi
-        
+
         log_info "Docker 安装完成"
     else
         log_error "Docker 安装失败，但脚本将继续执行"
@@ -286,13 +286,13 @@ install_docker() {
 # 创建 Docker Compose 配置
 create_docker_compose() {
     log_info "创建 Docker Compose 配置..."
-    
+
     sudo mkdir -p "$COMPOSE_DIR"
     sudo chown $CURRENT_USER:$CURRENT_USER "$COMPOSE_DIR"
     cd "$COMPOSE_DIR"
-    
+
     local IMAGE_PREFIX="${IMAGE_PREFIX:-docker.1ms.run/}"
-    
+
     cat > docker-compose.yml << EOF
 services:
   postgres:
@@ -375,7 +375,7 @@ EOF
 }
 
 create_docker_daemon() {
-    log_info "创建docker镜像源"    
+    log_info "创建docker镜像源"
     sudo mkdir -p /etc/docker
     cat > /tmp/daemon.json << EOF
 {
@@ -421,18 +421,18 @@ start_docker_services() {
         log_error "Docker 不可用，跳过服务启动"
         return 1
     fi
-    
+
     if ! command -v docker-compose >/dev/null 2>&1; then
         log_error "Docker Compose 不可用，跳过服务启动"
         return 1
     fi
-    
+
     log_info "启动 Docker 服务..."
     cd "$COMPOSE_DIR"
-    
+
     log_info "启动docker-compose.yml配置"
     sudo docker-compose up -d > /dev/null 2>&1 &
-    
+
     log_info "等待服务启动..."
     sleep 10
 }
@@ -442,32 +442,32 @@ check_docker_services() {
     if ! command -v docker >/dev/null 2>&1 || ! command -v docker-compose >/dev/null 2>&1; then
         return 1
     fi
-    
+
     log_info "检查 Docker 服务状态..."
     cd "$COMPOSE_DIR"
-    
+
     sleep 5
-    
+
     local services_status=$(sudo docker-compose ps 2>/dev/null)
-    
+
     if echo "$services_status" | grep -q "postgres.*Up"; then
         log_info "PostgreSQL 服务运行正常"
     else
         log_error "PostgreSQL 服务未正常运行"
     fi
-    
+
     if echo "$services_status" | grep -q "redis.*Up"; then
         log_info "Redis 服务运行正常"
     else
         log_error "Redis 服务未正常运行"
     fi
-    
+
     if echo "$services_status" | grep -q "rustfs.*Up"; then
         log_info "RustFS 服务运行正常"
     else
         log_error "RustFS 服务未正常运行"
     fi
-    
+
     if echo "$services_status" | grep -q "openobserve.*Up"; then
         log_info "OpenObserve 服务运行正常"
     else
@@ -478,7 +478,7 @@ check_docker_services() {
 # 安装 Node.js 和相关工具
 install_nodejs() {
     log_info "安装 Node.js..."
-    
+
     if safe_download "https://deb.nodesource.com/setup_24.x" "/tmp/nodesource_setup.sh"; then
         sudo bash /tmp/nodesource_setup.sh
         sudo apt-get install -y nodejs
@@ -491,7 +491,7 @@ install_nodejs() {
             return 1
         fi
     fi
-    
+
     log_info "安装 Yarn 和 PM2..."
     sudo npm install -g pm2
     npm -v
@@ -508,7 +508,7 @@ install_nodejs() {
     log_info "配置 npm 和 yarn 使用国内镜像..."
     yarn config set npmRegistryServer https://registry.npmmirror.com -H
     yarn config set nodeLinker node-modules -H
-    
+
     log_info "Node.js 版本: $(node -v 2>/dev/null || echo '未安装')"
     log_info "NPM 版本: $(npm -v 2>/dev/null || echo '未安装')"
 }
@@ -541,26 +541,26 @@ start_backend() {
     fi
 
     cd "$extract_dir"
-    
+
     if [ -f "../package.json" ]; then
-        mv ../package.json ./
+        cp  ../package.json ./
     fi
-    
+
     log_info "安装 yarn 依赖..."
     corepack enable
     corepack prepare yarn@4.9.2
     sudo npm pkg set packageManager="yarn@4.9.2"
-    
+
     log_info "配置镜像..."
     yarn config set npmRegistryServer https://registry.npmmirror.com -H
     yarn config set nodeLinker node-modules -H
-    
+
     log_info "安装依赖..."
     yarn install
-    
+
     log_info "启动后端服务..."
     NODE_ENV=production npx pm2 start -i max ./main.js --name ansible-ctl
-    
+
     log_info "保存 PM2 配置-------------------------------"
     pm2 save
 
@@ -618,10 +618,10 @@ show_deployment_info() {
 main() {
     log_info "开始系统初始化和部署..."
     log_info "当前用户: $CURRENT_USER"
-    
+
     set_sudo_nopasswd
     verify_sudo_access
-    
+
     update_system
     install_docker
     create_docker_daemon
@@ -631,11 +631,11 @@ main() {
     check_docker_services
     start_backend
     #show_deployment_info
-    
+
     log_info "所有部署操作完成！"
     log_info "OpenObserve 访问地址: http://localhost:5080"
     log_info "RustFS 访问地址: http://localhost:9000"
-    
+
     if command -v docker >/dev/null 2>&1; then
         log_warning "请执行以下命令使 docker 组权限生效:"
         log_warning "1. 重新登录系统"
@@ -646,4 +646,3 @@ main() {
 
 main "$@"
 
-    
