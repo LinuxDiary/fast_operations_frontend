@@ -28,7 +28,7 @@ export const useMenuStore = defineStore('menu', () => {
       name: 'home',
       meta: {
         title: '首页',
-        icon: 'home',
+        icon: 'menu-home',
       },
     },
     {

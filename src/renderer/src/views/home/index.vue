@@ -75,38 +75,61 @@
     </div>
 
     <!-- 添加快捷方式对话框 -->
-    <el-dialog v-model="showAddShortcutDialog" title="添加快捷方式" width="500px" :before-close="handleDialogClose">
+    <el-dialog v-model="showAddShortcutDialog" title="添加快捷方式" width="600px" :before-close="handleDialogClose">
       <el-form :model="shortcutForm" :rules="shortcutRules" ref="shortcutFormRef" label-width="80px">
-        <el-form-item label="名称" prop="title">
-          <el-input v-model="shortcutForm.title" placeholder="请输入快捷方式名称" />
-        </el-form-item>
-        <el-form-item label="描述" prop="description">
-          <el-input v-model="shortcutForm.description" type="textarea" :rows="2" placeholder="请输入描述信息" />
-        </el-form-item>
-        <el-form-item label="页面" prop="path">
-          <el-select v-model="shortcutForm.path" placeholder="请选择要跳转的页面" style="width: 100%">
-            <el-option v-for="page in availablePages" :key="page.path" :label="page.title" :value="page.path" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="图标" prop="type">
-          <el-select v-model="shortcutForm.type" placeholder="请选择图标类型" style="width: 100%">
-            <el-option v-for="icon in iconTypes" :key="icon.value" :label="icon.label" :value="icon.value">
-              <template #default>
-                <img
-                  :src="getIconUrl(icon.icon)"
-                  style="width: 16px; height: 16px; margin-right: 8px; vertical-align: middle"
-                  :alt="icon.label"
-                />
-                {{ icon.label }}
-              </template>
-            </el-option>
-          </el-select>
+        <el-form-item label="选择页面" prop="selectedPages">
+          <el-checkbox-group v-model="shortcutForm.selectedPages" style="width: 100%">
+            <div
+              v-if="
+                availablePages.filter(page => !shortcuts.some(shortcut => shortcut.path === page.path)).length === 0
+              "
+              style="text-align: center; padding: 40px; color: #909399"
+            >
+              <el-icon style="font-size: 48px; margin-bottom: 16px"><InfoFilled /></el-icon>
+              <div style="font-size: 16px; margin-bottom: 8px">所有页面都已添加为快捷方式</div>
+              <!-- <div style="font-size: 14px;">您可以在快捷方式区域管理现有的快捷方式</div> -->
+            </div>
+            <div v-else style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px">
+              <el-checkbox
+                v-for="page in availablePages.filter(page => !shortcuts.some(shortcut => shortcut.path === page.path))"
+                :key="page.path"
+                :label="page.path"
+                style="
+                  margin: 0;
+                  padding: 20px;
+                  border: 1px solid #e4e7ed;
+                  border-radius: 6px;
+                  display: flex;
+                  align-items: center;
+                "
+                :class="{ 'is-checked': shortcutForm.selectedPages.includes(page.path) }"
+              >
+                <div style="display: flex; align-items: center; width: 100%">
+                  <img
+                    :src="getIconUrl(page.icon)"
+                    style="width: 20px; height: 20px; margin-right: 8px; flex-shrink: 0"
+                    :alt="page.title"
+                  />
+                  <div style="flex: 1; min-width: 0">
+                    <div style="font-weight: 500; font-size: 14px; color: #303133; margin-bottom: 2px">
+                      {{ page.title }}
+                    </div>
+                    <div style="font-size: 12px; color: #909399; line-height: 1.2; word-break: break-all">
+                      {{ page.description }}
+                    </div>
+                  </div>
+                </div>
+              </el-checkbox>
+            </div>
+          </el-checkbox-group>
         </el-form-item>
       </el-form>
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="handleDialogClose">取消</el-button>
-          <el-button type="primary" @click="addShortcut">确定</el-button>
+          <el-button type="primary" @click="addShortcut" :disabled="shortcutForm.selectedPages.length === 0">
+            添加选中的快捷方式 ({{ shortcutForm.selectedPages.length }})
+          </el-button>
         </span>
       </template>
     </el-dialog>
@@ -117,9 +140,10 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Clock, Star, Plus, Close } from '@element-plus/icons-vue';
+import { Clock, Star, Plus, Close, InfoFilled } from '@element-plus/icons-vue';
 import { useMenuStore } from '@/stores/menu';
 import { useWindowManagerStore } from '@/stores/windowManager';
+import { useShortcutsStore } from '@/stores/shortcuts';
 import { globalRecentItems } from '@/composables/useRecentItems';
 import { availablePages as availablePagesData } from '@/utils/pageMapping';
 
@@ -136,27 +160,10 @@ interface RecentItem {
   isProject?: boolean;
 }
 
-interface ShortcutItem {
-  id: string;
-  title: string;
-  description: string;
-  path: string;
-  type: string;
-  component?: string;
-  isProject?: boolean;
-  params?: Record<string, unknown>;
-}
-
-interface ShortcutForm {
-  title: string;
-  description: string;
-  path: string;
-  type: string;
-}
-
 const router = useRouter();
 const menuStore = useMenuStore();
 const windowManagerStore = useWindowManagerStore();
+const shortcutsStore = useShortcutsStore();
 
 // 响应式数据
 const { recentItems, clearRecentItems: clearGlobalRecentItems } = globalRecentItems;
@@ -212,24 +219,19 @@ const getTypeFromComponent = (component: string): string => {
   };
   return typeMap[component] || 'tools';
 };
-const shortcuts = ref<ShortcutItem[]>([]);
+// 使用store中的shortcuts数据
+const shortcuts = computed(() => shortcutsStore.shortcuts);
 const showAddShortcutDialog = ref(false);
 const shortcutFormRef = ref();
 
 // 表单数据
-const shortcutForm = ref<ShortcutForm>({
-  title: '',
-  description: '',
-  path: '',
-  type: 'server',
+const shortcutForm = ref({
+  selectedPages: [] as string[],
 });
 
 // 表单验证规则
 const shortcutRules = {
-  title: [{ required: true, message: '请输入快捷方式名称', trigger: 'blur' }],
-  description: [{ required: true, message: '请输入描述信息', trigger: 'blur' }],
-  path: [{ required: true, message: '请选择页面', trigger: 'change' }],
-  type: [{ required: true, message: '请选择图标类型', trigger: 'change' }],
+  selectedPages: [{ required: true, message: '请至少选择一个页面', trigger: 'change' }],
 };
 
 // 可用页面列表
@@ -369,19 +371,26 @@ const addShortcut = async () => {
   try {
     await shortcutFormRef.value?.validate();
 
-    const newShortcut: ShortcutItem = {
-      id: Date.now().toString(),
-      title: shortcutForm.value.title,
-      description: shortcutForm.value.description,
-      path: shortcutForm.value.path,
-      type: shortcutForm.value.type,
-      component: getComponentByPath(shortcutForm.value.path),
-    };
+    const selectedPaths = shortcutForm.value.selectedPages;
+    let addedCount = 0;
 
-    shortcuts.value.push(newShortcut);
-    localStorage.setItem('shortcuts', JSON.stringify(shortcuts.value));
+    for (const path of selectedPaths) {
+      const pageInfo = availablePages.value.find(page => page.path === path);
+      if (pageInfo) {
+        const newShortcut = {
+          title: pageInfo.title,
+          description: pageInfo.description,
+          path: pageInfo.path,
+          type: pageInfo.icon,
+          component: getComponentByPath(pageInfo.path),
+        };
 
-    ElMessage.success('快捷方式添加成功');
+        shortcutsStore.addShortcut(newShortcut);
+        addedCount++;
+      }
+    }
+
+    ElMessage.success(`成功添加 ${addedCount} 个快捷方式`);
     handleDialogClose();
   } catch (error) {
     console.error('添加快捷方式失败:', error);
@@ -397,8 +406,7 @@ const removeShortcut = async (id: string) => {
       type: 'warning',
     });
 
-    shortcuts.value = shortcuts.value.filter(item => item.id !== id);
-    localStorage.setItem('shortcuts', JSON.stringify(shortcuts.value));
+    shortcutsStore.removeShortcut(id);
     ElMessage.success('快捷方式删除成功');
   } catch {
     // 用户取消
@@ -432,62 +440,15 @@ const removeItem = async (item: RecentItem) => {
 const handleDialogClose = () => {
   showAddShortcutDialog.value = false;
   shortcutForm.value = {
-    title: '',
-    description: '',
-    path: '',
-    type: 'server',
+    selectedPages: [],
   };
   shortcutFormRef.value?.resetFields();
 };
 
 // 加载数据
 const loadData = () => {
-  // 加载快捷方式
-  const savedShortcuts = localStorage.getItem('shortcuts');
-  if (savedShortcuts) {
-    try {
-      shortcuts.value = JSON.parse(savedShortcuts);
-    } catch (error) {
-      console.error('加载快捷方式失败:', error);
-    }
-  } else {
-    // 初始化默认快捷方式
-    shortcuts.value = [
-      {
-        id: '1',
-        title: '服务器管理',
-        description: '管理和监控服务器状态',
-        path: '/serverManage',
-        type: 'server',
-        component: 'server-manage',
-      },
-      {
-        id: '2',
-        title: '项目管理',
-        description: '管理项目和部署配置',
-        path: '/project',
-        type: 'project',
-        component: 'project-manage',
-      },
-      {
-        id: '3',
-        title: '云主机管理',
-        description: '管理云服务器实例',
-        path: '/cloudHost',
-        type: 'cloud-server',
-        component: 'cloud-host',
-      },
-      {
-        id: '4',
-        title: '用户管理',
-        description: '管理系统用户和权限',
-        path: '/userManagement',
-        type: 'user',
-        component: 'user-management',
-      },
-    ];
-    localStorage.setItem('shortcuts', JSON.stringify(shortcuts.value));
-  }
+  // 初始化快捷方式store
+  shortcutsStore.initializeDefaultShortcuts();
 };
 
 // 组件挂载时加载数据
@@ -564,6 +525,14 @@ defineExpose({
 .recent-items {
   max-height: calc(100vh - 270px);
   overflow-y: auto;
+
+  /* 隐藏滚动条 */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+
+  &::-webkit-scrollbar {
+    display: none; /* Chrome, Safari and Opera */
+  }
 
   .recent-item {
     display: flex;
@@ -690,6 +659,14 @@ defineExpose({
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 16px;
 
+  /* 隐藏滚动条 */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+
+  &::-webkit-scrollbar {
+    display: none; /* Chrome, Safari and Opera */
+  }
+
   .shortcut-item {
     background: #f9fafb;
     border: 1px solid #e5e7eb;
@@ -782,6 +759,58 @@ defineExpose({
 
   .shortcuts-grid {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+// 添加快捷方式对话框样式
+.page-selection {
+  .el-checkbox {
+    width: 100%;
+    margin-bottom: 12px;
+
+    .el-checkbox__label {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid #e4e7ed;
+      border-radius: 6px;
+      transition: all 0.3s;
+
+      &:hover {
+        border-color: #409eff;
+        background-color: #f0f9ff;
+      }
+    }
+
+    &.is-checked .el-checkbox__label {
+      border-color: #409eff;
+      background-color: #ecf5ff;
+    }
+  }
+
+  .page-info {
+    margin-left: 8px;
+    flex: 1;
+
+    .page-title {
+      font-weight: 500;
+      color: #303133;
+      margin-bottom: 4px;
+    }
+
+    .page-description {
+      font-size: 12px;
+      color: #909399;
+      line-height: 1.4;
+    }
+  }
+
+  .page-icon {
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+    flex-shrink: 0;
   }
 }
 </style>

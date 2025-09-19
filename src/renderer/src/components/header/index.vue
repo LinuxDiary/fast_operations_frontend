@@ -11,17 +11,21 @@
         style="margin-right: 24px; cursor: pointer"
         @click="handleDocumentClick"
       >
-        <img style="width: 24px" src="@/assets/home/log.png" alt="" />
+        <img style="width: 24px" :src="home_log" alt="" />
       </el-icon>
       <el-icon
         size="24"
         color="#67c23a"
         title="下载"
-        style="margin-right: 12px; cursor: pointer"
+        style="margin-right: 24px; cursor: pointer"
         @click="handleDownloadClick"
       >
-        <img style="width: 24px" src="@/assets/menu/download.png" alt="" />
+        <img style="width: 24px" :src="home_download" alt="" />
       </el-icon>
+      <el-icon size="24" color="#67c23a" title="设置" style="margin-right: 12px; cursor: pointer" @click="openSettings">
+        <img style="width: 24px" :src="home_set" alt="" />
+      </el-icon>
+
       <el-divider direction="vertical" />
       <el-dropdown>
         <span class="user-info">
@@ -47,9 +51,12 @@
   <!-- 全局下载抽屉 -->
   <DownloadDrawer />
   <!-- </el-header> -->
+  <!-- 设置窗口 -->
+  <SettingsWindow v-model:visible="showSettings" />
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue';
 import DownloadDrawer from '@/components/downloadDrawer/index.vue';
 import RouteManager from '@/components/RouteManager/index.vue';
 import router from '@/router';
@@ -62,6 +69,20 @@ import { useWindowManagerStore } from '@/stores/windowManager';
 import { storeToRefs } from 'pinia';
 import { useGuide } from '@/composables/useGuide';
 import { ElMessage } from 'element-plus';
+import SettingsWindow from '@/components/SettingsWindow/index.vue';
+import home_download from '@/assets/home/home_download.png';
+// import home_download_select from '@/assets/home/home_download_select.png';
+import home_log from '@/assets/home/home_log.png';
+// import home_log_select from '@/assets/home/home_log_select.png';
+import home_set from '@/assets/home/home_set.png';
+// import home_set_select from '@/assets/home/home_set_select.png';
+
+// 设置窗口显示状态
+const showSettings = ref(false);
+// 打开设置窗口
+const openSettings = () => {
+  showSettings.value = true;
+};
 const logStore = useLogStore();
 const downloadStore = useDownloadStore();
 const windowManagerStore = useWindowManagerStore();

@@ -5,7 +5,7 @@
       component: 'server-manage',
       title: '菜单栏',
       showRefresh: true,
-      onOpenNewWindow: handleOpenMenuInNewWindow
+      onOpenNewWindow: handleOpenMenuInNewWindow,
     }"
   >
     <div class="logo">
@@ -215,6 +215,13 @@ const handleSubMenuClose = () => {
     //   margin-left: 54px;
     margin-top: 10px;
     margin-bottom: 0px;
+  }
+  /* 隐藏滚动条 */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+
+  &::-webkit-scrollbar {
+    display: none; /* Chrome, Safari and Opera */
   }
 }
 .el-menu {
