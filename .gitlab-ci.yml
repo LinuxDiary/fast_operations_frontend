@@ -102,10 +102,10 @@ build_app:
     - echo "开始构建应用..."
     - echo "开始打包各平台应用..."
     # 分别打包各平台（避免同时打包占用过多资源）
-    # - yarn build:win  # Windows打包
+    - yarn build:win  # Windows打包
     # - yarn build:mac  # Mac打包
     # - yarn build:linux  # Linux打包
-    - yarn build:all  # 同时打包所有平台（推荐，避免资源占用）
+    # - yarn build:all  # 同时打包所有平台（推荐，避免资源占用）
     - echo "打包完成，检查产物..."
     - ls -la dist-electron-new/
 
