@@ -40,7 +40,7 @@ install_deps:
   variables:
     # 设置electron下载镜像源（使用淘宝镜像）
     ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
-    ELECTRON_CUSTOM_DIR: "{{ version }}"
+    ELECTRON_CUSTOM_DIR: "${version}"
     # 设置yarn缓存目录
     YARN_CACHE_FOLDER: ".yarn/cache"
     # 禁用electron的postinstall脚本，手动控制下载
@@ -77,7 +77,7 @@ build_app:
   variables:
     # 继承electron镜像配置
     ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
-    ELECTRON_CUSTOM_DIR: "{{ version }}"
+    ELECTRON_CUSTOM_DIR: "${version}"
     # 设置构建缓存
     ELECTRON_CACHE: "~/.cache/electron"
     # 设置yarn缓存目录
