@@ -111,7 +111,13 @@ export const availablePages: PageInfo[] = [
     icon: 'user',
     description: '管理系统用户和权限',
   },
-  { path: '/admin', title: '管理员管理', component: 'admin-manage', icon: 'admin', description: '管理系统管理员账户' },
+  {
+    path: '/adminManagement',
+    title: '管理员管理',
+    component: 'admin-manage',
+    icon: 'admin',
+    description: '管理系统管理员账户',
+  },
   {
     path: '/resource',
     title: '资源管理',
