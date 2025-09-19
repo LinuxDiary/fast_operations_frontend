@@ -42,6 +42,7 @@
 
       <div style="height: calc(100vh - 300px)">
         <el-table
+          style="height: calc(100vh - 300px); overflow: auto"
           :data="clientConfigDate"
           ref="tableRef"
           row-key="id"
@@ -103,7 +104,7 @@
         :total="total"
         background
         layout="->,total, sizes, prev, pager, next, jumper"
-        :page-sizes="[100, 200, 300, 500]"
+        :page-sizes="[10, 20, 30, 100]"
         @change="getData"
       />
     </div>
@@ -121,10 +122,9 @@ import { useClipboard } from '@vueuse/core';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import { SourceType, useDownloadStore } from '@/stores/download';
 import TagSelector from '@/components/TagSelector/index.vue';
-import {formatDate} from '@/utils/date';
+import { formatDate } from '@/utils/date';
 import { windowCommunication } from '@/utils/windowCommunication';
 import { useWindowManagerStore } from '@/stores/windowManager';
-
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -245,9 +245,9 @@ const updateClientConfigHandler = (row: any) => {
       component: 'project-create',
       params: {
         id: row.id,
-          isProject: true,
-        },
-      });
+        isProject: true,
+      },
+    });
   } catch (error) {
     console.error('打开详情窗口异常:', error);
     ElMessage.error('打开详情窗口异常');
