@@ -76,7 +76,7 @@ build_app:
     expire_in: 1 day  # 产物过期时间（可选，避免占用空间）
   variables:
     # 继承electron镜像配置
-    ELECTRON_MIRROR: "https://registry.npmmirror.com/-/binary/electron/"
+    ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
     ELECTRON_CUSTOM_DIR: "{{ version }}"
     # 设置构建缓存
     ELECTRON_CACHE: "~/.cache/electron"
@@ -88,7 +88,7 @@ build_app:
     # 设置镜像源
     - npm install -g yarn
     - yarn config set registry https://registry.npmmirror.com
-    - yarn config set electron_mirror https://registry.npmmirror.com/-/binary/electron/
+    - yarn config set electron_mirror https://npmmirror.com/mirrors/electron/
     # 安装项目依赖（依赖缓存机制而非 artifacts）
     - echo "开始安装项目依赖..."
     - yarn install --frozen-lockfile --network-timeout 300000
