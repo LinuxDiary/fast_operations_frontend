@@ -17,20 +17,20 @@ export const useShortcutsStore = defineStore('shortcuts', {
             path: '/serverManage',
             type: 'server',
           },
-          {
-            id: '2',
-            title: '项目管理',
-            description: '创建和管理项目',
-            path: '/projectManage',
-            type: 'project',
-          },
-          {
-            id: '3',
-            title: '脚本管理',
-            description: '编写和执行脚本',
-            path: '/scriptManage',
-            type: 'script',
-          },
+          // {
+          //   id: '2',
+          //   title: '项目管理',
+          //   description: '创建和管理项目',
+          //   path: '/projectManage',
+          //   type: 'project',
+          // },
+          // {
+          //   id: '3',
+          //   title: '脚本管理',
+          //   description: '编写和执行脚本',
+          //   path: '/scriptManage',
+          //   type: 'script',
+          // },
         ];
       }
     },
