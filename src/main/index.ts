@@ -1278,7 +1278,7 @@ ipcMain.on('detail-window-message', (event, data) => {
 ipcMain.handle('load-log-history', async (event, logId) => {
   // 转发请求给主窗口
   if (windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()) {
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       // 发送请求给主窗口
       windowManager.mainWindow.webContents.send('load-log-history-request', { logId });
 
@@ -1311,7 +1311,7 @@ ipcMain.on('load-log-history-response', (event, data) => {
 ipcMain.handle('load-download-history', async (event, downloadId) => {
   // 转发请求给主窗口
   if (windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()) {
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       // 发送请求给主窗口
       windowManager.mainWindow.webContents.send('load-download-history-request', { downloadId });
 
@@ -1418,13 +1418,13 @@ ipcMain.handle('complete-download', async (event, data) => {
 
     return {
       success: true,
-      filePath: finalPath
+      filePath: finalPath,
     };
   } catch (error) {
     console.error('完成下载失败:', error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : '未知错误'
+      error: error instanceof Error ? error.message : '未知错误',
     };
   }
 });
@@ -1823,62 +1823,65 @@ ipcMain.handle('execute-server-initialization', async (event, config) => {
     });
 
     await new Promise((resolve, reject) => {
-      conn?.exec(`chmod +x ${remoteScriptPath} && ${remoteScriptPath}`, (err, stream) => {
-        if (err) {
-          reject(err);
-          return;
-        }
-
-        let hasError = false;
-        globStream = stream;
-        stream.on('close', code => {
-          console.log('脚本执行完成，退出码:', code);
-          if (code === 0 && !hasError) {
-            event.sender.send('initialization-log', {
-              type: 'success',
-              message: '初始化脚本执行完成',
-            });
-            resolve(void 0);
-          } else {
-            event.sender.send('initialization-log', {
-              type: 'error',
-              message: `脚本执行失败，退出码: ${code}`,
-            });
-            reject(new Error(`脚本执行失败，退出码: ${code}`));
+      conn?.exec(
+        `chmod +x ${remoteScriptPath} && sed -i 's/\r$//' ${remoteScriptPath}  && ${remoteScriptPath}`,
+        (err, stream) => {
+          if (err) {
+            reject(err);
+            return;
           }
-        });
 
-        stream.on('data', data => {
-          const output = data.toString().trim();
-          if (output) {
-            console.log('脚本输出:', output);
-            event.sender.send('initialization-log', {
-              type: 'info',
-              message: output,
-            });
-          }
-        });
-
-        stream.stderr.on('data', data => {
-          const error = data.toString().trim();
-          if (error) {
-            console.error('脚本错误:', error);
-            // 不是所有stderr输出都是错误，有些只是警告
-            if (error.toLowerCase().includes('error') || error.toLowerCase().includes('failed')) {
-              hasError = true;
+          let hasError = false;
+          globStream = stream;
+          stream.on('close', code => {
+            console.log('脚本执行完成，退出码:', code);
+            if (code === 0 && !hasError) {
               event.sender.send('initialization-log', {
-                type: 'error',
-                message: error,
+                type: 'success',
+                message: '初始化脚本执行完成',
               });
+              resolve(void 0);
             } else {
               event.sender.send('initialization-log', {
-                type: 'warning',
-                message: error,
+                type: 'error',
+                message: `脚本执行失败，退出码: ${code}`,
+              });
+              reject(new Error(`脚本执行失败，退出码: ${code}`));
+            }
+          });
+
+          stream.on('data', data => {
+            const output = data.toString().trim();
+            if (output) {
+              console.log('脚本输出:', output);
+              event.sender.send('initialization-log', {
+                type: 'info',
+                message: output,
               });
             }
-          }
-        });
-      });
+          });
+
+          stream.stderr.on('data', data => {
+            const error = data.toString().trim();
+            if (error) {
+              console.error('脚本错误:', error);
+              // 不是所有stderr输出都是错误，有些只是警告
+              if (error.toLowerCase().includes('error') || error.toLowerCase().includes('failed')) {
+                hasError = true;
+                event.sender.send('initialization-log', {
+                  type: 'error',
+                  message: error,
+                });
+              } else {
+                event.sender.send('initialization-log', {
+                  type: 'warning',
+                  message: error,
+                });
+              }
+            }
+          });
+        }
+      );
     });
 
     // 5. 清理远程临时文件

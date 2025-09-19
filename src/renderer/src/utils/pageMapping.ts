@@ -114,7 +114,7 @@ export const availablePages: PageInfo[] = [
   {
     path: '/adminManagement',
     title: '管理员管理',
-    component: 'admin-manage',
+    component: 'admin-management',
     icon: 'admin',
     description: '管理系统管理员账户',
   },
