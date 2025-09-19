@@ -61,7 +61,7 @@ install_deps:
 # 阶段2：打包Electron应用（分系统打包，这里以多系统为例）
 build_app:
   stage: build_app
-  image: node:24-rhe
+  image: electronuserland/builder:wine
   timeout: 2h  # 增加超时时间
   needs: ["install_deps"]  # 依赖install_deps阶段的产物
   cache:
