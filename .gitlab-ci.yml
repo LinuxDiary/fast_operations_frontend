@@ -25,7 +25,7 @@ variables:
 # 阶段1：安装依赖（基于Node镜像，适配Electron打包）
 install_deps:
   stage: install_deps
-  image: node:24-rhe  # 使用Node 20（匹配Electron 37.x版本要求）
+  image: electronuserland/builder:wine  # 使用Node 20（匹配Electron 37.x版本要求）
   timeout: 2h  # 增加超时时间到2小时
   cache:
     key: "$CI_COMMIT_REF_SLUG-node-modules"
