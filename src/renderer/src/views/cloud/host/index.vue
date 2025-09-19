@@ -77,48 +77,57 @@
         <el-button type="primary" @click="handleSearch">搜索</el-button> -->
       </div>
       <div class="create_btn host-actions">
-        <el-button id="create-host-btn" type="primary" @click="createClientHandler" style="text-align: right"
-          >创建云主机</el-button
-        >
-        <el-button
-          id="batch-command-btn"
-          type="default"
-          plain
-          @click="handleBatchCommand"
-          :disabled="selectedServers.length === 0"
-        >
-          批量发送命令 ({{ selectedServers.length }})
-        </el-button>
-        <el-button
-          id="batch-task-btn"
-          type="default"
-          plain
-          @click="handleBatchTask"
-          :disabled="selectedServers.length === 0"
-        >
-          批量执行任务 ({{ selectedServers.length }})
-        </el-button>
-        <el-button type="default" plain @click="handleBatchMap" :disabled="selectedServers.length === 0">
-          批量映射到服务器 ({{ selectedServers.length }})
-        </el-button>
-        <el-button type="default" plain @click="handleBatchSecurityGroup" :disabled="selectedServers.length === 0">
-          开启安全门 ({{ selectedServers.length }})
-        </el-button>
-        <el-button type="default" plain @click="handleBatchSecurityGroupClose" :disabled="selectedServers.length === 0">
-          关闭安全门 ({{ selectedServers.length }})
-        </el-button>
-        <el-button type="success" plain @click="handleBatchStart" :disabled="selectedServers.length === 0">
-          开机 ({{ selectedServers.length }})
-        </el-button>
-        <el-button type="danger" plain @click="handleBatchStop" :disabled="selectedServers.length === 0">
-          关机 ({{ selectedServers.length }})
-        </el-button>
-        <el-button type="warning" plain @click="handleBatchRestart" :disabled="selectedServers.length === 0">
-          重启 ({{ selectedServers.length }})
-        </el-button>
-        <el-button type="danger" plain @click="handleBatchTerminate" :disabled="selectedServers.length === 0">
-          终止 ({{ selectedServers.length }})
-        </el-button>
+        <div>
+          <el-button id="create-host-btn" type="primary" @click="createClientHandler" style="text-align: right"
+            >创建云主机</el-button
+          >
+          <el-button
+            id="batch-command-btn"
+            type="default"
+            plain
+            @click="handleBatchCommand"
+            :disabled="selectedServers.length === 0"
+          >
+            批量发送命令 ({{ selectedServers.length }})
+          </el-button>
+          <el-button
+            id="batch-task-btn"
+            type="default"
+            plain
+            @click="handleBatchTask"
+            :disabled="selectedServers.length === 0"
+          >
+            批量执行任务 ({{ selectedServers.length }})
+          </el-button>
+          <el-button type="default" plain @click="handleBatchMap" :disabled="selectedServers.length === 0">
+            批量映射到服务器 ({{ selectedServers.length }})
+          </el-button>
+          <el-button type="default" plain @click="handleBatchSecurityGroup" :disabled="selectedServers.length === 0">
+            开启安全门 ({{ selectedServers.length }})
+          </el-button>
+          <el-button
+            type="default"
+            plain
+            @click="handleBatchSecurityGroupClose"
+            :disabled="selectedServers.length === 0"
+          >
+            关闭安全门 ({{ selectedServers.length }})
+          </el-button>
+        </div>
+        <div>
+          <el-button type="success" plain @click="handleBatchStart" :disabled="selectedServers.length === 0">
+            开机 ({{ selectedServers.length }})
+          </el-button>
+          <el-button type="danger" plain @click="handleBatchStop" :disabled="selectedServers.length === 0">
+            关机 ({{ selectedServers.length }})
+          </el-button>
+          <el-button type="warning" plain @click="handleBatchRestart" :disabled="selectedServers.length === 0">
+            重启 ({{ selectedServers.length }})
+          </el-button>
+          <el-button type="danger" plain @click="handleBatchTerminate" :disabled="selectedServers.length === 0">
+            终止 ({{ selectedServers.length }})
+          </el-button>
+        </div>
       </div>
       <div>
         <el-table
@@ -1145,6 +1154,7 @@ const handleSecuritySubmit = async () => {
   display: flex;
   gap: 10px;
   align-items: center;
+  justify-content: space-between;
 }
 
 .host-pagination {
