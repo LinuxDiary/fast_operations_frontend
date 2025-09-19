@@ -25,7 +25,7 @@ variables:
 # 阶段1：安装依赖（基于Node镜像，适配Electron打包）
 install_deps:
   stage: install_deps
-  image: node:24-rhe  # 使用Node 20（匹配Electron 37.x版本要求）
+  image: electronuserland/builder:wine  # 使用Node 20（匹配Electron 37.x版本要求）
   timeout: 2h  # 增加超时时间到2小时
   cache:
     key: "$CI_COMMIT_REF_SLUG-node-modules"
@@ -39,8 +39,9 @@ install_deps:
     expire_in: 1 day
   variables:
     # 设置electron下载镜像源（使用淘宝镜像）
-    ELECTRON_MIRROR: "https://registry.npmmirror.com/-/binary/electron/"
-    ELECTRON_CUSTOM_DIR: "{{ version }}"
+    ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
+    ELECTRON_CUSTOM_DIR: "${version}"
+    ELECTRON_BUILDER_BINARIES_MIRROR: "https://npmmirror.com/mirrors/electron-builder-binaries/"
     # 设置yarn缓存目录
     YARN_CACHE_FOLDER: ".yarn/cache"
     # 禁用electron的postinstall脚本，手动控制下载
@@ -50,7 +51,8 @@ install_deps:
     - npm install -g yarn  # 安装yarn包管理工具
     # 配置yarn镜像源
     - yarn config set registry https://registry.npmmirror.com
-    - yarn config set electron_mirror https://registry.npmmirror.com/-/binary/electron/
+    - yarn config set electron_mirror https://npmmirror.com/mirrors/electron/
+    - yarn config set electron_builder_binaries_mirror https://npmmirror.com/mirrors/electron-builder-binaries/
   script:
     - echo "开始安装依赖..."
     - yarn install --no-immutable --network-timeout 300000  # 设置网络超时为5分钟
@@ -59,7 +61,7 @@ install_deps:
 # 阶段2：打包Electron应用（分系统打包，这里以多系统为例）
 build_app:
   stage: build_app
-  image: node:24-rhe
+  image: electronuserland/builder:wine
   timeout: 2h  # 增加超时时间
   needs: ["install_deps"]  # 依赖install_deps阶段的产物
   cache:
@@ -76,8 +78,9 @@ build_app:
     expire_in: 1 day  # 产物过期时间（可选，避免占用空间）
   variables:
     # 继承electron镜像配置
-    ELECTRON_MIRROR: "https://registry.npmmirror.com/-/binary/electron/"
-    ELECTRON_CUSTOM_DIR: "{{ version }}"
+    ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
+    ELECTRON_CUSTOM_DIR: "${version}"
+    ELECTRON_BUILDER_BINARIES_MIRROR: "https://npmmirror.com/mirrors/electron-builder-binaries/"
     # 设置构建缓存
     ELECTRON_CACHE: "~/.cache/electron"
     # 设置yarn缓存目录
@@ -88,7 +91,8 @@ build_app:
     # 设置镜像源
     - npm install -g yarn
     - yarn config set registry https://registry.npmmirror.com
-    - yarn config set electron_mirror https://registry.npmmirror.com/-/binary/electron/
+    - yarn config set electron_mirror https://npmmirror.com/mirrors/electron/
+    - yarn config set electron_builder_binaries_mirror https://npmmirror.com/mirrors/electron-builder-binaries/
     # 安装项目依赖（依赖缓存机制而非 artifacts）
     - echo "开始安装项目依赖..."
     - yarn install --frozen-lockfile --network-timeout 300000
@@ -99,8 +103,9 @@ build_app:
     - echo "开始打包各平台应用..."
     # 分别打包各平台（避免同时打包占用过多资源）
     - yarn build:win  # Windows打包
-    - yarn build:mac  # Mac打包
-    - yarn build:linux  # Linux打包
+    # - yarn build:mac  # Mac打包
+    # - yarn build:linux  # Linux打包
+    # - yarn build:all  # 同时打包所有平台（推荐，避免资源占用）
     - echo "打包完成，检查产物..."
     - ls -la dist-electron-new/
 

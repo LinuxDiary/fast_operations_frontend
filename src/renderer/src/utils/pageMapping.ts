@@ -51,7 +51,7 @@ export const availablePages: PageInfo[] = [
     description: '管理云主机开机模板',
   },
   {
-    path: '/cloudSecurity',
+    path: '/security',
     title: '安全组管理',
     component: 'security-manage',
     icon: 'security',
@@ -67,7 +67,7 @@ export const availablePages: PageInfo[] = [
   },
   // { path: '/awsStatement', title: 'aws账户账单', component: 'cloud-awsStatement', icon: 'order', description: '查看AWS账户账单信息' },
   {
-    path: '/scriptManage',
+    path: '/script',
     title: '脚本管理',
     component: 'script-manage',
     icon: 'script',
@@ -111,7 +111,13 @@ export const availablePages: PageInfo[] = [
     icon: 'user',
     description: '管理系统用户和权限',
   },
-  { path: '/admin', title: '管理员管理', component: 'admin-manage', icon: 'admin', description: '管理系统管理员账户' },
+  {
+    path: '/adminManagement',
+    title: '管理员管理',
+    component: 'admin-management',
+    icon: 'admin',
+    description: '管理系统管理员账户',
+  },
   {
     path: '/resource',
     title: '资源管理',
