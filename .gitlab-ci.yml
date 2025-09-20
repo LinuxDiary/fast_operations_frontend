@@ -87,7 +87,7 @@ build_app:
     YARN_CACHE_FOLDER: ".yarn/cache"
   before_script:
     # 安装系统依赖（RHEL/CentOS系镜像需补充，否则打包失败）
-    - dnf install -y git python3 make gcc-c++ kernel-devel
+    # - dnf install -y git python3 make gcc-c++ kernel-devel
     # 设置镜像源
     - npm install -g yarn
     - yarn config set registry https://registry.npmmirror.com
