@@ -184,7 +184,7 @@ publish_release:
     - |
       release-cli create \
         --name "快速运维 v${APP_VERSION}" \
-        --tag-name "${CI_COMMIT_TAG}" \
+        --tag-name "${CI_COMMIT_TAG:-v${APP_VERSION}}" \
         --description "# 快速运维桌面应用 v${APP_VERSION}
 
       ## 📦 安装包下载
