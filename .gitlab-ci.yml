@@ -87,7 +87,7 @@ build_app:
     YARN_CACHE_FOLDER: ".yarn/cache"
   before_script:
     # 安装系统依赖（RHEL/CentOS系镜像需补充，否则打包失败）
-    - dnf install -y git python3 make gcc-c++ kernel-devel
+    # - dnf install -y git python3 make gcc-c++ kernel-devel
     # 设置镜像源
     - npm install -g yarn
     - yarn config set registry https://registry.npmmirror.com
@@ -99,7 +99,7 @@ build_app:
     - echo "依赖安装完成，验证 electron-vite 是否可用..."
     - npx electron-vite --version || echo "electron-vite 版本检查失败，但继续执行"
   script:
-    - echo "开始构建应用..."
+    - echo "开始构建应用...."
     - echo "开始打包各平台应用..."
     # 分别打包各平台（避免同时打包占用过多资源）
     - yarn build:win  # Windows打包
