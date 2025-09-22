@@ -107,7 +107,13 @@
                   </el-dropdown>
                 </div>
               </div>
-              <div class="resource-path-text">{{ item.rs_path }}</div>
+              <el-tooltip
+                :content="item.rs_path"
+                placement="top"
+                :disabled="!item.rs_path || item.rs_path.length <= 30"
+              >
+                <div class="resource-path-text">{{ item.rs_path }}</div>
+              </el-tooltip>
               <!-- v-if="item.rs_type == 'image'" -->
               <!-- <div @dblclick="slsectfile(item)">
                 <el-image
@@ -151,7 +157,9 @@
                   </div>
                 </div>
                 <div style="padding: 14px; text-align: center">
-                  <span class="resourc-name-text">{{ item.name }}</span>
+                  <el-tooltip :content="item.name" placement="top" :disabled="item.name.length <= 20">
+                    <span class="resourc-name-text">{{ item.name }}</span>
+                  </el-tooltip>
                 </div>
               </div>
 
@@ -240,7 +248,7 @@
 import { ref, reactive, onMounted, computed, watch, nextTick } from 'vue';
 import Masonry from 'masonry-layout';
 import { Select } from '@element-plus/icons-vue';
-import { ElMessageBox, ElMessage } from 'element-plus';
+import { ElMessageBox, ElMessage, ElTooltip } from 'element-plus';
 import fileImg_1 from '@/assets/img/fileImg_1.png';
 import fileImg_2 from '@/assets/img/fileImg_2.png';
 import resource_home from '@/assets/img/resource_home.png';
@@ -990,22 +998,23 @@ watch(
     }
 
     .resource-path-text {
-      word-wrap: break-word;
-      word-break: break-all;
-      white-space: normal;
-      overflow-wrap: break-word;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       line-height: 1.4;
       margin-top: 8px;
       font-size: 12px;
       color: #666;
+      cursor: default;
     }
     .resourc-name-text {
-      word-wrap: break-word;
-      word-break: break-all;
-      white-space: normal;
-      overflow-wrap: break-word;
-
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: default;
       margin-top: 8px;
+      display: inline-block;
+      max-width: 100%;
     }
   }
 }

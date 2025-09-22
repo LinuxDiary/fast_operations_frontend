@@ -33,7 +33,7 @@ vue
       <el-button type="primary" @click="handleAdd">新增配置</el-button>
     </div>
     <!-- 推送表格 -->
-    <el-table :data="tableData" v-loading="loading" border>
+    <el-table :data="tableData" v-loading="loading">
       <!-- <el-table-column type="index" label="序号" width="60" /> -->
       <el-table-column prop="id" label="项目id" />
       <el-table-column prop="title" label="项目名称" />

@@ -32,7 +32,7 @@
       <el-button type="primary" @click="handleAdd">新增账单</el-button>
     </div>
     <!-- AWS账单表格 -->
-    <el-table :data="tableData" v-loading="loading" border>
+    <el-table :data="tableData" style="height: calc(100vh - 370px); overflow: auto" v-loading="loading">
       <el-table-column prop="accountName" label="账户名称" />
       <el-table-column prop="accountId" label="账户ID" />
       <el-table-column prop="billMonth" label="账单月份" />

@@ -130,6 +130,14 @@ export const useMenuStore = defineStore('menu', () => {
             icon: 'order',
           },
         },
+        {
+          path: '/awsStatementAnalyze',
+          name: 'awsStatementAnalyze',
+          meta: {
+            title: 'aws账单分析',
+            icon: 'order',
+          },
+        },
       ],
     },
     {

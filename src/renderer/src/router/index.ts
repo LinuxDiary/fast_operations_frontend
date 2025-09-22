@@ -269,6 +269,15 @@ const router = createRouter({
           },
         },
         {
+          path: '/awsStatementAnalyze',
+          name: 'awsStatementAnalyze',
+          component: () => import('@/views/awsStatementAnalyze/index.vue'),
+          meta: {
+            title: 'aws账单分析',
+            icon: 'el-icon-setting',
+          },
+        },
+        {
           path: '/version',
           name: 'version',
           component: () => import('@/views/versionManagement/index.vue'),
