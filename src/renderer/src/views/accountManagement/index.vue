@@ -131,12 +131,10 @@
     </template>
   </el-dialog>
 
-  <createHost ref="createHostRef" @close="createCloseCallBack" />
 </template>
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
 import { account, syncAwsAccount, updateCloudHost } from '@/api';
-import createHost from '@/views/cloud/host/edit.vue';
 import editAccount from './edit.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 const tableRef = ref();
