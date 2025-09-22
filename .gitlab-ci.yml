@@ -28,7 +28,7 @@ install_deps:
   image: electronuserland/builder:wine  # 使用Node 20（匹配Electron 37.x版本要求）
   timeout: 2h  # 增加超时时间到2小时
   rules:  # 使用rules替代only，更灵活的触发条件
-    - if: $CI_COMMIT_TAG && $CI_COMMIT_BRANCH == "csp"  # 仅当在main分支创建Git Tag时触发
+    - if: $CI_COMMIT_TAG && $CI_COMMIT_BRANCH == "main"  # 仅当在main分支创建Git Tag时触发
   cache:
     key: "$CI_COMMIT_REF_SLUG-node-modules"
     paths:
@@ -67,7 +67,7 @@ build_app:
   timeout: 2h  # 增加超时时间
   needs: ["install_deps"]  # 依赖install_deps阶段的产物
   rules:  # 使用rules替代only，更灵活的触发条件
-    - if: $CI_COMMIT_TAG && $CI_COMMIT_BRANCH == "csp"  # 仅当在main分支创建Git Tag时触发
+    - if: $CI_COMMIT_TAG && $CI_COMMIT_BRANCH == "main"  # 仅当在main分支创建Git Tag时触发
   cache:
     key: "$CI_COMMIT_REF_SLUG-node-modules"
     paths:
@@ -119,7 +119,7 @@ publish_release:
   image: registry.gitlab.com/gitlab-org/release-cli:latest  # GitLab官方发布工具
   needs: ["build_app"]  # 依赖打包产物
   rules:  # 使用rules替代only，更灵活的触发条件
-    - if: $CI_COMMIT_TAG && $CI_COMMIT_BRANCH == "csp"  # 仅当在main分支创建Git Tag时触发
+    - if: $CI_COMMIT_TAG && $CI_COMMIT_BRANCH == "main"  # 仅当在main分支创建Git Tag时触发
   before_script:
     # 安装必要工具（使用apt-get替代dnf，因为release-cli镜像基于Debian）
     - apt-get update && apt-get install -y curl jq
