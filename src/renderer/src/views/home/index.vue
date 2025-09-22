@@ -6,30 +6,40 @@
       <div class="content-section recent-section">
         <div class="section-header">
           <h2 class="section-title">
-            <el-icon><Clock /></el-icon>
+            <!-- <el-icon><Clock /></el-icon> -->
+            <img class="section-icon" :src="home_recently" alt="" />
             最近使用
           </h2>
           <el-button text @click="clearRecentItems">清空记录</el-button>
         </div>
         <div class="recent-items" v-if="combinedRecentItems.length > 0">
-          <div class="recent-item" v-for="item in combinedRecentItems" :key="item.id" @click="navigateToPage(item)">
-            <div class="item-delete" @click.stop="removeItem(item)">
-              <el-icon><Close /></el-icon>
-            </div>
-            <div class="item-icon">
-              <img :src="getItemIcon(item.type)" style="width: 24px; height: 24px" :alt="item.title" />
-              <div class="source-badge" :class="item.source">
-                <span v-if="item.source === 'recent'">最近</span>
-                <span v-else-if="item.source === 'window'">窗口</span>
-              </div>
-            </div>
-            <div class="item-content">
-              <h3 class="item-title">{{ item.title }}</h3>
-              <p class="item-description">{{ item.description }}</p>
+          <div class="recent-items-box" v-for="item in combinedRecentItems" :key="item.id">
+            <div class="recent-items-box-1">
               <span class="item-time">{{ formatTime(item.lastVisited) }}</span>
             </div>
-            <div class="item-actions">
-              <el-button size="small" type="primary" text @click.stop="openInNewWindow(item)"> 新窗口打开 </el-button>
+            <div class="recent-item" @click="navigateToPage(item)">
+              <div class="item-delete" @click.stop="removeItem(item)">
+                <el-icon><Close /></el-icon>
+              </div>
+              <div class="item-icon">
+                <img :src="getItemIcon(item.type)" style="width: 24px; height: 24px" :alt="item.title" />
+                <div class="source-badge" :class="item.source">
+                  <span v-if="item.source === 'recent'">最近</span>
+                  <span v-else-if="item.source === 'window'">窗口</span>
+                </div>
+              </div>
+              <div class="item-content">
+                <h3 class="item-title">{{ item.title }}</h3>
+                <p class="item-description">{{ item.description }}</p>
+                <!-- <span class="item-time">{{ formatTime(item.lastVisited) }}</span> -->
+              </div>
+              <div class="item-actions">
+                <el-button size="small" type="primary" text @click.stop="openInNewWindow(item)">
+                  <!-- <el-icon><Share /></el-icon> -->
+                  <img style="width: 14px; margin-right: 5px" :src="home_link" alt="" />
+                  新窗口打开
+                </el-button>
+              </div>
             </div>
           </div>
         </div>
@@ -42,10 +52,11 @@
       <div class="content-section shortcuts-section">
         <div class="section-header">
           <h2 class="section-title">
-            <el-icon><Star /></el-icon>
+            <!-- <el-icon><Star /></el-icon> -->
+            <img class="section-icon" :src="home_fast" alt="" />
             快捷访问
           </h2>
-          <el-button type="primary" @click="showAddShortcutDialog = true">
+          <el-button style="border-color: #03bf8a; color: #03bf8a" @click="showAddShortcutDialog = true">
             <el-icon><Plus /></el-icon>
             添加快捷方式
           </el-button>
@@ -140,12 +151,15 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Clock, Star, Plus, Close, InfoFilled } from '@element-plus/icons-vue';
-import { useMenuStore } from '@/stores/menu';
+import { Close, InfoFilled } from '@element-plus/icons-vue';
+// import { useMenuStore } from '@/stores/menu';
 import { useWindowManagerStore } from '@/stores/windowManager';
 import { useShortcutsStore } from '@/stores/shortcuts';
 import { globalRecentItems } from '@/composables/useRecentItems';
 import { availablePages as availablePagesData } from '@/utils/pageMapping';
+import home_recently from '@/assets/home/home_recently.png';
+import home_fast from '@/assets/home/home_fast.png';
+import home_link from '@/assets/home/home_link.png';
 
 interface RecentItem {
   id: string;
@@ -161,7 +175,7 @@ interface RecentItem {
 }
 
 const router = useRouter();
-const menuStore = useMenuStore();
+// const menuStore = useMenuStore();
 const windowManagerStore = useWindowManagerStore();
 const shortcutsStore = useShortcutsStore();
 
@@ -201,7 +215,7 @@ const combinedRecentItems = computed(() => {
   });
 
   // 按最后访问时间排序
-  return items.sort((a, b) => b.lastVisited - a.lastVisited).slice(0, 10);
+  return items.sort((a, b) => b.lastVisited - a.lastVisited).slice(0, 20);
 });
 
 // 根据组件名获取类型
@@ -240,23 +254,23 @@ const availablePages = computed(() => {
 });
 
 // 图标类型
-const iconTypes = [
-  { value: 'server', label: '服务器', icon: 'server' },
-  { value: 'project', label: '项目', icon: 'project' },
-  { value: 'template', label: '模板', icon: 'template' },
-  { value: 'cloud-server', label: '云服务器', icon: 'cloud-server' },
-  { value: 'cloud-build', label: '云构建', icon: 'cloud-build' },
-  { value: 'security', label: '安全组', icon: 'security' },
-  { value: 'dns', label: '域名解析', icon: 'dns' },
-  { value: 'script', label: '脚本', icon: 'script' },
-  { value: 'task', label: '任务', icon: 'task' },
-  { value: 'user', label: '用户', icon: 'user' },
-  { value: 'admin', label: '管理员', icon: 'admin' },
-  { value: 'resource', label: '资源', icon: 'resource' },
-  { value: 'log', label: '日志', icon: 'log' },
-  { value: 'system', label: '系统', icon: 'system' },
-  { value: 'version', label: '版本', icon: 'version' },
-];
+// const iconTypes = [
+//   { value: 'server', label: '服务器', icon: 'server' },
+//   { value: 'project', label: '项目', icon: 'project' },
+//   { value: 'template', label: '模板', icon: 'template' },
+//   { value: 'cloud-server', label: '云服务器', icon: 'cloud-server' },
+//   { value: 'cloud-build', label: '云构建', icon: 'cloud-build' },
+//   { value: 'security', label: '安全组', icon: 'security' },
+//   { value: 'dns', label: '域名解析', icon: 'dns' },
+//   { value: 'script', label: '脚本', icon: 'script' },
+//   { value: 'task', label: '任务', icon: 'task' },
+//   { value: 'user', label: '用户', icon: 'user' },
+//   { value: 'admin', label: '管理员', icon: 'admin' },
+//   { value: 'resource', label: '资源', icon: 'resource' },
+//   { value: 'log', label: '日志', icon: 'log' },
+//   { value: 'system', label: '系统', icon: 'system' },
+//   { value: 'version', label: '版本', icon: 'version' },
+// ];
 
 // 获取图标URL
 const getIconUrl = (iconName: string) => {
@@ -517,6 +531,9 @@ defineExpose({
       .el-icon {
         color: #3b82f6;
       }
+      .section-icon {
+        width: 20px;
+      }
     }
   }
 }
@@ -533,20 +550,32 @@ defineExpose({
   &::-webkit-scrollbar {
     display: none; /* Chrome, Safari and Opera */
   }
-
+  > .recent-items-box {
+    display: flex;
+    align-items: center;
+    > .recent-items-box-1 {
+      width: 15%;
+      color: #9ca3af;
+      font-size: 14px;
+      // flex: 0 0 auto;
+    }
+  }
   .recent-item {
+    width: 85%;
     display: flex;
     align-items: center;
     padding: 16px;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    margin-bottom: 12px;
+    // border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    // margin-bottom: 12px;
+    margin: 6px auto;
     cursor: pointer;
     transition: all 0.2s;
     position: relative;
 
     &:hover {
-      border-color: #3b82f6;
+      // border-color: #3b82f6;
+      background: rgba(3, 191, 138, 0.1);
       box-shadow: 0 2px 8px rgba(59, 130, 246, 0.1);
 
       .item-delete {
@@ -613,11 +642,11 @@ defineExpose({
         line-height: 1;
 
         &.recent {
-          background: #10b981;
+          background: #f3a620;
         }
 
         &.window {
-          background: #dcdc02;
+          background: #f25c14;
         }
       }
     }
@@ -677,7 +706,8 @@ defineExpose({
     transition: all 0.2s;
 
     &:hover {
-      border-color: #3b82f6;
+      // border-color: #3b82f6;
+      background: rgba(3, 191, 138, 0.1);
       box-shadow: 0 2px 8px rgba(59, 130, 246, 0.1);
       transform: translateY(-2px);
     }

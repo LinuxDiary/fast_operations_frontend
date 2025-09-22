@@ -47,7 +47,7 @@
   </div>
   <!-- 子网列表 -->
   <div class="subnet_list">
-    <el-table style="height: calc(100vh - 320px); overflow: auto" :data="tableData" v-loading="loading" border>
+    <el-table style="height: calc(100vh - 320px); overflow: auto" :data="tableData" v-loading="loading">
       <el-table-column type="index" label="序号" width="60" />
       <el-table-column prop="id" label="id">
         <template #default="{ row }">

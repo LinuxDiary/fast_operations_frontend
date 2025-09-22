@@ -60,6 +60,9 @@
             :disabled="selectedServers.length === 0"
             >批量发送文件</el-button
           >
+          <el-button type="danger" :disabled="selectedServers.length === 0" @click="handleBatchDelete"
+            >批量删除 ({{ selectedServers.length }})</el-button
+          >
           <span v-if="selectedServers.length > 0" class="selected_count"
             >已选择 {{ selectedServers.length }} 台服务器</span
           >
@@ -307,6 +310,38 @@ const handleCloneClick = (row: any): void => {
       // 用户取消操作
     });
 };
+
+// 批量删除处理
+const handleBatchDelete = () => {
+  if (selectedServers.value.length === 0) {
+    ElMessage.warning('请先选择要删除的服务器');
+    return;
+  }
+  ElMessageBox.confirm(`确定要删除选中的 ${selectedServers.value.length} 台服务器吗？`, '批量删除确认', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  })
+    .then(async () => {
+      try {
+        // 使用Promise.all并发删除多个服务器
+        await Promise.all(selectedServers.value.map(server => host.delete(server.id)));
+        ElMessage.success(`成功删除 ${selectedServers.value.length} 台服务器`);
+        // 清空选择
+        selectedServers.value = [];
+        tableRef.value?.clearSelection();
+        // 刷新列表
+        getData();
+      } catch (error) {
+        console.error('批量删除失败:', error);
+        ElMessage.error('批量删除失败，请重试');
+      }
+    })
+    .catch(() => {
+      ElMessage.info('已取消删除');
+    });
+};
+
 // 获取可用标签列表（按最近使用排序）
 /**
  * 处理标签变化事件

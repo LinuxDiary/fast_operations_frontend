@@ -475,7 +475,7 @@ export const task = {
 };
 
 export const account = {
-  getList: (data: any): Promise<any> => {
+  getList: (data?: any): Promise<any> => {
     return request.post('/account/list', data);
   },
   create: (data: any): Promise<any> => {
