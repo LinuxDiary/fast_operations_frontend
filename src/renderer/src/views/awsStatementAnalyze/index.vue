@@ -215,17 +215,21 @@ const chartOptions = computed<EChartsConfig>(() => {
     };
   }
 
+  // 获取当前选择的日期范围
+  const startDate = dateRange.value?.[0];
+  const endDate = dateRange.value?.[1];
+
   let chartData;
   if (groupBy.value === 'service') {
     chartData = groupBillByService(billData.value, selectedUsers.value);
   } else if (groupBy.value === 'date') {
-    chartData = groupBillByDate(billData.value, selectedUsers.value);
+    chartData = groupBillByDate(billData.value, selectedUsers.value, startDate, endDate);
   } else {
     // 按区域分组的逻辑类似按服务分组
     chartData = groupBillByService(billData.value, selectedUsers.value);
   }
 
-  return generateEChartsConfig(chartData, selectedUsers.value, groupBy.value, showPercentage.value, billData.value);
+  return generateEChartsConfig(chartData, selectedUsers.value, groupBy.value, showPercentage.value, billData.value, startDate, endDate);
 });
 
 // 事件处理
