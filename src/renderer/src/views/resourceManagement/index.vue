@@ -75,6 +75,7 @@
       <div class="resource_list_box" @dragover.prevent>
         <div class="resource_list_box_item" v-for="item in imgList?.datalist" :key="item">
           <el-card
+            class="resource_card"
             shadow="hover"
             :class="isSelect ? (item.isSelect ? 'select_box_select' : 'select_box') : ''"
             :key="item.Key"
@@ -107,13 +108,7 @@
                   </el-dropdown>
                 </div>
               </div>
-              <el-tooltip
-                :content="item.rs_path"
-                placement="top"
-                :disabled="!item.rs_path || item.rs_path.length <= 30"
-              >
-                <div class="resource-path-text">{{ item.rs_path }}</div>
-              </el-tooltip>
+
               <!-- v-if="item.rs_type == 'image'" -->
               <!-- <div @dblclick="slsectfile(item)">
                 <el-image
@@ -139,9 +134,17 @@
                     class="image"
                     @error="imgload"
                     @load="imgload"
-                    style="width: 220px; height: 220px"
+                    style="width: 100%; height: 220px"
                     fit="fill"
-                  />
+                  >
+                    <template #error>
+                      <div
+                        style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center"
+                      >
+                        <img :src="resource_lose" style="width: 54px; height: 42px" />
+                      </div>
+                    </template>
+                  </el-image>
                   <!-- 下载进度显示 -->
                   <div v-if="downloadProgress[item.rs_id]?.visible" class="download-progress-overlay">
                     <div class="download-info">
@@ -160,12 +163,29 @@
                   <el-tooltip :content="item.name" placement="top" :disabled="item.name.length <= 20">
                     <span class="resourc-name-text">{{ item.name }}</span>
                   </el-tooltip>
+                  <el-tooltip
+                    :content="item.rs_path"
+                    placement="top"
+                    :disabled="!item.rs_path || item.rs_path.length <= 30"
+                  >
+                    <div class="resource-path-text" style="margin-top: 8px; font-size: 12px; color: #999">
+                      {{ item.rs_path }}
+                    </div>
+                  </el-tooltip>
                 </div>
               </div>
 
               <div v-else-if="item.rs_type == 'directory'" @dblclick="slsectfile(item)">
                 <!-- :src="item.rs_type == 'directory' ? fileImg_1 : fileImg_2" -->
-                <div style="position: relative">
+                <div
+                  style="
+                    position: relative;
+                    min-height: 220px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
                   <el-image
                     :key="item.rs_id"
                     :preview-src-list="[item.src]"
@@ -173,8 +193,23 @@
                     class="image"
                     @error="imgload"
                     @load="imgload"
-                    style="width: 220px; height: 220px; pointer-events: none; user-select: none"
-                  />
+                    style="
+                      width: 80px;
+                      height: 80px;
+                      pointer-events: none;
+                      user-select: none;
+                      margin: 0 auto;
+                      display: block;
+                    "
+                  >
+                    <template #error>
+                      <div
+                        style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center"
+                      >
+                        <img :src="resource_lose" style="width: 54px; height: 42px" />
+                      </div>
+                    </template>
+                  </el-image>
                   <!-- 下载进度显示 -->
                   <div v-if="downloadProgress[item.rs_id]?.visible" class="download-progress-overlay">
                     <div class="download-info">
@@ -193,11 +228,28 @@
                 <el-tooltip placement="top" effect="light" :content="item.rs_description">
                   <div style="padding: 14px; text-align: center; cursor: pointer">
                     <span class="resourc-name-text">{{ item.name }}</span>
+                    <el-tooltip
+                      :content="item.rs_path"
+                      placement="top"
+                      :disabled="!item.rs_path || item.rs_path.length <= 30"
+                    >
+                      <div class="resource-path-text" style="margin-top: 8px; font-size: 12px; color: #999">
+                        {{ item.rs_path }}
+                      </div>
+                    </el-tooltip>
                   </div>
                 </el-tooltip>
               </div>
               <div v-else>
-                <div style="position: relative">
+                <div
+                  style="
+                    position: relative;
+                    min-height: 220px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
                   <el-image
                     :key="item.rs_id"
                     :preview-src-list="[item.src]"
@@ -205,8 +257,23 @@
                     class="image"
                     @error="imgload"
                     @load="imgload"
-                    style="width: 220px; height: 220px; pointer-events: none; user-select: none"
-                  />
+                    style="
+                      width: 80px;
+                      height: 80px;
+                      pointer-events: none;
+                      user-select: none;
+                      margin: 0 auto;
+                      display: block;
+                    "
+                  >
+                    <template #error>
+                      <div
+                        style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center"
+                      >
+                        <img :src="resource_lose" style="width: 54px; height: 42px" />
+                      </div>
+                    </template>
+                  </el-image>
                   <!-- 下载进度显示 -->
                   <div v-if="downloadProgress[item.rs_id]?.visible" class="download-progress-overlay">
                     <div class="download-info">
@@ -223,6 +290,15 @@
                 </div>
                 <div style="padding: 14px; text-align: center">
                   <span class="resourc-name-text">{{ item.name }}</span>
+                  <el-tooltip
+                    :content="item.rs_path"
+                    placement="top"
+                    :disabled="!item.rs_path || item.rs_path.length <= 30"
+                  >
+                    <div class="resource-path-text" style="margin-top: 8px; font-size: 12px; color: #999">
+                      {{ item.rs_path }}
+                    </div>
+                  </el-tooltip>
                 </div>
               </div>
             </div>
@@ -253,6 +329,7 @@ import fileImg_1 from '@/assets/img/fileImg_1.png';
 import fileImg_2 from '@/assets/img/fileImg_2.png';
 import resource_home from '@/assets/img/resource_home.png';
 import resource_drop from '@/assets/img/resource_drop.png';
+import resource_lose from '@/assets/img/resource_lose.png';
 import { resourceSpace } from '@/api/internal';
 import AddResource from './addResource.vue';
 
@@ -975,8 +1052,13 @@ watch(
   }
 
   .resource_list_box_item {
-    width: 240px;
+    // width: 240px;
+    width: 318px;
     margin-bottom: 20px;
+    .resource_card {
+      min-height: 370px;
+    }
+
     // transition: transform 1s ease;
     // .image {
     //   width: 100%;

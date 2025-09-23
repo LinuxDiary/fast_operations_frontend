@@ -56,7 +56,7 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="name" label="名称" />
+      <el-table-column prop="name" label="名称" width="180" />
       <el-table-column prop="instance_count" label="使用数" />
       <el-table-column prop="subnet_id" width="300" label="subnet_id">
         <template #default="{ row }">
@@ -70,7 +70,7 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="account_name" label="account_name" />
+      <el-table-column prop="account_name" label="account_name" width="180" />
       <el-table-column prop="vpc_id" label="vpc_id" width="300">
         <template #default="{ row }">
           <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.vpc_id)" title="点击复制实例ID">
@@ -106,12 +106,12 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="create_time" label="创建时间">
+      <el-table-column prop="create_time" label="创建时间" width="200">
         <template #default="{ row }">
           {{ new Date(Number(row.create_time)).toLocaleString() }}
         </template>
       </el-table-column>
-      <el-table-column prop="update_time" label="更新时间">
+      <el-table-column prop="update_time" label="更新时间" width="200">
         <template #default="{ row }">
           {{ new Date(Number(row.update_time)).toLocaleString() }}
         </template>
