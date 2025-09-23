@@ -1,11 +1,47 @@
 import type {
   BillItem,
   AwsUser,
+  SimpleAwsUser,
   ChartDataItem,
   UserRatio,
   EChartsConfig,
   EChartsSeriesData,
+  StatementResponse,
+  StatementItem,
 } from '@/types/aws-statement';
+
+/**
+ * 将后端返回的账单数据转换为图表所需的BillItem格式
+ * @param statementData 后端返回的账单数据（二维数组格式）
+ * @returns 转换后的BillItem数组
+ */
+export function transformStatementToBillItems(statementData: StatementItem[][]): BillItem[] {
+  const billItems: BillItem[] = [];
+
+  // 处理二维数组，遍历每个账户的数据
+  statementData.forEach(accountDataArray => {
+    // 遍历该账户的每个月份数据
+    accountDataArray.forEach(monthData => {
+      // 遍历该月份的每个服务
+      monthData.services.forEach(service => {
+        if (service.cost > 0) {
+          // 只包含有费用的服务
+          billItems.push({
+            userId: monthData.accountId.toString(),
+            userName: monthData.accountName,
+            service: service.service,
+            amount: service.cost,
+            currency: 'USD',
+            date: monthData.date,
+            region: 'unknown', // 后端数据中没有region信息
+          });
+        }
+      });
+    });
+  });
+
+  return billItems;
+}
 
 /**
  * 计算用户账单占比
@@ -13,7 +49,7 @@ import type {
  * @param selectedUsers 选中的用户
  * @returns 用户占比数据
  */
-export function calculateUserRatio(billData: BillItem[], selectedUsers: AwsUser[]): UserRatio[] {
+export function calculateUserRatio(billData: BillItem[], selectedUsers: SimpleAwsUser[]): UserRatio[] {
   const userTotals = new Map<string, number>();
   let totalAmount = 0;
 
@@ -231,7 +267,7 @@ export function generateEChartsConfig(
               return '';
             },
             fontSize: 10,
-            color: '#fff',
+            color: '#35404f',
             fontWeight: 'bold',
           },
         });
@@ -309,28 +345,34 @@ export function generateEChartsConfig(
       formatter: (params: unknown) => {
         if (!Array.isArray(params)) return '';
 
-        // 按用户分组显示
+        // 按用户分组显示（通过stack属性分组）
         const userGroups: { [key: string]: any[] } = {};
         params.forEach((param: any) => {
-          // 从系列配置中获取用户名
-          const seriesConfig = series.find(s => s.name === param.seriesName);
+          // 通过seriesIndex找到对应的series配置
+          const seriesConfig = series[param.seriesIndex];
           const userName = seriesConfig?.userData || 'Unknown';
-          if (!userGroups[userName]) {
-            userGroups[userName] = [];
+          const userId = seriesConfig?.stack || 'unknown';
+
+          if (!userGroups[userId]) {
+            userGroups[userId] = {
+              userName: userName,
+              params: [],
+            };
           }
-          userGroups[userName].push(param);
+          userGroups[userId].params.push(param);
         });
 
         let result = `${params[0].axisValue}<br/>`;
-        Object.keys(userGroups).forEach(userName => {
-          const userParams = userGroups[userName];
+        Object.keys(userGroups).forEach(userId => {
+          const userGroup = userGroups[userId];
+          const userParams = userGroup.params;
           let userTotal = 0;
           const userItems = userParams.map((param: any) => {
             userTotal += param.value;
             const serviceName = param.seriesName;
             return `${param.marker}${serviceName}: $${param.value.toFixed(2)}`;
           });
-          result += `<br/><strong>${userName}</strong> (总计: $${userTotal.toFixed(2)})<br/>${userItems.join('<br/>')}<br/>`;
+          result += `<br/><strong>${userGroup.userName}</strong> (总计: $${userTotal.toFixed(2)})<br/>${userItems.join('<br/>')}<br/>`;
         });
 
         return result;
@@ -403,9 +445,9 @@ export function getRecentMonths(count: number): string[] {
 }
 
 /**
- * 格式化月份显示（YYYY-MM -> YYYY年MM月）
+ * 格式化月份显示（YYYY-MM -> YYYY-M）
  */
 export function formatMonthDisplay(month: string): string {
   const [year, monthNum] = month.split('-');
-  return `${year}年${monthNum}月`;
+  return `${year}-${parseInt(monthNum, 10)}`;
 }

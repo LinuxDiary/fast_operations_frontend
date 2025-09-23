@@ -310,3 +310,15 @@ export const workOrder = {
     return request.post(`/assist-order/upload`, data);
   },
 };
+
+export const Statement = {
+  //   {
+  //     "accountId": 6,
+  //     "startDate": "2025-08-01",
+  //     "endDate": "2025-10-01"
+  // }
+  // 获取账单列表
+  getStatementList: (data: { accountId: number | number[]; startDate: string; endDate: string }): Promise<any> => {
+    return request.post(`/account/ec2-instance-billing`, data);
+  },
+};
