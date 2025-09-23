@@ -79,7 +79,6 @@
             shadow="hover"
             :class="isSelect ? (item.isSelect ? 'select_box_select' : 'select_box') : ''"
             :key="item.Key"
-            :body-style="{ padding: '10px' }"
           >
             <div @click="selectItem(item)">
               <div class="card-top">
@@ -126,7 +125,15 @@
               </div> -->
 
               <div v-if="item.rs_type == 'image'">
-                <div style="position: relative">
+                <div
+                  style="
+                    position: relative;
+                    min-height: 160px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
                   <el-image
                     :key="item.rs_id"
                     :preview-src-list="[item.src]"
@@ -134,7 +141,6 @@
                     class="image"
                     @error="imgload"
                     @load="imgload"
-                    style="width: 100%; height: 220px"
                     fit="fill"
                   >
                     <template #error>
@@ -159,7 +165,7 @@
                     </div>
                   </div>
                 </div>
-                <div style="padding: 14px; text-align: center">
+                <div class="resource-name-box" style="padding: 14px">
                   <el-tooltip :content="item.name" placement="top" :disabled="item.name.length <= 20">
                     <span class="resourc-name-text">{{ item.name }}</span>
                   </el-tooltip>
@@ -180,7 +186,7 @@
                 <div
                   style="
                     position: relative;
-                    min-height: 220px;
+                    min-height: 160px;
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -225,26 +231,28 @@
                   </div>
                 </div>
 
-                <el-tooltip placement="top" effect="light" :content="item.rs_description">
-                  <div style="padding: 14px; text-align: center; cursor: pointer">
-                    <span class="resourc-name-text">{{ item.name }}</span>
-                    <el-tooltip
-                      :content="item.rs_path"
-                      placement="top"
-                      :disabled="!item.rs_path || item.rs_path.length <= 30"
-                    >
-                      <div class="resource-path-text" style="margin-top: 8px; font-size: 12px; color: #999">
-                        {{ item.rs_path }}
-                      </div>
-                    </el-tooltip>
-                  </div>
-                </el-tooltip>
+                <div class="resource-name-box">
+                  <el-tooltip placement="top" effect="light" :content="item.rs_description">
+                    <div style="padding: 14px; cursor: pointer">
+                      <span class="resourc-name-text">{{ item.name }}</span>
+                      <el-tooltip
+                        :content="item.rs_path"
+                        placement="top"
+                        :disabled="!item.rs_path || item.rs_path.length <= 30"
+                      >
+                        <div class="resource-path-text" style="margin-top: 8px; font-size: 12px; color: #999">
+                          {{ item.rs_path }}
+                        </div>
+                      </el-tooltip>
+                    </div>
+                  </el-tooltip>
+                </div>
               </div>
               <div v-else>
                 <div
                   style="
                     position: relative;
-                    min-height: 220px;
+                    min-height: 160px;
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -288,7 +296,7 @@
                     </div>
                   </div>
                 </div>
-                <div style="padding: 14px; text-align: center">
+                <div class="resource-name-box" style="padding: 14px">
                   <span class="resourc-name-text">{{ item.name }}</span>
                   <el-tooltip
                     :content="item.rs_path"
@@ -1056,7 +1064,23 @@ watch(
     width: 318px;
     margin-bottom: 20px;
     .resource_card {
-      min-height: 370px;
+      // min-height: 280px;
+      // min-height: 310px;
+      background-color: #f4f3f3;
+
+      > div {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      :deep(.el-card__body) {
+        --el-card-padding: 0;
+      }
+      .resource-name-box {
+        background-color: #fff;
+        align-items: flex-end;
+      }
     }
 
     // transition: transform 1s ease;
@@ -1072,6 +1096,8 @@ watch(
     }
 
     .card-top {
+      margin-top: 10px;
+      margin-right: 10px;
       display: flex;
       justify-content: space-between;
       // &-sel {
