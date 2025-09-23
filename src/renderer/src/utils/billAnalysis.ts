@@ -134,12 +134,19 @@ export function groupBillByService(billData: BillItem[], selectedUsers: AwsUser[
  * @param selectedUsers 选中的用户
  * @returns 图表数据
  */
-export function groupBillByDate(billData: BillItem[], selectedUsers: AwsUser[]): ChartDataItem[] {
+export function groupBillByDate(
+  billData: BillItem[], 
+  selectedUsers: AwsUser[], 
+  startDate?: string, 
+  endDate?: string
+): ChartDataItem[] {
   const userIds = selectedUsers.map(user => user.id);
   const filteredBills = billData.filter(bill => userIds.includes(bill.userId));
 
-  // 获取最近6个月的月份列表
-  const recentMonths = getRecentMonths(6);
+  // 根据日期范围生成月份列表，如果没有提供日期范围则使用最近6个月
+  const recentMonths = startDate && endDate 
+    ? getMonthsFromDateRange(startDate, endDate)
+    : getRecentMonths(6);
 
   // 按月份分组
   const groupedByMonth = filteredBills.reduce(
@@ -198,7 +205,9 @@ export function generateEChartsConfig(
   selectedUsers: AwsUser[],
   groupBy: 'service' | 'date' | 'region',
   showPercentage: boolean = false,
-  billData: BillItem[] = []
+  billData: BillItem[] = [],
+  startDate?: string,
+  endDate?: string
 ): EChartsConfig {
   const serviceColors = [
     '#5470c6',
@@ -441,6 +450,30 @@ export function getRecentMonths(count: number): string[] {
     months.push(month);
   }
 
+  return months;
+}
+
+/**
+ * 根据日期范围生成月份列表
+ * @param startDate 开始日期 (YYYY-MM-DD)
+ * @param endDate 结束日期 (YYYY-MM-DD)
+ * @returns 月份列表 (YYYY-MM格式)
+ */
+export function getMonthsFromDateRange(startDate: string, endDate: string): string[] {
+  const months: string[] = [];
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  
+  // 设置为每月的第一天
+  const current = new Date(start.getFullYear(), start.getMonth(), 1);
+  const endMonth = new Date(end.getFullYear(), end.getMonth(), 1);
+  
+  while (current <= endMonth) {
+    const month = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, '0')}`;
+    months.push(month);
+    current.setMonth(current.getMonth() + 1);
+  }
+  
   return months;
 }
 
