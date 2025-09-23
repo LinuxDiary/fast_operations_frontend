@@ -111,85 +111,89 @@ import {
   generateEChartsConfig,
   formatAmount,
   formatPercentage,
+  transformStatementToBillItems,
 } from '@/utils/billAnalysis';
-import type { SimpleAwsUser, BillItem, UserRatio, EChartsConfig } from '@/types/aws-statement';
+import { Statement } from '@/api';
+import type { SimpleAwsUser, BillItem, UserRatio, EChartsConfig, StatementItem } from '@/types/aws-statement';
+
+// 计算默认日期范围（最近6个月）
+const getDefaultDateRange = (): [string, string] => {
+  const endDate = new Date();
+  const startDate = new Date();
+  startDate.setMonth(startDate.getMonth() - 6);
+
+  const formatDate = (date: Date) => {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  };
+
+  return [formatDate(startDate), formatDate(endDate)];
+};
 
 // 响应式数据
 const selectedUsers = ref<SimpleAwsUser[]>([]);
-const groupBy = ref<'service' | 'date' | 'region'>('service');
-const dateRange = ref<[string, string]>(['2024-01-01', '2024-12-31']);
+const groupBy = ref<'service' | 'date' | 'region'>('date');
+const dateRange = ref<[string, string]>(getDefaultDateRange());
 const showPercentage = ref(false);
 const loading = ref(false);
 const chartRef = ref();
 
 // 模拟数据
 
-// 生成最近6个月的模拟账单数据
-const generateRecentBillData = (): BillItem[] => {
-  const bills: BillItem[] = [];
-  const services = ['EC2', 'S3', 'RDS', 'Lambda', 'CloudFront', 'VPC'];
-  const regions = ['us-east-1', 'us-west-2', 'eu-west-1', 'ap-southeast-1'];
-  const users = [
-    { id: 'user1', name: '张三' },
-    { id: 'user2', name: '李四' },
-    { id: 'user3', name: '王五' },
-    { id: 'user4', name: '赵六' },
-  ];
+const billData = ref<BillItem[]>([]);
 
-  // 获取最近6个月
-  const now = new Date();
-  for (let monthOffset = 5; monthOffset >= 0; monthOffset--) {
-    const date = new Date(now.getFullYear(), now.getMonth() - monthOffset, 15);
-    const dateStr = date.toISOString().split('T')[0];
+// 获取账单数据
+const fetchBillData = async () => {
+  try {
+    loading.value = true;
 
-    // 为每个用户和服务生成数据
-    users.forEach(user => {
-      services.forEach(service => {
-        // 随机生成金额，不同服务有不同的基础价格范围
-        let baseAmount = 50;
-        switch (service) {
-          case 'EC2':
-            baseAmount = 100 + Math.random() * 200;
-            break;
-          case 'S3':
-            baseAmount = 20 + Math.random() * 80;
-            break;
-          case 'RDS':
-            baseAmount = 60 + Math.random() * 120;
-            break;
-          case 'Lambda':
-            baseAmount = 5 + Math.random() * 25;
-            break;
-          case 'CloudFront':
-            baseAmount = 10 + Math.random() * 40;
-            break;
-          case 'VPC':
-            baseAmount = 15 + Math.random() * 35;
-            break;
-        }
+    // 如果没有选择用户，则不请求数据
+    if (selectedUsers.value.length === 0) {
+      billData.value = [];
+      return;
+    }
 
-        // 添加用户差异化（不同用户使用量不同）
-        const userMultiplier = user.id === 'user1' ? 1.2 : user.id === 'user2' ? 1.5 : user.id === 'user3' ? 0.8 : 1.0;
+    // 使用用户选择的日期范围，如果没有选择则使用默认范围
+    let startDateStr: string;
+    let endDateStr: string;
 
-        const amount = Math.round(baseAmount * userMultiplier * 100) / 100;
+    if (dateRange.value && dateRange.value.length === 2) {
+      startDateStr = dateRange.value[0];
+      endDateStr = dateRange.value[1];
+    } else {
+      // 默认最近6个月
+      const endDate = new Date();
+      const startDate = new Date();
+      startDate.setMonth(startDate.getMonth() - 6);
 
-        bills.push({
-          userId: user.id,
-          userName: user.name,
-          service,
-          amount,
-          currency: 'USD',
-          date: dateStr,
-          region: regions[Math.floor(Math.random() * regions.length)],
-        });
-      });
+      const formatDate = (date: Date) => {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      };
+
+      startDateStr = formatDate(startDate);
+      endDateStr = formatDate(endDate);
+    }
+
+    // 根据选择的用户获取账户ID列表
+    const accountIds = selectedUsers.value.map(user => parseInt(user.id));
+    // console.log(accountIds, '5555');
+    // const accountIds = 6;
+
+    const result = await Statement.getStatementList({
+      accountId: accountIds,
+      startDate: startDateStr,
+      endDate: endDateStr,
     });
+
+    // 转换数据格式
+    billData.value = transformStatementToBillItems(result.data || result);
+    console.log('账单数据:', billData.value);
+  } catch (error) {
+    console.error('获取账单数据失败:', error);
+    ElMessage.error('获取账单数据失败');
+  } finally {
+    loading.value = false;
   }
-
-  return bills;
 };
-
-const billData = ref<BillItem[]>(generateRecentBillData());
 
 // 计算用户占比
 const userRatios = computed<UserRatio[]>(() => {
@@ -225,9 +229,10 @@ const chartOptions = computed<EChartsConfig>(() => {
 });
 
 // 事件处理
-const handleUserChange = (users: AwsUser[]) => {
+const handleUserChange = (users: SimpleAwsUser[]) => {
   selectedUsers.value = users;
-  updateChart();
+  // 当用户选择变化时重新获取数据
+  fetchBillData();
 };
 
 const handleGroupByChange = () => {
@@ -235,25 +240,17 @@ const handleGroupByChange = () => {
 };
 
 const handleDateRangeChange = () => {
-  // 这里可以根据日期范围过滤数据
-  updateChart();
+  // 根据日期范围重新获取数据
+  fetchBillData();
 };
 
 const updateChart = () => {
   // 图表会自动更新，因为使用了计算属性
 };
 
-const refreshData = async () => {
-  loading.value = true;
-  try {
-    // 这里可以调用API刷新数据
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    ElMessage.success('数据刷新成功');
-  } catch (error) {
-    ElMessage.error('数据刷新失败');
-  } finally {
-    loading.value = false;
-  }
+const refreshData = () => {
+  fetchBillData();
+  ElMessage.success('正在刷新数据...');
 };
 
 // 监听选中用户变化
@@ -268,7 +265,8 @@ watch(
 );
 
 onMounted(() => {
-  // 组件初始化
+  // 组件初始化，等待用户选择后再获取数据
+  console.log('AWS账单分析页面已加载');
 });
 </script>
 

@@ -122,14 +122,14 @@ export const useMenuStore = defineStore('menu', () => {
             icon: 'start-task',
           },
         },
-        {
-          path: '/awsStatement',
-          name: 'awsStatement',
-          meta: {
-            title: 'aws账户账单',
-            icon: 'order',
-          },
-        },
+        // {
+        //   path: '/awsStatement',
+        //   name: 'awsStatement',
+        //   meta: {
+        //     title: 'aws账户账单',
+        //     icon: 'order',
+        //   },
+        // },
         {
           path: '/awsStatementAnalyze',
           name: 'awsStatementAnalyze',

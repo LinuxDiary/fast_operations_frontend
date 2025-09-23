@@ -1,5 +1,23 @@
 // AWS账单分析相关类型定义
 
+// 后端返回的服务费用数据
+export interface ServiceCost {
+  service: string;
+  cost: number;
+}
+
+// 后端返回的账单数据项
+export interface StatementItem {
+  totalCost: number;
+  date: string;
+  services: ServiceCost[];
+  accountId: number;
+  accountName: string;
+}
+
+// 后端返回的账单数据格式
+export type StatementResponse = StatementItem[][];
+
 // 用户信息
 export interface AwsUser {
   id: number;

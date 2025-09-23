@@ -78,6 +78,12 @@ const fetchUsers = async () => {
       accountId: item.extra_info.access_key_id || '',
       email: item.email,
     }));
+
+    // 默认选中第一项
+    if (users.value.length > 0 && selectedUserIds.value.length === 0) {
+      selectedUserIds.value = [users.value[0].id];
+      handleSelectionChange(selectedUserIds.value);
+    }
   } catch (error) {
     console.error('获取用户列表失败:', error);
     users.value = [];
