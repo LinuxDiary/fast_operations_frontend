@@ -7,7 +7,7 @@ import GroupList from '@/views/templateManagement/components/groupList/index.vue
 import selectHost from '@/components/selectHost/index.vue';
 import selectTemplate from '@/components/selectTemplate/index.vue';
 import selectCloudHost from '@/components/selectCloudHost/index.vue';
-import { Edit, ArrowDown, ArrowRight } from '@element-plus/icons-vue';
+import { Edit, ArrowDown, ArrowRight, Folder, Document } from '@element-plus/icons-vue';
 
 const isProject = ref(false);
 const rulesDataRules = {
@@ -29,6 +29,8 @@ const fileList = ref<any>([]);
 const loading = ref(false);
 const getTemplateDetail = async (id: number) => {
   const res = await template.detail(id);
+  console.log('模板详情数据:', res);
+  console.log('文件数据:', res.files);
   if (isProject.value) {
     // rulesDataRules.name.message = `请输入项目名称`
     formData.value.config = convertToPageFormat(res.config[0].params);
@@ -89,15 +91,34 @@ const getProjectDetail = async (id: number) => {
   // 初始化字段分组
   initFieldGroups();
 
+  // 判断文件类型的工具函数
+  const getFileType = (path: string, type?: string): string => {
+    if (type) return type;
+    // 如果路径以/结尾或者没有扩展名，可能是文件夹
+    if (path.endsWith('/') || path.endsWith('\\')) return 'directory';
+    // 检查是否有文件扩展名
+    const lastDot = path.lastIndexOf('.');
+    const lastSlash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+    // 如果没有扩展名或扩展名在路径分隔符之前，可能是文件夹
+    if (lastDot === -1 || lastDot < lastSlash) return 'directory';
+    return 'file';
+  };
+
   // 回显资源文件
   if (res.files && res.files.length > 0) {
+    // 先设置selectedResourceId，这样selectResource组件能知道哪些资源被选中
     selectedResourceId.value = res.files.map((file: { id: any }) => file.id);
-    selectedResources.value = res.files.map((file: { id: any; path: any; remote_path: any }) => ({
+
+    selectedResources.value = res.files.map((file: { id: any; path: any; remote_path: any; type?: any }) => ({
       id: file.id,
       label: file.path,
       path: file.path,
+      type: getFileType(file.path, file.type), // 使用工具函数判断类型
       inputValue: file.remote_path || file.path,
     }));
+
+    // 等待下一个tick确保组件已经接收到selectedResourceId的变化
+    await nextTick();
 
     // 预加载目录结构以确保正确回显
     const filePaths = res.files.map((file: { path: any }) => file.path);
@@ -349,6 +370,7 @@ const selectedResourceId = ref<any>([]);
 const selectedResources = ref<any>([]);
 const selectResourceRef = ref();
 const handleResourceChange = (val: any) => {
+  // val是selectedTags数组，包含所有选中的资源
   selectedResourceId.value = val.map((item: { value: any }) => item.value);
 
   // 保留已存在资源的inputValue，只为新增资源设置空值
@@ -356,11 +378,12 @@ const handleResourceChange = (val: any) => {
     selectedResources.value.map((res: { id: any; inputValue: any }) => [res.id, res.inputValue])
   );
 
-  selectedResources.value = val.map((item: { value: unknown; label: any; path: any }) => ({
+  selectedResources.value = val.map((item: { value: unknown; label: any; path: any; type?: any }) => ({
     id: item.value,
     label: item.path,
-    inputValue: existingResources.get(item.value) || item.label,
+    inputValue: existingResources.get(item.value) || item.path,
     path: item.path,
+    type: item.type, // 添加类型字段，区分文件和文件夹
   }));
 };
 
@@ -680,7 +703,18 @@ const convertToPageFormat = (backendConfig: any) => {
                   <div class="resource-config-container">
                     <div v-for="resource in selectedResources" :key="resource.id" class="resource-config-item">
                       <div class="resource-label">
+                        <el-icon class="resource-type-icon">
+                          <Folder v-if="resource.type === 'directory'" />
+                          <Document v-else />
+                        </el-icon>
                         <FileNameDisplay :path="resource.label" :maxWidth="'300px'" />
+                        <el-tag
+                          size="small"
+                          :type="resource.type === 'directory' ? 'warning' : 'info'"
+                          class="resource-type-tag"
+                        >
+                          {{ resource.type === 'directory' ? '文件夹' : '文件' }}
+                        </el-tag>
                       </div>
                       <el-input v-model="resource.inputValue" placeholder="请输入远程路径" class="resource-input" />
                     </div>
@@ -1122,6 +1156,41 @@ const convertToPageFormat = (backendConfig: any) => {
   .el-icon {
     cursor: pointer;
     margin-left: 10px;
+  }
+}
+
+.resource-config-container {
+  .resource-config-item {
+    margin-bottom: 12px;
+    padding: 12px;
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    background-color: #fafafa;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    .resource-label {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+
+      .resource-type-icon {
+        font-size: 16px;
+        color: #606266;
+      }
+
+      .resource-type-tag {
+        margin-left: auto;
+        margin-top: 10px;
+      }
+    }
+
+    .resource-input {
+      width: 100%;
+    }
   }
 }
 </style>
