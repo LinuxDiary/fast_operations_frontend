@@ -20,7 +20,7 @@ stages:
 variables:
   ELECTRON_BUILD_TARGET: "windows nsis,mac dmg,linux AppImage,linux deb"  # 打包目标格式（nsis=Windows安装包，dmg=Mac镜像）
   GITLAB_REPO_URL: "https://team.superbullb.com/wh/frontend/fast_operations_frontend.git"  # 替换为你的实际仓库URL
-  APP_VERSION: "${CI_COMMIT_TAG:-1.0.8}"  # 版本号：优先使用Git Tag，无Tag时默认使用1.0.8
+  APP_VERSION: "${CI_COMMIT_TAG:-1.0.10}"  # 版本号：优先使用Git Tag，无Tag时默认使用1.0.10
 
 # 阶段1：安装依赖（基于Node镜像，适配Electron打包）
 install_deps:
@@ -65,7 +65,11 @@ install_deps:
     - echo "应用版本：${APP_VERSION}"
     - echo "开始安装依赖..."
     - yarn install --no-immutable --network-timeout 300000  # 设置网络超时为5分钟
+    - export APP_VERSION="${CI_COMMIT_TAG:-1.0.10}"
+    - echo "APP_VERSION=$APP_VERSION" > release.env  # 输出到文件
     - echo "依赖安装完成"
+  reports:
+    dotenv: release.env  # 关键：将 release.env 作为变量报告
 
 # 阶段2：打包Electron应用（分系统打包，这里以多系统为例）
 build_app:
@@ -118,6 +122,7 @@ build_app:
     - echo "项目 URL：$CI_PROJECT_URL"
     - echo "开始构建应用...."
     - echo "开始打包各平台应用..."
+    - echo "使用的版本：$APP_VERSION"  # 可直接使用
     # 分别打包各平台（避免同时打包占用过多资源）
     - yarn build:win  # Windows打包
     # - yarn build:mac  # Mac打包
@@ -126,132 +131,194 @@ build_app:
     - echo "打包完成，检查产物..."
     - ls -la dist-electron-new/
 
-# 阶段3：发布产物到GitLab Releases
-publish_release:
+# 阶段3：上传资产到通用软件包并发布Release
+upload_assets:
   stage: publish_release
-  image: registry.gitlab.com/gitlab-org/release-cli:latest  # GitLab官方发布工具
-  needs: ["build_app"]  # 依赖打包产物
-  rules:  # 使用rules替代only，更灵活的触发条件
+  image: curlimages/curl:latest
+  needs: ["build_app"]
+  rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG != ""'
       when: on_success
     - when: never
   before_script:
-    # 安装必要工具（使用apt-get替代dnf，因为release-cli镜像基于Debian）
-    - apt-get update && apt-get install -y curl jq
+    - apk add --no-cache bash jq
   script:
-    - echo "当前分支：$CI_COMMIT_BRANCH"
+    - echo "上传版本：$APP_VERSION"
     - echo "当前 Tag：$CI_COMMIT_TAG"
-    - echo "Job ID：$CI_JOB_ID"
-    - echo "项目 URL：$CI_PROJECT_URL"
-    # 1. 列出dist-electron-new目录下的所有产物（确认打包结果）
-    - ls -la dist-electron-new/
-    - echo "找到以下构建产物："
-    - find dist-electron-new/ -type f -name "*.exe" -o -name "*.dmg" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.yml" -o -name "*.blockmap" | sort
+    - echo "开始上传构建产物到通用软件包存储库..."
+    
+    # 上传所有构建产物到通用软件包存储库
+    - |
+      for file in dist-electron-new/*; do
+        if [ -f "$file" ]; then
+          filename=$(basename "$file")
+          echo "上传文件: $filename"
+          
+          curl --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+               --upload-file "$file" \
+               "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/fast-operations/${APP_VERSION}/${filename}"
+          
+          if [ $? -eq 0 ]; then
+            echo "✅ 成功上传: $filename"
+          else
+            echo "❌ 上传失败: $filename"
+            exit 1
+          fi
+        fi
+      done
+    - echo "所有文件上传完成"
 
-    # 2. 准备发布资产链接（包含安装包和自动更新文件）
+# 阶段4：创建发布
+create_release:
+  stage: publish_release
+  image: registry.gitlab.com/gitlab-org/cli:v1.53.0  # 使用新的GitLab CLI工具（推荐）
+  # image: registry.gitlab.com/gitlab-org/release-cli:latest  # 旧版本（将被废弃）
+  needs: ["upload_assets"]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG != ""'
+      when: on_success
+    - when: never
+  before_script:
+    - apk add --no-cache bash jq curl
+  script:
+    - echo "创建发布版本：$APP_VERSION"
+    - echo "当前 Tag：$CI_COMMIT_TAG"
+    
+    # 获取上传的文件列表并生成资产链接
     - |
       ASSETS_LINKS=""
-      # 处理安装包文件
-      for file in dist-electron-new/*.{exe,dmg,AppImage,deb}; do
-        if [ -f "$file" ]; then
-          filename=$(basename "$file")
-          echo "准备发布安装包: $filename"
-          ASSETS_LINKS="$ASSETS_LINKS --assets-link name=$filename,url=${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/$filename"
-        fi
-      done
+      
+      # 从通用软件包API获取文件列表
+      PACKAGE_FILES=$(curl --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+                          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/fast-operations/${APP_VERSION}" \
+                          | jq -r '.[].file_name' 2>/dev/null || echo "")
+      
+      if [ -n "$PACKAGE_FILES" ]; then
+        echo "找到上传的文件："
+        echo "$PACKAGE_FILES"
+        
+        for filename in $PACKAGE_FILES; do
+          echo "添加资产链接: $filename"
+          PACKAGE_URL="${CI_PROJECT_URL}/-/packages/generic/fast-operations/${APP_VERSION}/${filename}"
+          ASSETS_LINKS="$ASSETS_LINKS --assets-link name=${filename},url=${PACKAGE_URL}"
+        done
+      else
+        echo "警告: 无法获取软件包文件列表，使用本地文件生成链接"
+        # 备用方案：基于本地文件生成链接
+        for file in dist-electron-new/*; do
+          if [ -f "$file" ]; then
+            filename=$(basename "$file")
+            PACKAGE_URL="${CI_PROJECT_URL}/-/packages/generic/fast-operations/${APP_VERSION}/${filename}"
+            ASSETS_LINKS="$ASSETS_LINKS --assets-link name=${filename},url=${PACKAGE_URL}"
+          fi
+        done
+      fi
+      
+      echo "生成的资产链接: $ASSETS_LINKS"
 
-      # 处理自动更新相关文件（latest.yml, blockmap等）
-      for file in dist-electron-new/*.{yml,blockmap}; do
-        if [ -f "$file" ]; then
-          filename=$(basename "$file")
-          echo "准备发布更新文件: $filename"
-          ASSETS_LINKS="$ASSETS_LINKS --assets-link name=$filename,url=${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/$filename"
-        fi
-      done
-
-      # 处理可能的其他更新文件（如.nupkg, .zip等）
-      for file in dist-electron-new/*.{nupkg,zip}; do
-        if [ -f "$file" ]; then
-          filename=$(basename "$file")
-          echo "准备发布更新包: $filename"
-          ASSETS_LINKS="$ASSETS_LINKS --assets-link name=$filename,url=${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/$filename"
-        fi
-      done
-
-      echo "资产链接: $ASSETS_LINKS"
-
-    # 3. 创建GitLab Release
+    # 创建GitLab Release（使用新的 release 关键字语法）
     - |
       release-cli create \
         --name "快速运维 v${APP_VERSION}" \
-        --tag-name "${CI_COMMIT_TAG:-v${APP_VERSION}}" \
+        --tag-name "${CI_COMMIT_TAG}" \
         --description "# 快速运维桌面应用 v${APP_VERSION}
 
       ## 📦 安装包下载
 
-      ### Windows
-      - **Windows 安装包**: fast-operations-Setup-${APP_VERSION}.exe
-      - **自动更新文件**: latest.yml, *.blockmap
+      通过下面的链接下载对应平台的安装包：
 
-      ### macOS
-      - **macOS 镜像**: 支持 Intel 和 Apple Silicon 芯片
-      - **自动更新文件**: latest-mac.yml, *.blockmap
+      ### Windows
+      - Windows 安装包 (.exe)
+      - 自动更新配置文件 (latest.yml)
+      - 增量更新文件 (*.blockmap)
+
+      ### macOS  
+      - macOS 安装镜像 (.dmg)
+      - 自动更新配置文件 (latest-mac.yml)
 
       ### Linux
-      - **AppImage**: 通用 Linux 应用包
-      - **DEB**: 适用于 Ubuntu/Debian 系统
-      - **自动更新文件**: latest-linux.yml
+      - AppImage 通用应用包
+      - DEB 软件包 (Ubuntu/Debian)
+      - Linux 更新配置文件 (latest-linux.yml)
 
       ## 🔄 更新内容
-      - 请在发布时添加具体的更新说明
-
-      ## 🔧 自动更新支持
-      本版本包含以下自动更新文件，用于应用内自动更新功能：
-      - **latest.yml**: Windows 平台更新配置文件
-      - **latest-mac.yml**: macOS 平台更新配置文件
-      - **latest-linux.yml**: Linux 平台更新配置文件
-      - **\*.blockmap**: 增量更新映射文件，用于优化更新下载
-      - **\*.nupkg**: Windows 增量更新包（如果存在）
+      - 基于 Git Tag ${CI_COMMIT_TAG} 构建
+      - 构建时间: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
+      - 提交: ${CI_COMMIT_SHA:0:8}
 
       ## 💻 系统要求
-      - **Windows**: Windows 10 或更高版本 (x64)
-      - **macOS**: macOS 10.15 或更高版本 (Intel/Apple Silicon)
-      - **Linux**: 支持 AppImage 的现代 Linux 发行版 (x64)
+      - **Windows**: Windows 10+ (x64)
+      - **macOS**: macOS 10.15+ (Intel/Apple Silicon)  
+      - **Linux**: 现代 Linux 发行版 (x64)
 
-      ## 📝 使用说明
-      ### 全新安装
-      1. 下载对应平台的安装包
-      2. 按照系统提示完成安装
-      3. 启动快速运维应用
-
-      ### 自动更新
-      - 应用启动时会自动检查更新
-      - 如有新版本，会提示用户更新
-      - 支持增量更新，减少下载时间
+      ## 📥 下载说明
+      1. 选择对应平台的安装包
+      2. 下载完成后按提示安装
+      3. 首次启动会自动检查更新
 
       ---
 
       **构建信息**
-      - 构建时间: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
-      - 提交哈希: ${CI_COMMIT_SHA:0:8}
       - 流水线: [#${CI_PIPELINE_ID}](${CI_PIPELINE_URL})
-
-      **更新服务器配置**
-      - 更新检查URL: ${CI_PROJECT_URL}/-/releases/latest
-      - 文件下载URL: ${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/" \
+      - 分支: ${CI_COMMIT_BRANCH}
+      - 构建者: ${CI_PROJECT_URL}" \
         $ASSETS_LINKS
 
-  # 上传构建产物作为Job artifacts，便于手动下载
+  # 保存构建产物作为Job artifacts，便于手动下载
   artifacts:
     name: "fast-operations-v${APP_VERSION}-${CI_COMMIT_SHA:0:8}"
     paths:
       - dist-electron-new/
     expire_in: 30 days
     reports:
-      # 生成发布报告
       dotenv: release.env
   after_script:
-    # 生成发布环境变量文件
     - echo "RELEASE_VERSION=${APP_VERSION}" > release.env
     - echo "RELEASE_TAG=${CI_COMMIT_TAG}" >> release.env
     - echo "RELEASE_URL=${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}" >> release.env
+
+# ===== 现代化配置示例（推荐使用，替代上面的 create_release 作业）=====
+# 使用新的 release 关键字语法，更简洁且符合 GitLab 最新标准
+
+# create_release_modern:
+#   stage: publish_release  
+#   image: registry.gitlab.com/gitlab-org/cli:v1.53.0
+#   needs: ["upload_assets"]
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG != ""'
+#       when: on_success
+#     - when: never
+#   release:
+#     name: "快速运维 v$APP_VERSION"
+#     tag_name: "$CI_COMMIT_TAG"
+#     description: |
+#       # 快速运维桌面应用 v$APP_VERSION
+#       
+#       ## 📦 安装包下载
+#       通过下面的资产链接下载对应平台的安装包。
+#       
+#       ## 🔄 更新内容  
+#       - 基于 Git Tag $CI_COMMIT_TAG 构建
+#       - 构建时间: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
+#       - 提交: ${CI_COMMIT_SHA:0:8}
+#       
+#       ## 💻 系统要求
+#       - **Windows**: Windows 10+ (x64)
+#       - **macOS**: macOS 10.15+ (Intel/Apple Silicon)
+#       - **Linux**: 现代 Linux 发行版 (x64)
+#     assets:
+#       links:
+#         # 这些链接会在 upload_assets 作业完成后动态生成
+#         # 实际实现中需要从 API 获取文件列表或使用脚本生成
+#         - name: "Windows 安装包"
+#           url: "${CI_PROJECT_URL}/-/packages/generic/fast-operations/${APP_VERSION}/fast-operations-Setup-${APP_VERSION}.exe"
+#           link_type: "package"
+#         - name: "Windows 更新配置"  
+#           url: "${CI_PROJECT_URL}/-/packages/generic/fast-operations/${APP_VERSION}/latest.yml"
+#           link_type: "other"
+#         - name: "macOS 安装镜像"
+#           url: "${CI_PROJECT_URL}/-/packages/generic/fast-operations/${APP_VERSION}/fast-operations-${APP_VERSION}.dmg" 
+#           link_type: "package"
+#         - name: "Linux AppImage"
+#           url: "${CI_PROJECT_URL}/-/packages/generic/fast-operations/${APP_VERSION}/fast-operations-${APP_VERSION}.AppImage"
+#           link_type: "package"
