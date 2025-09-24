@@ -129,139 +129,31 @@ build_app:
 # 阶段3：发布产物到GitLab Releases
 publish_release:
   stage: publish_release
-  image: registry.gitlab.com/gitlab-org/release-cli:latest  # GitLab官方发布工具
-  needs: ["build_app"]  # 依赖打包产物
-  # rules:  # 使用rules替代only，更灵活的触发条件
-  #   - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG != ""'
-  #     when: on_success
-  #   - when: never
-  before_script:
-    # 安装必要工具（使用apt-get替代dnf，因为release-cli镜像基于Debian）
-    - apt-get update && apt-get install -y curl jq
-  script:
-    - echo "当前分支：$CI_COMMIT_BRANCH"
-    - echo "当前 Tag：$CI_COMMIT_TAG"
-    - echo "Job ID：$CI_JOB_ID"
-    - echo "项目 URL：$CI_PROJECT_URL"
-    # 1. 列出dist-electron-new目录下的所有产物（确认打包结果）
-    - ls -la dist-electron-new/
-    - echo "找到以下构建产物："
-    - find dist-electron-new/ -type f -name "*.exe" -o -name "*.dmg" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.yml" -o -name "*.blockmap" | sort
-
-    # 2. 将构建产物上传到 GitLab 上传接口 (/uploads)，并收集返回的 URL 用于 release-cli
-    - |
-      ASSETS_LINKS=""
-
-      # 使用 Generic Package Registry 来发布二进制包，参见官方示例
-      # package name 要求为简短标识符，这里使用 fast-operations
-      PACKAGE_NAME="fast-operations"
-
-      # PACKAGE_VERSION 必须为 X.Y.Z 格式（仅数字和点）。优先使用 CI_COMMIT_TAG，否则使用 APP_VERSION
-      PACKAGE_VERSION="${CI_COMMIT_TAG:-${APP_VERSION}}"
-      PACKAGE_VERSION="${PACKAGE_VERSION#v}"
-      if ! echo "${PACKAGE_VERSION}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-        echo "WARNING: PACKAGE_VERSION (${PACKAGE_VERSION}) 不符合 X.Y.Z 格式。将设置为 0.0.0，建议使用规范的 Tag（如 v1.2.3）。"
-        PACKAGE_VERSION="0.0.0"
-      fi
-
-      PACKAGE_REGISTRY_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/${PACKAGE_NAME}/${PACKAGE_VERSION}"
-
-      echo "准备将包发布到 Generic Package Registry: ${PACKAGE_REGISTRY_URL}"
-
-      # 准备记录上传结果（NDJSON），最终写为 dist-electron-new/release_uploads.json 以便作为 artifact 保存
-      UPLOAD_NDJSON="/tmp/upload_results.ndjson"
-      : > "$UPLOAD_NDJSON"
-
-      ASSET_CLI_ARGS=""
-
-      upload_pkg() {
-        local file_path="$1"
-        local filename
-        filename=$(basename "$file_path")
-        echo "发布到通用包注册表: $filename"
-
-        attempts=0
-        success=0
-        while [ $attempts -lt 3 ]; do
-          attempts=$((attempts+1))
-          echo "上传尝试 #${attempts} -> ${file_path}"
-          if curl --silent --show-error --fail --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "${file_path}" "${PACKAGE_REGISTRY_URL}/${filename}"; then
-            success=1
-            break
-          else
-            echo "上传尝试 #${attempts} 失败: ${file_path}" >&2
-            sleep 2
-          fi
-        done
-
-        full_url="${PACKAGE_REGISTRY_URL}/${filename}"
-
-        if [ $success -eq 1 ]; then
-          status="success"
-          echo "已发布： ${filename} -> ${full_url}"
-        else
-          status="failed"
-          echo "发布失败： ${filename} (尝试次数: ${attempts})" >&2
-        fi
-
-      # 记录到 NDJSON（将 attempts 作为字符串传入并在 jq 中转为数字）
-      printf '%s\n' "$(jq -n --arg name \"$filename\" --arg url \"$full_url\" --arg status \"$status\" --arg attempts \"$attempts\" '{name:$name,url:$url,status:$status,attempts:($attempts|tonumber)}')" >> "$UPLOAD_NDJSON"
-
-        # 构建 release-cli 的 --assets-link 参数（JSON 格式），后续会一次性传入
-        asset_json=$(jq -n --arg name "$filename" --arg url "$full_url" '{name:$name,url:$url}')
-        ASSET_CLI_ARGS="$ASSET_CLI_ARGS --assets-link '$asset_json'"
-
-        return 0
-      }
-
-      # 支持的文件类型（安装包、自动更新与常见压缩包）
-      for file in dist-electron-new/*; do
-        if [ -f "$file" ]; then
-          case "$file" in
-            *.exe|*.dmg|*.AppImage|*.deb|*.yml|*.blockmap|*.nupkg|*.zip)
-              upload_pkg "$file" || echo "跳过发布: $file" >&2
-              ;;
-            *)
-              echo "跳过非发布文件: $(basename "$file")"
-              ;;
-          esac
-        fi
-      done
-
-      # 将 NDJSON 聚合成数组 JSON，并写入 dist-electron-new/release_uploads.json（以便 artifacts 保存）
-      if [ -s "$UPLOAD_NDJSON" ]; then
-        jq -s '.' "$UPLOAD_NDJSON" > dist-electron-new/release_uploads.json || echo "无法生成 release_uploads.json" >&2
-      else
-        echo '[]' > dist-electron-new/release_uploads.json
-      fi
-
-    - echo "资产链接: $ASSET_CLI_ARGS"
-
-    # 3. 创建GitLab Release
-    - |
-      release-cli create \
-        --name "快速运维 v${APP_VERSION}" \
-        --tag-name "${CI_COMMIT_TAG:-v${APP_VERSION}}" \
-        --description "# 快速运维桌面应用 v${APP_VERSION}
-
+  needs: ["build_app"]
+  release:
+    tag_name: "${CI_COMMIT_TAG:-v${APP_VERSION}}"
+    name: "快速运维 v${APP_VERSION}"
+    description: |
+      # 快速运维桌面应用 v${APP_VERSION}
+      
       ## 📦 安装包下载
-
+      
       ### Windows
       - **Windows 安装包**: fast-operations-Setup-${APP_VERSION}.exe
       - **自动更新文件**: latest.yml, *.blockmap
-
+      
       ### macOS
       - **macOS 镜像**: 支持 Intel 和 Apple Silicon 芯片
       - **自动更新文件**: latest-mac.yml, *.blockmap
-
+      
       ### Linux
       - **AppImage**: 通用 Linux 应用包
       - **DEB**: 适用于 Ubuntu/Debian 系统
       - **自动更新文件**: latest-linux.yml
-
+      
       ## 🔄 更新内容
       - 请在发布时添加具体的更新说明
-
+      
       ## 🔧 自动更新支持
       本版本包含以下自动更新文件，用于应用内自动更新功能：
       - **latest.yml**: Windows 平台更新配置文件
@@ -269,91 +161,52 @@ publish_release:
       - **latest-linux.yml**: Linux 平台更新配置文件
       - **\*.blockmap**: 增量更新映射文件，用于优化更新下载
       - **\*.nupkg**: Windows 增量更新包（如果存在）
-
+      
       ## 💻 系统要求
       - **Windows**: Windows 10 或更高版本 (x64)
       - **macOS**: macOS 10.15 或更高版本 (Intel/Apple Silicon)
       - **Linux**: 支持 AppImage 的现代 Linux 发行版 (x64)
-
+      
       ## 📝 使用说明
       ### 全新安装
       1. 下载对应平台的安装包
       2. 按照系统提示完成安装
       3. 启动快速运维应用
-
+      
       ### 自动更新
       - 应用启动时会自动检查更新
       - 如有新版本，会提示用户更新
       - 支持增量更新，减少下载时间
-
+      
       ---
-
+      
       **构建信息**
       - 构建时间: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
       - 提交哈希: ${CI_COMMIT_SHA:0:8}
       - 流水线: [#${CI_PIPELINE_ID}](${CI_PIPELINE_URL})
-
+      
       **更新服务器配置**
       - 更新检查URL: ${CI_PROJECT_URL}/-/releases/latest
-      - 文件下载URL: ${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/" \
-        $ASSET_CLI_ARGS
-
-    # 3.1 使用 Releases Links API 为每个成功上传的包创建永久 filepath 链接
-    - |
-      echo "开始为已上传包创建 Releases Links（永久下载 filepath）"
-      TAG_NAME="${CI_COMMIT_TAG:-v${APP_VERSION}}"
-      # 读取上传结果
-      if [ -f dist-electron-new/release_uploads.json ]; then
-        uploads=$(cat dist-electron-new/release_uploads.json)
-      else
-        echo "没有找到 dist-electron-new/release_uploads.json，跳过创建 links"
-        uploads='[]'
-      fi
-
-      # 遍历 uploads 数组，针对 status=="success" 的条目创建 link
-      echo "$uploads" | jq -c '.[]' | while read -r item; do
-        name=$(echo "$item" | jq -r '.name')
-        url=$(echo "$item" | jq -r '.url')
-        status=$(echo "$item" | jq -r '.status')
-        if [ "$status" != "success" ]; then
-          echo "跳过未成功上传的文件: $name"
-          continue
-        fi
-
-        # 定义 filepath（以 /binaries/<name> 为例），可按需修改
-        filepath="/binaries/${name}"
-
-        echo "为 $name 创建 Releases Link -> filepath: $filepath, url: $url"
-
-        # 使用 CI_JOB_TOKEN 或 PRIVATE-TOKEN，如果项目私有，PRIVATE-TOKEN 可能需要更高权限
-        auth_header="JOB-TOKEN: ${CI_JOB_TOKEN}"
-        if [ -n "${PRIVATE_TOKEN}" ]; then
-          auth_header="PRIVATE-TOKEN: ${PRIVATE_TOKEN}"
-        fi
-
-        create_resp=$(curl --silent --show-error --fail -X POST "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases/${TAG_NAME}/assets/links" \
-          -H "Content-Type: application/json" \
-          -H "${auth_header}" \
-          -d "$(jq -n --arg name "$name" --arg url "$url" --arg filepath "$filepath" '{name:$name,url:$url,filepath:$filepath}')" ) || {
-          echo "创建 link 失败: $name" >&2
-          echo "响应: $create_resp"
-          continue
-        }
-
-        echo "创建 link 成功: $name -> $filepath"
-      done
-
-  # 上传构建产物作为Job artifacts，便于手动下载
-  artifacts:
-    name: "fast-operations-v${APP_VERSION}-${CI_COMMIT_SHA:0:8}"
-    paths:
-      - dist-electron-new/
-    expire_in: 30 days
-    reports:
-      # 生成发布报告
-      dotenv: release.env
-  after_script:
-    # 生成发布环境变量文件
-    - echo "RELEASE_VERSION=${APP_VERSION}" > release.env
-    - echo "RELEASE_TAG=${CI_COMMIT_TAG}" >> release.env
-    - echo "RELEASE_URL=${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}" >> release.env
+      - 文件下载URL: ${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/
+    assets:
+      links:
+        - name: "Windows 安装包"
+          url: "${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/dist-electron-new/fast-operations-Setup-${APP_VERSION}.exe"
+        - name: "latest.yml"
+          url: "${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/dist-electron-new/latest.yml"
+        - name: "macOS 镜像"
+          url: "${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/dist-electron-new/fast-operations-${APP_VERSION}.dmg"
+        - name: "latest-mac.yml"
+          url: "${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/dist-electron-new/latest-mac.yml"
+        - name: "AppImage"
+          url: "${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/dist-electron-new/fast-operations-${APP_VERSION}.AppImage"
+        - name: "DEB 安装包"
+          url: "${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/dist-electron-new/fast-operations_${APP_VERSION}_amd64.deb"
+        - name: "latest-linux.yml"
+          url: "${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/dist-electron-new/latest-linux.yml"
+        - name: "blockmap"
+          url: "${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/dist-electron-new/*.blockmap"
+        - name: "nupkg"
+          url: "${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/dist-electron-new/*.nupkg"
+        - name: "zip 包"
+          url: "${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/file/dist-electron-new/*.zip"
