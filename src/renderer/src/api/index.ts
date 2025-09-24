@@ -13,7 +13,7 @@
 import Detail from '@renderer/views/project/detail.vue';
 import request from './request';
 export type * from './type';
-export { Statement } from './internal';
+export { Statement, resourceSpace } from './internal';
 
 export const getTemplateList = (data: any): Promise<any> => {
   return request.post('/template/list', data);
