@@ -135,18 +135,16 @@ export function groupBillByService(billData: BillItem[], selectedUsers: AwsUser[
  * @returns 图表数据
  */
 export function groupBillByDate(
-  billData: BillItem[], 
-  selectedUsers: AwsUser[], 
-  startDate?: string, 
+  billData: BillItem[],
+  selectedUsers: AwsUser[],
+  startDate?: string,
   endDate?: string
 ): ChartDataItem[] {
   const userIds = selectedUsers.map(user => user.id);
   const filteredBills = billData.filter(bill => userIds.includes(bill.userId));
 
   // 根据日期范围生成月份列表，如果没有提供日期范围则使用最近6个月
-  const recentMonths = startDate && endDate 
-    ? getMonthsFromDateRange(startDate, endDate)
-    : getRecentMonths(6);
+  const recentMonths = startDate && endDate ? getMonthsFromDateRange(startDate, endDate) : getRecentMonths(6);
 
   // 按月份分组
   const groupedByMonth = filteredBills.reduce(
@@ -463,17 +461,17 @@ export function getMonthsFromDateRange(startDate: string, endDate: string): stri
   const months: string[] = [];
   const start = new Date(startDate);
   const end = new Date(endDate);
-  
+
   // 设置为每月的第一天
   const current = new Date(start.getFullYear(), start.getMonth(), 1);
   const endMonth = new Date(end.getFullYear(), end.getMonth(), 1);
-  
+
   while (current <= endMonth) {
     const month = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, '0')}`;
     months.push(month);
     current.setMonth(current.getMonth() + 1);
   }
-  
+
   return months;
 }
 

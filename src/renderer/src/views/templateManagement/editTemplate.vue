@@ -664,7 +664,7 @@ const convertToPageFormat = (backendConfig: any) => {
                   <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%" />
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
+              <!-- <el-col :span="12">
                 <el-form-item label="产物配置" prop="artifact" class="template-name-field">
                   <div class="artifact-config-container">
                     <div v-for="(item, index) in formData.artifact" :key="index" class="artifact-item">
@@ -683,7 +683,7 @@ const convertToPageFormat = (backendConfig: any) => {
                     <el-button type="primary" icon="Plus" @click="addArtifactItem" size="small" />
                   </div>
                 </el-form-item>
-              </el-col>
+              </el-col> -->
               <el-col :span="24" v-if="isProject">
                 <el-form-item label="选择资源">
                   <selectResource
@@ -701,22 +701,29 @@ const convertToPageFormat = (backendConfig: any) => {
               <el-col :span="24" v-if="selectedResources.length > 0">
                 <el-form-item label="资源配置">
                   <div class="resource-config-container">
-                    <div v-for="resource in selectedResources" :key="resource.id" class="resource-config-item">
-                      <div class="resource-label">
-                        <el-icon class="resource-type-icon">
-                          <Folder v-if="resource.type === 'directory'" />
-                          <Document v-else />
-                        </el-icon>
-                        <FileNameDisplay :path="resource.label" :maxWidth="'300px'" />
-                        <el-tag
-                          size="small"
-                          :type="resource.type === 'directory' ? 'warning' : 'info'"
-                          class="resource-type-tag"
-                        >
-                          {{ resource.type === 'directory' ? '文件夹' : '文件' }}
-                        </el-tag>
+                    <div v-for="resource in selectedResources" :key="resource.id" class="resource-config-box">
+                      <div class="resource-config-item">
+                        <div class="resource-label">
+                          <el-icon class="resource-type-icon">
+                            <Folder v-if="resource.type === 'directory'" />
+                            <Document v-else />
+                          </el-icon>
+                          <FileNameDisplay
+                            :path="resource.label"
+                            :maxWidth="'300px'"
+                            :type="resource.type === 'directory' ? 'directory' : 'file'"
+                          />
+                          <el-tag
+                            size="small"
+                            :type="resource.type === 'directory' ? 'warning' : 'info'"
+                            class="resource-type-tag"
+                          >
+                            {{ resource.type === 'directory' ? '文件夹' : '文件' }}
+                          </el-tag>
+                        </div>
+                        <el-input v-model="resource.inputValue" placeholder="请输入远程路径" class="resource-input" />
+                        <!-- <div v-if="resource.type === 'directory'">{{ resource }}</div> -->
                       </div>
-                      <el-input v-model="resource.inputValue" placeholder="请输入远程路径" class="resource-input" />
                     </div>
                   </div>
                 </el-form-item>
@@ -1091,7 +1098,14 @@ const convertToPageFormat = (backendConfig: any) => {
   overflow: auto;
   padding-right: 10px;
   width: 100%;
-
+  .resource-config-box {
+    padding: 12px;
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    background-color: #fafafa;
+    margin-bottom: 12px;
+    gap: 12px;
+  }
   .resource-config-item {
     display: flex;
     align-items: center;
@@ -1163,9 +1177,9 @@ const convertToPageFormat = (backendConfig: any) => {
   .resource-config-item {
     margin-bottom: 12px;
     padding: 12px;
-    border: 1px solid #e4e7ed;
-    border-radius: 6px;
-    background-color: #fafafa;
+    // border: 1px solid #e4e7ed;
+    // border-radius: 6px;
+    // background-color: #fafafa;
 
     &:last-child {
       margin-bottom: 0;

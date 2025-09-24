@@ -229,7 +229,15 @@ const chartOptions = computed<EChartsConfig>(() => {
     chartData = groupBillByService(billData.value, selectedUsers.value);
   }
 
-  return generateEChartsConfig(chartData, selectedUsers.value, groupBy.value, showPercentage.value, billData.value, startDate, endDate);
+  return generateEChartsConfig(
+    chartData,
+    selectedUsers.value,
+    groupBy.value,
+    showPercentage.value,
+    billData.value,
+    startDate,
+    endDate
+  );
 });
 
 // 事件处理
