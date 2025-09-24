@@ -115,6 +115,8 @@ const getProjectDetail = async (id: number) => {
       path: file.path,
       type: getFileType(file.path, file.type), // 使用工具函数判断类型
       inputValue: file.remote_path || file.path,
+      remotePath: file.remote_path || '', // 远程路径
+      bindChange: false, // 默认不启用同步
     }));
 
     // 等待下一个tick确保组件已经接收到selectedResourceId的变化
@@ -384,6 +386,8 @@ const handleResourceChange = (val: any) => {
     inputValue: existingResources.get(item.value) || item.path,
     path: item.path,
     type: item.type, // 添加类型字段，区分文件和文件夹
+    remotePath: '', // 远程路径
+    bindChange: false, // 默认不启用同步
   }));
 };
 
@@ -722,7 +726,17 @@ const convertToPageFormat = (backendConfig: any) => {
                           </el-tag>
                         </div>
                         <el-input v-model="resource.inputValue" placeholder="请输入远程路径" class="resource-input" />
-                        <!-- <div v-if="resource.type === 'directory'">{{ resource }}</div> -->
+                        <div v-if="resource.type === 'directory'" class="resource-remote-path-container">
+                          <el-input
+                            v-model="resource.remotePath"
+                            placeholder="请输入远程路径"
+                            class="resource-remote-path-input"
+                          />
+                          <div class="bind-change-switch-container">
+                            <span class="switch-label">是否同步：</span>
+                            <el-switch v-model="resource.bindChange" class="bind-change-switch" />
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1111,6 +1125,7 @@ const convertToPageFormat = (backendConfig: any) => {
     align-items: center;
     margin-bottom: 12px;
     gap: 12px;
+    padding: 12px;
 
     &:last-child {
       margin-bottom: 0;
@@ -1121,10 +1136,25 @@ const convertToPageFormat = (backendConfig: any) => {
       font-weight: 500;
       color: #606266;
       flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+
+      .resource-type-icon {
+        font-size: 16px;
+        color: #606266;
+      }
+
+      .resource-type-tag {
+        margin-left: auto;
+        margin-top: 10px;
+      }
     }
 
     .resource-input {
       flex: 1;
+      margin-bottom: 8px;
     }
   }
 }
@@ -1173,37 +1203,29 @@ const convertToPageFormat = (backendConfig: any) => {
   }
 }
 
-.resource-config-container {
-  .resource-config-item {
-    margin-bottom: 12px;
-    padding: 12px;
-    // border: 1px solid #e4e7ed;
-    // border-radius: 6px;
-    // background-color: #fafafa;
+.resource-remote-path-container {
+  display: flex;
+  .resource-remote-path-input {
+    // width: 100%;
+    width: 260px;
+    margin-bottom: 8px;
+  }
 
-    &:last-child {
-      margin-bottom: 0;
+  .bind-change-switch-container {
+    margin-left: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    align-items: center;
+
+    .switch-label {
+      font-size: 14px;
+      color: #606266;
+      margin-right: 8px;
     }
 
-    .resource-label {
-      display: flex;
-      align-items: center;
-      margin-bottom: 8px;
-      gap: 8px;
-
-      .resource-type-icon {
-        font-size: 16px;
-        color: #606266;
-      }
-
-      .resource-type-tag {
-        margin-left: auto;
-        margin-top: 10px;
-      }
-    }
-
-    .resource-input {
-      width: 100%;
+    .bind-change-switch {
+      margin-left: 0;
     }
   }
 }
