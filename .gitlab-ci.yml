@@ -7,8 +7,8 @@ cache:
   paths:
     - node_modules/  # 缓存依赖目录（核心）
     - .yarn/cache/   # 缓存 Yarn 下载的依赖包（加速后续安装）
-    - ~/.cache/electron/  # 缓存 Electron 二进制文件（避免重复下载）
-    - ~/.cache/electron-builder/  # 缓存 electron-builder 二进制文件
+    - .cache/electron/    # 更新缓存路径
+    - .cache/electron-builder/  # 更新缓存路径
 
 # 定义流水线阶段（顺序执行：安装依赖 → 打包 → 发布）
 stages:
@@ -28,6 +28,8 @@ variables:
 
 # 阶段1：安装依赖（基于Node镜像，适配Electron打包）
 install_deps:
+  # 允许中断旧的运行中任务
+  interruptible: true
   stage: install_deps
   image: electronuserland/builder:wine  # 使用Node 20（匹配Electron 37.x版本要求）
   timeout: 2h  # 增加超时时间到2小时
@@ -36,11 +38,12 @@ install_deps:
   #     when: on_success
   #   - when: never
   cache:
-    key: "$CI_COMMIT_REF_SLUG-node-modules"
+    key: "${CI_COMMIT_REF_SLUG}-electron-cache"
     paths:
+      - .cache/electron/
+      - .cache/electron-builder/
       - node_modules/
-      - .yarn/cache/
-      - ~/.cache/electron/  # electron二进制文件缓存
+    policy: pull-push
   artifacts:  # 保存必要文件到下一个阶段
     paths:
       - yarn.lock  # 锁定文件，确保依赖版本一致
@@ -54,6 +57,9 @@ install_deps:
     YARN_CACHE_FOLDER: ".yarn/cache"
     # 禁用electron的postinstall脚本，手动控制下载
     ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    # 更新缓存路径到项目目录
+    ELECTRON_CACHE: "${CI_PROJECT_DIR}/.cache/electron"
+    ELECTRON_BUILDER_CACHE: "${CI_PROJECT_DIR}/.cache/electron-builder" 
   before_script:
     # 设置npm镜像源
     - npm install -g yarn  # 安装yarn包管理工具
@@ -73,6 +79,8 @@ install_deps:
 
 # 阶段2：打包Electron应用（分系统打包，这里以多系统为例）
 build_app:
+  # 允许中断旧的运行中任务
+  interruptible: true
   stage: build_app
   image: electronuserland/builder:wine
   timeout: 2h  # 增加超时时间
@@ -81,14 +89,6 @@ build_app:
   #   - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG != ""'
   #     when: on_success
   #   - when: never
-  cache:
-    key: "$CI_COMMIT_REF_SLUG-node-modules"
-    paths:
-      - node_modules/
-      - .yarn/cache/
-      - ~/.cache/electron/
-      - dist/
-      - out/
   artifacts:  # 保存打包产物到后续发布阶段
     paths:
       - dist-electron-new/  # 项目配置的输出目录
@@ -102,7 +102,17 @@ build_app:
     ELECTRON_CACHE: "~/.cache/electron"
     # 设置yarn缓存目录
     YARN_CACHE_FOLDER: ".yarn/cache"
+  cache:
+    key: "${CI_COMMIT_REF_SLUG}-electron-cache"
+    paths:
+      - .cache/electron/
+      - .cache/electron-builder/
+      - node_modules/
+    policy: pull-push  # 明确指定可以同时拉取和推送缓存
   before_script:
+    # 确保缓存目录存在
+    - mkdir -p .cache/electron
+    - mkdir -p .cache/electron-builder
     # 安装系统依赖（RHEL/CentOS系镜像需补充，否则打包失败）
     # - dnf install -y git python3 make gcc-c++ kernel-devel
     # 设置镜像源
@@ -134,10 +144,7 @@ build_app:
 publish_upload:
   stage: publish_release
   needs: ["build_app"]
-  # 使用包含 jq 的 Alpine Linux 镜像
   image: alpine:latest
-  # rules:
-  #   - if: $CI_COMMIT_TAG
   artifacts:
     paths:
       - dist-electron-new/
@@ -149,34 +156,62 @@ publish_upload:
     - |
       set -euo pipefail
       
+      # 调试信息：显示环境变量
+      echo "CI_PROJECT_ID: ${CI_PROJECT_ID}"
+      echo "CI_API_V4_URL: ${CI_API_V4_URL}"
+      echo "CI_PROJECT_URL: ${CI_PROJECT_URL}"
+      
+      # 显示构建产物目录内容
+      echo "检查构建产物目录内容："
+      ls -la dist-electron-new/
+      
       # 初始化上传结果文件
       echo '[]' > uploaded_files.json
       
-      # 设置认证头
+      # 设置认证头并显示（隐藏token值）
       auth_header="JOB-TOKEN: ${CI_JOB_TOKEN}"
       if [ -n "${PRIVATE_TOKEN:-}" ]; then
         auth_header="PRIVATE-TOKEN: ${PRIVATE_TOKEN}"
+        echo "使用 PRIVATE-TOKEN 认证"
+      else
+        echo "使用 JOB-TOKEN 认证"
       fi
       
-      # 定义上传函数
+      # 定义上传函数，增加调试信息
       upload_file() {
         local file="$1"
         local basename=$(basename "$file")
-        echo "正在上传: $basename"
+        echo "准备上传文件: $basename"
+        echo "文件大小: $(ls -lh "$file" | awk '{print $5}')"
         
-        local resp=$(curl --silent --show-error --fail -X POST \
+        # 构建上传URL并显示（隐藏敏感信息）
+        local upload_url="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/uploads"
+        echo "上传URL: ${upload_url}"
+        
+        # 使用 -v 参数查看详细的请求过程，但过滤掉认证头
+        local resp=$(curl --silent --show-error --fail -v \
           -H "$auth_header" \
           -F "file=@$file" \
-          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/uploads" || echo "")
+          "${upload_url}" 2>&1 | sed 's/Authorization: .*/Authorization: [HIDDEN]/g' || echo "")
+        
+        echo "curl 响应: $resp"
         
         if [ -n "$resp" ]; then
-          local url=$(echo "$resp" | jq -r '.url')
-          local full_url="${CI_PROJECT_URL}${url}"
-          echo "成功上传: $basename -> $full_url"
-          echo "$resp" | jq --arg name "$basename" --arg url "$full_url" \
-            '{name: $name, url: $url, status: "success"}' >> /tmp/upload_result.json
+          if echo "$resp" | jq . >/dev/null 2>&1; then
+            local url=$(echo "$resp" | jq -r '.url')
+            local full_url="${CI_PROJECT_URL}${url}"
+            echo "成功上传: $basename -> $full_url"
+            echo "$resp" | jq --arg name "$basename" --arg url "$full_url" \
+              '{name: $name, url: $url, status: "success"}' >> /tmp/upload_result.json
+          else
+            echo "错误：无效的 JSON 响应"
+            echo "完整响应内容："
+            echo "$resp"
+          fi
         else
           echo "上传失败: $basename"
+          echo "完整错误响应："
+          echo "$resp"
           jq -n --arg name "$basename" \
             '{name: $name, url: "", status: "failed"}' >> /tmp/upload_result.json
         fi
@@ -190,15 +225,34 @@ publish_upload:
       # 检查并上传目标文件
       for file in dist-electron-new/fast-operations-Setup-*.exe dist-electron-new/latest.yml; do
         if [ -f "$file" ]; then
+          echo "找到文件: $file"
           upload_file "$file"
+        else
+          echo "文件不存在: $file"
         fi
       done
       
-      # 合并所有上传结果
-      jq -s 'add' /tmp/upload_result.json uploaded_files.json > /tmp/final_results.json
-      mv /tmp/final_results.json uploaded_files.json
+      # 合并结果文件时增加错误处理
+      echo "临时结果文件内容："
+      cat /tmp/upload_result.json
+      echo "当前结果文件内容："
+      cat uploaded_files.json
       
-      echo "上传完成，结果如下："
+      if [ -s /tmp/upload_result.json ]; then
+        jq -s '.[0] + .[1]' /tmp/upload_result.json uploaded_files.json > /tmp/final_results.json || {
+          echo "合并 JSON 文件失败"
+          echo "临时文件内容："
+          cat /tmp/upload_result.json
+          echo "当前文件内容："
+          cat uploaded_files.json
+          exit 1
+        }
+        mv /tmp/final_results.json uploaded_files.json
+      else
+        echo "警告：没有成功上传的文件"
+      fi
+      
+      echo "上传完成，最终结果："
       cat uploaded_files.json
 
 # 创建 Release 并关联上传的资产（独立 job）
