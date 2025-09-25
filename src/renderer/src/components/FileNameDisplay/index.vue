@@ -60,6 +60,8 @@ const fullPath = computed(() => props.path);
   white-space: nowrap;
   cursor: pointer;
   color: #606266;
+  margin-top: 2px;
+  margin-left: 5px;
 
   &:hover {
     color: #409eff;

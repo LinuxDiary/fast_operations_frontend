@@ -18,7 +18,12 @@
               <Folder v-if="tag.type === 'directory'" />
               <Document v-else />
             </el-icon>
-            {{ tag.label }}
+            <FileNameDisplay
+              :path="tag.label"
+              :maxWidth="'300px'"
+              :type="tag.type === 'directory' ? 'directory' : 'file'"
+            />
+            <!-- {{ tag.label }} -->
           </el-tag>
         </div>
 
@@ -112,6 +117,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { Folder, Document, Loading, ArrowRight, ArrowDown, Plus } from '@element-plus/icons-vue';
 import { resourceSpace } from '@/api/internal';
 import { ElMessage } from 'element-plus';
+import FileNameDisplay from '@/components/FileNameDisplay/index.vue';
 
 interface ResourceItem {
   rs_id: string;
@@ -328,7 +334,7 @@ const selectFile = (file: ResourceItem) => {
 const updateSelectedValue = () => {
   // 标记为内部更新，避免触发watch重新查询
   isInternalUpdate.value = true;
-  
+
   if (props.multiple) {
     selectedValue.value = selectedTags.value.map(tag => tag.value);
   } else {
@@ -379,7 +385,7 @@ watch(
       isInternalUpdate.value = false;
       return;
     }
-    
+
     if (newValue) {
       const values = Array.isArray(newValue) ? newValue : [newValue];
       selectedTags.value = []; // 清空现有选中项
@@ -391,13 +397,22 @@ watch(
   { deep: true }
 );
 
-// 根据选中的ID值或mapping信息同步selectedTags
-const syncSelectedTags = async (selectedData: string[] | Array<{ id: string; mapping_path: string }>) => {
+// 根据选中的ID值、mapping信息或TreeNode数据同步selectedTags
+const syncSelectedTags = async (selectedData: string[] | Array<{ id: string; mapping_path: string }> | TreeNode[]) => {
   console.log('syncSelectedTags接收到的数据:', selectedData);
   if (selectedData.length === 0) return;
 
-  // 判断传入的是ID数组还是mapping信息数组
-  const isIdArray = typeof selectedData[0] === 'string';
+  // 判断传入的数据类型
+  const firstItem = selectedData[0];
+  const isIdArray = typeof firstItem === 'string';
+  const isTreeNodeArray = typeof firstItem === 'object' && 'value' in firstItem && 'label' in firstItem;
+
+  // 如果是TreeNode数组，直接使用
+  if (isTreeNodeArray) {
+    console.log('直接使用TreeNode数据');
+    selectedTags.value = [...(selectedData as TreeNode[])];
+    return;
+  }
   console.log('数据类型判断 - 是否为ID数组:', isIdArray);
 
   // 从所有已加载的节点中查找匹配的资源
@@ -489,7 +504,7 @@ const syncSelectedTags = async (selectedData: string[] | Array<{ id: string; map
         // 构造mapping信息进行联合查询
         const constructedMappingInfo = {
           id: currentId,
-          mapping_path: props.rootPath // 使用组件的rootPath属性
+          mapping_path: props.rootPath, // 使用组件的rootPath属性
         };
         resourceItem = await getResourceByMappingInfo(constructedMappingInfo);
       }

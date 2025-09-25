@@ -108,22 +108,11 @@ const getProjectDetail = async (id: number) => {
 
   // 回显资源文件 - 使用resource_mapping字段
   if (res.resource_mapping && res.resource_mapping.length > 0) {
-    // 从resource_mapping中提取资源信息
-    const resourceMappingData: Array<{ id: string; mapping_path: string }> = [];
-
     console.log('原始resource_mapping数据:', res.resource_mapping);
 
     selectedResources.value = res.resource_mapping.map(
       (mapping: { id: string; mapping_path: any; mapping_target: any; auto_sync: any }, index: number) => {
         console.log('处理mapping项:', mapping);
-
-        // 收集资源mapping信息用于selectResource组件回显
-        if (mapping.id && mapping.mapping_path) {
-          resourceMappingData.push({
-            id: mapping.id,
-            mapping_path: mapping.mapping_path,
-          });
-        }
 
         return {
           id: mapping.id || `resource_${index}`, // 使用真实ID或临时ID
@@ -136,16 +125,26 @@ const getProjectDetail = async (id: number) => {
         };
       }
     );
-    console.log('收集到的resourceMappingData:', resourceMappingData);
     console.log('生成的selectedResources:', selectedResources.value);
 
     // 延迟设置selectedResourceId，确保selectResource组件完全初始化
     setTimeout(async () => {
-      // selectResource组件的v-model期望字符串数组，但需要传递mapping信息
-      // 通过ref直接调用组件的同步方法
-      if (selectResourceRef.value && resourceMappingData.length > 0) {
-        await selectResourceRef.value.syncSelectedTags(resourceMappingData);
-        console.log('通过ref调用同步mapping数据:', resourceMappingData);
+      // 直接从selectedResources构建TreeNode数据传递给selectResource组件
+      if (selectResourceRef.value && selectedResources.value.length > 0) {
+        const treeNodeData = selectedResources.value.map((resource: any) => ({
+          value: resource.id,
+          label: resource.label,
+          path: resource.path,
+          type: resource.type,
+          level: 0,
+          expanded: false,
+          loading: false,
+          children: resource.type === 'directory' ? [] : undefined,
+          parent: undefined
+        }));
+        
+        await selectResourceRef.value.syncSelectedTags(treeNodeData);
+        console.log('直接使用selectedResources数据进行回显:', treeNodeData);
       }
 
       // 等待组件处理完成
