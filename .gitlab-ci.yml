@@ -1,5 +1,5 @@
 # ==========================================================================
-# GitLab CI/CD for Electron App - Optimized Version
+# GitLab CI/CD for Electron App - Final Optimized Version
 # ==========================================================================
 
 # --------------------------------------------------------------------------
@@ -8,18 +8,13 @@
 
 # 定义流水线阶段
 stages:
-  - install_deps
+  - build
   - release
 
 # 全局变量
 variables:
-  # 版本号：优先使用 Git Tag，无 Tag 时从 package.json 读取
-  APP_VERSION: "${CI_COMMIT_TAG:-$(node -p 'require(\"./package.json\").version')}"
-  PACKAGE_NAME: "fast_operation"
-  PACKAGE_REGISTRY_URL: "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/${PACKAGE_NAME}/${APP_VERSION}"
   # Electron 和 Yarn 的镜像配置
   ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
-  ELECTRON_CUSTOM_DIR: "${version}"
   ELECTRON_BUILDER_BINARIES_MIRROR: "https://npmmirror.com/mirrors/electron-builder-binaries/"
   # 将 Yarn 缓存目录定义在项目内，方便 CI 缓存
   YARN_CACHE_FOLDER: "${CI_PROJECT_DIR}/.yarn-cache"
@@ -37,65 +32,75 @@ workflow:
 
 # 为所有 Job 定义默认配置
 default:
-  # 增加超时和重试机制
   timeout: 2h
   retry: 1
-  # 允许在新的提交到来时中断旧的、正在运行的 Job
   interruptible: true
 
 # 定义可复用的脚本块 (YAML Anchors)
-.yarn_config: &yarn_config
+.yarn_install_script: &yarn_install_script
   - echo "🔧 配置 Yarn 和镜像源..."
   - npm install -g yarn
   - yarn config set registry https://registry.npmmirror.com
   - yarn config set electron_mirror ${ELECTRON_MIRROR}
   - yarn config set electron_builder_binaries_mirror ${ELECTRON_BUILDER_BINARIES_MIRROR}
   - yarn config set cache-folder ${YARN_CACHE_FOLDER}
+  - echo "📦 正在安装项目依赖..."
+  - yarn install --frozen-lockfile --network-timeout 300000
+  - echo "✅ 依赖安装完成。"
 
 # --------------------------------------------------------------------------
 # 3. 流水线任务 (Jobs)
 # --------------------------------------------------------------------------
 
-# 阶段 1: 安装依赖
-install_deps:
-  stage: install_deps
+# 阶段 1: 安装依赖并打包应用
+build:
+  stage: build
   image: electronuserland/builder:wine
+  # 缓存 Yarn 的下载内容和 node_modules
+  cache:
+    key: "${CI_COMMIT_REF_SLUG}-node-modules"
+    paths:
+      - .yarn-cache/
+      - node_modules/
   before_script:
-    - *yarn_config # 复用脚本块
+    - *yarn_install_script # 复用安装脚本
   script:
-    - echo "📦 正在安装项目依赖..."
-    - yarn install --frozen-lockfile --network-timeout 300000
-    - echo "✅ 依赖安装完成。"
-    - echo "🖥️ 正在验证环境..."
-    - npx electron-vite --version
-    - echo "🚀 开始构建 Windows 应用..."
+    - echo "🚀 开始构建流程..."
+    # 确定版本号并写入 .env 文件，传递给 release 阶段
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        APP_VERSION=$CI_COMMIT_TAG
+      else
+        APP_VERSION=$(node -p 'require("./package.json").version')
+      fi
+      echo "APP_VERSION=${APP_VERSION}" > build.env
+      echo "应用版本: ${APP_VERSION}"
     - yarn build:win
     - echo "✅ 构建完成，检查产物..."
     - ls -la dist-electron-new/
-  # 缓存 Yarn 的下载内容，用于加速
-  cache:
-    key: "${CI_COMMIT_REF_SLUG}-yarn"
-    paths:
-      - .yarn-cache/
-  # 将 node_modules 作为产物传递给下一阶段
   artifacts:
+    # 将构建结果和版本信息文件作为产物传递
     paths:
       - dist-electron-new/
+      - build.env
     expire_in: 1 hour
 
-
-# 阶段 3: 上传并创建 Release
+# 阶段 2: 上传并创建 Release
 release:
   stage: release
   image: alpine:latest
-  needs: ["install_deps"]
+  needs: ["build"]
   before_script:
     - sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
     - apk add --no-cache curl jq
+    # 从产物中加载环境变量
+    - source build.env
   script:
     - |
       set -euo pipefail
-      echo "🚀 开始发布流程..."
+      echo "🚀 开始发布流程，版本: ${APP_VERSION}"
+
+      PACKAGE_REGISTRY_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/fast_operation/${APP_VERSION}"
 
       # 检查构建产物目录
       if [ ! -d "dist-electron-new" ] || [ -z "$(ls -A dist-electron-new)" ]; then
@@ -120,8 +125,7 @@ release:
         echo "❌ 错误: 未能生成任何资产链接。"
         exit 1
       fi
-      echo "✅ 资产链接 JSON 生成成功:"
-      echo "$ASSETS_LINKS_JSON" | jq .
+      echo "✅ 资产链接 JSON 生成成功。"
 
       # 准备并发送最终的 API 请求
       TAG_NAME="${CI_COMMIT_TAG:-v${APP_VERSION}}"
