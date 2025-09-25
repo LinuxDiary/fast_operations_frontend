@@ -14,6 +14,7 @@ cache:
 stages:
   - install_deps
   - build_app
+  - publish_upload
   - publish_release
 
 # 全局变量（可根据系统调整打包目标，如 windows、mac、linux）
@@ -130,57 +131,153 @@ build_app:
     - ls -la dist-electron-new/
 
 # 阶段3：发布产物到GitLab Releases
-publish_release:
+publish_upload:
   stage: publish_release
-  image: registry.gitlab.com/gitlab-org/release-cli:latest  # GitLab官方发布工具
-  needs: ["build_app"]  # 依赖打包产物
-  # rules:  # 使用rules替代only，更灵活的触发条件
-  #   - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG != ""'
-  #     when: on_success
-  #   - when: never
+  needs: ["build_app"]
+  # 使用包含 jq 的 Alpine Linux 镜像
+  image: alpine:latest
+  # rules:
+  #   - if: $CI_COMMIT_TAG
+  artifacts:
+    paths:
+      - dist-electron-new/
+      - uploaded_files.json
+    expire_in: 1 day
   before_script:
-    # 安装必要工具（使用apt-get替代dnf，因为release-cli镜像基于Debian）
-    - apt-get update && apt-get install -y curl jq
+    - apk add --no-cache curl jq
   script:
-    - echo "当前分支：$CI_COMMIT_BRANCH"
-    - echo "当前 Tag：$CI_COMMIT_TAG"
-    - echo "Job ID：$CI_JOB_ID"
-    - echo "项目 URL：$CI_PROJECT_URL"
-    # 1. 列出dist-electron-new目录下的所有产物（确认打包结果）
-    - ls -la dist-electron-new/
-    - echo "找到以下构建产物："
-    - find dist-electron-new/ -type f -name "*.exe" -o -name "*.dmg" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.yml" -o -name "*.blockmap" | sort
-    # 2. 准备发布资产链接（包含安装包和自动更新文件）
     - |
-      ASSETS_LINKS=""
-      # 处理安装包文件
-      for file in dist-electron-new/*.{exe,dmg,AppImage,deb}; do
+      set -euo pipefail
+      
+      # 初始化上传结果文件
+      echo '[]' > uploaded_files.json
+      
+      # 设置认证头
+      auth_header="JOB-TOKEN: ${CI_JOB_TOKEN}"
+      if [ -n "${PRIVATE_TOKEN:-}" ]; then
+        auth_header="PRIVATE-TOKEN: ${PRIVATE_TOKEN}"
+      fi
+      
+      # 定义上传函数
+      upload_file() {
+        local file="$1"
+        local basename=$(basename "$file")
+        echo "正在上传: $basename"
+        
+        local resp=$(curl --silent --show-error --fail -X POST \
+          -H "$auth_header" \
+          -F "file=@$file" \
+          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/uploads" || echo "")
+        
+        if [ -n "$resp" ]; then
+          local url=$(echo "$resp" | jq -r '.url')
+          local full_url="${CI_PROJECT_URL}${url}"
+          echo "成功上传: $basename -> $full_url"
+          echo "$resp" | jq --arg name "$basename" --arg url "$full_url" \
+            '{name: $name, url: $url, status: "success"}' >> /tmp/upload_result.json
+        else
+          echo "上传失败: $basename"
+          jq -n --arg name "$basename" \
+            '{name: $name, url: "", status: "failed"}' >> /tmp/upload_result.json
+        fi
+      }
+      
+      # 准备临时结果文件
+      echo '[]' > /tmp/upload_result.json
+      
+      echo "开始处理上传文件..."
+      
+      # 检查并上传目标文件
+      for file in dist-electron-new/fast-operations-Setup-*.exe dist-electron-new/latest.yml; do
         if [ -f "$file" ]; then
-          filename=$(basename "$file")
-          echo "准备发布安装包: $filename"
-          ASSETS_LINKS="$ASSETS_LINKS --assets-link name=$filename,url=${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/$filename"
-          curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/$filename"
+          upload_file "$file"
         fi
       done
+      
+      # 合并所有上传结果
+      jq -s 'add' /tmp/upload_result.json uploaded_files.json > /tmp/final_results.json
+      mv /tmp/final_results.json uploaded_files.json
+      
+      echo "上传完成，结果如下："
+      cat uploaded_files.json
 
-      # 处理自动更新相关文件（latest.yml, blockmap等）
-      for file in dist-electron-new/*.{yml,blockmap}; do
-        if [ -f "$file" ]; then
-          filename=$(basename "$file")
-          echo "准备发布更新文件: $filename"
-          ASSETS_LINKS="$ASSETS_LINKS --assets-link name=$filename,url=${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/$filename"
-          curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/$filename"
-        fi
-      done
-
-      echo "资产链接: $ASSETS_LINKS"
-
-    # 3. 创建GitLab Release
+# 创建 Release 并关联上传的资产（独立 job）
+create_release:
+  stage: publish_release
+  needs: ["publish_upload"]
+  image: alpine:latest
+  # rules:
+  #   - if: $CI_COMMIT_TAG
+  before_script:
+    - apk add --no-cache curl jq
+  script:
     - |
-      release-cli create \
-        --name "快速运维 v${APP_VERSION}" \
-        --tag-name "${CI_COMMIT_TAG:-v${APP_VERSION}}" \
-        --description "# 快速运维桌面应用 v${APP_VERSION}
+      set -euo pipefail
+      TAG_NAME="${CI_COMMIT_TAG:-v${APP_VERSION}}"
+      auth_header="JOB-TOKEN: ${CI_JOB_TOKEN}"
+      if [ -n "${PRIVATE_TOKEN:-}" ]; then
+        auth_header="PRIVATE-TOKEN: ${PRIVATE_TOKEN}"
+      fi
+      
+      # 1. 创建 Release
+      description="# 快速运维桌面应用 v${APP_VERSION}
+      
+      ## 📦 安装包下载
+      Windows 版本已上传，请在下方 Assets 中下载。
+      
+      ### 自动更新
+      - 应用启动时会自动检查更新
+      - 如有新版本，会提示用户更新
+      - 支持增量更新，减少下载时间
+      
+      ## 🔄 更新内容
+      - 此版本包含新特性和问题修复
+      
+      ## 💻 系统要求
+      - Windows 10 或更高版本 (x64)
+      
+      ---
+      
+      **构建信息**
+      - 构建时间: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
+      - 提交哈希: ${CI_COMMIT_SHA:0:8}
+      - 流水线: [#${CI_PIPELINE_ID}](${CI_PIPELINE_URL})"
+      
+      create_resp=$(curl --silent --show-error -X POST "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases" \
+        -H "Content-Type: application/json" \
+        -H "$auth_header" \
+        -d "{\"name\": \"快速运维 v${APP_VERSION}\", \"tag_name\": \"${TAG_NAME}\", \"description\": \"${description}\"}" || echo "")
+      echo "Release 创建响应: $create_resp"
+      
+      # 2. 为每个上传成功的文件创建 Release Link
+      if [ -f uploaded_files.json ]; then
+        echo "开始添加文件到 Release..."
+        jq -c '.[]' uploaded_files.json | while read -r item; do
+          status=$(echo "$item" | jq -r '.status')
+          if [ "$status" != "success" ]; then
+            echo "跳过上传失败的文件"
+            continue
+          fi
+          
+          name=$(echo "$item" | jq -r '.name')
+          url=$(echo "$item" | jq -r '.url')
+          echo "添加资产: $name -> $url"
+          
+          link_resp=$(curl --silent --show-error -X POST \
+            "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases/${TAG_NAME}/assets/links" \
+            -H "Content-Type: application/json" \
+            -H "$auth_header" \
+            -d "{\"name\": \"$name\", \"url\": \"$url\"}" || echo "")
+          
+          if [ -n "$link_resp" ]; then
+            echo "成功添加 $name 到 Release"
+          else
+            echo "添加 $name 到 Release 失败"
+          fi
+        done
+      else
+        echo "警告: 没有找到 uploaded_files.json，无法添加文件到 Release"
+      fi
 
       ## 📦 安装包下载
 
