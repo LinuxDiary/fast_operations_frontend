@@ -151,7 +151,8 @@ publish_upload:
       - dist-electron-new/
       - uploaded_files.json
     expire_in: 1 day
-  # 不需要 before_script 因为镜像已经包含了所需工具
+  before_script:
+  - apk add curl jq  # 安装必要的工具
   script:
     - |
       set -euo pipefail
@@ -262,7 +263,8 @@ create_release:
   image: registry.gitlab.com/gitlab-org/release-cli:latest  # 这个镜像已经包含了 curl 和 jq
   # rules:
   #   - if: $CI_COMMIT_TAG
-  # 不需要 before_script 因为镜像已经包含了所需工具
+  before_script:
+  - apk add curl jq
   script:
     - |
       set -euo pipefail
