@@ -18,6 +18,7 @@ variables:
   ELECTRON_BUILDER_BINARIES_MIRROR: "https://npmmirror.com/mirrors/electron-builder-binaries/"
   # 将 Yarn 缓存目录定义在项目内，方便 CI 缓存
   YARN_CACHE_FOLDER: "${CI_PROJECT_DIR}/.yarn-cache"
+  APP_VERSION: "1.0.10"
 
 # # 控制流水线触发规则
 # workflow:
@@ -95,8 +96,6 @@ release:
   before_script:
     - sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
     - apk add --no-cache curl jq
-    # 从产物中加载环境变量
-    - source build.env
   script:
     - |
       echo "🚀 开始发布流程，版本: ${APP_VERSION}"
@@ -143,7 +142,6 @@ release:
       JSON_DATA=$(jq -n --arg name "快速运维 v${APP_VERSION}" --arg tag_name "$TAG_NAME" --arg description "$DESCRIPTION" --argjson links "$ASSETS_LINKS_JSON" '{name: $name, tag_name: $tag_name, description: $description, assets: {links: $links}}')
 
       echo "📢 正在创建 GitLab Release..."
-      # 注意：$RELEASE_TOKEN 应在 GitLab CI/CD 设置中配置为受保护的变量
-      curl --fail --show-error --request POST --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" --header "Content-Type: application/json" --data "$JSON_DATA" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases"
+      curl --fail --show-error --request POST --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --header "Content-Type: application/json" --data "$JSON_DATA" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases"
       
       echo "🎉 发布成功！"
