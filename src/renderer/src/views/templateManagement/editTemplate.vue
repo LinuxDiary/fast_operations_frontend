@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, nextTick } from 'vue';
-import { getCloudFuncs, project, template } from '@/api';
+import { getCloudFuncs, project, template, resourceSpace } from '@/api';
 import DataEditor from '@/components/DataEditor/index.vue';
 import ScriptDetail from '@/views/templateManagement/components/scriptDetail/index.vue';
 import GroupList from '@/views/templateManagement/components/groupList/index.vue';
@@ -17,7 +17,7 @@ const rulesDataRules = {
 // 项目模板的值
 const formData = ref<any>({
   action_script: [],
-  artifact: [{ artifact_path: '', scp_remote_path: '' }],
+  // artifact: [{ artifact_path: '', scp_remote_path: '' }],
 });
 
 // form表单实例
@@ -64,7 +64,7 @@ const getTemplateDetail = async (id: number) => {
           name: script.name,
         };
       }),
-      artifact: res.artifact ? res.artifact : [{ artifact_path: '', scp_remote_path: '' }],
+      // artifact: res.artifact ? res.artifact : [{ artifact_path: '', scp_remote_path: '' }],
     };
   });
   if (groupList.value.length > 0) {
@@ -76,6 +76,8 @@ const getTemplateDetail = async (id: number) => {
 };
 const getProjectDetail = async (id: number) => {
   const res = await project.detail(id);
+  console.log('项目详情数据:', res);
+  console.log('资源映射数据:', res.resource_mapping);
   formData.value = {
     name: res.name,
     id: res.id,
@@ -85,7 +87,7 @@ const getProjectDetail = async (id: number) => {
     template_id: res.template_id,
     hosts: res.hosts,
     cloudHosts: res.cloud_hosts,
-    artifact: res.artifact ? res.artifact : [{ artifact_path: '', scp_remote_path: '' }],
+    // artifact: res.artifact ? res.artifact : [{ artifact_path: '', scp_remote_path: '' }],
   };
 
   // 初始化字段分组
@@ -104,27 +106,51 @@ const getProjectDetail = async (id: number) => {
     return 'file';
   };
 
-  // 回显资源文件
-  if (res.files && res.files.length > 0) {
-    // 先设置selectedResourceId，这样selectResource组件能知道哪些资源被选中
-    selectedResourceId.value = res.files.map((file: { id: any }) => file.id);
+  // 回显资源文件 - 使用resource_mapping字段
+  if (res.resource_mapping && res.resource_mapping.length > 0) {
+    console.log('原始resource_mapping数据:', res.resource_mapping);
 
-    selectedResources.value = res.files.map((file: { id: any; path: any; remote_path: any; type?: any }) => ({
-      id: file.id,
-      label: file.path,
-      path: file.path,
-      type: getFileType(file.path, file.type), // 使用工具函数判断类型
-      inputValue: file.remote_path || file.path,
-    }));
+    selectedResources.value = res.resource_mapping.map(
+      (mapping: { id: string; mapping_path: any; mapping_target: any; auto_sync: any }, index: number) => {
+        console.log('处理mapping项:', mapping);
 
-    // 等待下一个tick确保组件已经接收到selectedResourceId的变化
-    await nextTick();
+        return {
+          id: mapping.id || `resource_${index}`, // 使用真实ID或临时ID
+          label: mapping.mapping_path,
+          path: mapping.mapping_path,
+          type: getFileType(mapping.mapping_path), // 使用工具函数判断类型
+          inputValue: mapping.mapping_path,
+          mapping_target: mapping.mapping_target || '', // 远程路径
+          auto_sync: mapping.auto_sync || false, // 自动同步状态
+        };
+      }
+    );
+    console.log('生成的selectedResources:', selectedResources.value);
 
-    // 预加载目录结构以确保正确回显
-    const filePaths = res.files.map((file: { path: any }) => file.path);
-    if (selectResourceRef.value) {
-      await selectResourceRef.value.preloadPathStructure(filePaths);
-    }
+    // 延迟设置selectedResourceId，确保selectResource组件完全初始化
+    setTimeout(async () => {
+      // 直接从selectedResources构建TreeNode数据传递给selectResource组件
+      if (selectResourceRef.value && selectedResources.value.length > 0) {
+        const treeNodeData = selectedResources.value.map((resource: any) => ({
+          value: resource.id,
+          label: resource.label,
+          path: resource.path,
+          type: resource.type,
+          level: 0,
+          expanded: false,
+          loading: false,
+          children: resource.type === 'directory' ? [] : undefined,
+          parent: undefined
+        }));
+        
+        await selectResourceRef.value.syncSelectedTags(treeNodeData);
+        console.log('直接使用selectedResources数据进行回显:', treeNodeData);
+      }
+
+      // 等待组件处理完成
+      await nextTick();
+      console.log('资源回显处理完成');
+    }, 200);
   }
 
   groupList.value = res.script_groups.map((item: any) => {
@@ -182,7 +208,7 @@ const open = async (row?: any) => {
     loading.value = false;
   } else {
     try {
-      formData.value = { artifact: [{ artifact_path: '', scp_remote_path: '' }] };
+      // formData.value = { artifact: [{ artifact_path: '', scp_remote_path: '' }] };
       formRef.value.resetFields();
     } catch {}
   }
@@ -256,15 +282,20 @@ const handleConfirm = async () => {
     await formRef.value.validate();
     if (isProject.value) {
       // params.config = [{ params: params.config }]
-      const files = selectedResources.value.map((item: { inputValue: any; id: any; path: any }) => {
-        return {
-          id: item.id,
-          path: item.path,
-          remote_path: item.inputValue,
-        };
-      });
+      // 构建resource_mapping字段
+      const resource_mapping = selectedResources.value.map(
+        (item: { id: any; inputValue: any; mapping_target: any; auto_sync: any }) => {
+          return {
+            id: item.id,
+            mapping_path: item.inputValue,
+            mapping_target: item.mapping_target,
+            auto_sync: item.auto_sync,
+          };
+        }
+      );
+
       Object.assign(params, {
-        files: files,
+        resource_mapping: resource_mapping,
       });
       if (isEdit.value) {
         await project.update(params);
@@ -370,21 +401,41 @@ const selectedResourceId = ref<any>([]);
 const selectedResources = ref<any>([]);
 const selectResourceRef = ref();
 const handleResourceChange = (val: any) => {
+  console.log('资源变化事件:', val);
+
   // val是selectedTags数组，包含所有选中的资源
   selectedResourceId.value = val.map((item: { value: any }) => item.value);
 
-  // 保留已存在资源的inputValue，只为新增资源设置空值
-  const existingResources = new Map(
-    selectedResources.value.map((res: { id: any; inputValue: any }) => [res.id, res.inputValue])
-  );
+  // 保留已存在资源的完整信息，包括mapping_target和auto_sync
+  const existingResourcesMap = new Map(selectedResources.value.map((res: any) => [res.id, res]));
 
-  selectedResources.value = val.map((item: { value: unknown; label: any; path: any; type?: any }) => ({
-    id: item.value,
-    label: item.path,
-    inputValue: existingResources.get(item.value) || item.path,
-    path: item.path,
-    type: item.type, // 添加类型字段，区分文件和文件夹
-  }));
+  // 更新selectedResources，保持已有资源的配置信息
+  selectedResources.value = val.map((item: { value: unknown; label: any; path: any; type?: any }) => {
+    const existingResource = existingResourcesMap.get(item.value);
+
+    if (existingResource) {
+      // 保留已存在资源的所有配置
+      return {
+        ...existingResource,
+        label: item.path,
+        path: item.path,
+        type: item.type,
+      };
+    } else {
+      // 新增资源使用默认配置
+      return {
+        id: item.value,
+        label: item.path,
+        inputValue: item.path,
+        path: item.path,
+        type: item.type,
+        mapping_target: '',
+        auto_sync: false,
+      };
+    }
+  });
+
+  console.log('更新后的selectedResources:', selectedResources.value);
 };
 
 // 字段分组相关
@@ -545,14 +596,14 @@ const initFieldGroups = () => {
 };
 
 // 添加产物配置项
-const addArtifactItem = () => {
-  formData.value.artifact.push({ artifact_path: '', scp_remote_path: '' });
-};
+// const addArtifactItem = () => {
+//   formData.value.artifact.push({ artifact_path: '', scp_remote_path: '' });
+// };
 
 // 删除产物配置项
-const removeArtifactItem = (index: number) => {
-  formData.value.artifact.splice(index, 1);
-};
+// const removeArtifactItem = (index: number) => {
+//   formData.value.artifact.splice(index, 1);
+// };
 
 // 将页面格式转换为后端接口格式
 const convertToBackendFormat = (pageConfig: any) => {
@@ -664,7 +715,7 @@ const convertToPageFormat = (backendConfig: any) => {
                   <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%" />
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
+              <!-- <el-col :span="12">
                 <el-form-item label="产物配置" prop="artifact" class="template-name-field">
                   <div class="artifact-config-container">
                     <div v-for="(item, index) in formData.artifact" :key="index" class="artifact-item">
@@ -683,7 +734,7 @@ const convertToPageFormat = (backendConfig: any) => {
                     <el-button type="primary" icon="Plus" @click="addArtifactItem" size="small" />
                   </div>
                 </el-form-item>
-              </el-col>
+              </el-col> -->
               <el-col :span="24" v-if="isProject">
                 <el-form-item label="选择资源">
                   <selectResource
@@ -691,32 +742,50 @@ const convertToPageFormat = (backendConfig: any) => {
                     style="width: 100%"
                     multiple
                     v-model="selectedResourceId"
-                    placeholder="请选择资源文件"
-                    :onlyDirectory="false"
+                    placeholder="请选择资源文件夹"
+                    :onlyDirectory="true"
                     rootPath="/"
                     @change="handleResourceChange"
                   />
                 </el-form-item>
               </el-col>
+
               <el-col :span="24" v-if="selectedResources.length > 0">
                 <el-form-item label="资源配置">
                   <div class="resource-config-container">
-                    <div v-for="resource in selectedResources" :key="resource.id" class="resource-config-item">
-                      <div class="resource-label">
-                        <el-icon class="resource-type-icon">
-                          <Folder v-if="resource.type === 'directory'" />
-                          <Document v-else />
-                        </el-icon>
-                        <FileNameDisplay :path="resource.label" :maxWidth="'300px'" />
-                        <el-tag
-                          size="small"
-                          :type="resource.type === 'directory' ? 'warning' : 'info'"
-                          class="resource-type-tag"
-                        >
-                          {{ resource.type === 'directory' ? '文件夹' : '文件' }}
-                        </el-tag>
+                    <div v-for="resource in selectedResources" :key="resource.id" class="resource-config-box">
+                      <div class="resource-config-item">
+                        <div class="resource-label">
+                          <el-icon class="resource-type-icon">
+                            <Folder v-if="resource.type === 'directory'" />
+                            <Document v-else />
+                          </el-icon>
+                          <FileNameDisplay
+                            :path="resource.label"
+                            :maxWidth="'300px'"
+                            :type="resource.type === 'directory' ? 'directory' : 'file'"
+                          />
+                          <el-tag
+                            size="small"
+                            :type="resource.type === 'directory' ? 'warning' : 'info'"
+                            class="resource-type-tag"
+                          >
+                            {{ resource.type === 'directory' ? '文件夹' : '文件' }}
+                          </el-tag>
+                        </div>
+                        <el-input v-model="resource.inputValue" placeholder="请输入映射路径" class="resource-input" />
+                        <div v-if="resource.type === 'directory'" class="resource-remote-path-container">
+                          <el-input
+                            v-model="resource.mapping_target"
+                            placeholder="请输入远程路径"
+                            class="resource-remote-path-input"
+                          />
+                          <div class="bind-change-switch-container">
+                            <span class="switch-label">是否同步：</span>
+                            <el-switch v-model="resource.auto_sync" class="bind-change-switch" />
+                          </div>
+                        </div>
                       </div>
-                      <el-input v-model="resource.inputValue" placeholder="请输入远程路径" class="resource-input" />
                     </div>
                   </div>
                 </el-form-item>
@@ -1091,12 +1160,20 @@ const convertToPageFormat = (backendConfig: any) => {
   overflow: auto;
   padding-right: 10px;
   width: 100%;
-
+  .resource-config-box {
+    padding: 12px;
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    background-color: #fafafa;
+    margin-bottom: 12px;
+    gap: 12px;
+  }
   .resource-config-item {
     display: flex;
     align-items: center;
     margin-bottom: 12px;
     gap: 12px;
+    padding: 12px;
 
     &:last-child {
       margin-bottom: 0;
@@ -1107,10 +1184,25 @@ const convertToPageFormat = (backendConfig: any) => {
       font-weight: 500;
       color: #606266;
       flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+
+      .resource-type-icon {
+        font-size: 16px;
+        color: #606266;
+      }
+
+      .resource-type-tag {
+        margin-left: auto;
+        margin-top: 10px;
+      }
     }
 
     .resource-input {
       flex: 1;
+      margin-bottom: 8px;
     }
   }
 }
@@ -1159,37 +1251,29 @@ const convertToPageFormat = (backendConfig: any) => {
   }
 }
 
-.resource-config-container {
-  .resource-config-item {
-    margin-bottom: 12px;
-    padding: 12px;
-    border: 1px solid #e4e7ed;
-    border-radius: 6px;
-    background-color: #fafafa;
+.resource-remote-path-container {
+  display: flex;
+  .resource-remote-path-input {
+    // width: 100%;
+    width: 240px;
+    margin-bottom: 8px;
+  }
 
-    &:last-child {
-      margin-bottom: 0;
+  .bind-change-switch-container {
+    margin-left: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    align-items: center;
+
+    .switch-label {
+      font-size: 14px;
+      color: #606266;
+      margin-right: 8px;
     }
 
-    .resource-label {
-      display: flex;
-      align-items: center;
-      margin-bottom: 8px;
-      gap: 8px;
-
-      .resource-type-icon {
-        font-size: 16px;
-        color: #606266;
-      }
-
-      .resource-type-tag {
-        margin-left: auto;
-        margin-top: 10px;
-      }
-    }
-
-    .resource-input {
-      width: 100%;
+    .bind-change-switch {
+      margin-left: 0;
     }
   }
 }

@@ -12,6 +12,7 @@ import { computed, ref } from 'vue';
 interface Props {
   path: string; // 完整文件路径
   maxWidth?: string; // 最大宽度
+  type?: 'directory' | 'file'; // 文件类型
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -24,8 +25,16 @@ const textRef = ref<HTMLElement>();
 const displayName = computed(() => {
   if (!props.path) return '';
 
-  // 获取最后一个/后的文件名
-  const fileName = props.path.split('/').pop() || '';
+  let fileName = '';
+
+  if (props.type === 'directory') {
+    // 对于目录类型，如 /workspace/project/ 截取 project
+    const pathParts = props.path.split('/').filter(part => part !== '');
+    fileName = pathParts[pathParts.length - 1] || '';
+  } else {
+    // 对于文件类型，如 /workspace/aa.json 截取 aa.json
+    fileName = props.path.split('/').pop() || '';
+  }
 
   // 如果文件名包含UUID格式（36位字符 + 连字符），则去掉UUID前缀
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i;
@@ -51,6 +60,8 @@ const fullPath = computed(() => props.path);
   white-space: nowrap;
   cursor: pointer;
   color: #606266;
+  margin-top: 2px;
+  margin-left: 5px;
 
   &:hover {
     color: #409eff;

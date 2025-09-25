@@ -18,7 +18,12 @@
               <Folder v-if="tag.type === 'directory'" />
               <Document v-else />
             </el-icon>
-            {{ tag.label }}
+            <FileNameDisplay
+              :path="tag.label"
+              :maxWidth="'300px'"
+              :type="tag.type === 'directory' ? 'directory' : 'file'"
+            />
+            <!-- {{ tag.label }} -->
           </el-tag>
         </div>
 
@@ -108,10 +113,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { Folder, Document, Loading, ArrowRight, ArrowDown, Plus } from '@element-plus/icons-vue';
 import { resourceSpace } from '@/api/internal';
 import { ElMessage } from 'element-plus';
+import FileNameDisplay from '@/components/FileNameDisplay/index.vue';
 
 interface ResourceItem {
   rs_id: string;
@@ -180,15 +186,27 @@ const flattenedOptions = computed(() => {
 });
 
 // 获取资源列表
-const getResourceList = async (path: string = '/'): Promise<ResourceItem[]> => {
+const getResourceList = async (path: string = '/', rsId?: string): Promise<ResourceItem[]> => {
   try {
-    const queryData = {
+    const queryData: {
+      page: number;
+      pageSize: number;
+      rs_name: string;
+      rs_type: string;
+      rs_path: string;
+      rs_id?: string;
+    } = {
       page: 1,
       pageSize: 999,
       rs_name: '',
       rs_type: '',
       rs_path: path,
     };
+
+    // 如果提供了rs_id，添加到查询参数中
+    if (rsId) {
+      queryData.rs_id = rsId;
+    }
 
     const res = await resourceSpace.getResourceList(queryData);
     return res.list || [];
@@ -285,6 +303,14 @@ const removeTag = (tag: TreeNode) => {
 
 // 显示标签文件
 const showTagFiles = async (tag: TreeNode) => {
+  // 如果点击的是当前激活的标签，则取消激活并收缩
+  if (activeTag.value?.value === tag.value) {
+    activeTag.value = null;
+    tagFiles.value = [];
+    return;
+  }
+
+  // 否则激活新的标签
   activeTag.value = tag;
   if (tag.type === 'directory') {
     try {
@@ -306,6 +332,9 @@ const selectFile = (file: ResourceItem) => {
 
 // 更新选中值
 const updateSelectedValue = () => {
+  // 标记为内部更新，避免触发watch重新查询
+  isInternalUpdate.value = true;
+
   if (props.multiple) {
     selectedValue.value = selectedTags.value.map(tag => tag.value);
   } else {
@@ -344,10 +373,48 @@ onMounted(async () => {
   }
 });
 
-// 根据选中的ID值同步selectedTags
-const syncSelectedTags = async (selectedIds: string[]) => {
-  if (selectedIds.length === 0) return;
-  
+// 标记是否是内部更新，避免循环触发
+const isInternalUpdate = ref(false);
+
+// 监听selectedValue变化，同步更新selectedTags
+watch(
+  () => selectedValue.value,
+  async newValue => {
+    // 如果是内部更新（如删除操作），跳过同步
+    if (isInternalUpdate.value) {
+      isInternalUpdate.value = false;
+      return;
+    }
+
+    if (newValue) {
+      const values = Array.isArray(newValue) ? newValue : [newValue];
+      selectedTags.value = []; // 清空现有选中项
+      await syncSelectedTags(values);
+    } else {
+      selectedTags.value = [];
+    }
+  },
+  { deep: true }
+);
+
+// 根据选中的ID值、mapping信息或TreeNode数据同步selectedTags
+const syncSelectedTags = async (selectedData: string[] | Array<{ id: string; mapping_path: string }> | TreeNode[]) => {
+  console.log('syncSelectedTags接收到的数据:', selectedData);
+  if (selectedData.length === 0) return;
+
+  // 判断传入的数据类型
+  const firstItem = selectedData[0];
+  const isIdArray = typeof firstItem === 'string';
+  const isTreeNodeArray = typeof firstItem === 'object' && 'value' in firstItem && 'label' in firstItem;
+
+  // 如果是TreeNode数组，直接使用
+  if (isTreeNodeArray) {
+    console.log('直接使用TreeNode数据');
+    selectedTags.value = [...(selectedData as TreeNode[])];
+    return;
+  }
+  console.log('数据类型判断 - 是否为ID数组:', isIdArray);
+
   // 从所有已加载的节点中查找匹配的资源
   const findNodeById = (nodes: TreeNode[], targetId: string): TreeNode | null => {
     for (const node of nodes) {
@@ -361,43 +428,107 @@ const syncSelectedTags = async (selectedIds: string[]) => {
     }
     return null;
   };
-  
-  // 通过API获取资源详情
-  const getResourceById = async (resourceId: string): Promise<ResourceItem | null> => {
+
+  // 通过mapping_path和id一起查找资源
+  const getResourceByMappingInfo = async (mappingInfo: {
+    id: string;
+    mapping_path: string;
+  }): Promise<ResourceItem | null> => {
     try {
+      console.log('通过mapping信息查找资源:', mappingInfo);
+
+      // 直接使用rs_path和rs_id一起查询
       const queryData = {
         page: 1,
         pageSize: 999,
         rs_name: '',
         rs_type: '',
-        rs_path: '/',
-        rs_id: resourceId
+        rs_path: mappingInfo.mapping_path,
+        rs_id: mappingInfo.id,
       };
+
+      console.log('联合查询参数:', queryData);
       const res = await resourceSpace.getResourceList(queryData);
-      return res.list && res.list.length > 0 ? res.list[0] : null;
+      console.log('联合查询结果:', res);
+
+      if (res.list && res.list.length > 0) {
+        const foundResource = res.list[0];
+        console.log('通过联合查询找到资源:', foundResource);
+        return foundResource;
+      }
+
+      console.log('联合查询未找到资源，尝试回退到仅通过ID查找');
+      // 如果联合查询没找到，回退到仅通过ID查找
+      const idQueryData = {
+        page: 1,
+        pageSize: 999,
+        rs_name: '',
+        rs_type: '',
+        rs_path: '',
+        rs_id: mappingInfo.id,
+      };
+      const idRes = await resourceSpace.getResourceList(idQueryData);
+      return idRes.list && idRes.list.length > 0 ? idRes.list[0] : null;
     } catch (error) {
-      console.error('获取资源详情失败:', error);
+      console.error('通过mapping信息获取资源失败:', error);
       return null;
     }
   };
-  
+
   // 查找并添加匹配的节点到selectedTags
-  for (const id of selectedIds) {
-    let foundNode = findNodeById(treeData.value, id);
-    
+  for (const item of selectedData) {
+    let currentId: string;
+    let mappingInfo: { id: string; mapping_path: string } | null = null;
+
+    if (isIdArray) {
+      currentId = item as string;
+      console.log('正在处理ID:', currentId);
+    } else {
+      mappingInfo = item as { id: string; mapping_path: string };
+      currentId = mappingInfo.id;
+      console.log('正在处理mapping信息:', mappingInfo);
+    }
+
+    let foundNode = findNodeById(treeData.value, currentId);
+    console.log('在treeData中查找结果:', foundNode);
+
     // 如果在已加载的节点中没找到，尝试通过API获取
     if (!foundNode) {
-      const resourceItem = await getResourceById(id);
+      console.log('在treeData中未找到，尝试通过API获取');
+      let resourceItem: ResourceItem | null = null;
+
+      if (mappingInfo) {
+        // 使用mapping信息查找
+        resourceItem = await getResourceByMappingInfo(mappingInfo);
+      } else {
+        // 构造mapping信息进行联合查询
+        const constructedMappingInfo = {
+          id: currentId,
+          mapping_path: props.rootPath, // 使用组件的rootPath属性
+        };
+        resourceItem = await getResourceByMappingInfo(constructedMappingInfo);
+      }
+
+      console.log('API返回的resourceItem:', resourceItem);
       if (resourceItem) {
         foundNode = convertToTreeNode(resourceItem, 0);
+        // 如果有mapping信息，使用mapping_path作为label显示
+        if (mappingInfo) {
+          foundNode.label = mappingInfo.mapping_path;
+          foundNode.path = mappingInfo.mapping_path;
+        }
+        console.log('转换后的foundNode:', foundNode);
       }
     }
-    
+
     if (foundNode) {
+      console.log('找到的节点数据:', foundNode);
       const existingIndex = selectedTags.value.findIndex(tag => tag.value === foundNode.value);
       if (existingIndex === -1) {
         selectedTags.value.push(foundNode);
       }
+    } else {
+      console.log('未找到对应的节点:', isIdArray ? currentId : mappingInfo);
     }
   }
 };
@@ -457,6 +588,7 @@ const loadDirectoryByPath = async (targetPath: string) => {
 defineExpose({
   refresh: loadRootData,
   expandNode: toggleExpand,
+  syncSelectedTags, // 暴露同步方法供父组件调用
   preloadPathStructure: async (filePaths: string[]) => {
     await preloadPathStructure(filePaths);
     // 预加载完成后，重新同步选中的标签

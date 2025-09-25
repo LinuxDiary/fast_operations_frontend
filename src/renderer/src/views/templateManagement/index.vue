@@ -220,6 +220,7 @@ const getCloseCallBack = () => {
 };
 onMounted(() => {
   getData();
+  getCloseCallBack(); // 设置窗口通信监听器
 });
 onUnmounted(() => {
   if (unsubscribeOperationComplete) {
