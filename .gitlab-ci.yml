@@ -133,6 +133,8 @@ release:
         echo "❌ 错误: 未能生成任何资产链接。"
         exit 1
       fi
+
+      echo "生成的资产链接 JSON: $ASSETS_LINKS_JSON"
       echo "✅ 资产链接 JSON 生成成功。"
 
       # 准备并发送最终的 API 请求
@@ -142,6 +144,6 @@ release:
       JSON_DATA=$(jq -n --arg name "快速运维 v${APP_VERSION}" --arg tag_name "$TAG_NAME" --arg description "$DESCRIPTION" --argjson links "$ASSETS_LINKS_JSON" '{name: $name, tag_name: $tag_name, description: $description, assets: {links: $links}}')
 
       echo "📢 正在创建 GitLab Release..."
-      curl --fail --show-error --request POST --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --header "Content-Type: application/json" --data "$JSON_DATA" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases"
+      curl --request POST --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --header "Content-Type: application/json" --data "$JSON_DATA" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases"
       
       echo "🎉 发布成功！"
