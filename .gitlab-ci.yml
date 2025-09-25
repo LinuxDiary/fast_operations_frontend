@@ -116,7 +116,9 @@ release:
         if [ -f "$file" ]; then
           BASENAME=$(basename "$file")
           echo "  -> 正在上传: $BASENAME"
-          curl --fail --show-error --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/${BASENAME}"
+          echo "  -> 上传到: ${PACKAGE_REGISTRY_URL}/${BASENAME}"
+
+          curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/${BASENAME}"
           
           LINK_TYPE="other"
           if echo "$BASENAME" | grep -E '\.(exe|dmg|AppImage|deb)$' > /dev/null; then
@@ -144,6 +146,8 @@ release:
       JSON_DATA=$(jq -n --arg name "快速运维 v${APP_VERSION}" --arg tag_name "$TAG_NAME" --arg description "$DESCRIPTION" --argjson links "$ASSETS_LINKS_JSON" '{name: $name, tag_name: $tag_name, description: $description, assets: {links: $links}}')
 
       echo "📢 正在创建 GitLab Release..."
+      echo "JSON 数据: $JSON_DATA"
+      echo "API 请求 URL: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases"
       curl --request POST --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --header "Content-Type: application/json" --data "$JSON_DATA" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases"
       
       echo "🎉 发布成功！"
