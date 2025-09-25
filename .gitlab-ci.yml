@@ -39,7 +39,7 @@ default:
 # 定义可复用的脚本块 (YAML Anchors)
 .yarn_install_script: &yarn_install_script
   - echo "🔧 配置 Yarn 和镜像源..."
-  - npm install -g yarn
+  - corepack enable
   - yarn config set registry https://registry.npmmirror.com
   - yarn config set electron_mirror ${ELECTRON_MIRROR}
   - yarn config set electron_builder_binaries_mirror ${ELECTRON_BUILDER_BINARIES_MIRROR}
@@ -88,8 +88,10 @@ build:
 # 阶段 2: 上传并创建 Release
 release:
   stage: release
-  image: alpine:latest
-  needs: ["build"]
+  image: alpine:3.18 # 使用明确的版本以保证稳定性
+  needs:
+    - job: build
+      artifacts: true # 明确声明需要 build 任务的产物
   before_script:
     - sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
     - apk add --no-cache curl jq
@@ -97,7 +99,6 @@ release:
     - source build.env
   script:
     - |
-      set -euo pipefail
       echo "🚀 开始发布流程，版本: ${APP_VERSION}"
 
       PACKAGE_REGISTRY_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/fast_operation/${APP_VERSION}"
