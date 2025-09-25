@@ -109,18 +109,26 @@ release:
         exit 1
       fi
 
-      # 单遍处理：上传文件并生成资产链接 JSON 流
-      ASSETS_LINKS_JSON=$(
-        find dist-electron-new -maxdepth 1 -type f -print0 | while IFS= read -r -d '' file; do
+      # 初始化资产链接数组
+      ASSETS_LINKS_JSON="[]"
+      
+      # 遍历构建产物目录中的文件
+      for file in dist-electron-new/*; do
+        if [ -f "$file" ]; then
           BASENAME=$(basename "$file")
           echo "  -> 正在上传: $BASENAME"
           curl --fail --show-error --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/${BASENAME}"
           
           LINK_TYPE="other"
-          [[ "$BASENAME" =~ \.(exe|dmg|AppImage|deb)$ ]] && LINK_TYPE="package"
-          jq -n --arg name "$BASENAME" --arg url "${PACKAGE_REGISTRY_URL}/${BASENAME}" --arg type "$LINK_TYPE" '{name: $name, url: $url, link_type: $type}'
-        done | jq -s '.'
-      )
+          if echo "$BASENAME" | grep -E '\.(exe|dmg|AppImage|deb)$' > /dev/null; then
+            LINK_TYPE="package"
+          fi
+          
+          # 构建JSON对象并添加到数组中
+          NEW_LINK=$(jq -n --arg name "$BASENAME" --arg url "${PACKAGE_REGISTRY_URL}/${BASENAME}" --arg type "$LINK_TYPE" '{name: $name, url: $url, link_type: $type}')
+          ASSETS_LINKS_JSON=$(echo "$ASSETS_LINKS_JSON" | jq --argjson new_link "$NEW_LINK" '. += [$new_link]')
+        fi
+      done
 
       if [ -z "$ASSETS_LINKS_JSON" ] || [ "$ASSETS_LINKS_JSON" = "[]" ]; then
         echo "❌ 错误: 未能生成任何资产链接。"
