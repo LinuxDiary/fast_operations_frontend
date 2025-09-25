@@ -145,6 +145,7 @@ publish_upload:
   stage: publish_release
   needs: ["build_app"]
   image: alpine:latest
+  timeout: 2h
   artifacts:
     paths:
       - dist-electron-new/
