@@ -1,378 +1,136 @@
-# 1. 全局配置缓存：复用 node_modules 和 Yarn 缓存，避免重复安装
-cache:
-  key:
-    files:  # 缓存键基于 package.json 和 yarn.lock，依赖变更时自动更新缓存
-      - package.json
-      - yarn.lock
-  paths:
-    - node_modules/  # 缓存依赖目录（核心）
-    - .yarn/cache/   # 缓存 Yarn 下载的依赖包（加速后续安装）
-    - .cache/electron/    # 更新缓存路径
-    - .cache/electron-builder/  # 更新缓存路径
+# ==========================================================================
+# GitLab CI/CD for Electron App - Optimized Version
+# ==========================================================================
 
-# 定义流水线阶段（顺序执行：安装依赖 → 打包 → 发布）
+# --------------------------------------------------------------------------
+# 1. 全局配置
+# --------------------------------------------------------------------------
+
+# 定义流水线阶段
 stages:
   - install_deps
-  - build_app
-  - publish_upload
-  - publish_release
+  - release
 
-# 全局变量（可根据系统调整打包目标，如 windows、mac、linux）
+# 全局变量
 variables:
-  ELECTRON_BUILD_TARGET: "windows nsis,mac dmg,linux AppImage,linux deb"  # 打包目标格式（nsis=Windows安装包，dmg=Mac镜像）
-  GITLAB_REPO_URL: "https://team.superbullb.com/wh/frontend/fast_operations_frontend.git"  # 替换为你的实际仓库URL
-  APP_VERSION: "${CI_COMMIT_TAG:-1.0.8}"  # 版本号：优先使用Git Tag，无Tag时默认使用1.0.8
+  # 版本号：优先使用 Git Tag，无 Tag 时从 package.json 读取
+  APP_VERSION: "${CI_COMMIT_TAG:-$(node -p 'require(\"./package.json\").version')}"
   PACKAGE_NAME: "fast_operation"
   PACKAGE_REGISTRY_URL: "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/${PACKAGE_NAME}/${APP_VERSION}"
+  # Electron 和 Yarn 的镜像配置
+  ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
+  ELECTRON_CUSTOM_DIR: "${version}"
+  ELECTRON_BUILDER_BINARIES_MIRROR: "https://npmmirror.com/mirrors/electron-builder-binaries/"
+  # 将 Yarn 缓存目录定义在项目内，方便 CI 缓存
+  YARN_CACHE_FOLDER: "${CI_PROJECT_DIR}/.yarn-cache"
 
+# 控制流水线触发规则
+workflow:
+  rules:
+    # 仅在 main 分支或存在 Git Tag 时运行
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_TAG'
 
-# 阶段1：安装依赖（基于Node镜像，适配Electron打包）
-install_deps:
-  # 允许中断旧的运行中任务
-  interruptible: true
-  stage: install_deps
-  image: electronuserland/builder:wine  # 使用Node 20（匹配Electron 37.x版本要求）
-  timeout: 2h  # 增加超时时间到2小时
-  # rules:  # 使用rules替代only，更灵活的触发条件
-  #   - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG != ""'
-  #     when: on_success
-  #   - when: never
-  cache:
-    key: "${CI_COMMIT_REF_SLUG}-electron-cache"
-    paths:
-      - .cache/electron/
-      - .cache/electron-builder/
-      - node_modules/
-    policy: pull-push
-  artifacts:  # 保存必要文件到下一个阶段
-    paths:
-      - yarn.lock  # 锁定文件，确保依赖版本一致
-    expire_in: 1 day
-  variables:
-    # 设置electron下载镜像源（使用淘宝镜像）
-    ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
-    ELECTRON_CUSTOM_DIR: "${version}"
-    ELECTRON_BUILDER_BINARIES_MIRROR: "https://npmmirror.com/mirrors/electron-builder-binaries/"
-    # 设置yarn缓存目录
-    YARN_CACHE_FOLDER: ".yarn/cache"
-    # 禁用electron的postinstall脚本，手动控制下载
-    ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-    # 更新缓存路径到项目目录
-    ELECTRON_CACHE: "${CI_PROJECT_DIR}/.cache/electron"
-    ELECTRON_BUILDER_CACHE: "${CI_PROJECT_DIR}/.cache/electron-builder" 
-  before_script:
-    # 设置npm镜像源
-    - npm install -g yarn  # 安装yarn包管理工具
-    # 配置yarn镜像源
-    - yarn config set registry https://registry.npmmirror.com
-    - yarn config set electron_mirror https://npmmirror.com/mirrors/electron/
-    - yarn config set electron_builder_binaries_mirror https://npmmirror.com/mirrors/electron-builder-binaries/
-  script:
-    - echo "当前分支：${CI_COMMIT_BRANCH}"
-    - echo "当前 Tag：${CI_COMMIT_TAG}"
-    - echo "Job ID：${CI_JOB_ID}"
-    - echo "项目 URL：${CI_PROJECT_URL}"
-    - echo "应用版本：${APP_VERSION}"
-    - echo "开始安装依赖..."
-    - yarn install --no-immutable --network-timeout 300000  # 设置网络超时为5分钟
-    - echo "依赖安装完成"
+# --------------------------------------------------------------------------
+# 2. 默认配置 & 可复用脚本块
+# --------------------------------------------------------------------------
 
-# 阶段2：打包Electron应用（分系统打包，这里以多系统为例）
-build_app:
-  # 允许中断旧的运行中任务
-  interruptible: true
-  stage: build_app
-  image: electronuserland/builder:wine
-  timeout: 2h  # 增加超时时间
-  needs: ["install_deps"]  # 依赖install_deps阶段的产物
-  # rules:  # 使用rules替代only，更灵活的触发条件
-  #   - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG != ""'
-  #     when: on_success
-  #   - when: never
-  artifacts:  # 保存打包产物到后续发布阶段
-    paths:
-      - dist-electron-new/  # 项目配置的输出目录
-    expire_in: 1 day  # 产物过期时间（可选，避免占用空间）
-  variables:
-    # 继承electron镜像配置
-    ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
-    ELECTRON_CUSTOM_DIR: "${version}"
-    ELECTRON_BUILDER_BINARIES_MIRROR: "https://npmmirror.com/mirrors/electron-builder-binaries/"
-    # 设置构建缓存
-    ELECTRON_CACHE: "~/.cache/electron"
-    # 设置yarn缓存目录
-    YARN_CACHE_FOLDER: ".yarn/cache"
-  cache:
-    key: "${CI_COMMIT_REF_SLUG}-electron-cache"
-    paths:
-      - .cache/electron/
-      - .cache/electron-builder/
-      - node_modules/
-    policy: pull-push  # 明确指定可以同时拉取和推送缓存
-  before_script:
-    # 确保缓存目录存在
-    - mkdir -p .cache/electron
-    - mkdir -p .cache/electron-builder
-    # 安装系统依赖（RHEL/CentOS系镜像需补充，否则打包失败）
-    # - dnf install -y git python3 make gcc-c++ kernel-devel
-    # 设置镜像源
-    - npm install -g yarn
-    - yarn config set registry https://registry.npmmirror.com
-    - yarn config set electron_mirror https://npmmirror.com/mirrors/electron/
-    - yarn config set electron_builder_binaries_mirror https://npmmirror.com/mirrors/electron-builder-binaries/
-    # 安装项目依赖（依赖缓存机制而非 artifacts）
-    - echo "开始安装项目依赖..."
-    - yarn install --frozen-lockfile --network-timeout 300000
-    - echo "依赖安装完成，验证 electron-vite 是否可用..."
-    - npx electron-vite --version || echo "electron-vite 版本检查失败，但继续执行"
-  script:
-    - echo "当前分支：$CI_COMMIT_BRANCH"
-    - echo "当前 Tag：$CI_COMMIT_TAG"
-    - echo "Job ID：$CI_JOB_ID"
-    - echo "项目 URL：$CI_PROJECT_URL"
-    - echo "开始构建应用...."
-    - echo "开始打包各平台应用..."
-    # 分别打包各平台（避免同时打包占用过多资源）
-    - yarn build:win  # Windows打包
-    # - yarn build:mac  # Mac打包
-    # - yarn build:linux  # Linux打包
-    # - yarn build:all  # 同时打包所有平台（推荐，避免资源占用）
-    - echo "打包完成，检查产物..."
-    - ls -la dist-electron-new/
-
-# 阶段3：发布产物到GitLab Releases
-publish_upload:
-  stage: publish_release
-  needs: ["build_app"]
-  image: alpine:latest
+# 为所有 Job 定义默认配置
+default:
+  # 增加超时和重试机制
   timeout: 2h
+  retry: 1
+  # 允许在新的提交到来时中断旧的、正在运行的 Job
+  interruptible: true
+
+# 定义可复用的脚本块 (YAML Anchors)
+.yarn_config: &yarn_config
+  - echo "🔧 配置 Yarn 和镜像源..."
+  - npm install -g yarn
+  - yarn config set registry https://registry.npmmirror.com
+  - yarn config set electron_mirror ${ELECTRON_MIRROR}
+  - yarn config set electron_builder_binaries_mirror ${ELECTRON_BUILDER_BINARIES_MIRROR}
+  - yarn config set cache-folder ${YARN_CACHE_FOLDER}
+
+# --------------------------------------------------------------------------
+# 3. 流水线任务 (Jobs)
+# --------------------------------------------------------------------------
+
+# 阶段 1: 安装依赖
+install_deps:
+  stage: install_deps
+  image: electronuserland/builder:wine
+  before_script:
+    - *yarn_config # 复用脚本块
+  script:
+    - echo "📦 正在安装项目依赖..."
+    - yarn install --frozen-lockfile --network-timeout 300000
+    - echo "✅ 依赖安装完成。"
+    - echo "🖥️ 正在验证环境..."
+    - npx electron-vite --version
+    - echo "🚀 开始构建 Windows 应用..."
+    - yarn build:win
+    - echo "✅ 构建完成，检查产物..."
+    - ls -la dist-electron-new/
+  # 缓存 Yarn 的下载内容，用于加速
+  cache:
+    key: "${CI_COMMIT_REF_SLUG}-yarn"
+    paths:
+      - .yarn-cache/
+  # 将 node_modules 作为产物传递给下一阶段
   artifacts:
     paths:
       - dist-electron-new/
-      - uploaded_files.json
-    expire_in: 1 day
+    expire_in: 1 hour
+
+
+# 阶段 3: 上传并创建 Release
+release:
+  stage: release
+  image: alpine:latest
+  needs: ["install_deps"]
   before_script:
-    # 使用阿里云的镜像源
     - sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
     - apk add --no-cache curl jq
   script:
     - |
       set -euo pipefail
-      
-      # 调试信息：显示环境变量
-      echo "CI_PROJECT_ID: ${CI_PROJECT_ID}"
-      echo "CI_API_V4_URL: ${CI_API_V4_URL}"
-      echo "CI_PROJECT_URL: ${CI_PROJECT_URL}"
-      
-      # 显示构建产物目录内容
-      echo "检查构建产物目录内容："
-      ls -la dist-electron-new/
-      
-      # 初始化上传结果文件
-      echo '[]' > uploaded_files.json
-      
-      # 设置认证头并显示（隐藏token值）
-      auth_header="JOB-TOKEN: ${CI_JOB_TOKEN}"
-      if [ -n "${PRIVATE_TOKEN:-}" ]; then
-        auth_header="PRIVATE-TOKEN: ${PRIVATE_TOKEN}"
-        echo "使用 PRIVATE-TOKEN 认证"
-      else
-        echo "使用 JOB-TOKEN 认证"
+      echo "🚀 开始发布流程..."
+
+      # 检查构建产物目录
+      if [ ! -d "dist-electron-new" ] || [ -z "$(ls -A dist-electron-new)" ]; then
+        echo "❌ 错误: 构建产物目录 'dist-electron-new' 不存在或为空。"
+        exit 1
       fi
-      
-      # 定义上传函数，增加调试信息
-      upload_file() {
-        local file="$1"
-        local basename=$(basename "$file")
-        echo "准备上传文件: $basename"
-        echo "文件大小: $(ls -lh "$file" | awk '{print $5}')"
-        
-        # 构建上传URL并显示（隐藏敏感信息）
-        local upload_url="${PACKAGE_REGISTRY_URL}${basename}"
-        echo "上传URL: ${upload_url}"
-        
-        # 使用 -v 参数查看详细的请求过程，但过滤掉认证头
-        local resp=$(curl --silent --show-error --fail -v \
-          --header "$auth_header" \
-          --upload-file "$file" \
-          "${upload_url}")
-        
-        echo "curl 响应: $resp"
-        
-        if [ -n "$resp" ]; then
-          if echo "$resp" | jq . >/dev/null 2>&1; then
-            local url=$(echo "$resp" | jq -r '.url')
-            local full_url="${CI_PROJECT_URL}${url}"
-            echo "成功上传: $basename -> $full_url"
-            echo "$resp" | jq --arg name "$basename" --arg url "$full_url" \
-              '{name: $name, url: $url, status: "success"}' >> /tmp/upload_result.json
-          else
-            echo "错误：无效的 JSON 响应"
-            echo "完整响应内容："
-            echo "$resp"
-          fi
-        else
-          echo "上传失败: $basename"
-          echo "完整错误响应："
-          echo "$resp"
-          jq -n --arg name "$basename" \
-            '{name: $name, url: "", status: "failed"}' >> /tmp/upload_result.json
-        fi
-      }
-      
-      # 准备临时结果文件
-      echo '[]' > /tmp/upload_result.json
-      
-      echo "开始处理上传文件..."
-      
-      # 检查并上传目标文件
-      for file in dist-electron-new/fast-operations-Setup-*.exe dist-electron-new/latest.yml; do
-        if [ -f "$file" ]; then
-          echo "找到文件: $file"
-          upload_file "$file"
-        else
-          echo "文件不存在: $file"
-        fi
-      done
-      
-      # 合并结果文件时增加错误处理
-      echo "临时结果文件内容："
-      cat /tmp/upload_result.json
-      echo "当前结果文件内容："
-      cat uploaded_files.json
-      
-      if [ -s /tmp/upload_result.json ]; then
-        jq -s '.[0] + .[1]' /tmp/upload_result.json uploaded_files.json > /tmp/final_results.json || {
-          echo "合并 JSON 文件失败"
-          echo "临时文件内容："
-          cat /tmp/upload_result.json
-          echo "当前文件内容："
-          cat uploaded_files.json
-          exit 1
-        }
-        mv /tmp/final_results.json uploaded_files.json
-      else
-        echo "警告：没有成功上传的文件"
+
+      # 单遍处理：上传文件并生成资产链接 JSON 流
+      ASSETS_LINKS_JSON=$(
+        find dist-electron-new -maxdepth 1 -type f -print0 | while IFS= read -r -d '' file; do
+          BASENAME=$(basename "$file")
+          echo "  -> 正在上传: $BASENAME"
+          curl --fail --show-error --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/${BASENAME}"
+          
+          LINK_TYPE="other"
+          [[ "$BASENAME" =~ \.(exe|dmg|AppImage|deb)$ ]] && LINK_TYPE="package"
+          jq -n --arg name "$BASENAME" --arg url "${PACKAGE_REGISTRY_URL}/${BASENAME}" --arg type "$LINK_TYPE" '{name: $name, url: $url, link_type: $type}'
+        done | jq -s '.'
+      )
+
+      if [ -z "$ASSETS_LINKS_JSON" ] || [ "$ASSETS_LINKS_JSON" = "[]" ]; then
+        echo "❌ 错误: 未能生成任何资产链接。"
+        exit 1
       fi
+      echo "✅ 资产链接 JSON 生成成功:"
+      echo "$ASSETS_LINKS_JSON" | jq .
+
+      # 准备并发送最终的 API 请求
+      TAG_NAME="${CI_COMMIT_TAG:-v${APP_VERSION}}"
+      DESCRIPTION="# 快速运维桌面应用 v${APP_VERSION}\n\n* **构建时间**: $(date -u '+%Y-%m-%d %H:%M:%S UTC')\n* **流水线**: ${CI_PIPELINE_URL}"
       
-      echo "上传完成，最终结果："
-      cat uploaded_files.json
+      JSON_DATA=$(jq -n --arg name "快速运维 v${APP_VERSION}" --arg tag_name "$TAG_NAME" --arg description "$DESCRIPTION" --argjson links "$ASSETS_LINKS_JSON" '{name: $name, tag_name: $tag_name, description: $description, assets: {links: $links}}')
 
-# 创建 Release 并关联上传的资产（独立 job）
-create_release:
-  stage: publish_release
-  needs: ["publish_upload"]
-  image: alpine:latest
-  # rules:
-  #   - if: $CI_COMMIT_TAG
-  before_script:
-    - sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
-    - apk add --no-cache curl jq
-  script:
-    - >
-      TAG_NAME="${CI_COMMIT_TAG:-v${APP_VERSION}}";
-      JSON_DATA="{
-        \"name\": \"快速运维 v${APP_VERSION}\",
-        \"tag_name\": \"${TAG_NAME}\",
-        \"description\": \"# 快速运维桌面应用 v${APP_VERSION}\",
-        \"assets\": {
-          \"links\": [
-            {
-              \"name\": \"Windows安装包\",
-              \"url\": \"${PACKAGE_REGISTRY_URL}/fast-operations-Setup-${APP_VERSION}.exe\",
-              \"filepath\": \"/releases/${CI_PROJECT_PATH}/fast-operations-Setup-${APP_VERSION}.exe\",
-              \"link_type\": \"package\"
-            },
-            {
-              \"name\": \"更新配置文件\",
-              \"url\": \"${PACKAGE_REGISTRY_URL}/latest.yml\",
-              \"filepath\": \"/releases/${CI_PROJECT_PATH}/latest.yml\",
-              \"link_type\": \"other\"
-            }
-          ]
-        }
-      }";
-      echo "创建发布...";
-      curl --request POST 
-        --header "PRIVATE-TOKEN: glpat-ah5saqQuJMWQq_9u_Ypr" 
-        --header "Content-Type: application/json" 
-        --data "$JSON_DATA" 
-        "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases";
-        --description "# 快速运维桌面应用 v${APP_VERSION}
-
-      ## 📦 下载地址
-      从下面的地址下载对应平台的安装包：
-      - Windows: ${PACKAGE_REGISTRY_URL}/fast-operations-Setup-${APP_VERSION}.exe
-      - 更新配置: ${PACKAGE_REGISTRY_URL}/latest.yml
-
-      ### 自动更新
-      - 应用启动时会自动检查更新
-      - 如有新版本，会提示用户更新
-      - 支持增量更新，减少下载时间
-
-      ## 🔄 更新内容
-      - 此版本包含新特性和问题修复
-
-      ## 💻 系统要求
-      - Windows 10 或更高版本 (x64)
-
-      ---
-
-      **构建信息**
-      - 构建时间: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
-      - 提交哈希: ${CI_COMMIT_SHA:0:8}
-      - 流水线: [#${CI_PIPELINE_ID}](${CI_PIPELINE_URL})"
-
-      ## 📦 安装包下载
-
-      ### Windows
-      - **Windows 安装包**: fast-operations-Setup-${APP_VERSION}.exe
-      - **自动更新文件**: latest.yml, *.blockmap
-
-      ### macOS
-      - **macOS 镜像**: 支持 Intel 和 Apple Silicon 芯片
-      - **自动更新文件**: latest-mac.yml, *.blockmap
-
-      ### Linux
-      - **AppImage**: 通用 Linux 应用包
-      - **DEB**: 适用于 Ubuntu/Debian 系统
-      - **自动更新文件**: latest-linux.yml
-
-      ## 🔄 更新内容
-      - 请在发布时添加具体的更新说明
-
-      ## 🔧 自动更新支持
-      本版本包含以下自动更新文件，用于应用内自动更新功能：
-      - **latest.yml**: Windows 平台更新配置文件
-      - **latest-mac.yml**: macOS 平台更新配置文件
-      - **latest-linux.yml**: Linux 平台更新配置文件
-      - **\*.blockmap**: 增量更新映射文件，用于优化更新下载
-      - **\*.nupkg**: Windows 增量更新包（如果存在）
-
-      ## 💻 系统要求
-      - **Windows**: Windows 10 或更高版本 (x64)
-      - **macOS**: macOS 10.15 或更高版本 (Intel/Apple Silicon)
-      - **Linux**: 支持 AppImage 的现代 Linux 发行版 (x64)
-
-      ## 📝 使用说明
-      ### 全新安装
-      1. 下载对应平台的安装包
-      2. 按照系统提示完成安装
-      3. 启动快速运维应用
-
-      ### 自动更新
-      - 应用启动时会自动检查更新
-      - 如有新版本，会提示用户更新
-      - 支持增量更新，减少下载时间
-
-      ---
-
-      **构建信息**
-      - 构建时间: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
-      - 提交哈希: ${CI_COMMIT_SHA:0:8}
-      - 流水线: [#${CI_PIPELINE_ID}](${CI_PIPELINE_URL})
-
-      **更新服务器配置**
-      - 更新检查URL: ${CI_PROJECT_URL}/-/releases/latest
-      - 文件下载URL: ${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/" \
-        $ASSETS_LINKS
+      echo "📢 正在创建 GitLab Release..."
+      # 注意：$RELEASE_TOKEN 应在 GitLab CI/CD 设置中配置为受保护的变量
+      curl --fail --show-error --request POST --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" --header "Content-Type: application/json" --data "$JSON_DATA" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases"
+      
+      echo "🎉 发布成功！"
