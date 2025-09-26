@@ -95,7 +95,8 @@ release:
     - sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
     - apk add --no-cache curl jq
   script:
-    - if [ -n "$CI_COMMIT_TAG" ]; then
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
         APP_VERSION=$CI_COMMIT_TAG
       else
         APP_VERSION=$(node -p 'require("./package.json").version')
@@ -103,7 +104,10 @@ release:
       echo "应用版本: ${APP_VERSION}"
     - |
       cat > release.md <<EOF
-      # 快速运维桌面应用 v${APP_VERSION}\n\n* **构建时间**: $(date -u '+%Y-%m-%d %H:%M:%S UTC')\n* **流水线**: ${CI_PIPELINE_URL}
+      # 快速运维桌面应用 v${APP_VERSION}  
+      
+      * **构建时间**: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
+      * **流水线**: ${CI_PIPELINE_URL}
 
       ## 📦 安装包下载
 
