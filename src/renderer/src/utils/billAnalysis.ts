@@ -296,85 +296,83 @@ export function generateEChartsConfig(
           },
           label: {
             show: true,
-            // position: (params: any) => {
-            //   // 根据柱子在图表中的相对高度判断标签位置
-            //   // 计算当前值相对于最大高度的比例
-            //   const heightRatio = params.value / globalMaxHeight;
-            //   // 当高度比例小于20%时使用外部标签，否则使用内部标签
-            //   return heightRatio < 0.2 ? 'top' : 'inside';
-            // },
+            position: 'inside', // 固定在服务块内部居中显示
             formatter: (params: any) => {
-              // 设置最小显示阈值，避免过小金额的标签显示
-              const heightRatio = params.value / globalMaxHeight;
-              if (heightRatio > 0.05) {
-                // 高度比例大于5%才显示
-                return `$${params.value.toFixed(0)}`;
+              // 只有当金额大于0且占比高度足够时才显示
+              if (params.value > 0) {
+                const currentStackHeight = userTotalAmounts[user.id][params.dataIndex] || 0;
+                const heightRatio = params.value / currentStackHeight;
+                // 当服务块占比高度太低时不显示金额（阈值设为5%）
+                if (heightRatio >= 0.2) {
+                  return `$${params.value.toFixed(0)}`;
+                }
               }
               return '';
             },
-            fontSize: (params: any) => {
-              // 根据高度比例调整字体大小
-              const heightRatio = params.value / globalMaxHeight;
-              return heightRatio > 0.3 ? 10 : 9;
-            },
-            color: (params: any) => {
-              // 根据标签位置调整颜色
-              const heightRatio = params.value / globalMaxHeight;
-              return heightRatio < 0.2 ? '#666' : '#35404f';
-            },
+            fontSize: 10,
+            color: '#2e4662', // 使用白色确保在各种背景色上都清晰可见
             fontWeight: 'bold',
-            offset: [0, -2],
+            textBorderColor: 'rgba(0,0,0,0.3)', // 添加文字边框增强可读性
+            textBorderWidth: 1,
+            align: 'center', // 水平居中
+            verticalAlign: 'middle', // 垂直居中
           },
         });
-
-        // 为第一个系列添加用户名标签（在柱子顶部）
-        if (isFirstSeriesForUser) {
-          series[series.length - 1].markPoint = {
-            data: chartData
-              .map((timeItem, timeIndex) => {
-                // 计算该用户在该时间点的所有服务总金额
-                let totalAmountForUser = 0;
-                services.forEach(service => {
-                  billData.forEach(bill => {
-                    if (bill.userId === user.id && bill.service === service) {
-                      const billMonth = formatMonthDisplay(bill.date.substring(0, 7));
-                      if (billMonth === timeItem.name) {
-                        totalAmountForUser += bill.amount;
-                      }
-                    }
-                  });
-                });
-
-                if (totalAmountForUser > 0) {
-                  return {
-                    name: user.name,
-                    xAxis: timeIndex,
-                    yAxis: totalAmountForUser,
-                    value: user.name,
-                    itemStyle: {
-                      color: 'transparent',
-                      borderColor: 'transparent',
-                    },
-                    label: {
-                      show: true,
-                      position: 'top',
-                      formatter: user.name,
-                      fontSize: 12,
-                      color: '#333',
-                      fontWeight: 'bold',
-                      offset: [0, 30],
-                    },
-                  };
-                }
-                return null;
-              })
-              .filter(item => item !== null), // 过滤掉null值
-          };
-        }
 
         userSeriesCount++;
       }
     });
+
+    // 为每个用户添加独立的用户名标签系列（不依赖于服务选择）
+    const userHasData = chartData.some((timeItem, timeIndex) => {
+      return (userTotalAmounts[user.id][timeIndex] || 0) > 0;
+    });
+
+    if (userHasData) {
+      series.push({
+        name: `${user.name}_label`,
+        type: 'bar',
+        stack: user.id,
+        data: chartData.map(() => 0), // 数据全为0，不显示柱子
+        itemStyle: {
+          color: 'transparent',
+        },
+        label: {
+          show: false,
+        },
+        markPoint: {
+          data: chartData
+            .map((timeItem, timeIndex) => {
+              const totalAmountForUser = userTotalAmounts[user.id][timeIndex] || 0;
+
+              if (totalAmountForUser > 0) {
+                return {
+                  name: user.name,
+                  xAxis: timeIndex,
+                  yAxis: totalAmountForUser,
+                  value: user.name,
+                  itemStyle: {
+                    color: 'transparent',
+                    borderColor: 'transparent',
+                  },
+                  label: {
+                    show: true,
+                    position: 'top',
+                    formatter: user.name,
+                    fontSize: 12,
+                    color: '#333',
+                    fontWeight: 'bold',
+                    offset: [0, 30],
+                  },
+                };
+              }
+              return null;
+            })
+            .filter(item => item !== null),
+        },
+        showInLegend: false, // 不在图例中显示
+      });
+    }
   });
 
   // 图表标题
