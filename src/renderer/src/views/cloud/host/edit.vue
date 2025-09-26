@@ -314,7 +314,7 @@ defineExpose({
   </el-row>
 
   <div class="comfirm-buttom">
-    <el-button type="primary" @click="handleConfirm" :loading="createLoading">保持并关闭窗口</el-button>
+    <el-button type="primary" @click="handleConfirm" :loading="createLoading">{{ isEdit ? '保存' : '创建' }}</el-button>
   </div>
 </template>
 

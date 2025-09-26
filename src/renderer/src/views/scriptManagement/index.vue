@@ -65,6 +65,18 @@
               </div>
             </template>
           </el-table-column>
+          <el-table-column prop="createdAt" label="创建时间" sortable>
+            <template #default="{ row }">
+              <!-- {{ new Date(Number(row.createdAt)).toLocaleString() }} -->
+              {{ formatDate(row.create_time) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="updatedAt" label="更新时间" sortable>
+            <template #default="{ row }">
+              <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
+              {{ formatDate(row.update_time) }}
+            </template>
+          </el-table-column>
           <el-table-column label="操作" :width="160" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons">
@@ -102,6 +114,7 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
+import { formatDate } from '@/utils/date';
 import { ref, onMounted, onUnmounted, reactive, computed } from 'vue';
 import { script } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue';

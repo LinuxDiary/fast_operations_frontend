@@ -66,13 +66,13 @@
           </el-table-column>
           <el-table-column prop="name" label="项目名称"></el-table-column>
           <!-- <el-table-column prop="desc" label="项目描述"></el-table-column> -->
-          <el-table-column prop="createdAt" label="创建时间">
+          <el-table-column prop="createdAt" label="创建时间" sortable>
             <template #default="{ row }">
               <!-- {{ new Date(Number(row.createdAt)).toLocaleString() }} -->
               {{ formatDate(row.create_time) }}
             </template>
           </el-table-column>
-          <el-table-column prop="updatedAt" label="更新时间">
+          <el-table-column prop="updatedAt" label="更新时间" sortable>
             <template #default="{ row }">
               <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
               {{ formatDate(row.update_time) }}

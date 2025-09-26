@@ -226,6 +226,36 @@ export function generateEChartsConfig(
   // 获取所有服务类型（从账单数据中提取）
   const services = Array.from(new Set(billData.map(item => item.service)));
 
+  // 计算每个用户在每个时间点的总金额
+  const userTotalAmounts: { [userId: string]: number[] } = {};
+  selectedUsers.forEach(user => {
+    userTotalAmounts[user.id] = chartData.map(timeItem => {
+      // 从原始账单数据中按时间和用户过滤
+      const timeKey = timeItem.name;
+      let totalAmount = 0;
+
+      billData.forEach(bill => {
+        if (bill.userId === user.id) {
+          const billMonth = formatMonthDisplay(bill.date.substring(0, 7));
+          if (billMonth === timeKey) {
+            totalAmount += bill.amount;
+          }
+        }
+      });
+
+      return totalAmount;
+    });
+  });
+
+  // 计算所有数据的最大堆叠高度，用于判断标签位置
+  const maxStackHeights = chartData.map((timeItem, timeIndex) => {
+    const userTotals = selectedUsers.map(user => {
+      return userTotalAmounts[user.id][timeIndex] || 0;
+    });
+    return Math.max(...userTotals);
+  });
+  const globalMaxHeight = Math.max(...maxStackHeights);
+
   // 生成系列数据 - 每个服务+用户组合一个系列，按用户进行堆叠
   const series: EChartsSeriesData[] = [];
 
@@ -266,67 +296,83 @@ export function generateEChartsConfig(
           },
           label: {
             show: true,
-            position: 'inside',
+            position: 'inside', // 固定在服务块内部居中显示
             formatter: (params: any) => {
+              // 只有当金额大于0且占比高度足够时才显示
               if (params.value > 0) {
-                return `$${params.value.toFixed(0)}`;
+                const currentStackHeight = userTotalAmounts[user.id][params.dataIndex] || 0;
+                const heightRatio = params.value / currentStackHeight;
+                // 当服务块占比高度太低时不显示金额（阈值设为5%）
+                if (heightRatio >= 0.2) {
+                  return `$${params.value.toFixed(0)}`;
+                }
               }
               return '';
             },
             fontSize: 10,
-            color: '#35404f',
+            color: '#2e4662', // 使用白色确保在各种背景色上都清晰可见
             fontWeight: 'bold',
+            textBorderColor: 'rgba(0,0,0,0.3)', // 添加文字边框增强可读性
+            textBorderWidth: 1,
+            align: 'center', // 水平居中
+            verticalAlign: 'middle', // 垂直居中
           },
         });
-
-        // 为第一个系列添加用户名标签（在柱子顶部）
-        if (isFirstSeriesForUser) {
-          series[series.length - 1].markPoint = {
-            data: chartData
-              .map((timeItem, timeIndex) => {
-                // 计算该用户在该时间点的所有服务总金额
-                let totalAmountForUser = 0;
-                services.forEach(service => {
-                  billData.forEach(bill => {
-                    if (bill.userId === user.id && bill.service === service) {
-                      const billMonth = formatMonthDisplay(bill.date.substring(0, 7));
-                      if (billMonth === timeItem.name) {
-                        totalAmountForUser += bill.amount;
-                      }
-                    }
-                  });
-                });
-
-                if (totalAmountForUser > 0) {
-                  return {
-                    name: user.name,
-                    xAxis: timeIndex,
-                    yAxis: totalAmountForUser,
-                    value: user.name,
-                    itemStyle: {
-                      color: 'transparent',
-                      borderColor: 'transparent',
-                    },
-                    label: {
-                      show: true,
-                      position: 'top',
-                      formatter: user.name,
-                      fontSize: 12,
-                      color: '#333',
-                      fontWeight: 'bold',
-                      offset: [0, 30],
-                    },
-                  };
-                }
-                return null;
-              })
-              .filter(item => item !== null), // 过滤掉null值
-          };
-        }
 
         userSeriesCount++;
       }
     });
+
+    // 为每个用户添加独立的用户名标签系列（不依赖于服务选择）
+    const userHasData = chartData.some((timeItem, timeIndex) => {
+      return (userTotalAmounts[user.id][timeIndex] || 0) > 0;
+    });
+
+    if (userHasData) {
+      series.push({
+        name: `${user.name}_label`,
+        type: 'bar',
+        stack: user.id,
+        data: chartData.map(() => 0), // 数据全为0，不显示柱子
+        itemStyle: {
+          color: 'transparent',
+        },
+        label: {
+          show: false,
+        },
+        markPoint: {
+          data: chartData
+            .map((timeItem, timeIndex) => {
+              const totalAmountForUser = userTotalAmounts[user.id][timeIndex] || 0;
+
+              if (totalAmountForUser > 0) {
+                return {
+                  name: user.name,
+                  xAxis: timeIndex,
+                  yAxis: totalAmountForUser,
+                  value: user.name,
+                  itemStyle: {
+                    color: 'transparent',
+                    borderColor: 'transparent',
+                  },
+                  label: {
+                    show: true,
+                    position: 'top',
+                    formatter: user.name,
+                    fontSize: 12,
+                    color: '#333',
+                    fontWeight: 'bold',
+                    offset: [0, 30],
+                  },
+                };
+              }
+              return null;
+            })
+            .filter(item => item !== null),
+        },
+        showInLegend: false, // 不在图例中显示
+      });
+    }
   });
 
   // 图表标题
