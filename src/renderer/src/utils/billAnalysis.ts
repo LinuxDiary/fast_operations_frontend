@@ -226,6 +226,36 @@ export function generateEChartsConfig(
   // 获取所有服务类型（从账单数据中提取）
   const services = Array.from(new Set(billData.map(item => item.service)));
 
+  // 计算每个用户在每个时间点的总金额
+  const userTotalAmounts: { [userId: string]: number[] } = {};
+  selectedUsers.forEach(user => {
+    userTotalAmounts[user.id] = chartData.map(timeItem => {
+      // 从原始账单数据中按时间和用户过滤
+      const timeKey = timeItem.name;
+      let totalAmount = 0;
+
+      billData.forEach(bill => {
+        if (bill.userId === user.id) {
+          const billMonth = formatMonthDisplay(bill.date.substring(0, 7));
+          if (billMonth === timeKey) {
+            totalAmount += bill.amount;
+          }
+        }
+      });
+
+      return totalAmount;
+    });
+  });
+
+  // 计算所有数据的最大堆叠高度，用于判断标签位置
+  const maxStackHeights = chartData.map((timeItem, timeIndex) => {
+    const userTotals = selectedUsers.map(user => {
+      return userTotalAmounts[user.id][timeIndex] || 0;
+    });
+    return Math.max(...userTotals);
+  });
+  const globalMaxHeight = Math.max(...maxStackHeights);
+
   // 生成系列数据 - 每个服务+用户组合一个系列，按用户进行堆叠
   const series: EChartsSeriesData[] = [];
 
@@ -266,16 +296,34 @@ export function generateEChartsConfig(
           },
           label: {
             show: true,
-            position: 'inside',
+            // position: (params: any) => {
+            //   // 根据柱子在图表中的相对高度判断标签位置
+            //   // 计算当前值相对于最大高度的比例
+            //   const heightRatio = params.value / globalMaxHeight;
+            //   // 当高度比例小于20%时使用外部标签，否则使用内部标签
+            //   return heightRatio < 0.2 ? 'top' : 'inside';
+            // },
             formatter: (params: any) => {
-              if (params.value > 0) {
+              // 设置最小显示阈值，避免过小金额的标签显示
+              const heightRatio = params.value / globalMaxHeight;
+              if (heightRatio > 0.05) {
+                // 高度比例大于5%才显示
                 return `$${params.value.toFixed(0)}`;
               }
               return '';
             },
-            fontSize: 10,
-            color: '#35404f',
+            fontSize: (params: any) => {
+              // 根据高度比例调整字体大小
+              const heightRatio = params.value / globalMaxHeight;
+              return heightRatio > 0.3 ? 10 : 9;
+            },
+            color: (params: any) => {
+              // 根据标签位置调整颜色
+              const heightRatio = params.value / globalMaxHeight;
+              return heightRatio < 0.2 ? '#666' : '#35404f';
+            },
             fontWeight: 'bold',
+            offset: [0, -2],
           },
         });
 
