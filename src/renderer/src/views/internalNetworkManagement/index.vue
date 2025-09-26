@@ -130,7 +130,7 @@
     <el-pagination
       class="pagination"
       v-model:current-page="queryForm.page"
-      v-model:page-size="queryForm.pageSize"
+      v-model:page-size="queryForm.page_size"
       :total="total"
       :page-sizes="[10, 20, 50, 100]"
       layout="total, sizes, prev, pager, next, jumper"
@@ -156,7 +156,7 @@ const queryForm = reactive({
   tags: [],
   active: '',
   page: 1,
-  pageSize: 10,
+  page_size: 10,
 });
 
 // 获取AWS账号列表
@@ -279,7 +279,7 @@ const handleReset = () => {
 };
 // 分页方法
 const handleSizeChange = (val: number) => {
-  queryForm.pageSize = val;
+  queryForm.page_size = val;
   getSubnetList();
 };
 const handleCurrentChange = (val: number) => {
