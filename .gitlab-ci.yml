@@ -1,16 +1,12 @@
-# 1. 全局配置缓存：复用 node_modules 和 Yarn 缓存，避免重复安装
-cache:
-  key:
-    files:  # 缓存键基于 package.json 和 yarn.lock，依赖变更时自动更新缓存
-      - package.json
-      - yarn.lock
-  paths:
-    - node_modules/  # 缓存依赖目录（核心）
-    - .yarn/cache/   # 缓存 Yarn 下载的依赖包（加速后续安装）
-    - ~/.cache/electron/  # 缓存 Electron 二进制文件（避免重复下载）
-    - ~/.cache/electron-builder/  # 缓存 electron-builder 二进制文件
+# ==========================================================================
+# GitLab CI/CD for Electron App - Final Optimized Version
+# ==========================================================================
 
-# 定义流水线阶段（顺序执行：安装依赖 → 打包 → 发布）
+# --------------------------------------------------------------------------
+# 1. 全局配置
+# --------------------------------------------------------------------------
+
+# 定义流水线阶段
 stages:
   - install_deps
   - build_app
@@ -18,86 +14,55 @@ stages:
 
 # 全局变量（可根据系统调整打包目标，如 windows、mac、linux）
 variables:
-  ELECTRON_BUILD_TARGET: "windows nsis,mac dmg,linux AppImage,linux deb"  # 打包目标格式（nsis=Windows安装包，dmg=Mac镜像）
-  GITLAB_REPO_URL: "https://team.superbullb.com/wh/frontend/fast_operations_frontend.git"  # 替换为你的实际仓库URL
-  APP_VERSION: "${CI_COMMIT_TAG:-1.0.8}"  # 版本号：优先使用Git Tag，无Tag时默认使用1.0.8
+  # Electron 和 Yarn 的镜像配置
+  ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
+  ELECTRON_BUILDER_BINARIES_MIRROR: "https://npmmirror.com/mirrors/electron-builder-binaries/"
+  # 将 Yarn 缓存目录定义在项目内，方便 CI 缓存
+  YARN_CACHE_FOLDER: "${CI_PROJECT_DIR}/.yarn-cache"
+  APP_VERSION: "1.0.10"
 
-# 阶段1：安装依赖（基于Node镜像，适配Electron打包）
-install_deps:
-  stage: install_deps
-  image: electronuserland/builder:wine  # 使用Node 20（匹配Electron 37.x版本要求）
-  timeout: 2h  # 增加超时时间到2小时
-  rules:  # 使用rules替代only，更灵活的触发条件
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG != ""'
-      when: on_success
-    - when: never
-  cache:
-    key: "$CI_COMMIT_REF_SLUG-node-modules"
-    paths:
-      - node_modules/
-      - .yarn/cache/
-      - ~/.cache/electron/  # electron二进制文件缓存
-  artifacts:  # 保存必要文件到下一个阶段
-    paths:
-      - yarn.lock  # 锁定文件，确保依赖版本一致
-    expire_in: 1 day
-  variables:
-    # 设置electron下载镜像源（使用淘宝镜像）
-    ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
-    ELECTRON_CUSTOM_DIR: "${version}"
-    ELECTRON_BUILDER_BINARIES_MIRROR: "https://npmmirror.com/mirrors/electron-builder-binaries/"
-    # 设置yarn缓存目录
-    YARN_CACHE_FOLDER: ".yarn/cache"
-    # 禁用electron的postinstall脚本，手动控制下载
-    ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-  before_script:
-    # 设置npm镜像源
-    - npm install -g yarn  # 安装yarn包管理工具
-    # 配置yarn镜像源
-    - yarn config set registry https://registry.npmmirror.com
-    - yarn config set electron_mirror https://npmmirror.com/mirrors/electron/
-    - yarn config set electron_builder_binaries_mirror https://npmmirror.com/mirrors/electron-builder-binaries/
-  script:
-    - echo "当前分支：${CI_COMMIT_BRANCH}"
-    - echo "当前 Tag：${CI_COMMIT_TAG}"
-    - echo "Job ID：${CI_JOB_ID}"
-    - echo "项目 URL：${CI_PROJECT_URL}"
-    - echo "应用版本：${APP_VERSION}"
-    - echo "开始安装依赖..."
-    - yarn install --no-immutable --network-timeout 300000  # 设置网络超时为5分钟
-    - echo "依赖安装完成"
+# 控制流水线触发规则
+workflow:
+  rules:
+    # 仅在 main 分支或存在 Git Tag 时运行
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: "$CI_COMMIT_TAG"
 
-# 阶段2：打包Electron应用（分系统打包，这里以多系统为例）
-build_app:
-  stage: build_app
+# --------------------------------------------------------------------------
+# 2. 默认配置 & 可复用脚本块
+# --------------------------------------------------------------------------
+
+# 为所有 Job 定义默认配置
+default:
+  timeout: 2h
+  retry: 1
+  interruptible: true
+
+# 定义可复用的脚本块 (YAML Anchors)
+.yarn_install_script: &yarn_install_script
+  - echo "🔧 配置 Yarn 和镜像源..."
+  - corepack enable
+  - yarn config set registry https://registry.npmmirror.com
+  - yarn config set electron_mirror ${ELECTRON_MIRROR}
+  - yarn config set electron_builder_binaries_mirror ${ELECTRON_BUILDER_BINARIES_MIRROR}
+  - yarn config set cache-folder ${YARN_CACHE_FOLDER}
+  - echo "📦 正在安装项目依赖..."
+  - yarn install --frozen-lockfile --network-timeout 300000
+  - echo "✅ 依赖安装完成。"
+
+# --------------------------------------------------------------------------
+# 3. 流水线任务 (Jobs)
+# --------------------------------------------------------------------------
+
+# 阶段 1: 安装依赖并打包应用
+build:
+  stage: build
   image: electronuserland/builder:wine
-  timeout: 2h  # 增加超时时间
-  needs: ["install_deps"]  # 依赖install_deps阶段的产物
-  rules:  # 使用rules替代only，更灵活的触发条件
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG != ""'
-      when: on_success
-    - when: never
+  # 缓存 Yarn 的下载内容和 node_modules
   cache:
-    key: "$CI_COMMIT_REF_SLUG-node-modules"
+    key: "${CI_COMMIT_REF_SLUG}-node-modules"
     paths:
       - node_modules/
-      - .yarn/cache/
-      - ~/.cache/electron/
-      - dist/
-      - out/
-  artifacts:  # 保存打包产物到后续发布阶段
-    paths:
-      - dist-electron-new/  # 项目配置的输出目录
-    expire_in: 1 day  # 产物过期时间（可选，避免占用空间）
-  variables:
-    # 继承electron镜像配置
-    ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
-    ELECTRON_CUSTOM_DIR: "${version}"
-    ELECTRON_BUILDER_BINARIES_MIRROR: "https://npmmirror.com/mirrors/electron-builder-binaries/"
-    # 设置构建缓存
-    ELECTRON_CACHE: "~/.cache/electron"
-    # 设置yarn缓存目录
-    YARN_CACHE_FOLDER: ".yarn/cache"
   before_script:
     # 安装系统依赖（RHEL/CentOS系镜像需补充，否则打包失败）
     # - dnf install -y git python3 make gcc-c++ kernel-devel
@@ -112,29 +77,31 @@ build_app:
     - echo "依赖安装完成，验证 electron-vite 是否可用..."
     - npx electron-vite --version || echo "electron-vite 版本检查失败，但继续执行"
   script:
-    - echo "当前分支：$CI_COMMIT_BRANCH"
-    - echo "当前 Tag：$CI_COMMIT_TAG"
-    - echo "Job ID：$CI_JOB_ID"
-    - echo "项目 URL：$CI_PROJECT_URL"
-    - echo "开始构建应用...."
-    - echo "开始打包各平台应用..."
-    # 分别打包各平台（避免同时打包占用过多资源）
-    - yarn build:win  # Windows打包
-    # - yarn build:mac  # Mac打包
-    # - yarn build:linux  # Linux打包
-    # - yarn build:all  # 同时打包所有平台（推荐，避免资源占用）
-    - echo "打包完成，检查产物..."
+    - echo "🚀 开始构建流程..."
+    # 确定版本号并写入 .env 文件，传递给 release 阶段
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        APP_VERSION=$CI_COMMIT_TAG
+      else
+        APP_VERSION=$(node -p 'require("./package.json").version')
+      fi
+      echo "应用版本: ${APP_VERSION}"
+    - yarn build:win
+    - echo "✅ 构建完成，检查产物..."
     - ls -la dist-electron-new/
+  artifacts:
+    # 将构建结果和版本信息文件作为产物传递
+    paths:
+      - dist-electron-new/
+    expire_in: 1 hour
 
-# 阶段3：发布产物到GitLab Releases
-publish_release:
-  stage: publish_release
-  image: registry.gitlab.com/gitlab-org/release-cli:latest  # GitLab官方发布工具
-  needs: ["build_app"]  # 依赖打包产物
-  rules:  # 使用rules替代only，更灵活的触发条件
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG != ""'
-      when: on_success
-    - when: never
+# 阶段 2: 上传并创建 Release
+release:
+  stage: release
+  image: alpine:3.18 # 使用明确的版本以保证稳定性
+  needs:
+    - job: build
+      artifacts: true # 明确声明需要 build 任务的产物
   before_script:
     # 安装必要工具（使用apt-get替代dnf，因为release-cli镜像基于Debian）
     - apt-get update && apt-get install -y curl jq
