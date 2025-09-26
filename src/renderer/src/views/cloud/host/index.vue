@@ -321,6 +321,7 @@
                         <el-dropdown-item @click="handleSaveTemplate(row)">保存为模板</el-dropdown-item>
                         <el-dropdown-item @click="updateClientSSH(row)">修改</el-dropdown-item>
                         <el-dropdown-item @click="editSecurityGroups(row)">编辑安全组</el-dropdown-item>
+                        <el-dropdown-item @click="handleCreateSubnet(row)">新建子网</el-dropdown-item>
                       </el-dropdown-menu>
                     </template>
                   </el-dropdown>
@@ -402,8 +403,10 @@
       <el-button type="primary" @click="handleSecuritySubmit">确定</el-button>
     </template>
   </el-dialog>
+  <AddView ref="addRef" @close="getCloseCallBack"></AddView>
 </template>
 <script setup lang="ts">
+import AddView from '@/views/internalNetworkManagement/add.vue';
 import hostConfig from './config.vue';
 import { ref, onMounted, nextTick, reactive, onUnmounted } from 'vue';
 import selectSecurityGroup from '@/components/selectSecurityGroup/index.vue';
@@ -996,6 +999,16 @@ const handleSecuritySubmit = async () => {
     ElMessage.success('修改成功');
     securityVisible.value = false;
   } catch {}
+};
+
+const addRef = ref();
+// 创建子网
+const handleCreateSubnet = (row: any) => {
+  addRef.value.open({ aws_account_id: row.account_id });
+};
+// 创建用户回调
+const getCloseCallBack = () => {
+  getData();
 };
 </script>
 <style lang="scss" scoped>

@@ -49,7 +49,7 @@
   <div class="subnet_list">
     <el-table style="height: calc(100vh - 320px); overflow: auto" :data="tableData" v-loading="loading">
       <el-table-column type="index" label="序号" width="60" />
-      <el-table-column prop="id" label="id">
+      <el-table-column prop="id" label="id" width="100">
         <template #default="{ row }">
           <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
             {{ row.id }}
