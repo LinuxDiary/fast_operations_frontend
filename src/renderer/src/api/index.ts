@@ -725,3 +725,35 @@ export const version = {
     return request.post('/client-version/delete/' + data);
   },
 };
+export const builder ={
+  getList: (data: any): Promise<any> => {
+    return request.post('/builder/builder/list', data);
+  },
+  create: (data: any): Promise<any> => {
+    return request.post('/builder/addBuilder', data);
+  },
+  update: (data: any): Promise<any> => {
+    return request.post('/builder/update/builder/infor', data);
+  },
+  delete: (data: any): Promise<any> => {
+    return request.post('/builder/remove/' + data.id, data);
+  },
+  detail: (data: any): Promise<any> => {
+    return request.get('/builder/builder/details/' + data.id);
+  },
+  addTask: (data: any): Promise<any> => {
+    return request.post('/builder/addTask', data);
+  },
+  upload: (data: any): Promise<any> => {
+    return request.post('/builder/upload', data);
+  },
+  report: (data: any): Promise<any> => {
+    return request.post('/builder/report', data);
+  },
+  log: (data: any): Promise<any> => {
+    return request.post('/builder/log', data);
+  },
+  taskList: (data: any): Promise<any> => {
+    return request.post('/builder/tasks/list', data);
+  },
+}

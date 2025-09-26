@@ -16,7 +16,7 @@ defineProps({
   },
 });
 const formatTime = (time: string) => {
-  if (time === '') {
+  if (time === '' || time == '0') {
     return '';
   }
   if (Number.isNaN(Number(time))) {
@@ -26,7 +26,7 @@ const formatTime = (time: string) => {
   }
 };
 const formatEasyTime = (time: string) => {
-  if (time === '') {
+  if (time === '' || time == '0') {
     return '';
   }
   if (Number.isNaN(Number(time))) {

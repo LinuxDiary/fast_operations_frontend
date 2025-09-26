@@ -543,7 +543,7 @@ start_backend() {
     cd "$extract_dir"
 
     if [ -f "../package.json" ]; then
-        cp  ../package.json ./
+        mv  ../package.json ./
     fi
 
     log_info "安装 yarn 依赖..."
@@ -628,8 +628,9 @@ main() {
     create_docker_compose
     start_docker_services
     install_nodejs
-    check_docker_services
+
     start_backend
+    check_docker_services
     #show_deployment_info
 
     log_info "所有部署操作完成！"

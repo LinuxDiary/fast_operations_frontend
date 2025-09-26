@@ -95,7 +95,7 @@ const router = createRouter({
         {
           path: '/cloudBuild',
           name: 'cloudBuild',
-          component: () => import('@/views/cloud/build/index.vue'),
+          component: () => import('@/views/cloud/builderManager/index.vue'),
         },
         {
           path: '/cloudDns',
