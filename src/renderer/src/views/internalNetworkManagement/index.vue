@@ -49,7 +49,7 @@
   <div class="subnet_list">
     <el-table style="height: calc(100vh - 320px); overflow: auto" :data="tableData" v-loading="loading">
       <el-table-column type="index" label="序号" width="60" />
-      <el-table-column prop="id" label="id">
+      <el-table-column prop="id" label="id" width="100">
         <template #default="{ row }">
           <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
             {{ row.id }}
@@ -130,7 +130,7 @@
     <el-pagination
       class="pagination"
       v-model:current-page="queryForm.page"
-      v-model:page-size="queryForm.pageSize"
+      v-model:page-size="queryForm.page_size"
       :total="total"
       :page-sizes="[10, 20, 50, 100]"
       layout="total, sizes, prev, pager, next, jumper"
@@ -156,7 +156,7 @@ const queryForm = reactive({
   tags: [],
   active: '',
   page: 1,
-  pageSize: 10,
+  page_size: 10,
 });
 
 // 获取AWS账号列表
@@ -179,7 +179,7 @@ const addRef = ref();
 const handleCreateSubnet = () => {
   addRef.value.open({ aws_account_id: selectedAccount.value });
 };
-// 创建用户回调
+// 创建子网回调
 const getCloseCallBack = () => {
   getSubnetList();
 };
@@ -279,7 +279,7 @@ const handleReset = () => {
 };
 // 分页方法
 const handleSizeChange = (val: number) => {
-  queryForm.pageSize = val;
+  queryForm.page_size = val;
   getSubnetList();
 };
 const handleCurrentChange = (val: number) => {

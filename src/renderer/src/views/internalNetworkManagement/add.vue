@@ -100,7 +100,7 @@
       </div>
       <template #footer>
         <el-button @click="drawer = false">取消</el-button>
-        <el-button type="primary" @click="handleConfirm">确定</el-button>
+        <el-button type="primary" :loading="loading" :disabled="loading" @click="handleConfirm">确定</el-button>
       </template>
     </el-drawer>
   </div>
@@ -115,6 +115,7 @@ import { internalNetwork } from '@/api/internal';
 import { recommendSubnets, recommendPrefix } from '@/utils/subnet';
 
 const drawer = ref(false);
+const loading = ref(false);
 
 const title = ref('新建');
 
@@ -170,6 +171,8 @@ const handleConfirm = async () => {
       return;
     }
 
+    loading.value = true;
+
     const data = {
       ...serverData.value,
     };
@@ -182,6 +185,8 @@ const handleConfirm = async () => {
   } catch (error) {
     console.log(error);
     ElMessage.error('创建失败');
+  } finally {
+    loading.value = false;
   }
 };
 // VPC列表数据
