@@ -4,8 +4,7 @@
   "description": "快速运维桌面应用",
   "main": "./out/main/index.js",
   "license": "MIT",
-  "author": "example.com",
-  "homepage": "https://electron-vite.org",
+  "author": "fast-operations-frontend",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",

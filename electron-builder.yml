@@ -1,5 +1,5 @@
-appId: com.electron.app
-productName: fast-test
+appId: com.false.operations.app
+productName: fast-operations
 directories:
   buildResources: build
 files:
@@ -14,7 +14,7 @@ files:
 asarUnpack:
   - resources/**
 win:
-  executableName: fast-test
+  executableName: fast-operations
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
