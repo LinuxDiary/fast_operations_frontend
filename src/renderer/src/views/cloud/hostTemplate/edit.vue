@@ -40,7 +40,7 @@ const selectedImageArchitecture = ref<string>('');
 const validateFormData = () => {
   const requiredFields = [
     { key: 'name', label: '名称' },
-    { key: 'image_id', label: '系统' },
+    { key: 'image_des', label: '系统' },
     { key: 'instance_type', label: '实例类型' },
     // { key: 'security_group_ids', label: '策略安全组' },
     { key: 'ssd_size', label: '磁盘大小' },
@@ -146,7 +146,7 @@ defineExpose({
         <span class="form-title required">选择系统</span>
         <el-form-item label="系统：">
           <SystemSelector
-            v-model="serverData.image_id"
+            v-model="serverData.image_des"
             :aws_account_id="serverData.aws_account_id"
             @system-change="handleSystemChange"
           />

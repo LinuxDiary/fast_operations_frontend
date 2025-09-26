@@ -6,7 +6,7 @@
           <el-form-item label="账号">
             <SelectAccount v-model="searchForm.aws_account_id" @change="handleSearchClick" type="id" />
           </el-form-item>
-          <el-form-item label="名称">
+          <!-- <el-form-item label="名称">
             <el-input
               style="width: 200px"
               v-model="searchForm.name"
@@ -14,7 +14,7 @@
               clearable
               @keyup.enter="handleSearchClick"
             ></el-input>
-          </el-form-item>
+          </el-form-item> -->
           <el-form-item label="描述">
             <el-input
               style="width: 200px"
@@ -57,7 +57,7 @@
           class="host-table"
           @cell-dblclick="updateClientConfigHandler"
         >
-          <el-table-column prop="name" label="名称"></el-table-column>
+          <!-- <el-table-column prop="name" label="名称"></el-table-column> -->
           <el-table-column prop="description" label="描述" show-overflow-tooltip></el-table-column>
           <el-table-column prop="name" label="创建时间">
             <template #default="{ row }">

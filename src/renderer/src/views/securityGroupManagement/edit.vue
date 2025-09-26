@@ -80,13 +80,16 @@ getProjectList();
 const validateFormData = () => {
   // 通用必填字段
   const commonFields = [
-    { key: 'name', label: '输入名称' },
+    { key: 'description', label: '输入描述' },
     { key: 'type', label: '选择类型' },
     { key: 'aws_account_id', label: '选择用户' },
     { key: 'rules', label: '输入规则' },
-    { key: 'description', label: '输入描述' },
   ];
-
+  // 描述只能是英文
+  if(serverData.value.description && !/^[a-zA-Z0-9\s]*$/.test(serverData.value.description)) {
+    ElMessage.warning('描述只能是英文');
+    return false;
+  }
   const typeSpecificFields = [{ key: 'aws_account_id', label: '用户' }];
 
   // 校验通用字段
@@ -188,9 +191,9 @@ defineExpose({
     <el-drawer v-model="drawer" :title="title + '安全组'" size="900px" class="cloud-host-edit-drawer">
       <div v-loading="loading">
         <div class="form-warp">
-          <span class="form-title required">名称</span>
+          <span class="form-title required">描述</span>
           <el-form-item>
-            <el-input v-model="serverData.name" placeholder="请输入名称" />
+            <el-input v-model="serverData.description" placeholder="请输入描述（只支持英文）" />
           </el-form-item>
         </div>
         <div class="form-warp">
@@ -324,12 +327,12 @@ defineExpose({
             </div>
           </el-form-item>
         </div>
-        <div class="form-warp">
+        <!-- <div class="form-warp">
           <span class="form-title required">描述</span>
           <el-form-item>
             <el-input v-model="serverData.description" placeholder="请输入描述" />
           </el-form-item>
-        </div>
+        </div> -->
         <div class="form-warp">
           <span class="form-title">标签</span>
           <el-form-item>

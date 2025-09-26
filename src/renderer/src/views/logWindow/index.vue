@@ -671,8 +671,8 @@ onUnmounted(() => {
 }
 
 .output-card {
-  flex: 1;
-  min-height: 200px;
+  min-height: 400px;
+  // height: 400px;
   display: flex;
   flex-direction: column;
 
@@ -695,7 +695,7 @@ onUnmounted(() => {
 
   .output-content {
     padding: 12px;
-    height: calc(100vh - 680px);
+    height: 400px;
     overflow-y: auto;
     background-color: #1e1e1e;
     color: #d4d4d4;

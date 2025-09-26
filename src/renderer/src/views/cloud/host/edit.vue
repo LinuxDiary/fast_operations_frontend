@@ -58,7 +58,7 @@ const validateFormData = () => {
     { key: 'name', label: '名称' },
     { key: 'account_id', label: '用户' },
     { key: 'key_id', label: '密钥' },
-    { key: 'image_id', label: '系统' },
+    { key: 'image_des', label: '系统' },
     { key: 'instance_type', label: '实例类型' },
     { key: 'max_count', label: '创建数量' },
     // { key: 'security_group_ids', label: '策略安全组' },
@@ -79,6 +79,7 @@ const validateFormData = () => {
  * @param imageInfo 选中的镜像信息
  */
 const handleSystemChange = (imageInfo: any) => {
+  console.log('imageInfo', imageInfo);
   if (imageInfo && imageInfo.Architecture) {
     selectedImageArchitecture.value = imageInfo.Architecture;
     // 清空当前选择的实例类型，因为架构可能不匹配
@@ -134,6 +135,9 @@ const handleConfirm = async () => {
     windowCommunication.sendOperationComplete('main', 'project-save', true, {
       operation: isEdit.value ? 'update' : 'create',
     });
+    windowCommunication.sendOperationComplete('cloud-host', 'project-save', true, {
+      operation: isEdit.value ? 'update' : 'create',
+    });
     setTimeout(() => {
       if (window.electronAPI) {
         window.electronAPI.closeCurrentWindow();
@@ -147,19 +151,28 @@ const handleConfirm = async () => {
   }
 };
 const systemSelectorRef = useTemplateRef('systemSelectorRef');
+const instanceTypeRef = useTemplateRef('instanceTypeRef');
 const handleTemplateChange = async (val: any) => {
-  console.log(val);
-  serverData.value.image_id = val.image_id;
-  serverData.value.instance_type = val.instance_type;
-  serverData.value.name = val.name;
-  serverData.value.size = val.ssd_size;
-  serverData.value.tags = val.tags;
-
-  // 当image_id变化时，获取对应的镜像信息
-  if (val.image_id) {
-    await systemSelectorRef.value?.fetchImageInfo(val.image_id);
+  // serverData.value.image_id = val.image_id || '';
+  if (val) {
+    serverData.value.image_decs = val.image_decs;
+    serverData.value.instance_type = val.instance_type;
+    serverData.value.name = val.name;
+    serverData.value.size = val.ssd_size;
+    serverData.value.tags = val.tags;
+    if (val.image_id) {
+      // await systemSelectorRef.value?.fetchImageInfo(val.image_id);
+    }
+    if (val.image_des) {
+      await systemSelectorRef.value?.fetchDecsImageInfo(val.image_des);
+    }
+    if (val.instance_type) {
+      await instanceTypeRef.value?.getSelectedInstanceTypeDetail(val.instance_type);
+    }
   }
 };
+
+// 当image_id变化时，获取对应的镜像信息
 
 const emit = defineEmits(['close']);
 defineExpose({
@@ -267,7 +280,7 @@ defineExpose({
         <el-form-item label="系统：">
           <SystemSelector
             ref="systemSelectorRef"
-            v-model="serverData.image_id"
+            v-model="serverData.image_des"
             @system-change="handleSystemChange"
             :disabled="serverData.template_id"
           />
@@ -281,7 +294,8 @@ defineExpose({
           <InstanceTypeSelector
             v-model="serverData.instance_type"
             :architecture-filter="selectedImageArchitecture"
-            :disabled="serverData.template_id"
+            :disabled="serverData.template_id || !serverData.image_des"
+            ref="instanceTypeRef"
           />
         </el-form-item>
       </div>
@@ -314,7 +328,7 @@ defineExpose({
   </el-row>
 
   <div class="comfirm-buttom">
-    <el-button type="primary" @click="handleConfirm" :loading="createLoading">保持并关闭窗口</el-button>
+    <el-button type="primary" @click="handleConfirm" :loading="createLoading">创建</el-button>
   </div>
 </template>
 

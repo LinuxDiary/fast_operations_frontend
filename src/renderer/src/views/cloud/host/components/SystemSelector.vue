@@ -94,7 +94,7 @@
         </div>
 
         <!-- 数据列表 -->
-        <div class="dialog-content" >
+        <div class="dialog-content">
           <vxe-toolbar ref="toolbarRef" :refresh="{ queryMethod: applyAdvancedFilter }" custom>
             <template #buttons>
               <vxe-button @click="openFilterDialog" icon="vxe-icon-funnel" content="筛选设置"></vxe-button>
@@ -109,7 +109,6 @@
             id="systemSelectorStorage"
             height="500"
             @cell-click="handleCellClick"
-            @current-change="handleCurrentChange"
             @sort-change="handleSortChange"
             class="image-table"
             :custom-config="customConfig"
@@ -166,14 +165,13 @@
 
             <vxe-column field="RootDeviceType" title="根设备类型" sortable width="120"></vxe-column>
 
-            <vxe-column field="RootDeviceName"
+            <vxe-column
+              field="RootDeviceName"
               title="根设备名称"
               sortable
               width="120"
               show-overflow="tooltip"
             ></vxe-column>
-
-
 
             <vxe-column field="EnaSupport" title="ENA支持" sortable width="100">
               <template #default="{ row }">
@@ -243,7 +241,7 @@
       <template #footer>
         <div class="dialog-footer">
           <el-button @click="dialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="confirmSelection" :disabled="!selectedImageId"> 确定 </el-button>
+          <el-button type="primary" @click="confirmSelection"> 确定 </el-button>
         </div>
       </template>
     </el-dialog>
@@ -407,7 +405,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, reactive, defineAsyncComponent, nextTick } from 'vue';
 import { ArrowDown } from '@element-plus/icons-vue';
-import { searchAmiList } from '@/api';
+import { ec2instance, searchAmiList } from '@/api';
 import { ElMessage } from 'element-plus';
 import {
   VxeTable,
@@ -484,7 +482,7 @@ const filterDialogVisible = ref(false);
 const imageList = ref<any[]>([]);
 const totalCount = ref(0);
 const loading = ref(false);
-const selectedImageId = ref('');
+const selectedImageDesc = ref('');
 const selectedImage = ref<any>(null);
 const currentPage = ref(1);
 const pageSize = ref(20);
@@ -534,7 +532,7 @@ const systemTypeMap: Record<string, string> = {
 };
 const displayValue = computed(() => {
   if (selectedImage.value) {
-    return selectedImage.value.ImageId;
+    return selectedImage.value.Description;
   }
   return '';
 });
@@ -562,8 +560,26 @@ const fetchImageInfo = async (imageId: string) => {
   }
   return '';
 };
+const fetchDecsImageInfo = async (imageDesc: string) => {
+  try {
+    // 构建查询参数，根据ImageId查找镜像
+    const response = await ec2instance.imageDetail({ image_des: imageDesc });
+
+    if (response) {
+      selectedImage.value = response.image;
+      selectedImageDesc.value = response.image.Description;
+      // 触发SystemSelector组件的system-change事件
+    } else {
+      console.warn('未找到对应的镜像信息:', imageDesc);
+    }
+  } catch (error) {
+    console.error('获取镜像信息失败:', error);
+  }
+  return '';
+};
 defineExpose({
   fetchImageInfo,
+  fetchDecsImageInfo,
 });
 
 // 筛选选项
@@ -659,7 +675,7 @@ const processedImages = computed(() => {
 
     // 选择创建时间最新的镜像作为代表
     const latestImage = sortedImages[0];
-    const groupName = description
+    const groupName = description;
 
     // 合并相同Description的镜像，使用最新的镜像数据
     result.push({
@@ -851,26 +867,38 @@ const handleTypeChange = (type: string) => {
 };
 
 const handleCellClick = ({ row }: any) => {
-  selectedImageId.value = row.ImageId;
-  selectedImage.value = row;
+  // selectedImageId.value = row.Description;
+  // selectedImage.value = row;
   // 设置单选框选中状态
   if (tableRef.value) {
     tableRef.value.setRadioRow(row);
   }
+  // emit('update:modelValue', selectedImage.value.ImageId);
+  // emit('system-change', selectedImage.value);
 };
 
-const handleCurrentChange = ({ row }: any) => {
-  if (row) {
-    selectedImageId.value = row.ImageId;
-    selectedImage.value = row;
-  }
-};
+// const handleCurrentChange = ({ row }: any) => {
+//   if (row) {
+//     selectedImageDesc.value = row.ImageId;
+//     selectedImage.value = row;
+//   }
+// };
 
 const confirmSelection = () => {
-  if (selectedImage.value) {
-    emit('update:modelValue', selectedImage.value.ImageId);
-    emit('system-change', selectedImage.value);
+  let selectedRow: any = null;
+  if (tableRef.value) {
+    selectedRow = tableRef.value.getRadioRecord(true);
+  }
+  if (selectedRow) {
+    selectedImage.value = selectedRow;
+    selectedImageDesc.value = selectedRow.Description;
+    emit('update:modelValue', selectedRow.Description);
+    emit('system-change', selectedRow);
     dialogVisible.value = false;
+  } else {
+    dialogVisible.value = false;
+    // selectedImage.value = null;
+    // selectedImageId.value = '';
   }
 };
 
@@ -961,9 +989,7 @@ const getStorageInfo = (row: any): string => {
   }
 
   // 查找根设备的存储信息
-  const rootDevice = row.BlockDeviceMappings.find((device: any) =>
-    device.Ebs && device.Ebs.VolumeSize
-  );
+  const rootDevice = row.BlockDeviceMappings.find((device: any) => device.Ebs && device.Ebs.VolumeSize);
 
   if (rootDevice && rootDevice.Ebs) {
     const size = rootDevice.Ebs.VolumeSize;
@@ -972,9 +998,7 @@ const getStorageInfo = (row: any): string => {
   }
 
   // 如果没找到EBS设备，检查是否有其他存储信息
-  const storageDevices = row.BlockDeviceMappings.filter((device: any) =>
-    device.Ebs || device.VirtualName
-  );
+  const storageDevices = row.BlockDeviceMappings.filter((device: any) => device.Ebs || device.VirtualName);
 
   if (storageDevices.length > 0) {
     return `${storageDevices.length}个设备`;
@@ -1118,7 +1142,7 @@ watch(
     if (newValue && imageList.value.length > 0) {
       const item = imageList.value.find(item => item.image?.ImageId === newValue);
       if (item && item.image) {
-        selectedImageId.value = newValue;
+        selectedImageDesc.value = newValue;
         selectedImage.value = item.image;
       }
     }

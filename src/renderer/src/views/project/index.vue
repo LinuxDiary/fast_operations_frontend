@@ -120,7 +120,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { cloneProject, deleteProject, getProjectList, importProject } from '@/api';
 import { useClipboard } from '@vueuse/core';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
-import { SourceType, useDownloadStore } from '@/stores/download';
+import { SourceType } from '@/stores/download';
 import TagSelector from '@/components/TagSelector/index.vue';
 import { formatDate } from '@/utils/date';
 import { windowCommunication } from '@/utils/windowCommunication';
@@ -130,17 +130,14 @@ const tableRef = ref();
 const tableLoading = ref(false);
 
 const { copy } = useClipboard({ legacy: true }); // 复制
-const downloadStore = useDownloadStore(); // 下载管理
 const windowManagerStore = useWindowManagerStore(); // 窗口管理
 const total = ref(0);
 const query = ref({
   page: 1,
   size: 100,
 });
-const editClientConfigRef = ref();
 
 const clientConfigDate = ref<any>([]);
-const detailRef = ref();
 
 // 批量选择相关
 const selectedIds = ref<string[]>([]);
@@ -252,10 +249,6 @@ const updateClientConfigHandler = (row: any) => {
     console.error('打开详情窗口异常:', error);
     ElMessage.error('打开详情窗口异常');
   }
-};
-// 创建项目回调
-const getCloseCallBack = () => {
-  getData();
 };
 
 const handleDelete = async (key: string) => {

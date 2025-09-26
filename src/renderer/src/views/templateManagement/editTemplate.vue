@@ -142,7 +142,7 @@ const getProjectDetail = async (id: number) => {
           children: resource.type === 'directory' ? [] : undefined,
           parent: undefined
         }));
-        
+
         await selectResourceRef.value.syncSelectedTags(treeNodeData);
         console.log('直接使用selectedResources数据进行回显:', treeNodeData);
       }
@@ -306,6 +306,9 @@ const handleConfirm = async () => {
       windowCommunication.sendOperationComplete('main', 'project-save', true, {
         operation: isEdit.value ? 'update' : 'create',
       });
+      windowCommunication.sendOperationComplete('project-manage', 'project-save', true, {
+        operation: isEdit.value ? 'update' : 'create',
+      });
       setTimeout(() => {
         if (window.electronAPI) {
           window.electronAPI.closeCurrentWindow();
@@ -318,6 +321,9 @@ const handleConfirm = async () => {
         await template.create(params);
       }
       windowCommunication.sendOperationComplete('main', 'template-save', true, {
+        operation: isEdit.value ? 'update' : 'create',
+      });
+      windowCommunication.sendOperationComplete('template-manage', 'template-save', true, {
         operation: isEdit.value ? 'update' : 'create',
       });
       setTimeout(() => {

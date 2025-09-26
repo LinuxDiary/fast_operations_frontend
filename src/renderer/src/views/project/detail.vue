@@ -165,7 +165,6 @@ import {
   getServerList,
   project,
   runProject,
-  template,
 } from '@/api';
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
 import { computed, onMounted, onUnmounted, ref } from 'vue';

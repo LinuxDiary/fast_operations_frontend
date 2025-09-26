@@ -234,6 +234,10 @@ const handleAddScriptConfirm = async () => {
       operation: isEdit.value ? 'update' : 'create',
       scriptId: formData.id,
     });
+    windowCommunication.sendOperationComplete('script-manage', 'script-save', true, {
+      operation: isEdit.value ? 'update' : 'create',
+      scriptId: formData.id,
+    });
     setTimeout(() => {
       if (window.electronAPI) {
         window.electronAPI.closeCurrentWindow();

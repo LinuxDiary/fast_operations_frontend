@@ -128,8 +128,8 @@ export const getCommandDetail = (data: any): Promise<any> => {
 };
 
 //云主机
-export const getInstanceType = (): Promise<any> => {
-  return request.get(`/ec2instance/instance_type/list`);
+export const getInstanceType = (data: any): Promise<any> => {
+  return request.post(`/ec2instance/instance_type/list`, data);
 };
 export const searchAmiList = (data: any): Promise<any> => {
   return request.post(`/ec2instance/ami`, data);
@@ -681,6 +681,12 @@ export const ec2instance = {
   },
   createByTemplate: (data: any): Promise<any> => {
     return request.post('/ec2instance/instance/create-by-template', data);
+  },
+  instanceTypeDetail: (data: any): Promise<any> => {
+    return request.post(`/ec2instance/instance/type/details/${data}`);
+  },
+  imageDetail: (data: any): Promise<any> => {
+    return request.post(`/ec2instance/image/details/desc`, data);
   },
 };
 export const hostTemplate = {

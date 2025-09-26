@@ -116,13 +116,13 @@
       <el-form-item label="名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入名称" />
       </el-form-item>
-      <el-form-item label="URL" prop="url">
-        <el-input v-model="formData.url" placeholder="请输入URL" />
+      <el-form-item label="云打包服务地址" prop="url">
+        <el-input v-model="formData.url" placeholder="请输入云打包服务地址" />
       </el-form-item>
-      <el-form-item label="Self URL" prop="self_url">
-        <el-input v-model="formData.self_url" placeholder="请输入Self URL" />
+      <el-form-item label="本服务地址" prop="self_url">
+        <el-input v-model="formData.self_url" placeholder="请输入本服务地址" />
       </el-form-item>
-      <el-form-item label="API Key" prop="api_key">
+      <el-form-item label="密钥" prop="api_key">
         <el-input v-model="formData.api_key" placeholder="请输入API Key" />
       </el-form-item>
       <el-form-item label="描述" prop="description">

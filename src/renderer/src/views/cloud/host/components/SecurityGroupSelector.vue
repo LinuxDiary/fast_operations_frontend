@@ -41,7 +41,7 @@
           <div class="option-main">
             <div class="security-group-wrap">
               <div class="security-group-name">
-                <span class="option-name">{{ item.group_name || item.name || item.group_id }}</span>
+                <span class="option-name">{{ item.description  || item.group_id }}</span>
                 <el-tooltip effect="light" placement="top">
                   <template #content>
                     <div v-for="tag in item.tags" :key="tag">
