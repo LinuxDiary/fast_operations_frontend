@@ -11,7 +11,7 @@ stages:
   - build
   - release
 
-# 全局变量（可根据系统调整打包目标，如 windows、mac、linux）
+# 全局变量
 variables:
   # Electron 和 Yarn 的镜像配置
   ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
@@ -25,7 +25,7 @@ workflow:
   rules:
     # 仅在 main 分支或存在 Git Tag 时运行
     - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: "$CI_COMMIT_TAG"
+    - if: '$CI_COMMIT_TAG'
 
 # --------------------------------------------------------------------------
 # 2. 默认配置 & 可复用脚本块
@@ -61,20 +61,10 @@ build:
   cache:
     key: "${CI_COMMIT_REF_SLUG}-node-modules"
     paths:
+      - .yarn-cache/
       - node_modules/
   before_script:
-    # 安装系统依赖（RHEL/CentOS系镜像需补充，否则打包失败）
-    # - dnf install -y git python3 make gcc-c++ kernel-devel
-    # 设置镜像源
-    - npm install -g yarn
-    - yarn config set registry https://registry.npmmirror.com
-    - yarn config set electron_mirror https://npmmirror.com/mirrors/electron/
-    - yarn config set electron_builder_binaries_mirror https://npmmirror.com/mirrors/electron-builder-binaries/
-    # 安装项目依赖（依赖缓存机制而非 artifacts）
-    - echo "开始安装项目依赖..."
-    - yarn install --frozen-lockfile --network-timeout 300000
-    - echo "依赖安装完成，验证 electron-vite 是否可用..."
-    - npx electron-vite --version || echo "electron-vite 版本检查失败，但继续执行"
+    - *yarn_install_script # 复用安装脚本
   script:
     - echo "🚀 开始构建流程..."
     # 确定版本号并写入 .env 文件，传递给 release 阶段
@@ -102,56 +92,12 @@ release:
     - job: build
       artifacts: true # 明确声明需要 build 任务的产物
   before_script:
-    # 安装必要工具（使用apt-get替代dnf，因为release-cli镜像基于Debian）
-    - apt-get update && apt-get install -y curl jq
+    - sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
+    - apk add --no-cache curl jq
   script:
-    - echo "当前分支：$CI_COMMIT_BRANCH"
-    - echo "当前 Tag：$CI_COMMIT_TAG"
-    - echo "Job ID：$CI_JOB_ID"
-    - echo "项目 URL：$CI_PROJECT_URL"
-    # 1. 列出dist-electron-new目录下的所有产物（确认打包结果）
-    - ls -la dist-electron-new/
-    - echo "找到以下构建产物："
-    - find dist-electron-new/ -type f -name "*.exe" -o -name "*.dmg" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.yml" -o -name "*.blockmap" | sort
-
-    # 2. 准备发布资产链接（包含安装包和自动更新文件）
     - |
-      ASSETS_LINKS=""
-      # 处理安装包文件
-      for file in dist-electron-new/*.{exe,dmg,AppImage,deb}; do
-        if [ -f "$file" ]; then
-          filename=$(basename "$file")
-          echo "准备发布安装包: $filename"
-          ASSETS_LINKS="$ASSETS_LINKS --assets-link name=$filename,url=${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/$filename"
-        fi
-      done
-
-      # 处理自动更新相关文件（latest.yml, blockmap等）
-      for file in dist-electron-new/*.{yml,blockmap}; do
-        if [ -f "$file" ]; then
-          filename=$(basename "$file")
-          echo "准备发布更新文件: $filename"
-          ASSETS_LINKS="$ASSETS_LINKS --assets-link name=$filename,url=${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/$filename"
-        fi
-      done
-
-      # 处理可能的其他更新文件（如.nupkg, .zip等）
-      for file in dist-electron-new/*.{nupkg,zip}; do
-        if [ -f "$file" ]; then
-          filename=$(basename "$file")
-          echo "准备发布更新包: $filename"
-          ASSETS_LINKS="$ASSETS_LINKS --assets-link name=$filename,url=${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/$filename"
-        fi
-      done
-
-      echo "资产链接: $ASSETS_LINKS"
-
-    # 3. 创建GitLab Release
-    - |
-      release-cli create \
-        --name "快速运维 v${APP_VERSION}" \
-        --tag-name "${CI_COMMIT_TAG:-v${APP_VERSION}}" \
-        --description "# 快速运维桌面应用 v${APP_VERSION}
+      cat > release.md <<EOF
+      # 快速运维桌面应用 v${APP_VERSION}\n\n* **构建时间**: $(date -u '+%Y-%m-%d %H:%M:%S UTC')\n* **流水线**: ${CI_PIPELINE_URL}
 
       ## 📦 安装包下载
 
@@ -204,20 +150,61 @@ release:
 
       **更新服务器配置**
       - 更新检查URL: ${CI_PROJECT_URL}/-/releases/latest
-      - 文件下载URL: ${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/" \
-        $ASSETS_LINKS
+      - 文件下载URL: ${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/
+      EOF
 
-  # 上传构建产物作为Job artifacts，便于手动下载
-  artifacts:
-    name: "fast-operations-v${APP_VERSION}-${CI_COMMIT_SHA:0:8}"
-    paths:
-      - dist-electron-new/
-    expire_in: 30 days
-    reports:
-      # 生成发布报告
-      dotenv: release.env
-  after_script:
-    # 生成发布环境变量文件
-    - echo "RELEASE_VERSION=${APP_VERSION}" > release.env
-    - echo "RELEASE_TAG=${CI_COMMIT_TAG}" >> release.env
-    - echo "RELEASE_URL=${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}" >> release.env
+    - |
+      echo "🚀 开始发布流程，版本: ${APP_VERSION}"
+
+      PACKAGE_REGISTRY_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/fast_operation/${APP_VERSION}"
+
+      # 检查构建产物目录
+      if [ ! -d "dist-electron-new" ] || [ -z "$(ls -A dist-electron-new)" ]; then
+        echo "❌ 错误: 构建产物目录 'dist-electron-new' 不存在或为空。"
+        exit 1
+      fi
+
+      # 初始化资产链接数组
+      ASSETS_LINKS_JSON="[]"
+      
+      # 遍历构建产物目录中的文件
+      for file in dist-electron-new/*; do
+        if [ -f "$file" ]; then
+          BASENAME=$(basename "$file")
+          echo "  -> 正在上传: $BASENAME"
+          echo "  -> 上传到: ${PACKAGE_REGISTRY_URL}/${BASENAME}"
+
+          curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/${BASENAME}"
+          
+          LINK_TYPE="other"
+          if echo "$BASENAME" | grep -E '\.(exe|dmg|AppImage|deb)$' > /dev/null; then
+            LINK_TYPE="package"
+          fi
+          
+          # 构建JSON对象并添加到数组中
+          NEW_LINK=$(jq -n --arg name "$BASENAME" --arg url "${PACKAGE_REGISTRY_URL}/${BASENAME}" --arg type "$LINK_TYPE" '{name: $name, url: $url, link_type: $type}')
+          echo -e "\n### $BASENAME\n- **下载链接**: ${PACKAGE_REGISTRY_URL}/${BASENAME}" >> release.md
+          ASSETS_LINKS_JSON=$(echo "$ASSETS_LINKS_JSON" | jq --argjson new_link "$NEW_LINK" '. += [$new_link]')
+        fi
+      done
+
+      if [ -z "$ASSETS_LINKS_JSON" ] || [ "$ASSETS_LINKS_JSON" = "[]" ]; then
+        echo "❌ 错误: 未能生成任何资产链接。"
+        exit 1
+      fi
+
+      echo "生成的资产链接 JSON: $ASSETS_LINKS_JSON"
+      echo "✅ 资产链接 JSON 生成成功。"
+
+      # 准备并发送最终的 API 请求
+      TAG_NAME="${CI_COMMIT_TAG:-v${APP_VERSION}}"
+      DESCRIPTION=$(cat release.md)
+      
+      JSON_DATA=$(jq -n --arg name "快速运维 v${APP_VERSION}" --arg tag_name "$TAG_NAME" --arg ref "main" --arg description "$DESCRIPTION" --argjson links "$ASSETS_LINKS_JSON" '{name: $name, tag_name: $tag_name, description: $description, assets: {links: $links}}')
+
+      echo "📢 正在创建 GitLab Release..."
+      echo "JSON 数据: $JSON_DATA"
+      echo "API 请求 URL: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases"
+      curl --request POST --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --header "Content-Type: application/json" --data "$JSON_DATA" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases"
+      
+      echo "🎉 发布成功！"
