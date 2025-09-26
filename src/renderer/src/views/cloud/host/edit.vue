@@ -11,6 +11,7 @@ import SubnetSelector from './components/SubnetSelector.vue';
 import SelectStartupTask from '@/components/selectStartupTask/index.vue';
 import selectHostTemplate from '@/components/selectHostTemplate/index.vue';
 import { windowCommunication } from '@renderer/utils/windowCommunication';
+import AddView from '@/views/internalNetworkManagement/add.vue';
 
 onMounted(() => {
   getAwsAccountListDate();
@@ -171,9 +172,17 @@ const handleTemplateChange = async (val: any) => {
     }
   }
 };
-
-// 当image_id变化时，获取对应的镜像信息
-
+const addRef = ref();
+const subnetSelectorRef = ref();
+// 创建子网
+const handleCreateSubnet = (row: any) => {
+  addRef.value.open({ aws_account_id: row });
+};
+// 创建子网回调
+const getCloseCallBack = () => {
+  // 刷新子网列表
+  subnetSelectorRef.value?.refresh();
+};
 const emit = defineEmits(['close']);
 defineExpose({
   open,
@@ -311,9 +320,16 @@ defineExpose({
     </el-col>
     <el-col :span="12" v-if="serverData.account_id">
       <div class="form-warp">
-        <span class="form-title required">子网</span>
+        <span class="form-title required"
+          >子网<el-button
+            type="primary"
+            style="margin-left: 20px; padding: 10px; height: 16px"
+            @click="handleCreateSubnet(serverData.account_id)"
+            >新建子网</el-button
+          ></span
+        >
         <el-form-item label="子网：">
-          <SubnetSelector v-model="serverData.subnet_id" :aws_account_id="serverData.account_id" />
+          <SubnetSelector ref="subnetSelectorRef" v-model="serverData.subnet_id" :aws_account_id="serverData.account_id" />
         </el-form-item>
       </div>
     </el-col>
@@ -328,8 +344,9 @@ defineExpose({
   </el-row>
 
   <div class="comfirm-buttom">
-    <el-button type="primary" @click="handleConfirm" :loading="createLoading">创建</el-button>
+    <el-button type="primary" @click="handleConfirm" :loading="createLoading">{{ isEdit ? '保存' : '创建' }}</el-button>
   </div>
+  <AddView ref="addRef" @close="getCloseCallBack"></AddView>
 </template>
 
 <style lang="scss" scoped>
