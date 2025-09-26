@@ -8,9 +8,8 @@
 
 # 定义流水线阶段
 stages:
-  - install_deps
-  - build_app
-  - publish_release
+  - build
+  - release
 
 # 全局变量（可根据系统调整打包目标，如 windows、mac、linux）
 variables:
