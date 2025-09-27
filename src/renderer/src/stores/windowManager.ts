@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
+import { safeSerializeParams } from '@/utils/paramSerializer';
 
 /**
  * 窗口管理Store
@@ -39,19 +40,20 @@ export const useWindowManagerStore = defineStore('windowManager', () => {
    */
   const addCallRecord = (params: OpenDetailWindowParams): void => {
     const timestamp = Date.now();
+    const safeParams = safeSerializeParams(params.params) as Record<string, unknown>;
     const record: WindowCallRecord = {
       id: generateId(),
       windowId: params.windowId,
       component: params.component,
       title: params.title,
-      params: { ...params.params },
+      params: safeParams,
       timestamp,
       callTime: formatTime(timestamp),
     };
 
     // 检查是否存在重复记录（相同component和params），如果存在则移除
     const existingIndex = callHistory.value.findIndex(
-      item => item.component === params.component && JSON.stringify(item.params) === JSON.stringify(params.params)
+      item => item.component === params.component && JSON.stringify(item.params) === JSON.stringify(safeParams)
     );
 
     if (existingIndex !== -1) {
@@ -140,11 +142,17 @@ export const useWindowManagerStore = defineStore('windowManager', () => {
         throw new Error('electronAPI.openDetailWindow 不可用');
       }
 
+      // 安全序列化参数
+      const safeParams: OpenDetailWindowParams = {
+        ...params,
+        params: safeSerializeParams(params.params) as Record<string, unknown>
+      };
+
       // 记录调用历史
-      addCallRecord(params);
+      addCallRecord(safeParams);
 
       // 调用原方法
-      const result = await window.electronAPI.openDetailWindow(params);
+      const result = await window.electronAPI.openDetailWindow(safeParams);
 
       return result;
     } catch (error) {

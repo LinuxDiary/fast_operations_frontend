@@ -84,7 +84,7 @@ interface OpenDetailWindowParams {
   windowId: string;
   component: string;
   title: string;
-  params: Record<string, any>;
+  params: Record<string, unknown>;
 }
 
 // 打开详情窗口结果类型
@@ -100,7 +100,7 @@ interface WindowCallRecord {
   windowId: string;
   component: string;
   title: string;
-  params?: Record<string, any>;
+  params: Record<string, unknown>;
   timestamp: number;
   callTime: string;
 }

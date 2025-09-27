@@ -97,6 +97,13 @@ export const availablePages: PageInfo[] = [
     description: '管理内网配置和连接',
   },
   {
+    path: '/awsStatementAnalyze',
+    title: 'aws账单分析',
+    component: 'aws-statement-analyze',
+    icon: 'order',
+    description: '分析AWS账户账单信息',
+  },
+  {
     path: '/integration',
     title: '集成服务管理',
     component: 'integration-manage',
@@ -157,6 +164,7 @@ export const getAllTitles = (): string[] => {
 
 // 路径到组件名的映射
 export const componentMap: Record<string, string> = {
+  '/home': 'home',
   '/serverManage': 'server-manage',
   '/project': 'project-manage',
   '/template': 'template-manage',
@@ -173,6 +181,7 @@ export const componentMap: Record<string, string> = {
   '/account': 'account-manage',
   '/key': 'key-manage',
   '/internalNetworkManagement': 'internal-network-management',
+  '/awsStatementAnalyze': 'aws-statement-analyze',
   '/integration': 'integration-manage',
   '/workOrder': 'work-order',
   '/userManagement': 'user-management',
@@ -184,6 +193,7 @@ export const componentMap: Record<string, string> = {
 
 // 动态组件导入映射
 export const dynamicComponentMap = {
+  home: () => import('@/views/home/index.vue'),
   'project-detail': () => import('@/views/project/detail.vue'),
   'script-create': () => import('@/views/scriptManagement/edit.vue'),
   'script-edit': () => import('@/views/scriptManagement/edit.vue'),
@@ -205,6 +215,7 @@ export const dynamicComponentMap = {
   'account-manage': () => import('@/views/accountManagement/index.vue'),
   'key-manage': () => import('@/views/keyManagement/index.vue'),
   'internal-network-management': () => import('@/views/internalNetworkManagement/index.vue'),
+  'aws-statement-analyze': () => import('@/views/awsStatementAnalyze/index.vue'),
   'integration-manage': () => import('@/views/integrationManagement/index.vue'),
   'work-order': () => import('@/views/workOrder/index.vue'),
   'user-management': () => import('@/views/userManagement/index.vue'),
