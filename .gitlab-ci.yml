@@ -100,7 +100,7 @@ release:
       if [ -n "$CI_COMMIT_TAG" ]; then
         APP_VERSION=$CI_COMMIT_TAG
       else
-        APP_VERSION=$(node -p 'require("./package.json").version')
+        APP_VERSION=$(jq -r .version package.json)
       fi
       echo "应用版本: ${APP_VERSION}"
     - |
