@@ -18,7 +18,7 @@ const pageTypeMap: Record<string, { type: string; description: string }> = {
   '/home': { type: 'home', description: '系统首页和快捷访问' },
   '/serverManage': { type: 'server', description: '管理和监控服务器状态' },
   '/project': { type: 'project', description: '管理项目和部署配置' },
-  '/template': { type: 'document', description: '管理项目模板和配置' },
+  // '/template': { type: 'document', description: '管理项目模板和配置' },
   '/cloudHost': { type: 'cloud', description: '管理云服务器实例' },
   '/cloudSecurity': { type: 'setting', description: '管理安全组和防火墙规则' },
   '/cloudDns': { type: 'connection', description: '管理域名解析配置' },
@@ -52,7 +52,7 @@ const componentMap: Record<string, string> = {
   '/home': 'home',
   '/serverManage': 'server-manage',
   '/project': 'project-manage',
-  '/template': 'template-manage',
+  // '/template': 'template-manage',
   '/cloudHost': 'cloud-host',
   '/cloudSecurity': 'security-manage',
   '/cloudDns': 'cloud-dns',
@@ -109,7 +109,7 @@ export function useRecentItems() {
     }
 
     const existingIndex = recentItems.value.findIndex(item => item.path === path);
-    
+
     const newItem: RecentItem = {
       id: Date.now().toString(),
       title,
@@ -119,20 +119,20 @@ export function useRecentItems() {
       component: component || componentMap[path],
       lastVisited: Date.now()
     };
-    
+
     if (existingIndex !== -1) {
       // 更新现有项目的时间
       recentItems.value.splice(existingIndex, 1);
     }
-    
+
     // 添加到开头
     recentItems.value.unshift(newItem);
-    
+
     // 限制最多保存15个
     if (recentItems.value.length > 15) {
       recentItems.value = recentItems.value.slice(0, 15);
     }
-    
+
     // 保存到本地存储
     saveRecentItems();
   };
@@ -160,7 +160,7 @@ export function useRecentItems() {
     const titleMap: Record<string, string> = {
       '/serverManage': '服务器管理',
       '/project': '项目管理',
-      '/template': '模板管理',
+      // '/template': '模板管理',
       '/cloudHost': '云主机管理',
       '/cloudSecurity': '安全组管理',
       '/cloudDns': '域名解析',

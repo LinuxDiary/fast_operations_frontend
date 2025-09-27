@@ -73,7 +73,7 @@ onMounted(async () => {
   } else if (component === 'script-edit') {
     scriptId.value = id || '';
   }
-
+  console.log('wid:', route.query);
   windowId.value = wId || '';
 
   // 动态加载组件

@@ -9,6 +9,7 @@
       class="subnet-select"
       @change="handleChange"
       clearable
+      placement="bottom"
     >
       <!-- 搜索输入框 -->
       <template #header>
@@ -62,6 +63,9 @@
             </template>
           </el-empty>
         </div>
+      </template>
+      <template #loading>
+        <div style="height: 254px" v-loading="loading"></div>
       </template>
 
       <!-- 加载更多提示 -->
@@ -150,6 +154,7 @@ watch(
  * 获取子网列表
  */
 const getSubnetsList = async (reset = false) => {
+  const nowDate = Date.now();
   if (loading.value || !props.aws_account_id) return;
 
   try {
@@ -185,7 +190,15 @@ const getSubnetsList = async (reset = false) => {
     console.error('获取子网列表失败:', error);
     ElMessage.error('获取子网列表失败');
   } finally {
-    loading.value = false;
+    // if(nowDate===Date.now()){
+    if (Date.now() - nowDate <= 300) {
+      setTimeout(() => {
+        loading.value = false;
+      }, 300);
+    } else {
+      loading.value = false;
+    }
+    // }
   }
 };
 
@@ -332,6 +345,7 @@ defineExpose({
   border-top: 1px solid #e4e7ed;
   color: #909399;
   font-size: 12px;
+  height: 400px;
 }
 
 :deep(.el-select-dropdown__item) {

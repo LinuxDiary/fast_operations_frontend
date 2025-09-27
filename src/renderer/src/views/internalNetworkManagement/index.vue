@@ -7,19 +7,6 @@
             <el-option v-for="item in awsAccounts" :label="item.name" :value="item.id" :key="item.id"> </el-option>
           </el-select>
         </el-form-item>
-        <el-form-item label="">
-          <el-button type="primary" @click="handleCreateSubnet" :disabled="!selectedAccount">新建子网</el-button>
-        </el-form-item>
-      </el-form>
-      <!-- <span class="selector-label">AWS 账号：</span>
-      <el-select v-model="selectedAccount" placeholder="请选择AWS账号" clearable @change="handleAccountChange">
-        <el-option v-for="item in awsAccounts" :label="item.name" :value="item.id" :key="item.id"> </el-option>
-      </el-select>
-
-      <el-button type="primary" @click="handleCreateSubnet" :disabled="!selectedAccount">新建子网</el-button> -->
-    </div>
-    <div>
-      <el-form :inline="true" :model="queryForm">
         <el-form-item label="用户名称">
           <el-input style="width: 200px" v-model="queryForm.name" placeholder="请输入用户名称" clearable />
         </el-form-item>
@@ -31,7 +18,7 @@
           <TagSelector style="width: 100%" v-model="queryForm.tags" type="internalNetwork" />
         </el-form-item>
         <el-form-item label="">
-          <el-radio-group v-model="queryForm.active">
+          <el-radio-group v-model="queryForm.active" @change="getSubnetList(true)">
             <el-radio value="">全部</el-radio>
             <el-radio :value="true">可用</el-radio>
             <el-radio :value="false">不可用</el-radio>
@@ -45,9 +32,14 @@
       </el-form>
     </div>
   </div>
+  <el-form :inline="true">
+    <el-form-item label="">
+      <el-button type="primary" @click="handleCreateSubnet" :disabled="!selectedAccount">新建子网</el-button>
+    </el-form-item>
+  </el-form>
   <!-- 子网列表 -->
   <div class="subnet_list">
-    <el-table style="height: calc(100vh - 320px); overflow: auto" :data="tableData" v-loading="loading">
+    <el-table style="height: calc(100vh - 340px); overflow: auto" :data="tableData" v-loading="loading">
       <el-table-column type="index" label="序号" width="60" />
       <el-table-column prop="id" label="id" width="100">
         <template #default="{ row }">
@@ -308,7 +300,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   // gap: 10px;
-  margin-bottom: 20px;
+  // margin-bottom: 20px;
   .selector-label {
     white-space: nowrap;
     font-size: 14px;

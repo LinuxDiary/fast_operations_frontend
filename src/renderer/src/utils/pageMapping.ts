@@ -22,13 +22,13 @@ export const availablePages: PageInfo[] = [
     description: '管理和监控服务器状态',
   },
   { path: '/project', title: '项目管理', component: 'project-manage', icon: 'project', description: '创建和管理项目' },
-  {
-    path: '/template',
-    title: '模板管理',
-    component: 'template-manage',
-    icon: 'template',
-    description: '管理项目模板和配置',
-  },
+  // {
+  //   path: '/template',
+  //   title: '模板管理',
+  //   component: 'template-manage',
+  //   icon: 'template',
+  //   description: '管理项目模板和配置',
+  // },
   {
     path: '/cloudBuild',
     title: '云打包',
@@ -167,7 +167,7 @@ export const componentMap: Record<string, string> = {
   '/home': 'home',
   '/serverManage': 'server-manage',
   '/project': 'project-manage',
-  '/template': 'template-manage',
+  // '/template': 'template-manage',
   '/cloudBuild': 'cloud-build',
   '/cloudHost': 'cloud-host',
   '/cloudeHostTemplate': 'cloud-host-template',
@@ -200,7 +200,7 @@ export const dynamicComponentMap = {
   // 菜单页面组件映射
   'server-manage': () => import('@/views/server/index.vue'),
   'project-manage': () => import('@/views/project/index.vue'),
-  'template-manage': () => import('@/views/templateManagement/index.vue'),
+  // 'template-manage': () => import('@/views/templateManagement/index.vue'),
   'cloud-build': () => import('@/views/cloud/build/index.vue'),
   'cloud-host': () => import('@/views/cloud/host/index.vue'),
   // 'cloud-awsStatement': () => import('@/views/awsStatement/index.vue'),

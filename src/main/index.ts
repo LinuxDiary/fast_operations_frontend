@@ -100,51 +100,174 @@ function getWindowSizes() {
   const primaryDisplay = screen.getPrimaryDisplay();
   const { width: screenWidth, height: screenHeight } = primaryDisplay.workAreaSize;
 
-  // 根据屏幕尺寸计算窗口尺寸比例
-  const isLargeScreen = screenWidth >= 1920 && screenHeight >= 1080;
-  const isMediumScreen = screenWidth >= 1366 && screenHeight >= 768;
+  // 根据屏幕尺寸分类
+  const is2KOrHigher = screenWidth >= 2560 && screenHeight >= 1440; // 2K及以上
+  const isFullHD = screenWidth >= 1920 && screenHeight >= 1080; // 1080P
+  const isHD = screenWidth >= 1366 && screenHeight >= 768; // 720P及以上
+  
+  // 定义最小窗口尺寸，确保在小屏幕上也有合适的大小
+  const MIN_WINDOW_WIDTH = 1200;
+  const MIN_WINDOW_HEIGHT = 800;
+  const MIN_SHELL_WIDTH = 1000;
+  const MIN_SHELL_HEIGHT = 700;
+  const MIN_DETAIL_WIDTH = 1000;
+  const MIN_DETAIL_HEIGHT = 700;
+  const MIN_UPDATE_WIDTH = 400;
+  const MIN_UPDATE_HEIGHT = 300;
 
-  return {
-    // 主窗口 - 占屏幕的75%
-    main: {
-      width: Math.floor(screenWidth * 0.8),
-      height: Math.floor(screenHeight * 0.8),
-      minWidth: Math.floor(screenWidth * 0.5),
-      minHeight: Math.floor(screenHeight * 0.4),
-    } as WindowSizeConfig,
+  if (is2KOrHigher) {
+    // 2K及以上屏幕：使用原有的比例配置
+    return {
+      main: {
+        width: Math.floor(screenWidth * 0.8),
+        height: Math.floor(screenHeight * 0.8),
+        minWidth: Math.floor(screenWidth * 0.6),
+        minHeight: Math.floor(screenHeight * 0.6),
+      } as WindowSizeConfig,
 
-    // Shell窗口 - 占屏幕的65%
-    shell: {
-      width: Math.floor(screenWidth * 0.65),
-      height: Math.floor(screenHeight * 0.7),
-      minWidth: Math.floor(screenWidth * 0.4),
-      minHeight: Math.floor(screenHeight * 0.3),
-    } as WindowSizeConfig,
+      shell: {
+        width: Math.floor(screenWidth * 0.65),
+        height: Math.floor(screenHeight * 0.7),
+        minWidth: Math.floor(screenWidth * 0.5),
+        minHeight: Math.floor(screenHeight * 0.5),
+      } as WindowSizeConfig,
 
-    // 初始化窗口 - 占屏幕的75%
-    initialization: {
-      width: Math.floor(screenWidth * 0.7),
-      height: Math.floor(screenHeight * 0.7),
-      minWidth: Math.floor(screenWidth * 0.5),
-      minHeight: Math.floor(screenHeight * 0.4),
-    } as WindowSizeConfig,
+      initialization: {
+        width: Math.floor(screenWidth * 0.7),
+        height: Math.floor(screenHeight * 0.7),
+        minWidth: Math.floor(screenWidth * 0.5),
+        minHeight: Math.floor(screenHeight * 0.5),
+      } as WindowSizeConfig,
 
-    // 详情窗口 - 占屏幕的80%
-    detail: {
-      width: Math.floor(screenWidth * 0.7),
-      height: Math.floor(screenHeight * 0.7),
-      minWidth: Math.floor(screenWidth * 0.4),
-      minHeight: Math.floor(screenHeight * 0.3),
-    } as WindowSizeConfig,
+      detail: {
+        width: Math.floor(screenWidth * 0.7),
+        height: Math.floor(screenHeight * 0.7),
+        minWidth: Math.floor(screenWidth * 0.5),
+        minHeight: Math.floor(screenHeight * 0.5),
+      } as WindowSizeConfig,
 
-    // 更新窗口 - 占屏幕的小比例
-    update: {
-      width: Math.floor(screenWidth * 0.25),
-      height: Math.floor(screenHeight * 0.15),
-      minWidth: Math.floor(screenWidth * 0.2),
-      minHeight: Math.floor(screenHeight * 0.1),
-    } as WindowSizeConfig,
-  };
+      update: {
+        width: Math.floor(screenWidth * 0.25),
+        height: Math.floor(screenHeight * 0.15),
+        minWidth: Math.floor(screenWidth * 0.2),
+        minHeight: Math.floor(screenHeight * 0.1),
+      } as WindowSizeConfig,
+    };
+  } else if (isFullHD) {
+    // 1080P屏幕：适度减小比例，但保证最小尺寸
+    return {
+      main: {
+        width: Math.max(Math.floor(screenWidth * 0.85), MIN_WINDOW_WIDTH),
+        height: Math.max(Math.floor(screenHeight * 0.85), MIN_WINDOW_HEIGHT),
+        minWidth: Math.max(Math.floor(screenWidth * 0.65), MIN_WINDOW_WIDTH),
+        minHeight: Math.max(Math.floor(screenHeight * 0.65), MIN_WINDOW_HEIGHT),
+      } as WindowSizeConfig,
+
+      shell: {
+        width: Math.max(Math.floor(screenWidth * 0.75), MIN_SHELL_WIDTH),
+        height: Math.max(Math.floor(screenHeight * 0.75), MIN_SHELL_HEIGHT),
+        minWidth: Math.max(Math.floor(screenWidth * 0.55), MIN_SHELL_WIDTH),
+        minHeight: Math.max(Math.floor(screenHeight * 0.55), MIN_SHELL_HEIGHT),
+      } as WindowSizeConfig,
+
+      initialization: {
+        width: Math.max(Math.floor(screenWidth * 0.75), MIN_DETAIL_WIDTH),
+        height: Math.max(Math.floor(screenHeight * 0.75), MIN_DETAIL_HEIGHT),
+        minWidth: Math.max(Math.floor(screenWidth * 0.55), MIN_DETAIL_WIDTH),
+        minHeight: Math.max(Math.floor(screenHeight * 0.55), MIN_DETAIL_HEIGHT),
+      } as WindowSizeConfig,
+
+      detail: {
+        width: Math.max(Math.floor(screenWidth * 0.75), MIN_DETAIL_WIDTH),
+        height: Math.max(Math.floor(screenHeight * 0.75), MIN_DETAIL_HEIGHT),
+        minWidth: Math.max(Math.floor(screenWidth * 0.55), MIN_DETAIL_WIDTH),
+        minHeight: Math.max(Math.floor(screenHeight * 0.55), MIN_DETAIL_HEIGHT),
+      } as WindowSizeConfig,
+
+      update: {
+        width: Math.max(Math.floor(screenWidth * 0.3), MIN_UPDATE_WIDTH),
+        height: Math.max(Math.floor(screenHeight * 0.2), MIN_UPDATE_HEIGHT),
+        minWidth: Math.max(Math.floor(screenWidth * 0.25), MIN_UPDATE_WIDTH),
+        minHeight: Math.max(Math.floor(screenHeight * 0.15), MIN_UPDATE_HEIGHT),
+      } as WindowSizeConfig,
+    };
+  } else if (isHD) {
+    // 720P及以上屏幕：进一步优化，确保窗口不会太小
+    return {
+      main: {
+        width: Math.max(Math.floor(screenWidth * 0.9), MIN_WINDOW_WIDTH),
+        height: Math.max(Math.floor(screenHeight * 0.9), MIN_WINDOW_HEIGHT),
+        minWidth: Math.max(Math.floor(screenWidth * 0.7), MIN_WINDOW_WIDTH),
+        minHeight: Math.max(Math.floor(screenHeight * 0.7), MIN_WINDOW_HEIGHT),
+      } as WindowSizeConfig,
+
+      shell: {
+        width: Math.max(Math.floor(screenWidth * 0.85), MIN_SHELL_WIDTH),
+        height: Math.max(Math.floor(screenHeight * 0.8), MIN_SHELL_HEIGHT),
+        minWidth: Math.max(Math.floor(screenWidth * 0.65), MIN_SHELL_WIDTH),
+        minHeight: Math.max(Math.floor(screenHeight * 0.6), MIN_SHELL_HEIGHT),
+      } as WindowSizeConfig,
+
+      initialization: {
+        width: Math.max(Math.floor(screenWidth * 0.85), MIN_DETAIL_WIDTH),
+        height: Math.max(Math.floor(screenWidth * 0.8), MIN_DETAIL_HEIGHT),
+        minWidth: Math.max(Math.floor(screenWidth * 0.65), MIN_DETAIL_WIDTH),
+        minHeight: Math.max(Math.floor(screenHeight * 0.6), MIN_DETAIL_HEIGHT),
+      } as WindowSizeConfig,
+
+      detail: {
+        width: Math.max(Math.floor(screenWidth * 0.85), MIN_DETAIL_WIDTH),
+        height: Math.max(Math.floor(screenHeight * 0.8), MIN_DETAIL_HEIGHT),
+        minWidth: Math.max(Math.floor(screenWidth * 0.65), MIN_DETAIL_WIDTH),
+        minHeight: Math.max(Math.floor(screenHeight * 0.6), MIN_DETAIL_HEIGHT),
+      } as WindowSizeConfig,
+
+      update: {
+        width: Math.max(Math.floor(screenWidth * 0.35), MIN_UPDATE_WIDTH),
+        height: Math.max(Math.floor(screenHeight * 0.25), MIN_UPDATE_HEIGHT),
+        minWidth: Math.max(Math.floor(screenWidth * 0.3), MIN_UPDATE_WIDTH),
+        minHeight: Math.max(Math.floor(screenHeight * 0.2), MIN_UPDATE_HEIGHT),
+      } as WindowSizeConfig,
+    };
+  } else {
+    // 小屏幕：使用固定的最小尺寸，确保应用可用
+    return {
+      main: {
+        width: Math.min(screenWidth - 100, MIN_WINDOW_WIDTH),
+        height: Math.min(screenHeight - 100, MIN_WINDOW_HEIGHT),
+        minWidth: Math.min(screenWidth - 200, 1000),
+        minHeight: Math.min(screenHeight - 200, 700),
+      } as WindowSizeConfig,
+
+      shell: {
+        width: Math.min(screenWidth - 100, MIN_SHELL_WIDTH),
+        height: Math.min(screenHeight - 100, MIN_SHELL_HEIGHT),
+        minWidth: Math.min(screenWidth - 200, 900),
+        minHeight: Math.min(screenHeight - 200, 600),
+      } as WindowSizeConfig,
+
+      initialization: {
+        width: Math.min(screenWidth - 100, MIN_DETAIL_WIDTH),
+        height: Math.min(screenHeight - 100, MIN_DETAIL_HEIGHT),
+        minWidth: Math.min(screenWidth - 200, 900),
+        minHeight: Math.min(screenHeight - 200, 600),
+      } as WindowSizeConfig,
+
+      detail: {
+        width: Math.min(screenWidth - 100, MIN_DETAIL_WIDTH),
+        height: Math.min(screenHeight - 100, MIN_DETAIL_HEIGHT),
+        minWidth: Math.min(screenWidth - 200, 900),
+        minHeight: Math.min(screenHeight - 200, 600),
+      } as WindowSizeConfig,
+
+      update: {
+        width: Math.min(screenWidth - 200, MIN_UPDATE_WIDTH),
+        height: Math.min(screenHeight - 200, MIN_UPDATE_HEIGHT),
+        minWidth: Math.min(screenWidth - 300, 350),
+        minHeight: Math.min(screenHeight - 300, 250),
+      } as WindowSizeConfig,
+    };
+  }
 }
 
 // 计算窗口偏移位置

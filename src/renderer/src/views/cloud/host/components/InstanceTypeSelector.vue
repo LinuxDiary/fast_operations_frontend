@@ -51,108 +51,156 @@
               <vxe-button @click="openFilterDialog" icon="vxe-icon-funnel" content="筛选设置"></vxe-button>
             </template>
           </vxe-toolbar>
-          <vxe-table
-            ref="tableRef"
-            :data="allInstanceTypes"
-            :row-config="{ keyField: 'InstanceType', isHover: true }"
-            :column-config="{ resizable: true }"
-            :sort-config="{ multiple: false, remote: true }"
-            id="instanceTypeSelectorStorage"
-            height="500"
-            @cell-click="handleCellClick"
-            @current-change="handleCurrentChange"
-            @sort-change="handleSortChange"
-            class="instance-table"
-            :custom-config="customConfig"
-          >
-            <vxe-column type="radio" width="50" fixed="left"></vxe-column>
+          <div class="table-container">
+            <vxe-table
+              ref="tableRef"
+              :data="allInstanceTypes"
+              :row-config="{ keyField: 'InstanceType', isHover: true }"
+              :column-config="{ resizable: true }"
+              :sort-config="{ multiple: false, remote: true }"
+              id="instanceTypeSelectorStorage"
+              height="100%"
+              @cell-click="handleCellClick"
+              @current-change="handleCurrentChange"
+              @sort-change="handleSortChange"
+              class="instance-table"
+              :custom-config="customConfig"
+            >
+              <vxe-column type="radio" width="50" fixed="left"></vxe-column>
 
-            <vxe-column field="InstanceType" title="实例类型" width="150" show-overflow="tooltip">
-              <template #default="{ row }">
-                <div class="instance-type-cell">
-                  <span class="instance-type-name">{{ row.type.InstanceType }}</span>
-                  <el-tag v-if="row.isCustom" type="success" size="small" style="margin-left: 8px">自定义</el-tag>
-                </div>
-              </template>
-            </vxe-column>
+              <vxe-column field="InstanceType" title="实例类型" width="150" show-overflow="tooltip">
+                <template #default="{ row }">
+                  <div class="instance-type-cell">
+                    <span class="instance-type-name">{{ row.type.InstanceType }}</span>
+                    <el-tag v-if="row.isCustom" type="success" size="small" style="margin-left: 8px">自定义</el-tag>
+                  </div>
+                </template>
+              </vxe-column>
 
-            <vxe-column field="cpuCount" title="CPU" sortable width="100">
-              <template #default="{ row }"> {{ row.cpuCount }} </template>
-            </vxe-column>
-            <vxe-column field="cpuCores" title="核心" sortable width="100">
-              <template #default="{ row }"> {{ row.cpuCores || 0 }} </template>
-            </vxe-column>
+              <vxe-column field="cpuCount" title="CPU" sortable width="100">
+                <template #default="{ row }"> {{ row.cpuCount }} </template>
+              </vxe-column>
+              <vxe-column field="cpuCores" title="核心" sortable width="100">
+                <template #default="{ row }"> {{ row.cpuCores || 0 }} </template>
+              </vxe-column>
 
-            <vxe-column field="sizeInMiB" title="内存" sortable width="100">
-              <template #default="{ row }"> {{ Math.round((row.type.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB </template>
-            </vxe-column>
+              <vxe-column field="sizeInMiB" title="内存" sortable width="100">
+                <template #default="{ row }">
+                  {{ Math.round((row.type.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB
+                </template>
+              </vxe-column>
 
-            <vxe-column field="Manufacturer" title="处理器" width="120" show-overflow="tooltip">
-              <template #default="{ row }"> {{ row.type.ProcessorInfo?.Manufacturer || '未知' }} </template>
-            </vxe-column>
+              <vxe-column field="Manufacturer" title="处理器" width="120" show-overflow="tooltip">
+                <template #default="{ row }"> {{ row.type.ProcessorInfo?.Manufacturer || '未知' }} </template>
+              </vxe-column>
 
-            <vxe-column field="type.ProcessorInfo.SupportedArchitectures" title="架构" width="120">
-              <template #default="{ row }">
-                {{ row.type.ProcessorInfo?.SupportedArchitectures || '未知' }}
-              </template>
-            </vxe-column>
+              <vxe-column field="type.ProcessorInfo.SupportedArchitectures" title="架构" width="120">
+                <template #default="{ row }">
+                  {{
+                    Array.isArray(row.type.ProcessorInfo?.SupportedArchitectures)
+                      ? row.type.ProcessorInfo?.SupportedArchitectures.join(', ')
+                      : row.type.ProcessorInfo?.SupportedArchitectures
+                  }}
+                </template>
+              </vxe-column>
 
-            <vxe-column
-              field="type.NetworkInfo.NetworkPerformance"
-              title="网络性能"
-              width="150"
-              show-overflow="tooltip"
-            ></vxe-column>
+              <vxe-column
+                field="type.NetworkInfo.NetworkPerformance"
+                title="按照SUSE价格"
+                width="150"
+                show-overflow="tooltip"
+              >
+                <template #default="{ row }">
+                  {{ getInstancePrice(row.type.InstanceType, 'SUSE') }}
+                </template>
+              </vxe-column>
+              <vxe-column
+                field="type.NetworkInfo.NetworkPerformance"
+                title="按照Linux价格"
+                width="150"
+                show-overflow="tooltip"
+              >
+                <template #default="{ row }">
+                  {{ getInstancePrice(row.type.InstanceType, 'Linux') }}
+                </template>
+              </vxe-column>
+              <!-- <vxe-column
+                field="type.NetworkInfo.NetworkPerformance"
+                title="按照Windows价格"
+                width="150"
+                show-overflow="tooltip"
+              >
+                <template #default="{ row }">
+                  {{ getInstancePrice(row.type.InstanceType, 'Windows') }}
+                </template>
+              </vxe-column> -->
+              <vxe-column
+                field="type.NetworkInfo.NetworkPerformance"
+                title="按照Ubuntu Pro价格"
+                width="150"
+                show-overflow="tooltip"
+              >
+                <template #default="{ row }">
+                  {{ getInstancePrice(row.type.InstanceType, 'Ubuntu Pro') }}
+                </template>
+              </vxe-column>
+              <vxe-column
+                field="type.NetworkInfo.NetworkPerformance"
+                title="网络性能"
+                width="150"
+                show-overflow="tooltip"
+              ></vxe-column>
 
-            <vxe-column field="type.CurrentGeneration" title="代次" width="100">
-              <template #default="{ row }">
-                <el-tag :type="row.type.CurrentGeneration ? 'success' : 'info'" size="small">
-                  {{ row.type.CurrentGeneration ? '最新一代' : '上一代' }}
-                </el-tag>
-              </template>
-            </vxe-column>
+              <vxe-column field="type.CurrentGeneration" title="代次" width="100">
+                <template #default="{ row }">
+                  <el-tag :type="row.type.CurrentGeneration ? 'success' : 'info'" size="small">
+                    {{ row.type.CurrentGeneration ? '最新一代' : '上一代' }}
+                  </el-tag>
+                </template>
+              </vxe-column>
 
-            <vxe-column field="type.FreeTierEligible" title="免费套餐" width="100">
-              <template #default="{ row }">
-                <el-tag v-if="row.type.FreeTierEligible" type="warning" size="small">免费</el-tag>
-                <span v-else class="text-gray-400">-</span>
-              </template>
-            </vxe-column>
+              <vxe-column field="type.FreeTierEligible" title="免费套餐" width="100">
+                <template #default="{ row }">
+                  <el-tag v-if="row.type.FreeTierEligible" type="warning" size="small">免费</el-tag>
+                  <span v-else class="text-gray-400">-</span>
+                </template>
+              </vxe-column>
 
-            <vxe-column field="type.InstanceStorageInfo.TotalSizeInGB" title="存储类型" width="150">
-              <template #default="{ row }">
-                {{
-                  row.type.InstanceStorageSupported
-                    ? `${row.type.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD`
-                    : 'EBS存储'
-                }}
-              </template>
-            </vxe-column>
+              <vxe-column field="type.InstanceStorageInfo.TotalSizeInGB" title="存储类型" width="150">
+                <template #default="{ row }">
+                  {{
+                    row.type.InstanceStorageSupported
+                      ? `${row.type.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD`
+                      : 'EBS存储'
+                  }}
+                </template>
+              </vxe-column>
 
-            <vxe-column field="type.SupportedVirtualizationTypes" title="虚拟化类型" width="120">
-              <template #default="{ row }">
-                {{ row.type.SupportedVirtualizationTypes?.join(', ') || '未知' }}
-              </template>
-            </vxe-column>
+              <vxe-column field="type.SupportedVirtualizationTypes" title="虚拟化类型" width="120">
+                <template #default="{ row }">
+                  {{ row.type.SupportedVirtualizationTypes?.join(', ') || '未知' }}
+                </template>
+              </vxe-column>
 
-            <vxe-column field="type.Hypervisor" title="Hypervisor" width="120"></vxe-column>
+              <vxe-column field="type.Hypervisor" title="Hypervisor" width="120"></vxe-column>
 
-            <vxe-column field="type.HibernationSupported" title="休眠支持" width="100">
-              <template #default="{ row }">
-                <el-tag :type="row.type.HibernationSupported ? 'success' : 'info'" size="small">
-                  {{ row.type.HibernationSupported ? '支持' : '不支持' }}
-                </el-tag>
-              </template>
-            </vxe-column>
+              <vxe-column field="type.HibernationSupported" title="休眠支持" width="100">
+                <template #default="{ row }">
+                  <el-tag :type="row.type.HibernationSupported ? 'success' : 'info'" size="small">
+                    {{ row.type.HibernationSupported ? '支持' : '不支持' }}
+                  </el-tag>
+                </template>
+              </vxe-column>
 
-            <vxe-column field="type.DedicatedHostsSupported" title="专用主机" width="100">
-              <template #default="{ row }">
-                <el-tag :type="row.type.DedicatedHostsSupported ? 'success' : 'info'" size="small">
-                  {{ row.type.DedicatedHostsSupported ? '支持' : '不支持' }}
-                </el-tag>
-              </template>
-            </vxe-column>
-          </vxe-table>
+              <vxe-column field="type.DedicatedHostsSupported" title="专用主机" width="100">
+                <template #default="{ row }">
+                  <el-tag :type="row.type.DedicatedHostsSupported ? 'success' : 'info'" size="small">
+                    {{ row.type.DedicatedHostsSupported ? '支持' : '不支持' }}
+                  </el-tag>
+                </template>
+              </vxe-column>
+            </vxe-table>
+          </div>
 
           <!-- 分页 -->
           <div class="pagination-wrapper">
@@ -421,6 +469,7 @@ import { VxeTable, VxeColumn, VxeToolbarInstance, VxeTableInstance, VxeTableProp
 import domZIndex from 'dom-zindex';
 domZIndex.setCurrent(3000);
 
+import priceJson from '@/price/pricing-ap-southeast-2.json';
 // 定义props和emits
 interface Props {
   modelValue?: any;
@@ -454,6 +503,19 @@ watch(
 );
 const emit = defineEmits<Emits>();
 
+// const priceJson
+
+const getInstancePrice = (instanceType: string, type: string) => {
+  try {
+    const instance = priceJson[instanceType].onDemand;
+    const item = instance.find(item => item.platform === type);
+    console.log(item);
+    return `${Number(item?.price).toFixed(4)}${item.currency}`;
+  } catch (error) {
+    return '-';
+  }
+  // return instance
+};
 // 响应式数据
 const dialogVisible = ref(false);
 const filterDialogVisible = ref(false);
@@ -864,6 +926,10 @@ defineExpose({
   }
 
   .dialog-content {
+    flex: 1;
+    .table-container {
+      height: calc(100vh - 300px);
+    }
     .instance-table {
       .instance-type-cell {
         display: flex;
