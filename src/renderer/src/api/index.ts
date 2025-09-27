@@ -145,7 +145,8 @@ export const getSubnets = (aws_account_id: string): Promise<any> => {
 
 // 密钥对
 export const getKeyPairs = (data: any): Promise<any> => {
-  return request.get('/key-pair/list', { params: data });
+  // return request.get('/key-pair/list', { params: data });
+  return request.post('/key-pair/list', data);
 };
 // 创建密钥对
 export const createKeyPairs = (data: any): Promise<any> => {
@@ -376,11 +377,16 @@ interface GetkeyPageParams {
   page?: number;
   pageSize?: number;
   aws_account_id?: number;
+  account_id?: number;
 }
 // 获取密钥列表
+// export const getkeyList = (params: GetkeyPageParams): Promise<any> => {
+//   const queryString = new URLSearchParams(params as any).toString();
+//   return request.get(`/key-pair/list?${queryString}`);
+// };
 export const getkeyList = (params: GetkeyPageParams): Promise<any> => {
-  const queryString = new URLSearchParams(params as any).toString();
-  return request.get(`/key-pair/list?${queryString}`);
+  // const queryString = new URLSearchParams(params as any).toString();
+  return request.post(`/key-pair/list`, params);
 };
 // 上传密钥 密钥管理
 export const uploadSecretKeyManagement = (params: any): Promise<any> => {
@@ -731,7 +737,7 @@ export const version = {
     return request.post('/client-version/delete/' + data);
   },
 };
-export const builder ={
+export const builder = {
   getList: (data: any): Promise<any> => {
     return request.post('/builder/builder/list', data);
   },
@@ -762,4 +768,4 @@ export const builder ={
   taskList: (data: any): Promise<any> => {
     return request.post('/builder/tasks/list', data);
   },
-}
+};

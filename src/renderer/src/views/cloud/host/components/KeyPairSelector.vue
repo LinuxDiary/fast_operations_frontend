@@ -32,7 +32,7 @@ import { createKeyPairs, getKeyPairs } from '@/api';
 // 定义props和emits
 interface Props {
   modelValue?: string;
-  aws_account_id?: string;
+  aws_account_id?: number;
 }
 
 interface Emits {

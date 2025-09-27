@@ -87,7 +87,7 @@ const total = ref(0);
 const query = ref({
   page: 1,
   size: 10,
-  account_id: '',
+  account_id: 1,
 });
 // const aws_account_id = ref<number>();
 const tableRef = ref();
