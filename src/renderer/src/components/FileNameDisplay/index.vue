@@ -1,8 +1,8 @@
 <template>
   <el-tooltip :content="fullPath" placement="top">
-    <span class="file-name-display" ref="textRef">
+    <div class="file-name-display" ref="textRef">
       {{ displayName }}
-    </span>
+    </div>
   </el-tooltip>
 </template>
 

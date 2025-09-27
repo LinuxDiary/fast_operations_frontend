@@ -7,7 +7,7 @@ import GroupList from '@/views/templateManagement/components/groupList/index.vue
 import selectHost from '@/components/selectHost/index.vue';
 import selectTemplate from '@/components/selectTemplate/index.vue';
 import selectCloudHost from '@/components/selectCloudHost/index.vue';
-import { Edit, ArrowDown, ArrowRight, Folder, Document } from '@element-plus/icons-vue';
+import { Edit, ArrowDown, ArrowRight } from '@element-plus/icons-vue';
 
 const isProject = ref(false);
 const rulesDataRules = {
@@ -140,7 +140,7 @@ const getProjectDetail = async (id: number) => {
           expanded: false,
           loading: false,
           children: resource.type === 'directory' ? [] : undefined,
-          parent: undefined
+          parent: undefined,
         }));
 
         await selectResourceRef.value.syncSelectedTags(treeNodeData);
@@ -400,6 +400,7 @@ const handleTemplateChange = async (val: any) => {
 
 import selectResource from '@/components/selectResource/index.vue';
 import FileNameDisplay from '@/components/FileNameDisplay/index.vue';
+import ResourceConfig from './components/resourceConfig/index.vue';
 import { useRoute } from 'vue-router';
 import { windowCommunication } from '@renderer/utils/windowCommunication';
 
@@ -442,6 +443,33 @@ const handleResourceChange = (val: any) => {
   });
 
   console.log('更新后的selectedResources:', selectedResources.value);
+};
+
+// 处理资源配置变化事件
+const handleResourceConfigChange = (resources: any[]) => {
+  console.log('资源配置变化事件:', resources);
+
+  // 更新selectedResourceId以同步selectResource组件的选中状态
+  selectedResourceId.value = resources.map(resource => resource.id);
+
+  // 直接从resources构建TreeNode数据传递给selectResource组件，避免API请求
+  if (selectResourceRef.value && resources.length > 0) {
+    const treeNodeData = resources.map((resource: any) => ({
+      value: resource.id,
+      label: resource.label,
+      path: resource.path,
+      type: resource.type,
+      level: 0,
+      expanded: false,
+      loading: false,
+      children: resource.type === 'directory' ? [] : undefined,
+      parent: undefined,
+    }));
+
+    // 直接更新selectResource组件的selectedTags，避免API请求
+    selectResourceRef.value.syncSelectedTags(treeNodeData);
+    console.log('直接使用ResourceConfig数据更新selectResource:', treeNodeData);
+  }
 };
 
 // 字段分组相关
@@ -741,59 +769,24 @@ const convertToPageFormat = (backendConfig: any) => {
                   </div>
                 </el-form-item>
               </el-col> -->
+
+              <!-- v-if="selectedResources.length > 0" -->
               <el-col :span="24" v-if="isProject">
+                <el-form-item label="资源配置">
+                  <ResourceConfig v-model="selectedResources" @change="handleResourceConfigChange" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="24" v-if="selectedResources.length > 0">
                 <el-form-item label="选择资源">
                   <selectResource
                     ref="selectResourceRef"
                     style="width: 100%"
                     multiple
-                    v-model="selectedResourceId"
+                    v-model="selectedResources"
                     placeholder="请选择资源文件夹"
                     :onlyDirectory="true"
                     rootPath="/"
-                    @change="handleResourceChange"
                   />
-                </el-form-item>
-              </el-col>
-
-              <el-col :span="24" v-if="selectedResources.length > 0">
-                <el-form-item label="资源配置">
-                  <div class="resource-config-container">
-                    <div v-for="resource in selectedResources" :key="resource.id" class="resource-config-box">
-                      <div class="resource-config-item">
-                        <div class="resource-label">
-                          <el-icon class="resource-type-icon">
-                            <Folder v-if="resource.type === 'directory'" />
-                            <Document v-else />
-                          </el-icon>
-                          <FileNameDisplay
-                            :path="resource.label"
-                            :maxWidth="'300px'"
-                            :type="resource.type === 'directory' ? 'directory' : 'file'"
-                          />
-                          <el-tag
-                            size="small"
-                            :type="resource.type === 'directory' ? 'warning' : 'info'"
-                            class="resource-type-tag"
-                          >
-                            {{ resource.type === 'directory' ? '文件夹' : '文件' }}
-                          </el-tag>
-                        </div>
-                        <el-input v-model="resource.inputValue" placeholder="请输入映射路径" class="resource-input" />
-                        <div v-if="resource.type === 'directory'" class="resource-remote-path-container">
-                          <el-input
-                            v-model="resource.mapping_target"
-                            placeholder="请输入远程路径"
-                            class="resource-remote-path-input"
-                          />
-                          <div class="bind-change-switch-container">
-                            <span class="switch-label">是否同步：</span>
-                            <el-switch v-model="resource.auto_sync" class="bind-change-switch" />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
                 </el-form-item>
               </el-col>
               <el-col :span="24">
@@ -1161,57 +1154,6 @@ const convertToPageFormat = (backendConfig: any) => {
   }
 }
 
-.resource-config-container {
-  max-height: 200px;
-  overflow: auto;
-  padding-right: 10px;
-  width: 100%;
-  .resource-config-box {
-    padding: 12px;
-    border: 1px solid #e4e7ed;
-    border-radius: 6px;
-    background-color: #fafafa;
-    margin-bottom: 12px;
-    gap: 12px;
-  }
-  .resource-config-item {
-    display: flex;
-    align-items: center;
-    margin-bottom: 12px;
-    gap: 12px;
-    padding: 12px;
-
-    &:last-child {
-      margin-bottom: 0;
-    }
-
-    .resource-label {
-      min-width: 120px;
-      font-weight: 500;
-      color: #606266;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      margin-bottom: 8px;
-      gap: 8px;
-
-      .resource-type-icon {
-        font-size: 16px;
-        color: #606266;
-      }
-
-      .resource-type-tag {
-        margin-left: auto;
-        margin-top: 10px;
-      }
-    }
-
-    .resource-input {
-      flex: 1;
-      margin-bottom: 8px;
-    }
-  }
-}
 .template-name-field {
   width: 100%;
 }
@@ -1254,33 +1196,6 @@ const convertToPageFormat = (backendConfig: any) => {
   .el-icon {
     cursor: pointer;
     margin-left: 10px;
-  }
-}
-
-.resource-remote-path-container {
-  display: flex;
-  .resource-remote-path-input {
-    // width: 100%;
-    width: 240px;
-    margin-bottom: 8px;
-  }
-
-  .bind-change-switch-container {
-    margin-left: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-    align-items: center;
-
-    .switch-label {
-      font-size: 14px;
-      color: #606266;
-      margin-right: 8px;
-    }
-
-    .bind-change-switch {
-      margin-left: 0;
-    }
   }
 }
 </style>
