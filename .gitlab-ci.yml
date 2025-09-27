@@ -168,6 +168,7 @@ release:
       echo "🚀 开始发布流程，版本: ${APP_VERSION}"
 
       PACKAGE_REGISTRY_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/fast_operation/${APP_VERSION}"
+      LATEST_REGISTRY_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/fast_operation/latest"
 
       # 检查构建产物目录
       if [ ! -d "dist-electron-new" ] || [ -z "$(ls -A dist-electron-new)" ]; then
@@ -177,26 +178,40 @@ release:
 
       # 初始化资产链接数组
       ASSETS_LINKS_JSON="[]"
+      LATEST_LINKS_JSON="[]"
 
-      # 遍历构建产物目录中的文件
+      # 只收集exe、latest.yml和exe.blockmap
       for file in dist-electron-new/*; do
-        if [ -f "$file" ]; then
-          BASENAME=$(basename "$file")
-          echo "  -> 正在上传: $BASENAME"
-          echo "  -> 上传到: ${PACKAGE_REGISTRY_URL}/${BASENAME}"
+        BASENAME=$(basename "$file")
+        case "$BASENAME" in
+          *.exe|latest.yml|*.exe.blockmap)
+            if [ -f "$file" ]; then
+              # 上传到带版本号路径
+              echo "  -> 正在上传: $BASENAME"
+              curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/${BASENAME}"
 
-          curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/${BASENAME}"
+              # 上传到"latest"路径，不带版本
+              curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${LATEST_REGISTRY_URL}/${BASENAME}"
 
-          LINK_TYPE="other"
-          if echo "$BASENAME" | grep -E '\.(exe|dmg|AppImage|deb)$' > /dev/null; then
-            LINK_TYPE="package"
-          fi
+              LINK_TYPE="other"
+              if echo "$BASENAME" | grep -E '\.exe$' > /dev/null; then
+                LINK_TYPE="package"
+              fi
 
-          # 构建JSON对象并添加到数组中
-          NEW_LINK=$(jq -n --arg name "$BASENAME" --arg url "${PACKAGE_REGISTRY_URL}/${BASENAME}" --arg type "$LINK_TYPE" '{name: $name, url: $url, link_type: $type}')
-          echo -e "\n### $BASENAME\n- **下载链接**: ${PACKAGE_REGISTRY_URL}/${BASENAME}" >> release.md
-          ASSETS_LINKS_JSON=$(echo "$ASSETS_LINKS_JSON" | jq --argjson new_link "$NEW_LINK" '. += [$new_link]')
-        fi
+              # 生成带版本链接
+              NEW_LINK=$(jq -n --arg name "$BASENAME" --arg url "${PACKAGE_REGISTRY_URL}/${BASENAME}" --arg type "$LINK_TYPE" '{name: $name, url: $url, link_type: $type}')
+              echo -e "\n### $BASENAME\n- **下载链接**: ${PACKAGE_REGISTRY_URL}/${BASENAME}" >> release.md
+              ASSETS_LINKS_JSON=$(echo "$ASSETS_LINKS_JSON" | jq --argjson new_link "$NEW_LINK" '. += [$new_link]')
+
+              # 生成latest无版本链接
+              LATEST_LINK=$(jq -n --arg name "$BASENAME (Latest)" --arg url "${LATEST_REGISTRY_URL}/${BASENAME}" --arg type "$LINK_TYPE" '{name: $name, url: $url, link_type: $type}')
+              LATEST_LINKS_JSON=$(echo "$LATEST_LINKS_JSON" | jq --argjson new_link "$LATEST_LINK" '. += [$new_link]')
+            fi
+          ;;
+          *)
+            echo "跳过文件: $BASENAME"
+          ;;
+        esac
       done
 
       if [ -z "$ASSETS_LINKS_JSON" ] || [ "$ASSETS_LINKS_JSON" = "[]" ]; then
@@ -204,14 +219,17 @@ release:
         exit 1
       fi
 
-      echo "生成的资产链接 JSON: $ASSETS_LINKS_JSON"
+      # 合并带版本和最新下载链接
+      ALL_LINKS_JSON=$(echo "$ASSETS_LINKS_JSON" | jq --argjson latestLinks "$LATEST_LINKS_JSON" '. + $latestLinks')
+
+      echo "生成的资产链接 JSON: $ALL_LINKS_JSON"
       echo "✅ 资产链接 JSON 生成成功。"
 
       # 准备并发送最终的 API 请求
       TAG_NAME="${CI_COMMIT_TAG:-v${APP_VERSION}}"
       DESCRIPTION=$(cat release.md)
 
-      JSON_DATA=$(jq -n --arg name "快速运维 v${APP_VERSION}" --arg tag_name "$TAG_NAME" --arg ref "main" --arg description "$DESCRIPTION" --argjson links "$ASSETS_LINKS_JSON" '{name: $name, tag_name: $tag_name, description: $description, assets: {links: $links}}')
+      JSON_DATA=$(jq -n --arg name "快速运维 v${APP_VERSION}" --arg tag_name "$TAG_NAME" --arg ref "main" --arg description "$DESCRIPTION" --argjson links "$ALL_LINKS_JSON" '{name: $name, tag_name: $tag_name, description: $description, assets: {links: $links}}')
 
       echo "📢 正在创建 GitLab Release..."
       echo "JSON 数据: $JSON_DATA"
