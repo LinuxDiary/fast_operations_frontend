@@ -18,7 +18,7 @@ variables:
   ELECTRON_BUILDER_BINARIES_MIRROR: "https://npmmirror.com/mirrors/electron-builder-binaries/"
   # 将 Yarn 缓存目录定义在项目内，方便 CI 缓存
   YARN_CACHE_FOLDER: "${CI_PROJECT_DIR}/.yarn-cache"
-  APP_VERSION: "1.0.10"
+  # APP_VERSION: "1.0.10"
 
 # 控制流水线触发规则
 workflow:
@@ -72,7 +72,7 @@ build:
       if [ -n "$CI_COMMIT_TAG" ]; then
         APP_VERSION=$CI_COMMIT_TAG
       else
-        APP_VERSION=$(node -p 'require("./package.json").version')
+        APP_VERSION=$(jq -r .version package.json)
       fi
       echo "应用版本: ${APP_VERSION}"
     - yarn build:win
@@ -82,6 +82,7 @@ build:
     # 将构建结果和版本信息文件作为产物传递
     paths:
       - dist-electron-new/
+      - package.json
     expire_in: 1 hour
 
 # 阶段 2: 上传并创建 Release
