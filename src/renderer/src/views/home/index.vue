@@ -157,6 +157,7 @@ import { useWindowManagerStore } from '@/stores/windowManager';
 import { useShortcutsStore } from '@/stores/shortcuts';
 import { globalRecentItems } from '@/composables/useRecentItems';
 import { availablePages as availablePagesData } from '@/utils/pageMapping';
+import { safeMergeParams } from '@/utils/paramSerializer';
 import home_recently from '@/assets/home/home_recently.png';
 import home_fast from '@/assets/home/home_fast.png';
 import home_link from '@/assets/home/home_link.png';
@@ -339,12 +340,14 @@ const openInNewWindow = async (item: RecentItem | ShortcutItem) => {
       windowId: `home-${item.path.replace('/', '')}-${Date.now()}`,
       title: windowTitle,
       component: component,
-      params: {
-        path: item.path,
-        id: item.title.includes('创建') || component.includes('create') ? '' : item.params?.id,
-        ...(item.params && item.params),
-        ...(item.params?.isProject !== undefined && { isProject: item.params.isProject }),
-      },
+      params: safeMergeParams(
+        {
+          path: item.path,
+          id: item.title.includes('创建') || component.includes('create') ? '' : item.params?.id,
+        },
+        item.params,
+        item.params?.isProject !== undefined ? { isProject: item.params.isProject } : {}
+      ),
     });
 
     // 记录新窗口打开操作

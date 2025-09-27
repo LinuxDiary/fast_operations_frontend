@@ -41,6 +41,7 @@ import { useMenuStore } from '@/stores/menu';
 import { globalRecentItems } from '@/composables/useRecentItems';
 import { useWindowManagerStore } from '@/stores/windowManager';
 import { componentMap } from '@/utils/pageMapping';
+import { safeSerializeParams } from '@/utils/paramSerializer';
 
 // 初始化任务日志WebSocket连接
 import { useTaskLogStore } from '@/stores/tasklog';
@@ -321,17 +322,20 @@ const getCurrentTitle = () => {
  * 获取当前页面的参数
  */
 const getCurrentParams = () => {
-  return {
+  const params = {
     path: route.path,
     query: route.query,
     params: route.params,
   };
+  return safeSerializeParams(params);
 };
 
 /**
  * 处理在新窗口打开当前页面
  */
 const handleOpenCurrentPageInNewWindow = async (data: any) => {
+  console.log(getCurrentParams(), 'sdsdsd');
+
   try {
     const result = await windowManagerStore.openDetailWindow({
       windowId: `page-${route.name || route.path.replace('/', '')}-${Date.now()}`,
