@@ -100,127 +100,135 @@
               <vxe-button @click="openFilterDialog" icon="vxe-icon-funnel" content="筛选设置"></vxe-button>
             </template>
           </vxe-toolbar>
-          <vxe-table
-            ref="tableRef"
-            :data="tableData"
-            :row-config="{ keyField: 'ImageId', isHover: true }"
-            :column-config="{ resizable: true }"
-            :sort-config="{ multiple: false, remote: true }"
-            id="systemSelectorStorage"
-            height="500"
-            @cell-click="handleCellClick"
-            @sort-change="handleSortChange"
-            class="image-table"
-            :custom-config="customConfig"
-            :loading="loading"
-          >
-            <vxe-column type="radio" width="50" fixed="left"></vxe-column>
+          <div class="table-container">
+            <vxe-table
+              ref="tableRef"
+              :data="tableData"
+              :row-config="{ keyField: 'ImageId', isHover: true }"
+              :column-config="{ resizable: true }"
+              :sort-config="{ multiple: false, remote: true }"
+              id="systemSelectorStorage"
+              height="100%"
+              @cell-click="handleCellClick"
+              @sort-change="handleSortChange"
+              class="image-table"
+              :custom-config="customConfig"
+              :loading="loading"
+            >
+              <vxe-column type="radio" width="50" fixed="left"></vxe-column>
 
-            <vxe-column field="groupName" title="镜像组" width="200" show-overflow="tooltip">
-              <template #default="{ row }">
-                <div class="image-group">
-                  <div class="group-name">{{ row.groupName }}</div>
-                  <div class="group-info">
-                    <el-tag size="small" type="info">{{ row.groupCount }}个版本</el-tag>
-                    <el-tag v-if="row.isLatest" size="small" type="success">最新</el-tag>
+              <vxe-column field="groupName" title="镜像组" width="200" show-overflow="tooltip">
+                <template #default="{ row }">
+                  <div class="image-group">
+                    <div class="group-name">{{ row.groupName }}</div>
+                    <div class="group-info">
+                      <el-tag size="small" type="info">{{ row.groupCount }}个版本</el-tag>
+                      <el-tag v-if="row.isLatest" size="small" type="success">最新</el-tag>
+                    </div>
                   </div>
-                </div>
-              </template>
-            </vxe-column>
+                </template>
+              </vxe-column>
 
-            <vxe-column field="Name" title="镜像名称" width="250" show-overflow="tooltip"></vxe-column>
-            <vxe-column field="storage" title="存储信息" sortable width="120">
-              <template #default="{ row }">
-                <div class="storage-info">
-                  {{ getStorageInfo(row) }}
-                </div>
-              </template>
-            </vxe-column>
+              <vxe-column field="Name" title="镜像名称" width="250" show-overflow="tooltip"></vxe-column>
+              <vxe-column field="storage" title="存储信息" sortable width="120">
+                <template #default="{ row }">
+                  <div class="storage-info">
+                    {{ getStorageInfo(row) }}
+                  </div>
+                </template>
+              </vxe-column>
 
-            <vxe-column field="Architecture" title="架构" sortable width="100"></vxe-column>
+              <vxe-column field="Architecture" title="架构" sortable width="100"></vxe-column>
 
-            <vxe-column field="PlatformDetails" title="平台" sortable width="150" show-overflow="tooltip"></vxe-column>
+              <vxe-column
+                field="PlatformDetails"
+                title="平台"
+                sortable
+                width="150"
+                show-overflow="tooltip"
+              ></vxe-column>
 
-            <vxe-column field="State" title="状态" sortable width="100">
-              <template #default="{ row }">
-                <el-tag :type="row.State === 'available' ? 'success' : 'warning'" size="small">
-                  {{ row.State }}
-                </el-tag>
-              </template>
-            </vxe-column>
+              <vxe-column field="State" title="状态" sortable width="100">
+                <template #default="{ row }">
+                  <el-tag :type="row.State === 'available' ? 'success' : 'warning'" size="small">
+                    {{ row.State }}
+                  </el-tag>
+                </template>
+              </vxe-column>
 
-            <vxe-column field="ImageType" title="镜像类型" sortable width="100"></vxe-column>
+              <vxe-column field="ImageType" title="镜像类型" sortable width="100"></vxe-column>
 
-            <vxe-column field="Public" title="可见性" sortable width="100">
-              <template #default="{ row }">
-                <el-tag :type="row.Public ? 'primary' : 'info'" size="small">
-                  {{ row.Public ? '公共' : '私有' }}
-                </el-tag>
-              </template>
-            </vxe-column>
+              <vxe-column field="Public" title="可见性" sortable width="100">
+                <template #default="{ row }">
+                  <el-tag :type="row.Public ? 'primary' : 'info'" size="small">
+                    {{ row.Public ? '公共' : '私有' }}
+                  </el-tag>
+                </template>
+              </vxe-column>
 
-            <vxe-column field="ImageId" title="镜像ID" sortable width="150" show-overflow="tooltip"></vxe-column>
+              <vxe-column field="ImageId" title="镜像ID" sortable width="150" show-overflow="tooltip"></vxe-column>
 
-            <vxe-column field="VirtualizationType" title="虚拟化类型" sortable width="120"></vxe-column>
+              <vxe-column field="VirtualizationType" title="虚拟化类型" sortable width="120"></vxe-column>
 
-            <vxe-column field="RootDeviceType" title="根设备类型" sortable width="120"></vxe-column>
+              <vxe-column field="RootDeviceType" title="根设备类型" sortable width="120"></vxe-column>
 
-            <vxe-column
-              field="RootDeviceName"
-              title="根设备名称"
-              sortable
-              width="120"
-              show-overflow="tooltip"
-            ></vxe-column>
+              <vxe-column
+                field="RootDeviceName"
+                title="根设备名称"
+                sortable
+                width="120"
+                show-overflow="tooltip"
+              ></vxe-column>
 
-            <vxe-column field="EnaSupport" title="ENA支持" sortable width="100">
-              <template #default="{ row }">
-                <el-tag :type="row.EnaSupport ? 'success' : 'info'" size="small">
-                  {{ row.EnaSupport ? '支持' : '不支持' }}
-                </el-tag>
-              </template>
-            </vxe-column>
+              <vxe-column field="EnaSupport" title="ENA支持" sortable width="100">
+                <template #default="{ row }">
+                  <el-tag :type="row.EnaSupport ? 'success' : 'info'" size="small">
+                    {{ row.EnaSupport ? '支持' : '不支持' }}
+                  </el-tag>
+                </template>
+              </vxe-column>
 
-            <vxe-column field="FreeTierEligible" title="免费套餐" sortable width="100">
-              <template #default="{ row }">
-                <el-tag v-if="row.FreeTierEligible" type="warning" size="small"> 免费 </el-tag>
-                <span v-else class="text-gray-400">-</span>
-              </template>
-            </vxe-column>
+              <vxe-column field="FreeTierEligible" title="免费套餐" sortable width="100">
+                <template #default="{ row }">
+                  <el-tag v-if="row.FreeTierEligible" type="warning" size="small"> 免费 </el-tag>
+                  <span v-else class="text-gray-400">-</span>
+                </template>
+              </vxe-column>
 
-            <vxe-column field="Hypervisor" title="Hypervisor" sortable width="100"></vxe-column>
+              <vxe-column field="Hypervisor" title="Hypervisor" sortable width="100"></vxe-column>
 
-            <vxe-column field="BootMode" title="启动模式" sortable width="120"></vxe-column>
+              <vxe-column field="BootMode" title="启动模式" sortable width="120"></vxe-column>
 
-            <vxe-column field="SriovNetSupport" title="SRIOV支持" sortable width="120">
-              <template #default="{ row }">
-                <el-tag v-if="row.SriovNetSupport" type="primary" size="small">
-                  {{ row.SriovNetSupport }}
-                </el-tag>
-                <span v-else class="text-gray-400">-</span>
-              </template>
-            </vxe-column>
+              <vxe-column field="SriovNetSupport" title="SRIOV支持" sortable width="120">
+                <template #default="{ row }">
+                  <el-tag v-if="row.SriovNetSupport" type="primary" size="small">
+                    {{ row.SriovNetSupport }}
+                  </el-tag>
+                  <span v-else class="text-gray-400">-</span>
+                </template>
+              </vxe-column>
 
-            <vxe-column field="OwnerId" title="拥有者ID" sortable width="120" show-overflow="tooltip"></vxe-column>
+              <vxe-column field="OwnerId" title="拥有者ID" sortable width="120" show-overflow="tooltip"></vxe-column>
 
-            <vxe-column field="DeprecationTime" title="弃用时间" sortable width="150">
-              <template #default="{ row }">
-                {{ row.DeprecationTime ? formatDate(row.DeprecationTime) : '-' }}
-              </template>
-            </vxe-column>
+              <vxe-column field="DeprecationTime" title="弃用时间" sortable width="150">
+                <template #default="{ row }">
+                  {{ row.DeprecationTime ? formatDate(row.DeprecationTime) : '-' }}
+                </template>
+              </vxe-column>
 
-            <vxe-column field="BlockDeviceMappings" title="块设备映射" width="200" show-overflow="tooltip">
-              <template #default="{ row }">
-                {{ formatBlockDeviceMappings(row.BlockDeviceMappings) }}
-              </template>
-            </vxe-column>
+              <vxe-column field="BlockDeviceMappings" title="块设备映射" width="200" show-overflow="tooltip">
+                <template #default="{ row }">
+                  {{ formatBlockDeviceMappings(row.BlockDeviceMappings) }}
+                </template>
+              </vxe-column>
 
-            <vxe-column field="CreationDate" title="创建时间" sortable width="150">
-              <template #default="{ row }">
-                {{ formatDate(row.CreationDate) }}
-              </template>
-            </vxe-column>
-          </vxe-table>
+              <vxe-column field="CreationDate" title="创建时间" sortable width="150">
+                <template #default="{ row }">
+                  {{ formatDate(row.CreationDate) }}
+                </template>
+              </vxe-column>
+            </vxe-table>
+          </div>
 
           <!-- 分页 -->
           <div class="pagination-wrapper">
@@ -1311,6 +1319,10 @@ onMounted(() => {
   }
 
   .dialog-content {
+    flex: 1;
+    .table-container {
+      height: calc(100vh - 370px);
+    }
     .image-table {
       .image-group {
         .group-name {

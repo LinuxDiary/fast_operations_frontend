@@ -84,7 +84,7 @@ const getProjectDetail = async (id: number) => {
     config: convertToPageFormat(res.config[0].params),
     description: res.description,
     tags: res.tags,
-    template_id: res.template_id,
+    // template_id: res.template_id,
     hosts: res.hosts,
     cloudHosts: res.cloud_hosts,
     // artifact: res.artifact ? res.artifact : [{ artifact_path: '', scp_remote_path: '' }],
@@ -323,9 +323,9 @@ const handleConfirm = async () => {
       windowCommunication.sendOperationComplete('main', 'template-save', true, {
         operation: isEdit.value ? 'update' : 'create',
       });
-      windowCommunication.sendOperationComplete('template-manage', 'template-save', true, {
-        operation: isEdit.value ? 'update' : 'create',
-      });
+      // windowCommunication.sendOperationComplete('template-manage', 'template-save', true, {
+      //   operation: isEdit.value ? 'update' : 'create',
+      // });
       setTimeout(() => {
         if (window.electronAPI) {
           window.electronAPI.closeCurrentWindow();
@@ -691,7 +691,7 @@ const convertToPageFormat = (backendConfig: any) => {
                   <el-input v-model="formData.name" placeholder="请输入项目名称" style="width: 100%" clearable />
                 </el-form-item>
               </el-col>
-              <el-col :span="12" v-if="isProject">
+              <!-- <el-col :span="12" v-if="isProject">
                 <el-form-item label="选择模板" prop="template" class="template-name-field">
                   <selectTemplate
                     v-model="formData.template_id"
@@ -700,7 +700,7 @@ const convertToPageFormat = (backendConfig: any) => {
                     style="width: 100%"
                   />
                 </el-form-item>
-              </el-col>
+              </el-col> -->
               <el-col :span="12">
                 <el-form-item label="标签">
                   <TagSelector v-model="formData.tags" style="width: 100%" type="template" />

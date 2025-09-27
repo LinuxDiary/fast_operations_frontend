@@ -183,6 +183,15 @@ const getCloseCallBack = () => {
   // 刷新子网列表
   subnetSelectorRef.value?.refresh();
 };
+
+const handleAccountChange = (val: any) => {
+  if (val) {
+    const find = awsAccountList.value.find((item) => item.id === val);
+    console.log('find', find);
+    // serverData.value.account_id = val;
+    // serverData.value.key_id = null;
+  }
+};
 const emit = defineEmits(['close']);
 defineExpose({
   open,
@@ -224,7 +233,7 @@ defineExpose({
           <div class="form-warp">
             <span class="form-title required">用户</span>
             <el-form-item label="用户：">
-              <el-select v-model="serverData.account_id" placeholder="请选择用户">
+              <el-select v-model="serverData.account_id" placeholder="请选择用户" @change="handleAccountChange">
                 <el-option
                   v-for="item in awsAccountList"
                   :label="item.name"

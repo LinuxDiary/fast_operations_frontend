@@ -55,14 +55,14 @@ export const useMenuStore = defineStore('menu', () => {
             icon: 'project',
           },
         },
-        {
-          path: '/template',
-          name: 'template',
-          meta: {
-            title: '模板管理',
-            icon: 'template',
-          },
-        },
+        // {
+        //   path: '/template',
+        //   name: 'template',
+        //   meta: {
+        //     title: '模板管理',
+        //     icon: 'template',
+        //   },
+        // },
 
         {
           path: '/cloudBuild',

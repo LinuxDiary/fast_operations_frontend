@@ -42,11 +42,16 @@
                   class="menu-item-tools-delete"
                   color="#ff0505"
                   size="16"
-                  @click="handleDeleteMenu(item, index)"
+                  @click.stop="handleDeleteMenu(item, index)"
                 >
                   <Delete />
                 </el-icon>
-                <el-icon @click="handleEditAction(item, index)" color="#03bf8a" size="16">
+                <el-icon
+                  class="menu-item-tools-edit"
+                  @click.stop="handleEditAction(item, index)"
+                  color="#03bf8a"
+                  size="16"
+                >
                   <Edit />
                 </el-icon>
               </div>
@@ -138,7 +143,7 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import SelectTask from '@/components/selectTask/index.vue';
 import { ElMessageBox } from 'element-plus';
 import selectHost from '@/components/selectHost/index.vue';
@@ -302,32 +307,34 @@ const handleAddActionConfirm = async () => {
   if (!valid) {
     return;
   }
-  console.log(actionForm.value);
-  if (isEditAction.value) {
-    groupList.value[currentEditIndex.value].name = actionForm.value.name;
-    groupList.value[currentEditIndex.value].hosts = actionForm.value.run_env === 2 ? actionForm.value.hosts : [];
-    groupList.value[currentEditIndex.value].cloudHosts =
-      actionForm.value.run_env === 2 ? actionForm.value.cloudHosts : [];
-  } else {
-    groupList.value.push({
-      name: actionForm.value.name,
-      // description: actionForm.value.description,
-      hosts: actionForm.value.run_env === 2 ? actionForm.value.hosts : [],
-      cloudHosts: actionForm.value.run_env === 2 ? actionForm.value.cloudHosts : [],
-      scripts: [
-        {
-          script_id: '',
-          form_str: '',
-          index_id: Math.random().toString(36).slice(2, 11),
-        },
-      ],
-    });
-    const index = groupList.value.length - 1;
-    currentGroupIndex.value = index;
-    scriptList.value = groupList.value[index].scripts;
-    rightScript.value = groupList.value[index];
-    addActionDialogVisible.value = false;
-  }
+  addActionDialogVisible.value = false;
+  Promise.resolve().then(() => {
+    if (isEditAction.value) {
+      groupList.value[currentEditIndex.value].name = actionForm.value.name;
+      groupList.value[currentEditIndex.value].hosts = actionForm.value.run_env === 2 ? actionForm.value.hosts : [];
+      groupList.value[currentEditIndex.value].cloudHosts =
+        actionForm.value.run_env === 2 ? actionForm.value.cloudHosts : [];
+    } else {
+      groupList.value.push({
+        name: actionForm.value.name,
+        // description: actionForm.value.description,
+        hosts: actionForm.value.run_env === 2 ? actionForm.value.hosts : [],
+        cloudHosts: actionForm.value.run_env === 2 ? actionForm.value.cloudHosts : [],
+        scripts: [
+          {
+            script_id: '',
+            form_str: '',
+            index_id: Math.random().toString(36).slice(2, 11),
+          },
+        ],
+      });
+      const index = groupList.value.length - 1;
+      currentGroupIndex.value = index;
+      scriptList.value = groupList.value[index].scripts;
+      rightScript.value = groupList.value[index];
+      addActionDialogVisible.value = false;
+    }
+  });
   addActionDialogVisible.value = false;
 };
 const emit = defineEmits(['selectScript', 'handleScriptChange', 'editScript', 'removeScript']);

@@ -335,10 +335,11 @@ const getCurrentParams = () => {
  */
 const handleOpenCurrentPageInNewWindow = async (data: any) => {
   console.log(getCurrentParams(), 'sdsdsd');
+  console.log(getCurrentComponent(), 'aaaa');
 
   try {
     const result = await windowManagerStore.openDetailWindow({
-      windowId: `page-${route.name || route.path.replace('/', '')}-${Date.now()}`,
+      windowId: getCurrentComponent(),
       title: `${getCurrentTitle()} - 新窗口`,
       component: getCurrentComponent(),
       params: getCurrentParams(),
