@@ -1,5 +1,7 @@
 <template>
-  <el-button style="margin-left: 10px" type="warning" @click="open" size="small">选择参数模板</el-button>
+  <el-button style="margin-left: 10px; border-color: #03bf8a; color: #03bf8a" type="default" @click="open" size="small"
+    >选择参数模板</el-button
+  >
   <el-dialog title="选择参数模板" v-model="visible" width="70%" :close-on-click-modal="false">
     <!-- 参数模板选择 -->
     <el-form>

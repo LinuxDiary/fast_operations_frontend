@@ -844,7 +844,9 @@ const convertToPageFormat = (backendConfig: any) => {
                               @click="handleRemoveFieldGroup(index)"
                               class="remove-group-btn"
                             >
-                              删除
+                              <el-icon size="12" style="margin-right: 4px; transform: translateY(-1px)">
+                                <Delete /> </el-icon
+                              >删除
                             </el-button>
                           </div>
                           <div v-if="!group.isCollapsed" class="field-group-content">
@@ -1007,14 +1009,14 @@ const convertToPageFormat = (backendConfig: any) => {
               .group-name-text {
                 font-weight: 500;
                 color: #303133;
-                margin-right: 12px;
-                min-width: 100px;
+                margin-right: 7px;
+                // min-width: 60px;
               }
 
               .edit-group-icon {
                 flex-shrink: 0;
                 cursor: pointer;
-                color: #409eff;
+                color: #1abf8a;
                 font-size: 16px;
                 transition: color 0.3s;
 

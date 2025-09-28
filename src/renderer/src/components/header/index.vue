@@ -11,7 +11,7 @@
         style="margin-right: 24px; cursor: pointer"
         @click="handleDocumentClick"
       >
-        <img style="width: 24px" :src="home_log" alt="" />
+        <img style="width: 36px" :src="home_log" alt="" />
       </el-icon>
       <el-icon
         size="24"
@@ -20,10 +20,10 @@
         style="margin-right: 24px; cursor: pointer"
         @click="handleDownloadClick"
       >
-        <img style="width: 24px" :src="home_download" alt="" />
+        <img style="width: 36px" :src="home_download" alt="" />
       </el-icon>
       <el-icon size="24" color="#67c23a" title="设置" style="margin-right: 12px; cursor: pointer" @click="openSettings">
-        <img style="width: 24px" :src="home_set" alt="" />
+        <img style="width: 36px" :src="home_set" alt="" />
       </el-icon>
 
       <el-divider direction="vertical" />
