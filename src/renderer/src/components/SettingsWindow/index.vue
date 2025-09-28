@@ -349,27 +349,18 @@ const checkForUpdates = async () => {
   updateStatus.value = null;
 
   try {
-    // 调用API检查版本更新
-    const result = await version.needUpdate({
-      version: currentVersion.value,
-    });
-
-    if (result.needUpdate) {
+    // 检查更新状态
+    const result = await (window as any).electronAPI.checkUpdateStatus();
+    if (result.success) {
       updateInfo.hasUpdate = true;
       updateInfo.latestVersion = result.version;
-      updateInfo.description = result.desc || '发现新版本';
-      updateInfo.downloadUrl = result.rs_id; // 使用rs_id作为下载标识
-
+      updateInfo.description = result.description || '发现新版本';
+      // updateInfo.downloadUrl = result.downloadUrl; // 使用rs_id作为下载标识
       updateStatus.value = {
         type: 'success',
         message: `发现新版本 ${result.version}，可以更新！`,
       };
-    } else {
-      updateInfo.hasUpdate = false;
-      updateStatus.value = {
-        type: 'info',
-        message: '当前已是最新版本',
-      };
+      downloadUpdate();
     }
   } catch (error) {
     console.error('检查更新失败:', error);
@@ -389,83 +380,56 @@ const downloadUpdate = async () => {
   updateStatus.value = null;
 
   try {
-    const rsId = updateInfo.downloadUrl; // 这里存储的是rs_id
-
-    // 使用支持进度监听的下载方法
-    const blob = await downloadWithProgress(rsId);
-
     // 检测是否在Electron环境
     if ((window as any).electronAPI) {
-      // Electron环境：清晰的更新流程
-      const arrayBuffer = await blob.arrayBuffer();
-      const uint8Array = new Uint8Array(arrayBuffer);
+      // 直接调用autoUpdater的下载功能
+      updateStatus.value = {
+        type: 'info',
+        message: '正在下载更新文件...',
+      };
 
-      // 步骤1: 保存ZIP文件到固定目录
-      console.log('步骤1: 保存ZIP文件');
-      const saveResult = await (window as any).electronAPI.saveUpdateFile(
-        uint8Array,
-        `update-${updateInfo.latestVersion}.zip`
-      );
-
-      if (saveResult.success) {
-        console.log('文件保存成功:', saveResult);
-
-        // 步骤2: 处理更新包（解压→改名→启动服务→autoUpdater下载）
-        console.log('步骤2: 开始处理更新包');
-        updateStatus.value = {
-          type: 'info',
-          message: '正在处理更新包，请稍候...',
-        };
-
-        const processResult = await (window as any).electronAPI.processUpdatePackage(
-          saveResult.filePath,
-          saveResult.version
-        );
-
-        if (processResult.success) {
-          console.log('更新包处理成功，等待autoUpdater下载完成');
+      // 监听下载进度事件
+      if ((window as any).electronAPI.onDownloadProgress) {
+        (window as any).electronAPI.onDownloadProgress((event: any, progressObj: any) => {
+          downloadProgress.value = Math.round(progressObj.percent);
           updateStatus.value = {
             type: 'info',
-            message: '更新包处理完成，正在解压更新文件...',
+            message: `正在下载更新... ${Math.round(progressObj.percent)}%`,
           };
+        });
+      }
 
-          // 监听autoUpdater的update-downloaded事件来确定真正完成
-          const checkUpdateDownloaded = () => {
-            if ((window as any).electronAPI.onUpdateDownloaded) {
-              (window as any).electronAPI.onUpdateDownloaded(() => {
-                console.log('autoUpdater下载完成！');
-                downloadProgress.value = 100;
-                updateStatus.value = {
-                  type: 'success',
-                  message: '更新文件已完全下载完成！点击"立即重启更新"或关闭应用时将自动更新。',
-                };
-                showRestartButton.value = true;
-              });
-            } else {
-              // 如果没有事件监听，延迟3秒后认为完成
-              setTimeout(() => {
-                downloadProgress.value = 100;
-                updateStatus.value = {
-                  type: 'success',
-                  message: '更新文件处理完成！点击"立即重启更新"或关闭应用时将自动更新。',
-                };
-                showRestartButton.value = true;
-              }, 3000);
-            }
+      // 监听下载完成事件
+      if ((window as any).electronAPI.onUpdateDownloaded) {
+        (window as any).electronAPI.onUpdateDownloaded(() => {
+          console.log('autoUpdater下载完成！');
+          downloadProgress.value = 100;
+          updateStatus.value = {
+            type: 'success',
+            message: '更新文件已下载完成！点击"立即重启更新"或关闭应用时将自动更新。',
           };
+          showRestartButton.value = true;
+        });
+      }
 
-          checkUpdateDownloaded();
-        } else {
+      // 监听下载错误事件
+      if ((window as any).electronAPI.onUpdateError) {
+        (window as any).electronAPI.onUpdateError((event: any, error: any) => {
+          console.error('autoUpdater下载失败:', error);
           updateStatus.value = {
             type: 'error',
-            message: `处理更新包失败: ${processResult.error || '未知错误'}`,
+            message: `下载失败: ${error.message || error}`,
           };
-        }
+        });
+      }
+
+      // 开始下载更新
+      const result = await (window as any).electronAPI.checkUpdateStatus();
+      if (result.success) {
+        // checkUpdateStatus已经会触发下载，这里只需要等待事件回调
+        console.log('开始下载更新...');
       } else {
-        updateStatus.value = {
-          type: 'error',
-          message: `保存更新文件失败: ${saveResult.error || '未知错误'}`,
-        };
+        throw new Error(result.error || '检查更新失败');
       }
     }
   } catch (error) {
@@ -480,74 +444,15 @@ const downloadUpdate = async () => {
   }
 };
 
-// 支持进度监听的下载函数
-const downloadWithProgress = async (rsId: string): Promise<Blob> => {
-  const store = useUserStore();
-  const token = store.token;
-  const baseUrl = routeInterceptor.getBaseURL();
-  const url = `${baseUrl}/resource-spaces/download/${rsId}`;
-
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/zip,application/x-pem-file,image/*,application/octet-stream',
-      Authorization: token,
-    },
-    body: JSON.stringify({}),
-  });
-
-  if (!response.ok) {
-    throw new Error(`下载失败: ${response.status} ${response.statusText}`);
-  }
-
-  const contentLength = response.headers.get('content-length');
-  const total = contentLength ? parseInt(contentLength, 10) : 0;
-
-  if (!response.body) {
-    throw new Error('响应体为空');
-  }
-
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let receivedLength = 0;
-
-  while (true) {
-    const { done, value } = await reader.read();
-
-    if (done) break;
-
-    chunks.push(value);
-    receivedLength += value.length;
-
-    // 更新下载进度
-    if (total > 0) {
-      const progress = Math.round((receivedLength / total) * 100);
-      downloadProgress.value = progress;
-    } else {
-      // 如果无法获取总大小，显示已下载的字节数
-      const mbReceived = (receivedLength / 1024 / 1024).toFixed(1);
-      updateStatus.value = {
-        type: 'info',
-        message: `正在下载... ${mbReceived}MB`,
-      };
-    }
-  }
-
-  // 合并所有数据块
-  const allChunks = new Uint8Array(receivedLength);
-  let position = 0;
-  for (const chunk of chunks) {
-    allChunks.set(chunk, position);
-    position += chunk.length;
-  }
-
-  return new Blob([allChunks]);
-};
-
 // 立即重启应用
 const restartApp = async () => {
   try {
+    // 使用autoUpdater的quitAndInstall方法
+    // if ((window as any).electronAPI && (window as any).electronAPI.checkUpdateStatus) {
+    //   const { app } = require('electron');
+    //   app.relaunch();
+    //   app.exit();
+    // }
     (window as any).electronAPI.restartApp();
   } catch (error) {
     ElMessage.error(`启动重启失败: ${error}`);

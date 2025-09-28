@@ -52,20 +52,16 @@ try {
 
     // 应用更新相关
     checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
-    saveUpdateFile: (fileData, fileName) => ipcRenderer.invoke('save-update-file', fileData, fileName),
     restartApp: () => ipcRenderer.invoke('restart-app'),
     getVersion: () => ipcRenderer.invoke('get-version'),
-
-    // AutoUpdater 相关方法（仅本地更新）
-    installUpdate: () => ipcRenderer.invoke('install-update'),
-    setupLocalUpdate: updateInfo => ipcRenderer.invoke('download-and-setup-update', updateInfo),
-    processUpdatePackage: (zipFilePath, version) => ipcRenderer.invoke('process-update-package', zipFilePath, version),
-
-    // 监听更新事件（本地更新）
+    checkUpdateStatus: () => ipcRenderer.invoke('check-update-status'),
+    
+    // 监听更新事件
     onUpdateAvailable: callback => ipcRenderer.on('update-available', callback),
     onUpdateNotAvailable: callback => ipcRenderer.on('update-not-available', callback),
     onUpdateDownloaded: callback => ipcRenderer.on('update-downloaded', callback),
     onUpdateError: callback => ipcRenderer.on('update-error', callback),
+    onDownloadProgress: callback => ipcRenderer.on('download-progress', callback),
 
     // 通知主进程命令执行结果
     notifyCommandResult: data => {

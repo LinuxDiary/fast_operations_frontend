@@ -54,9 +54,7 @@ if (isDev) {
     });
 }
 import AutoUpdaterManager from './autoUpdater';
-import packageJson from '../../package.json';
-// 使用electron-updater检查并下载更新
-import { autoUpdater } from 'electron-updater';
+
 
 import { HttpsProxyAgent } from 'https-proxy-agent';
 import { HttpProxyAgent } from 'http-proxy-agent';
@@ -104,7 +102,7 @@ function getWindowSizes() {
   const is2KOrHigher = screenWidth >= 2560 && screenHeight >= 1440; // 2K及以上
   const isFullHD = screenWidth >= 1920 && screenHeight >= 1080; // 1080P
   const isHD = screenWidth >= 1366 && screenHeight >= 768; // 720P及以上
-  
+
   // 定义最小窗口尺寸，确保在小屏幕上也有合适的大小
   const MIN_WINDOW_WIDTH = 1200;
   const MIN_WINDOW_HEIGHT = 800;
@@ -444,7 +442,7 @@ function createWindow(): void {
     show: false, // 先不显示窗口，等页面加载完成后再显示
     titleBarStyle: 'hidden',
   });
-
+  autoUpdaterManager.setMainWindow(mainWindow);
   // 设置应用标题
   mainWindow.setTitle('快速运维');
 
@@ -487,244 +485,7 @@ function createWindow(): void {
 }
 
 // 检查待处理的更新
-// 检查待处理的更新
-export const checkPendingUpdate = async (): Promise<boolean> => {
-  try {
-    const path = await import('path');
-    const fs = await import('fs');
-
-    const userDataPath = app.getPath('userData');
-    const updateInfoPath = path.join(userDataPath, 'pending-update.json');
-
-    if (fs.existsSync(updateInfoPath)) {
-      const updateInfo = JSON.parse(fs.readFileSync(updateInfoPath, 'utf8'));
-
-      // 检查更新文件是否仍然存在
-      if (fs.existsSync(updateInfo.updateFilePath)) {
-        console.log('检测到待处理的更新，开始自动更新...');
-
-        // 创建更新进度窗口
-        const windowSizes = getWindowSizes();
-        const updateSize = windowSizes.update;
-
-        const updateWindow = new BrowserWindow({
-          width: updateSize.width,
-          height: updateSize.height,
-          frame: false,
-          alwaysOnTop: true,
-          center: true,
-          resizable: false,
-          webPreferences: {
-            nodeIntegration: false,
-            contextIsolation: true,
-            webSecurity: false, // 禁用web安全以解决HTTPS证书问题
-          },
-          icon: path.join(__dirname, '../../resources/max-logo.png'),
-        });
-
-        // 显示更新进度页面
-        updateWindow.loadURL(
-          'data:text/html;charset=utf-8,' +
-            encodeURIComponent(`
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="UTF-8">
-            <title>更新中</title>
-            <style>
-              body {
-                margin: 0;
-                padding: 20px;
-                font-family: 'Microsoft YaHei', sans-serif;
-                background: linear-gradient(135deg, #fff 0%, #03bf8a 100%);
-                color: white;
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                align-items: center;
-                height: 160px;
-              }
-              .title {
-                font-size: 18px;
-                margin-bottom: 20px;
-                font-weight: bold;
-              }
-              .progress {
-                width: 300px;
-                height: 6px;
-                background: rgba(255,255,255,0.3);
-                border-radius: 3px;
-                overflow: hidden;
-              }
-              .progress-bar {
-                height: 100%;
-                background: white;
-                border-radius: 3px;
-                animation: progress 2s ease-in-out infinite;
-              }
-              @keyframes progress {
-                0% { width: 0%; }
-                50% { width: 70%; }
-                100% { width: 100%; }
-              }
-              .message {
-                margin-top: 15px;
-                font-size: 14px;
-                opacity: 0.9;
-              }
-            </style>
-          </head>
-          <body>
-            <div class="title">快速运维正在更新</div>
-            <div class="progress">
-              <div class="progress-bar"></div>
-            </div>
-            <div class="message">请稍候，更新完成后将自动重启...</div>
-          </body>
-          </html>
-        `)
-        );
-
-        try {
-          console.log('检测到待处理更新，使用electron-updater执行更新');
-
-          // 将pending-update.json转换为update-info.json格式
-          const updateInfoForAutoUpdater = {
-            version: updateInfo.version || '1.0.0',
-            downloadUrl: updateInfo.updateFilePath,
-            isLocalFile: true,
-          };
-
-          const autoUpdaterInfoPath = path.join(userDataPath, 'update-info.json');
-          fs.writeFileSync(autoUpdaterInfoPath, JSON.stringify(updateInfoForAutoUpdater, null, 2));
-
-          console.log('已创建AutoUpdater更新信息文件');
-
-          try {
-            // 确保本地更新服务器运行
-            await autoUpdaterManager.ensureUpdateServer();
-            console.log('本地更新服务器已启动');
-
-            // 监听更新下载完成事件
-            autoUpdater.once('update-downloaded', () => {
-              console.log('更新下载完成，执行quitAndInstall');
-              // 关闭更新窗口
-              if (updateWindow && !updateWindow.isDestroyed()) {
-                updateWindow.close();
-              }
-              // 删除pending-update.json文件
-              if (fs.existsSync(updateInfoPath)) {
-                fs.unlinkSync(updateInfoPath);
-              }
-              // 使用electron-updater的标准方法安装更新
-              autoUpdater.quitAndInstall(false, true);
-            });
-
-            // 监听更新错误事件
-            autoUpdater.once('error', error => {
-              console.error('electron-updater更新失败:', error);
-              // 关闭更新窗口
-              if (updateWindow && !updateWindow.isDestroyed()) {
-                updateWindow.close();
-              }
-              // 清理文件
-              if (fs.existsSync(updateInfoPath)) {
-                fs.unlinkSync(updateInfoPath);
-              }
-              return false;
-            });
-
-            // 监听没有可用更新事件
-            autoUpdater.once('update-not-available', () => {
-              console.log('没有可用更新');
-              // 关闭更新窗口
-              if (updateWindow && !updateWindow.isDestroyed()) {
-                updateWindow.close();
-              }
-              // 清理文件
-              if (fs.existsSync(updateInfoPath)) {
-                fs.unlinkSync(updateInfoPath);
-              }
-              return false;
-            });
-
-            // 开始检查更新
-            console.log('开始检查更新...');
-            await autoUpdater.checkForUpdates();
-
-            return true; // 表示正在更新，不继续启动
-          } catch (autoUpdaterError) {
-            console.error('AutoUpdater更新流程失败:', autoUpdaterError);
-            // 关闭更新窗口
-            if (updateWindow && !updateWindow.isDestroyed()) {
-              updateWindow.close();
-            }
-            return false;
-          }
-        } catch (error) {
-          console.error('执行更新失败:', error);
-          // 关闭更新窗口
-          if (updateWindow && !updateWindow.isDestroyed()) {
-            updateWindow.close();
-          }
-          return false;
-        }
-      } else {
-        console.log('原始更新文件不存在，尝试查找解压后的安装程序文件');
-
-        // 尝试从文件名中提取版本信息
-        let version = null as string | null;
-        const originalFileName = path.basename(updateInfo.updateFilePath);
-        const versionMatch = originalFileName.match(/update-([\d\.]+)\.zip/);
-
-        if (versionMatch) {
-          version = versionMatch[1];
-        } else {
-          // 如果无法从文件名提取版本，尝试使用当前应用版本
-          try {
-            version = packageJson.version;
-          } catch (error) {
-            console.error('无法获取版本信息:', error);
-          }
-        }
-
-        if (version) {
-          // 构造解压后的安装程序文件路径
-          const extractedInstallerPath = path.join(
-            userDataPath,
-            'update-server',
-            version,
-            `快速运维-Setup-${version}.exe`
-          );
-          console.log('尝试使用解压后的安装程序:', extractedInstallerPath);
-
-          if (fs.existsSync(extractedInstallerPath)) {
-            console.log('找到解压后的安装程序文件:', extractedInstallerPath);
-
-            // 更新updateInfo中的文件路径
-            updateInfo.updateFilePath = extractedInstallerPath;
-
-            // 重新保存更新信息
-            fs.writeFileSync(updateInfoPath, JSON.stringify(updateInfo));
-
-            // 重新调用检查逻辑
-            return await checkPendingUpdate();
-          } else {
-            console.log('解压后的安装程序文件也不存在:', extractedInstallerPath);
-          }
-        }
-
-        // 更新文件不存在，删除信息文件
-        console.log('更新文件不存在，清理更新信息');
-        fs.unlinkSync(updateInfoPath);
-      }
-    }
-  } catch (error) {
-    console.error('检查待处理更新失败:', error);
-  }
-
-  return false; // 继续正常启动
-};
+// 检查待处理的更新 - 已移除，不再使用本地更新逻辑
 
 // Electron 会在初始化后并准备创建浏览器窗口时，调用这个函数
 app.whenReady().then(async () => {
@@ -744,12 +505,7 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', async () => {
   // 检查是否还有主窗口存在
   if (!windowManager.mainWindow || windowManager.mainWindow.isDestroyed()) {
-    // 在退出前检查是否有待处理的更新
-    try {
-      await autoUpdaterManager.checkForUpdatesOnExit();
-    } catch (error) {
-      console.log('退出前检查更新失败:', error);
-    }
+    // 退出时检查更新的逻辑已移除，不再使用本地更新逻辑
 
     // 在 macOS 上，除非用户用 Cmd + Q 确定地退出，
     // 否则绝大部分应用及其菜单栏会保持激活
@@ -1576,126 +1332,13 @@ ipcMain.handle('open-file-folder', async (event, data) => {
 // 应用更新相关
 
 // 保存更新文件
-ipcMain.handle('save-update-file', async (event, fileData, fileName) => {
-  try {
-    const fs = await import('fs');
-    const path = await import('path');
-
-    // 创建固定的更新目录
-    const userDataPath = app.getPath('userData');
-    const updateDir = path.join(userDataPath, 'pending-updates');
-    if (!fs.existsSync(updateDir)) {
-      fs.mkdirSync(updateDir, { recursive: true });
-    }
-
-    // 生成文件路径
-    const filePath = path.join(updateDir, fileName);
-
-    // 将Uint8Array写入文件
-    fs.writeFileSync(filePath, Buffer.from(fileData));
-
-    // 验证文件是否成功写入
-    if (!fs.existsSync(filePath)) {
-      return { success: false, error: '文件写入失败' };
-    }
-
-    // 基本文件类型验证
-    // 使用Buffer.alloc创建一个4字节的缓冲区来存储文件头
-    const buffer = Buffer.alloc(4);
-    // 打开文件并读取前4个字节
-    const fd = fs.openSync(filePath, 'r');
-    fs.readSync(fd, buffer, 0, 4, 0);
-    fs.closeSync(fd);
-    const isZipFile = buffer[0] === 0x50 && buffer[1] === 0x4b; // PK header for zip
-
-    if (!isZipFile || !fileName.endsWith('.zip')) {
-      // 删除无效文件
-      fs.unlinkSync(filePath);
-      return { success: false, error: '只支持ZIP压缩包格式' };
-    }
-
-    console.log('ZIP文件保存成功:', filePath);
-
-    // 从文件名中提取版本信息
-    const versionMatch = fileName.match(/update-([\d\.]+)\.zip/);
-    const version = versionMatch ? versionMatch[1] : '1.0.0';
-
-    return {
-      success: true,
-      filePath: filePath,
-      version: version,
-    };
-  } catch (error: unknown) {
-    return { success: false, error: (error as Error).message };
-  }
-});
 
 // 重启应用
 ipcMain.handle('restart-app', async () => {
   try {
-    console.log('开始重启更新流程');
-
-    // 首先检查是否有已下载的更新
-    if (autoUpdaterManager) {
-      try {
-        const downloadStatus = autoUpdaterManager.getDownloadStatus();
-        if (downloadStatus && downloadStatus.ready) {
-          console.log('发现已下载的更新，执行立即重启安装');
-          // 直接使用autoUpdater.quitAndInstall
-          autoUpdater.quitAndInstall();
-          return { success: true };
-        }
-      } catch (error) {
-        console.error('检查下载状态失败:', error);
-      }
-    }
-
-    // 检查是否有本地更新信息需要处理
-
-    const userDataPath = app.getPath('userData');
-    const updateInfoPath = path.join(userDataPath, 'update-info.json');
-
-    if (fs.existsSync(updateInfoPath)) {
-      console.log('发现本地更新信息，启动更新流程');
-
-      try {
-        // 确保本地更新服务器运行并检查更新
-        await autoUpdaterManager.ensureUpdateServer();
-        console.log('本地更新服务器已启动，等待更新下载完成');
-
-        // 等待一段时间让更新下载完成，然后检查状态
-        setTimeout(async () => {
-          try {
-            const downloadStatus = autoUpdaterManager.getDownloadStatus();
-            if (downloadStatus && downloadStatus.ready) {
-              console.log('更新下载完成，执行立即重启安装');
-              autoUpdater.quitAndInstall();
-            } else {
-              console.log('更新未完成，执行普通重启');
-              app.relaunch();
-              app.quit();
-            }
-          } catch (error) {
-            console.error('延迟检查更新状态失败:', error);
-            app.relaunch();
-            app.quit();
-          }
-        }, 3000); // 等待3秒
-
-        return { success: true };
-      } catch (error) {
-        console.error('更新流程失败:', error);
-        console.log('更新流程失败，执行普通重启');
-        app.relaunch();
-        app.quit();
-        return { success: true };
-      }
-    } else {
-      console.log('没有本地更新信息，执行普通重启');
       app.relaunch();
       app.quit();
       return { success: true };
-    }
   } catch (error: unknown) {
     console.error('重启应用失败:', error);
     return { success: false, error: (error as Error).message };
