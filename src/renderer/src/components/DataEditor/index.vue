@@ -6,7 +6,12 @@
         <div class="field-row" @click="toggleEdit(index)">
           <div class="field-info">
             <span class="field-key">{{ field.key || '未命名字段' }}</span>
-            <el-tag size="small" :type="getTypeTagType(field.type)">{{ getTypeLabel(field.type) }}</el-tag>
+            <el-tag
+              size="small"
+              :type="getTypeTagType(field.type)"
+              style="color: #2495ff; transform: translateY(2px)"
+              >{{ getTypeLabel(field.type) }}</el-tag
+            >
             <span class="field-key">{{ field.content || '未命名值' }}</span>
             <el-tooltip v-if="field.description" :content="field.description" placement="top">
               <span class="field-desc"> 描述：{{ field.description || '' }} </span>
@@ -14,9 +19,13 @@
           </div>
           <div class="field-actions" @click.stop>
             <el-button type="primary" size="small" text @click="toggleEdit(index)">
-              {{ field.isEditing ? '收起' : '编辑' }}
+              <el-icon color="#03bf8a" size="14" style="margin-right: 4px"> <Edit /> </el-icon
+              ><span> {{ field.isEditing ? '收起' : '编辑' }}</span>
             </el-button>
-            <el-button type="danger" size="small" text @click="removeField(index)"> 删除 </el-button>
+            <el-button type="danger" size="small" text @click="removeField(index)">
+              <el-icon color="#ff4949" size="14" style="margin-right: 4px"> <Delete /> </el-icon
+              ><span style="transform: translateY(1px)">删除</span></el-button
+            >
           </div>
         </div>
 
@@ -120,9 +129,9 @@
     </div>
     <div class="editor-header">
       <el-button type="primary" @click="addField" size="small">
-        <el-icon>
+        <!-- <el-icon>
           <Plus />
-        </el-icon>
+        </el-icon> -->
         添加字段
       </el-button>
       <selectField ref="selectFieldRef" @confirm="handleFieldConfirm" />
@@ -477,6 +486,7 @@ defineExpose({
         }
 
         .field-info {
+          max-width: 70%;
           display: flex;
           align-items: center;
           gap: 12px;

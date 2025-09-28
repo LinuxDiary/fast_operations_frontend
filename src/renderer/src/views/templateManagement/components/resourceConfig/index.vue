@@ -27,7 +27,11 @@
               :maxWidth="'300px'"
               :type="resource.type === 'directory' ? 'directory' : 'file'"
             />
-            <el-tag size="small" :type="resource.type === 'directory' ? 'warning' : 'info'" class="resource-type-tag">
+            <el-tag
+              size="small"
+              :class="resource.type === 'directory' ? 'tag-directory' : 'tag-file'"
+              class="resource-type-tag"
+            >
               {{ resource.type === 'directory' ? '文件夹' : '文件' }}
             </el-tag>
           </div>
@@ -356,6 +360,13 @@ const emitChange = () => {
         .resource-type-tag {
           margin-left: auto;
           margin-top: 10px;
+          &.tag-directory {
+            color: #2495ff;
+            background: rgba(36, 149, 255, 0.2);
+          }
+          &.tag-file {
+            color: #37cba2;
+          }
         }
       }
 
@@ -368,10 +379,12 @@ const emitChange = () => {
 }
 
 .resource-remote-path-container {
+  width: 50%;
   display: flex;
 
   .resource-remote-path-input {
-    width: 240px;
+    // width: 240px;
+    flex: 1;
     margin-bottom: 8px;
   }
 

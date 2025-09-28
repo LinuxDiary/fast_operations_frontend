@@ -46,8 +46,9 @@
           </el-icon>
           <el-tag
             size="small"
-            :type="resource.rs_type === 'directory' ? 'warning' : 'info'"
-            style="transform: translateY(5px)"
+            :class="resource.rs_type === 'directory' ? 'tag-directory' : 'tag-file'"
+            class="resource-type-tag"
+            style="transform: translateY(3px)"
           >
             {{ resource.rs_type === 'directory' ? '文件夹' : '文件' }}
           </el-tag>
@@ -389,19 +390,17 @@ defineExpose({
         }
 
         &.tag-selected {
-          background-color: #95d475;
-          border-color: #95d475;
-          color: #ffffff;
+          background-color: rgba(55, 203, 162, 0.2);
+          // border-color: #37cba2;
+          color: #37cba2;
           transform: translateY(-1px);
-          box-shadow: 0 3px 8px rgba(64, 158, 255, 0.3);
+          box-shadow: 0 3px 8px rgba(73, 194, 111, 0.3);
 
           .tag-content .tag-icon {
-            color: #ffffff;
+            color: #37cba2;
           }
 
           &:hover {
-            background-color: #95d475;
-            border-color: #95d475;
             transform: translateY(-2px);
             box-shadow: 0 4px 12px rgba(64, 158, 255, 0.4);
           }
@@ -511,6 +510,15 @@ defineExpose({
         border-radius: 6px;
         border: 1px solid transparent;
         margin-bottom: 6px;
+        .resource-type-tag {
+          &.tag-directory {
+            color: #2495ff;
+            background: rgba(36, 149, 255, 0.2);
+          }
+          &.tag-file {
+            color: #37cba2;
+          }
+        }
 
         &:last-child {
           margin-bottom: 0;
@@ -523,7 +531,7 @@ defineExpose({
         }
 
         .el-tag {
-          margin-left: auto;
+          margin-right: auto;
           font-size: 12px;
         }
       }
