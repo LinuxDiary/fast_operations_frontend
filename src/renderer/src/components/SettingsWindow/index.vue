@@ -346,28 +346,20 @@ let syncTimer: number;
 // 检查更新
 const checkForUpdates = async () => {
   checkingUpdate.value = true;
-  updateStatus.value = null;
+  updateStatus.value = {
+    type: 'info',
+    message: '正在检查更新...',
+  };
 
   try {
-    // 检查更新状态
-    const result = await (window as any).electronAPI.checkUpdateStatus();
-    if (result.success) {
-      updateInfo.hasUpdate = true;
-      updateInfo.latestVersion = result.version;
-      updateInfo.description = result.description || '发现新版本';
-      // updateInfo.downloadUrl = result.downloadUrl; // 使用rs_id作为下载标识
-      updateStatus.value = {
-        type: 'success',
-        message: `发现新版本 ${result.version}，可以更新！`,
-      };
-      downloadUpdate();
-    }
+    // 只发送检查更新命令，不等待返回结果
+    await (window as any).electronAPI.checkUpdateStatus();
   } catch (error) {
     console.error('检查更新失败:', error);
-    // updateStatus.value = {
-    //   type: 'error',
-    //   message: `检查更新失败: ${error}`
-    // }
+    updateStatus.value = {
+      type: 'error',
+      message: `检查更新失败: ${error}`,
+    };
   } finally {
     checkingUpdate.value = false;
   }
@@ -377,7 +369,6 @@ const checkForUpdates = async () => {
 const downloadUpdate = async () => {
   downloadingUpdate.value = true;
   downloadProgress.value = 0;
-  updateStatus.value = null;
 
   try {
     // 检测是否在Electron环境
@@ -409,6 +400,7 @@ const downloadUpdate = async () => {
             message: '更新文件已下载完成！点击"立即重启更新"或关闭应用时将自动更新。',
           };
           showRestartButton.value = true;
+          downloadingUpdate.value = false;
         });
       }
 
@@ -420,17 +412,12 @@ const downloadUpdate = async () => {
             type: 'error',
             message: `下载失败: ${error.message || error}`,
           };
+          downloadingUpdate.value = false;
         });
       }
 
-      // 开始下载更新
-      const result = await (window as any).electronAPI.checkUpdateStatus();
-      if (result.success) {
-        // checkUpdateStatus已经会触发下载，这里只需要等待事件回调
-        console.log('开始下载更新...');
-      } else {
-        throw new Error(result.error || '检查更新失败');
-      }
+      // 开始下载更新 - 由于已经在update-available事件中触发了下载，这里不需要再次调用
+      console.log('开始下载更新...');
     }
   } catch (error) {
     console.error('下载更新失败:', error);
@@ -439,7 +426,6 @@ const downloadUpdate = async () => {
       message: `下载失败: ${error instanceof Error ? error.message : '未知错误'}`,
     };
     ElMessage.error('下载更新失败');
-  } finally {
     downloadingUpdate.value = false;
   }
 };
@@ -521,6 +507,29 @@ onMounted(async () => {
   syncFormWithStore();
   // 获取当前版本
   await getCurrentVersion();
+
+  // 监听更新事件
+  (window as any).electronAPI.onUpdateAvailable((event: any, info: any) => {
+    console.log('发现新版本:', info);
+    updateInfo.hasUpdate = true;
+    updateInfo.latestVersion = info.version;
+    updateInfo.description = info.releaseNotes || '发现新版本';
+    updateStatus.value = {
+      type: 'success',
+      message: `发现新版本 ${info.version}，正在下载...`,
+    };
+    // 自动开始下载
+    downloadUpdate();
+  });
+
+  (window as any).electronAPI.onUpdateNotAvailable(() => {
+    console.log('已是最新版本');
+    updateStatus.value = {
+      type: 'info',
+      message: '当前已是最新版本',
+    };
+    checkingUpdate.value = false;
+  });
 
   // if (!import.meta.env.DEV) {
   //   // 检查更新状态
