@@ -105,63 +105,13 @@ release:
       echo "应用版本: ${APP_VERSION}"
     - |
       cat > release.md <<EOF
-      # 快速运维桌面应用 v${APP_VERSION}  
-      
+      # 快速运维桌面应用 v${APP_VERSION}
+
       * **构建时间**: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
       * **流水线**: ${CI_PIPELINE_URL}
 
-      ## 📦 安装包下载
-
-      ### Windows
-      - **Windows 安装包**: fast-operations-Setup-${APP_VERSION}.exe
-      - **自动更新文件**: latest.yml, *.blockmap
-
-      ### macOS
-      - **macOS 镜像**: 支持 Intel 和 Apple Silicon 芯片
-      - **自动更新文件**: latest-mac.yml, *.blockmap
-
-      ### Linux
-      - **AppImage**: 通用 Linux 应用包
-      - **DEB**: 适用于 Ubuntu/Debian 系统
-      - **自动更新文件**: latest-linux.yml
-
-      ## 🔄 更新内容
-      - 请在发布时添加具体的更新说明
-
-      ## 🔧 自动更新支持
-      本版本包含以下自动更新文件，用于应用内自动更新功能：
-      - **latest.yml**: Windows 平台更新配置文件
-      - **latest-mac.yml**: macOS 平台更新配置文件
-      - **latest-linux.yml**: Linux 平台更新配置文件
-      - **\*.blockmap**: 增量更新映射文件，用于优化更新下载
-      - **\*.nupkg**: Windows 增量更新包（如果存在）
-
-      ## 💻 系统要求
-      - **Windows**: Windows 10 或更高版本 (x64)
-      - **macOS**: macOS 10.15 或更高版本 (Intel/Apple Silicon)
-      - **Linux**: 支持 AppImage 的现代 Linux 发行版 (x64)
-
-      ## 📝 使用说明
-      ### 全新安装
-      1. 下载对应平台的安装包
-      2. 按照系统提示完成安装
-      3. 启动快速运维应用
-
-      ### 自动更新
-      - 应用启动时会自动检查更新
-      - 如有新版本，会提示用户更新
-      - 支持增量更新，减少下载时间
-
-      ---
-
       **构建信息**
       - 构建时间: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
-      - 提交哈希: ${CI_COMMIT_SHA:0:8}
-      - 流水线: [#${CI_PIPELINE_ID}](${CI_PIPELINE_URL})
-
-      **更新服务器配置**
-      - 更新检查URL: ${CI_PROJECT_URL}/-/releases/latest
-      - 文件下载URL: ${CI_PROJECT_URL}/-/releases/${CI_COMMIT_TAG}/downloads/
       EOF
 
     - |
