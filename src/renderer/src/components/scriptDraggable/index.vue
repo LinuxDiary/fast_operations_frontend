@@ -18,7 +18,7 @@
         <SelectScript
           class="script-select"
           v-model="item.script_id"
-          style="width: 200px"
+          style="min-width: 200px"
           @change="value => emit('handleScriptChange', index, value)"
           placeholder="选择脚本"
         />
@@ -141,7 +141,7 @@ const handleEditScript = async (item): Promise<void> => {
 
     .script-select {
       flex: 1;
-      max-width: 300px;
+      // max-width: 300px;
     }
 
     .action-buttons {

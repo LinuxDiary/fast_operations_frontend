@@ -11,6 +11,23 @@
           class="template-add-action-btn"
           >添加</el-button
         >
+        <el-button
+          v-if="rightScript.name"
+          style="margin-left: auto"
+          type="primary"
+          size="small"
+          @click="handleAddScriptChildren"
+          class="template-add-script-btn"
+          >添加脚本</el-button
+        >
+        <el-button
+          v-if="rightScript.name"
+          style="color: #03bf8a; border-color: #03bf8a"
+          size="small"
+          @click="handleAddTask"
+          class="template-add-script-btn"
+          >添加任务</el-button
+        >
       </div>
     </el-header>
     <el-container style="height: 100%">
@@ -54,16 +71,16 @@
           </el-menu-item>
         </el-menu>
       </el-aside>
-      <el-main style="padding: 16px; border-left: 1px solid #eee">
+      <el-main style="padding: 4px 16px; border-left: 1px solid #eee">
         <template v-if="rightScript.name">
-          <div class="script-left-title template-script-header">
+          <!-- <div class="script-left-title template-script-header">
             <el-button type="primary" style="" size="" @click="handleAddScriptChildren" class="template-add-script-btn"
               >添加脚本</el-button
             >
             <el-button type="warning" style="" size="" @click="handleAddTask" class="template-add-script-btn"
               >添加任务</el-button
             >
-          </div>
+          </div> -->
           <div>
             <!-- <hostCheckBox :hosts="hosts" :cloudHosts="cloudHosts"
               v-model:checkedHosts="groupList[currentGroupIndex].hosts"
@@ -358,7 +375,8 @@ const handleAddScriptChildren = () => {
 
     &.is-active {
       background-color: rgba(3, 191, 138, 0.1);
-      border-left: 2px solid #03bf8a;
+      border-left: 4px solid #03bf8a;
+      border-radius: 4px 0 0 4px;
     }
   }
 }
