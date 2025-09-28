@@ -11,7 +11,7 @@
           :key="tag.value"
           closable
           size="default"
-          class="resource-tag"
+          :class="['resource-tag', { 'tag-selected': selectedTagForHighlight === tag.value }]"
           @close="removeTag(tag)"
           @click="handleTagClick(tag)"
         >
@@ -39,19 +39,12 @@
         </el-button> -->
       </div>
       <div v-loading="resourcesLoading" class="resources-list">
-        <div
-          v-for="resource in currentTagResources"
-          :key="resource.rs_id"
-          class="resource-item resource-item-readonly"
-        >
+        <div v-for="resource in currentTagResources" :key="resource.rs_id" class="resource-item resource-item-readonly">
           <el-icon class="resource-item-icon">
             <Folder v-if="resource.rs_type === 'directory'" />
             <Document v-else />
           </el-icon>
-          <el-tag
-            size="small"
-            :type="resource.rs_type === 'directory' ? 'warning' : 'info'"
-          >
+          <el-tag size="small" :type="resource.rs_type === 'directory' ? 'warning' : 'info'">
             {{ resource.rs_type === 'directory' ? '文件夹' : '文件' }}
           </el-tag>
           <FileNameDisplay
@@ -129,6 +122,7 @@ const loading = ref(false);
 const currentTagResources = ref<ResourceItem[]>([]);
 const currentClickedTag = ref<TreeNode | null>(null);
 const resourcesLoading = ref(false);
+const selectedTagForHighlight = ref<string | null>(null);
 
 // 监听modelValue变化，更新selectedTags
 watch(
@@ -219,6 +213,15 @@ const handleSelectChange = (value: string) => {
 
 // 处理tag点击事件
 const handleTagClick = async (tag: TreeNode) => {
+  // 处理高亮选中状态
+  if (selectedTagForHighlight.value === tag.value) {
+    // 如果点击的是已选中的tag，取消选中
+    selectedTagForHighlight.value = null;
+  } else {
+    // 选中当前tag
+    selectedTagForHighlight.value = tag.value;
+  }
+
   if (tag.type !== 'directory') {
     ElMessage.info('只有文件夹类型的资源可以展开查看子资源');
     return;
@@ -372,13 +375,32 @@ defineExpose({
         &:hover {
           transform: translateY(-2px);
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-          border-color: #409eff;
+          border-color: rgb(105, 140, 92);
           background-color: #ecf5ff;
         }
 
         &:active {
           transform: translateY(0);
           box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        &.tag-selected {
+          background-color: #95d475;
+          border-color: #95d475;
+          color: #ffffff;
+          transform: translateY(-1px);
+          box-shadow: 0 3px 8px rgba(64, 158, 255, 0.3);
+
+          .tag-content .tag-icon {
+            color: #ffffff;
+          }
+
+          &:hover {
+            background-color: #95d475;
+            border-color: #95d475;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(64, 158, 255, 0.4);
+          }
         }
 
         .tag-content {
@@ -478,40 +500,40 @@ defineExpose({
       }
 
       .resource-item {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 12px 16px;
-          border-radius: 6px;
-          border: 1px solid transparent;
-          margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        margin-bottom: 6px;
 
-          &:last-child {
-            margin-bottom: 0;
-          }
-
-          .resource-item-icon {
-            flex-shrink: 0;
-            font-size: 18px;
-            color: #606266;
-          }
-
-          .el-tag {
-            margin-left: auto;
-            font-size: 12px;
-          }
+        &:last-child {
+          margin-bottom: 0;
         }
 
-        .resource-item-readonly {
-          cursor: default;
-          background-color: #f8f9fa;
-          border-color: #e9ecef;
-          opacity: 0.8;
-
-          .resource-item-icon {
-            color: #868e96;
-          }
+        .resource-item-icon {
+          flex-shrink: 0;
+          font-size: 18px;
+          color: #606266;
         }
+
+        .el-tag {
+          margin-left: auto;
+          font-size: 12px;
+        }
+      }
+
+      .resource-item-readonly {
+        cursor: default;
+        background-color: #f8f9fa;
+        border-color: #e9ecef;
+        opacity: 0.8;
+
+        .resource-item-icon {
+          color: #868e96;
+        }
+      }
     }
   }
 }

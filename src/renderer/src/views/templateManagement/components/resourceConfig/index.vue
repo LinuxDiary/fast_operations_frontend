@@ -1,6 +1,18 @@
 <template>
   <div class="resource-config-container">
-    <div v-for="resource in resources" :key="resource.id" class="resource-config-box">
+    <!-- 折叠控制头部 -->
+    <div class="resource-config-header" @click="toggleCollapse">
+      <div class="header-content">
+        <span class="header-title">资源配置 ({{ resources.length }})</span>
+        <el-icon class="collapse-icon" :class="{ 'collapsed': isCollapsed }">
+          <ArrowDown />
+        </el-icon>
+      </div>
+    </div>
+
+    <!-- 资源列表区域 -->
+    <div v-show="!isCollapsed" class="resource-list-area">
+      <div v-for="resource in resources" :key="resource.id" class="resource-config-box">
       <div class="resource-config-item">
         <div class="resource-label">
           <el-icon class="resource-type-icon">
@@ -40,6 +52,7 @@
         </div>
       </div>
     </div>
+    </div>
 
     <!-- 新增资源配置区域 -->
     <div class="add-resource-section">
@@ -68,7 +81,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { Folder, Document, Plus } from '@element-plus/icons-vue';
+import { Folder, Document, Plus, ArrowDown } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import { resourceSpace } from '@/api/internal';
 import FileNameDisplay from '@/components/FileNameDisplay/index.vue';
@@ -87,6 +100,9 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
 const resources = ref<ResourceConfigItem[]>([]);
+
+// 折叠状态
+const isCollapsed = ref(false);
 
 // 新增资源配置相关状态
 const showAddInput = ref(false);
@@ -240,6 +256,11 @@ const addResourceToList = async (path: string) => {
   }
 };
 
+// 切换折叠状态
+const toggleCollapse = () => {
+  isCollapsed.value = !isCollapsed.value;
+};
+
 // 发出变化事件
 const emitChange = () => {
   emit('update:modelValue', resources.value);
@@ -249,58 +270,94 @@ const emitChange = () => {
 
 <style scoped lang="scss">
 .resource-config-container {
-  min-height: 80px;
-  max-height: 200px;
-  overflow: auto;
-  padding: 10px;
   border: 1px solid #e4e7ed;
   border-radius: 6px;
   background-color: #fafafa;
   width: 100%;
 
-  .resource-config-box {
-    margin-bottom: 12px;
-    gap: 12px;
-  }
+  .resource-config-header {
+    padding: 12px 16px;
+    background-color: #f0f2f5;
+    border-bottom: 1px solid #e4e7ed;
+    cursor: pointer;
+    transition: background-color 0.2s;
 
-  .resource-config-item {
-    display: flex;
-    align-items: center;
-    margin-bottom: 12px;
-    gap: 12px;
-    padding: 12px;
-
-    &:last-child {
-      margin-bottom: 0;
+    &:hover {
+      background-color: #e6f7ff;
     }
 
-    .resource-label {
-      min-width: 120px;
-      font-weight: 500;
-      color: #606266;
-      flex-shrink: 0;
+    .header-content {
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
-      gap: 8px;
 
-      .resource-type-icon {
-        font-size: 16px;
+      .header-title {
+        font-weight: 500;
         color: #606266;
+        font-size: 14px;
       }
 
-      .resource-type-tag {
-        margin-left: auto;
-        margin-top: 10px;
-      }
-    }
+      .collapse-icon {
+        transition: transform 0.3s ease;
+        color: #909399;
 
-    .resource-input {
-      flex: 1;
-      margin-bottom: 8px;
+        &.collapsed {
+          transform: rotate(-90deg);
+        }
+      }
     }
   }
-}
+
+  .resource-list-area {
+     min-height: 80px;
+     max-height: 200px;
+     overflow: auto;
+     padding: 10px;
+
+     .resource-config-box {
+       margin-bottom: 12px;
+       gap: 12px;
+     }
+
+     .resource-config-item {
+       display: flex;
+       align-items: center;
+       margin-bottom: 12px;
+       gap: 12px;
+       padding: 12px;
+
+       &:last-child {
+         margin-bottom: 0;
+       }
+
+       .resource-label {
+         min-width: 120px;
+         font-weight: 500;
+         color: #606266;
+         flex-shrink: 0;
+         display: flex;
+         align-items: center;
+         margin-bottom: 8px;
+         gap: 8px;
+
+         .resource-type-icon {
+           font-size: 16px;
+           color: #606266;
+         }
+
+         .resource-type-tag {
+           margin-left: auto;
+           margin-top: 10px;
+         }
+       }
+
+       .resource-input {
+         flex: 1;
+         margin-bottom: 8px;
+       }
+     }
+   }
+ }
 
 .resource-remote-path-container {
   display: flex;
