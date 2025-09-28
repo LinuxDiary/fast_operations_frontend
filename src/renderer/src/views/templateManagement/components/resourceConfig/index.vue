@@ -1,0 +1,353 @@
+<template>
+  <div class="resource-config-container">
+    <div v-for="resource in resources" :key="resource.id" class="resource-config-box">
+      <div class="resource-config-item">
+        <div class="resource-label">
+          <el-icon class="resource-type-icon">
+            <Folder v-if="resource.type === 'directory'" />
+            <Document v-else />
+          </el-icon>
+          <FileNameDisplay
+            :path="resource.label"
+            :maxWidth="'300px'"
+            :type="resource.type === 'directory' ? 'directory' : 'file'"
+          />
+          <el-tag size="small" :type="resource.type === 'directory' ? 'warning' : 'info'" class="resource-type-tag">
+            {{ resource.type === 'directory' ? '文件夹' : '文件' }}
+          </el-tag>
+        </div>
+        <el-input
+          v-model="resource.inputValue"
+          placeholder="请输入映射路径"
+          class="resource-input"
+          @input="handleInputChange(resource)"
+        />
+        <div v-if="resource.type === 'directory'" class="resource-remote-path-container">
+          <el-input
+            v-model="resource.mapping_target"
+            placeholder="请输入远程路径"
+            class="resource-remote-path-input"
+            @input="handleMappingTargetChange(resource)"
+          />
+          <div class="bind-change-switch-container">
+            <span class="switch-label">是否同步：</span>
+            <el-switch
+              v-model="resource.auto_sync"
+              class="bind-change-switch"
+              @change="handleAutoSyncChange(resource)"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 新增资源配置区域 -->
+    <div class="add-resource-section">
+      <div v-if="!showAddInput" class="add-button-container">
+        <el-button type="primary" size="small" @click="showAddResourceInput">
+          <el-icon><Plus /></el-icon>
+          新增资源配置
+        </el-button>
+      </div>
+
+      <div v-if="showAddInput" class="add-input-container">
+        <el-input
+          v-model="newResourcePath"
+          placeholder="请输入文件夹路径，例如：/path/to/folder"
+          class="add-resource-input"
+          @keyup.enter="confirmAddResource"
+        />
+        <div class="add-input-actions">
+          <el-button size="small" @click="cancelAddResource">取消</el-button>
+          <el-button type="primary" size="small" @click="confirmAddResource" :loading="validating"> 确认 </el-button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, watch } from 'vue';
+import { Folder, Document, Plus } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
+import { resourceSpace } from '@/api/internal';
+import FileNameDisplay from '@/components/FileNameDisplay/index.vue';
+import type { ResourceConfigItem } from '@/types/resource-config';
+
+interface Props {
+  modelValue: ResourceConfigItem[];
+}
+
+interface Emits {
+  (e: 'update:modelValue', value: ResourceConfigItem[]): void;
+  (e: 'change', value: ResourceConfigItem[]): void;
+}
+
+const props = defineProps<Props>();
+const emit = defineEmits<Emits>();
+
+const resources = ref<ResourceConfigItem[]>([]);
+
+// 新增资源配置相关状态
+const showAddInput = ref(false);
+const newResourcePath = ref('');
+const validating = ref(false);
+
+// 监听props变化
+watch(
+  () => props.modelValue,
+  newValue => {
+    resources.value = [...newValue];
+  },
+  { immediate: true, deep: true }
+);
+
+// 处理输入值变化
+const handleInputChange = (resource: ResourceConfigItem) => {
+  emitChange();
+};
+
+// 处理映射目标变化
+const handleMappingTargetChange = (resource: ResourceConfigItem) => {
+  emitChange();
+};
+
+// 处理自动同步变化
+const handleAutoSyncChange = (resource: ResourceConfigItem) => {
+  emitChange();
+};
+
+// 显示新增资源输入框
+const showAddResourceInput = () => {
+  showAddInput.value = true;
+  newResourcePath.value = '';
+};
+
+// 取消新增资源
+const cancelAddResource = () => {
+  showAddInput.value = false;
+  newResourcePath.value = '';
+  validating.value = false;
+};
+
+// 资源项接口
+interface ResourceItem {
+  rs_id: string;
+  rs_name: string;
+  rs_path: string;
+  rs_type: 'directory' | 'image' | 'text' | string;
+  rs_description?: string;
+  create_time: string;
+  update_time: string;
+  size?: number;
+}
+
+// 获取所有资源列表
+const getAllResourceList = async (): Promise<ResourceItem[]> => {
+  try {
+    const queryData = {
+      page: 1,
+      pageSize: 999,
+      rs_name: '',
+      rs_type: '',
+      rs_path: '/',
+    };
+
+    const res = await resourceSpace.getResourceList(queryData);
+    return res.list || [];
+  } catch (error) {
+    console.error('获取资源列表失败:', error);
+    ElMessage.error('获取资源列表失败');
+    return [];
+  }
+};
+
+// 验证资源路径是否存在且为文件夹类型
+const validateResourcePath = async (path: string): Promise<boolean> => {
+  try {
+    const resourceList = await getAllResourceList();
+    // 在所有资源中查找匹配的路径
+    const matchedResource = resourceList.find(resource => resource.rs_path === path);
+    if (matchedResource) {
+      return matchedResource.rs_type === 'directory';
+    }
+    return false;
+  } catch (error) {
+    console.error('验证路径失败:', error);
+    return false;
+  }
+};
+
+// 确认新增资源
+const confirmAddResource = async () => {
+  if (!newResourcePath.value.trim()) {
+    ElMessage.warning('请输入资源路径');
+    return;
+  }
+
+  validating.value = true;
+  try {
+    // 验证路径是否存在且为文件夹类型
+    const isValidPath = await validateResourcePath(newResourcePath.value.trim());
+    if (isValidPath) {
+      // 路径有效，添加到配置列表
+      await addResourceToList(newResourcePath.value.trim());
+      cancelAddResource();
+      ElMessage.success('资源配置添加成功');
+    } else {
+      ElMessage.error('输入路径不匹配或不是文件夹类型，请重新输入');
+    }
+  } catch (error) {
+    console.error('添加资源失败:', error);
+    ElMessage.error('添加资源失败，请重试');
+  } finally {
+    validating.value = false;
+  }
+};
+
+// 将资源添加到配置列表
+const addResourceToList = async (path: string) => {
+  try {
+    const resourceList = await getAllResourceList();
+    // 在所有资源中查找匹配的路径
+    const matchedResource = resourceList.find(resource => resource.rs_path === path);
+
+    if (matchedResource) {
+      // 检查是否已经存在相同路径的资源
+      const existingIndex = resources.value.findIndex(item => item.path === path);
+      if (existingIndex !== -1) {
+        ElMessage.warning('该资源路径已存在');
+        return;
+      }
+
+      // 创建新的资源配置项
+      const newResourceConfig: ResourceConfigItem = {
+        id: matchedResource.rs_id,
+        label: path,
+        inputValue: path,
+        path: path,
+        type: matchedResource.rs_type === 'directory' ? 'directory' : 'file',
+        mapping_target: '',
+        auto_sync: false,
+      };
+
+      resources.value.push(newResourceConfig);
+      emitChange();
+    }
+  } catch (error) {
+    console.error('添加资源到列表失败:', error);
+    throw error;
+  }
+};
+
+// 发出变化事件
+const emitChange = () => {
+  emit('update:modelValue', resources.value);
+  emit('change', resources.value);
+};
+</script>
+
+<style scoped lang="scss">
+.resource-config-container {
+  min-height: 80px;
+  max-height: 200px;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid #e4e7ed;
+  border-radius: 6px;
+  background-color: #fafafa;
+  width: 100%;
+
+  .resource-config-box {
+    margin-bottom: 12px;
+    gap: 12px;
+  }
+
+  .resource-config-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 12px;
+    padding: 12px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    .resource-label {
+      min-width: 120px;
+      font-weight: 500;
+      color: #606266;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+
+      .resource-type-icon {
+        font-size: 16px;
+        color: #606266;
+      }
+
+      .resource-type-tag {
+        margin-left: auto;
+        margin-top: 10px;
+      }
+    }
+
+    .resource-input {
+      flex: 1;
+      margin-bottom: 8px;
+    }
+  }
+}
+
+.resource-remote-path-container {
+  display: flex;
+
+  .resource-remote-path-input {
+    width: 240px;
+    margin-bottom: 8px;
+  }
+
+  .bind-change-switch-container {
+    margin-left: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    align-items: center;
+
+    .switch-label {
+      font-size: 14px;
+      color: #606266;
+      margin-right: 8px;
+    }
+
+    .bind-change-switch {
+      margin-left: 0;
+    }
+  }
+}
+
+.add-resource-section {
+  padding: 12px;
+  border-top: 1px solid #e4e7ed;
+  background-color: #f8f9fa;
+
+  .add-button-container {
+    text-align: center;
+  }
+
+  .add-input-container {
+    .add-resource-input {
+      margin-bottom: 12px;
+    }
+
+    .add-input-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  }
+}
+</style>
