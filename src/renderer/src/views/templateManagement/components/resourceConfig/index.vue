@@ -4,7 +4,7 @@
     <div class="resource-config-header" @click="toggleCollapse">
       <div class="header-content">
         <span class="header-title">资源配置 ({{ resources.length }})</span>
-        <el-icon class="collapse-icon" :class="{ 'collapsed': isCollapsed }">
+        <el-icon class="collapse-icon" :class="{ collapsed: isCollapsed }">
           <ArrowDown />
         </el-icon>
       </div>
@@ -12,46 +12,49 @@
 
     <!-- 资源列表区域 -->
     <div v-show="!isCollapsed" class="resource-list-area">
+      <div v-if="resources.length === 0">
+        <div class="no-resource-message">暂无资源配置</div>
+      </div>
       <div v-for="resource in resources" :key="resource.id" class="resource-config-box">
-      <div class="resource-config-item">
-        <div class="resource-label">
-          <el-icon class="resource-type-icon">
-            <Folder v-if="resource.type === 'directory'" />
-            <Document v-else />
-          </el-icon>
-          <FileNameDisplay
-            :path="resource.label"
-            :maxWidth="'300px'"
-            :type="resource.type === 'directory' ? 'directory' : 'file'"
-          />
-          <el-tag size="small" :type="resource.type === 'directory' ? 'warning' : 'info'" class="resource-type-tag">
-            {{ resource.type === 'directory' ? '文件夹' : '文件' }}
-          </el-tag>
-        </div>
-        <el-input
-          v-model="resource.inputValue"
-          placeholder="请输入映射路径"
-          class="resource-input"
-          @input="handleInputChange(resource)"
-        />
-        <div v-if="resource.type === 'directory'" class="resource-remote-path-container">
-          <el-input
-            v-model="resource.mapping_target"
-            placeholder="请输入远程路径"
-            class="resource-remote-path-input"
-            @input="handleMappingTargetChange(resource)"
-          />
-          <div class="bind-change-switch-container">
-            <span class="switch-label">是否同步：</span>
-            <el-switch
-              v-model="resource.auto_sync"
-              class="bind-change-switch"
-              @change="handleAutoSyncChange(resource)"
+        <div class="resource-config-item">
+          <div class="resource-label">
+            <el-icon class="resource-type-icon">
+              <Folder v-if="resource.type === 'directory'" />
+              <Document v-else />
+            </el-icon>
+            <FileNameDisplay
+              :path="resource.label"
+              :maxWidth="'300px'"
+              :type="resource.type === 'directory' ? 'directory' : 'file'"
             />
+            <el-tag size="small" :type="resource.type === 'directory' ? 'warning' : 'info'" class="resource-type-tag">
+              {{ resource.type === 'directory' ? '文件夹' : '文件' }}
+            </el-tag>
+          </div>
+          <el-input
+            v-model="resource.inputValue"
+            placeholder="请输入映射路径"
+            class="resource-input"
+            @input="handleInputChange(resource)"
+          />
+          <div v-if="resource.type === 'directory'" class="resource-remote-path-container">
+            <el-input
+              v-model="resource.mapping_target"
+              placeholder="请输入远程路径"
+              class="resource-remote-path-input"
+              @input="handleMappingTargetChange(resource)"
+            />
+            <div class="bind-change-switch-container">
+              <span class="switch-label">是否同步：</span>
+              <el-switch
+                v-model="resource.auto_sync"
+                class="bind-change-switch"
+                @change="handleAutoSyncChange(resource)"
+              />
+            </div>
           </div>
         </div>
       </div>
-    </div>
     </div>
 
     <!-- 新增资源配置区域 -->
@@ -309,55 +312,60 @@ const emitChange = () => {
   }
 
   .resource-list-area {
-     min-height: 80px;
-     max-height: 200px;
-     overflow: auto;
-     padding: 10px;
+    // min-height: 80px;
+    max-height: 200px;
+    overflow: auto;
+    padding: 10px;
+    .no-resource-message {
+      text-align: center;
+      color: #909399;
+      font-size: 14px;
+    }
 
-     .resource-config-box {
-       margin-bottom: 12px;
-       gap: 12px;
-     }
+    .resource-config-box {
+      margin-bottom: 12px;
+      gap: 12px;
+    }
 
-     .resource-config-item {
-       display: flex;
-       align-items: center;
-       margin-bottom: 12px;
-       gap: 12px;
-       padding: 12px;
+    .resource-config-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 12px;
+      padding: 12px;
 
-       &:last-child {
-         margin-bottom: 0;
-       }
+      &:last-child {
+        margin-bottom: 0;
+      }
 
-       .resource-label {
-         min-width: 120px;
-         font-weight: 500;
-         color: #606266;
-         flex-shrink: 0;
-         display: flex;
-         align-items: center;
-         margin-bottom: 8px;
-         gap: 8px;
+      .resource-label {
+        min-width: 120px;
+        font-weight: 500;
+        color: #606266;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+        gap: 8px;
 
-         .resource-type-icon {
-           font-size: 16px;
-           color: #606266;
-         }
+        .resource-type-icon {
+          font-size: 16px;
+          color: #606266;
+        }
 
-         .resource-type-tag {
-           margin-left: auto;
-           margin-top: 10px;
-         }
-       }
+        .resource-type-tag {
+          margin-left: auto;
+          margin-top: 10px;
+        }
+      }
 
-       .resource-input {
-         flex: 1;
-         margin-bottom: 8px;
-       }
-     }
-   }
- }
+      .resource-input {
+        flex: 1;
+        margin-bottom: 8px;
+      }
+    }
+  }
+}
 
 .resource-remote-path-container {
   display: flex;
