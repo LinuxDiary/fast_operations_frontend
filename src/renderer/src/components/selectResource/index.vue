@@ -44,7 +44,11 @@
             <Folder v-if="resource.rs_type === 'directory'" />
             <Document v-else />
           </el-icon>
-          <el-tag size="small" :type="resource.rs_type === 'directory' ? 'warning' : 'info'">
+          <el-tag
+            size="small"
+            :type="resource.rs_type === 'directory' ? 'warning' : 'info'"
+            style="transform: translateY(5px)"
+          >
             {{ resource.rs_type === 'directory' ? '文件夹' : '文件' }}
           </el-tag>
           <FileNameDisplay
