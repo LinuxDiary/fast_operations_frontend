@@ -27,7 +27,7 @@
         <el-icon>
           <Monitor />
         </el-icon>
-        <span class="count">{{ totalCount }}</span>
+        <span class="count">({{ totalCount }})</span>
       </div>
     </el-tooltip>
   </div>
@@ -178,7 +178,8 @@ const handleCloudHostChange = (val: string[]) => {
     padding: 6px 8px;
     height: 30px;
     box-sizing: border-box;
-    background-color: #f5f7fa;
+    // background-color: #f5f7fa;
+    color: #2193ff;
     border-radius: 4px;
     cursor: pointer;
     transition: background-color 0.3s;
@@ -188,13 +189,14 @@ const handleCloudHostChange = (val: string[]) => {
     }
 
     .el-icon {
-      color: #606266;
-      font-size: 14px;
+      color: #2193ff;
+      font-size: 16px;
     }
 
     .count {
-      color: #606266;
-      font-size: 12px;
+      color: #2193ff;
+      font-size: 16px;
+      line-height: 18px;
       font-weight: 500;
     }
   }
@@ -212,6 +214,7 @@ const handleCloudHostChange = (val: string[]) => {
     }
 
     .section-title {
+      text-align: center;
       font-weight: 600;
       color: #303133;
       margin-bottom: 6px;

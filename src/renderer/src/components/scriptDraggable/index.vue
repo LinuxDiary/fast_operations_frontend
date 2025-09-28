@@ -23,8 +23,14 @@
           placeholder="选择脚本"
         />
         <div class="action-buttons">
-          <el-button type="primary" size="small" @click.stop="handleEditScript(item)" text>编辑/查看脚本</el-button>
-          <el-button type="danger" size="small" @click="emit('removeScript', index)" text>删除</el-button>
+          <el-button type="primary" size="small" @click.stop="handleEditScript(item)" text>
+            <el-icon color="#03bf8a" size="14" style="margin-right: 4px"> <Edit /> </el-icon
+            ><span style="transform: translateY(1px)">编辑/查看脚本</span></el-button
+          >
+          <el-button type="danger" size="small" @click="emit('removeScript', index)" text>
+            <el-icon color="#ff4949" size="14" style="margin-right: 4px"> <Delete /> </el-icon
+            ><span style="transform: translateY(1px)">删除</span></el-button
+          >
         </div>
       </div>
     </div>
@@ -60,7 +66,7 @@ const windowManagerStore = useWindowManagerStore();
 
 const handleEditScript = async (item): Promise<void> => {
   try {
-    console.log(item)
+    console.log(item);
     const result = await windowManagerStore.openDetailWindow({
       windowId: `script-edit-${item.script_id}`,
       title: `编辑脚本 - ${item.script_name}`,
@@ -76,9 +82,7 @@ const handleEditScript = async (item): Promise<void> => {
       console.error('脚本编辑窗口打开失败:', result.error);
       ElMessage.error('打开脚本编辑窗口失败');
     }
-  } catch (error) {
-
-  }
+  } catch (error) {}
 };
 </script>
 
