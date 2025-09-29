@@ -5,7 +5,7 @@
         <div class="menu-title-sub" @mouseenter="handleSubMenuMouseEnter">
           <img style="width: 18px; height: 18px; margin-right: 10px" :src="getImageUrl(item)" alt="" />
           <div class="menu-item-content">
-            <div class="menu-title">{{ item.meta?.title }}</div>
+            <div class="menu-title" v-if="!collapse">{{ item.meta?.title }}</div>
           </div>
         </div>
       </template>
@@ -85,6 +85,7 @@ const props = defineProps<{
   basePath?: string;
   activeMenu: string;
   hoveredMenuPath: string;
+  collapse?: boolean;
 }>();
 
 const emit = defineEmits<{
