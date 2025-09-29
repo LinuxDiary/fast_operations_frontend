@@ -221,7 +221,7 @@
       <template #footer>
         <div class="dialog-footer">
           <el-button @click="dialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="confirmSelection" :disabled="!selectedInstanceType">确定</el-button>
+          <el-button type="primary" @click="confirmSelection">确定</el-button>
         </div>
       </template>
     </el-dialog>
@@ -438,7 +438,9 @@
         </div>
         <div class="info-item">
           <span class="info-label">架构:</span>
-          <span class="info-value">{{ selectedInstanceInfo.ProcessorInfo?.SupportedArchitectures || '未知' }}</span>
+          <span class="info-value">{{
+            selectedInstanceInfo.ProcessorInfo?.SupportedArchitectures?.join(', ') || '未知'
+          }}</span>
         </div>
         <div class="info-item">
           <span class="info-label">网络性能:</span>
@@ -692,6 +694,8 @@ const getInstanceTypeList = async () => {
     loading.value = true;
     const filterParams = {
       ...filterForm.value,
+      sizeInMiBMin: filterForm.value.sizeInMiBMin !== null ? filterForm.value.sizeInMiBMin * 1024 : undefined,
+      sizeInMiBMax: filterForm.value.sizeInMiBMax !== null ? filterForm.value.sizeInMiBMax * 1024 : undefined,
     };
     for (const key in filterParams) {
       if (filterParams[key] === undefined || filterParams[key] === null || filterParams[key] === '') {
