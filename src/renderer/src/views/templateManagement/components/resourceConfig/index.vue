@@ -283,7 +283,7 @@ const emitChange = () => {
   width: 100%;
 
   .resource-config-header {
-    padding: 12px 16px;
+    padding: 3px 16px;
     background-color: #f0f2f5;
     border-bottom: 1px solid #e4e7ed;
     cursor: pointer;
@@ -327,7 +327,7 @@ const emitChange = () => {
     }
 
     .resource-config-box {
-      margin-bottom: 12px;
+      // margin-bottom: 12px;
       gap: 12px;
     }
 
@@ -336,7 +336,7 @@ const emitChange = () => {
       align-items: center;
       margin-bottom: 12px;
       gap: 12px;
-      padding: 12px;
+      // padding: 12px;
 
       &:last-child {
         margin-bottom: 0;
