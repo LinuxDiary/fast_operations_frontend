@@ -35,9 +35,10 @@ class AutoUpdaterManager {
     });
 
     // 配置 autoUpdater 选项
-    autoUpdater.autoDownload = true; // 手动控制下载
+    autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true; // 应用退出时自动安装
-
+    autoUpdater.autoRunAppAfterInstall = true; // 安装完成后自动运行应用
+    // autoUpdater.allowPrerelease=true //
     // 开发环境配置
     if (process.env.NODE_ENV === 'development' || !app.isPackaged) {
       autoUpdater.forceDevUpdateConfig = true;
