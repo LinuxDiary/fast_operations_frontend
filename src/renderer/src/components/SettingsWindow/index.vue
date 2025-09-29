@@ -31,7 +31,7 @@
                 下载更新
               </el-button>
 
-              <el-button v-if="showRestartButton" @click="restartApp" type="warning"> 立即重启更新 </el-button>
+              <el-button v-if="showRestartButton" @click="restartApp" type="warning"> 立即更新 </el-button>
             </div>
 
             <div v-if="updateStatus" class="update-status" :class="updateStatus.type">
@@ -439,7 +439,7 @@ const restartApp = async () => {
     //   app.relaunch();
     //   app.exit();
     // }
-    (window as any).electronAPI.restartApp();
+    window.electronAPI.toInstall()
   } catch (error) {
     ElMessage.error(`启动重启失败: ${error}`);
     console.error('启动重启失败:', error);

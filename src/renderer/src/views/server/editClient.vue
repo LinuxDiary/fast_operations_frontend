@@ -2,7 +2,7 @@
 import { ref, onMounted, nextTick } from 'vue';
 import { deepClone } from '@/utils';
 import { ElForm, ElMessage } from 'element-plus';
-import { createServer, getProjectList, getTemplateList, updateServer } from '@/api/index';
+import { createServer, updateServer } from '@/api/index';
 import UploadDialog from './components/UploadDialog.vue';
 import { useGuide } from '@/composables/useGuide';
 
@@ -117,24 +117,9 @@ const handleConfirm = async (): Promise<void> => {
   }
 };
 
-const getInit = async (): Promise<void> => {
-  // 获取基础数据
-  const { data: templateData } = await getTemplateList({
-    page: 1,
-    size: 999999,
-  });
-  clientTemplate.value = templateData;
-
-  const { data: serverGroupData } = await getProjectList({
-    page: 1,
-    size: 999999,
-  });
-  configList.value = serverGroupData;
-};
-const configList = ref<API.ProjectInfo[]>([]);
 
 onMounted(() => {
-  getInit();
+  // getInit();
 });
 
 const emit = defineEmits(['close']);

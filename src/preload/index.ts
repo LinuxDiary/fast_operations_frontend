@@ -55,7 +55,7 @@ try {
     restartApp: () => ipcRenderer.invoke('restart-app'),
     getVersion: () => ipcRenderer.invoke('get-version'),
     checkUpdateStatus: () => ipcRenderer.invoke('check-update-status'),
-    
+    toInstall: () => ipcRenderer.invoke('to-install-update'),
     // 监听更新事件
     onUpdateAvailable: callback => ipcRenderer.on('update-available', callback),
     onUpdateNotAvailable: callback => ipcRenderer.on('update-not-available', callback),
