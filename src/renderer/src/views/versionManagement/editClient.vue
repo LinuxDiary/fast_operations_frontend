@@ -2,13 +2,11 @@
 import { ref, onMounted } from 'vue';
 import { deepClone } from '@/utils';
 import { ElForm, ElMessage } from 'element-plus';
-import { getProjectList, getTemplateList } from '@/api/index';
 import selectResource from '@/components/selectResource/index.vue';
 import { version } from '@/api/index';
 
 const drawer = ref(false);
 
-const clientTemplate = ref<any[]>([]); // 配置模板列表
 const typeObj = ref<any>({}); // 类型对象
 const title = ref('修改');
 
@@ -71,26 +69,6 @@ const handleConfirm = async () => {
     console.log(error);
   }
 };
-
-const getInit = async () => {
-  // 获取基础数据
-  const { data: templateData } = await getTemplateList({
-    page: 1,
-    size: 999999,
-  });
-  clientTemplate.value = templateData;
-
-  const { data: serverGroupData } = await getProjectList({
-    page: 1,
-    size: 999999,
-  });
-  configList.value = serverGroupData;
-};
-const configList = ref<any>([]);
-
-onMounted(() => {
-  getInit();
-});
 
 const emit = defineEmits(['close']);
 defineExpose({
