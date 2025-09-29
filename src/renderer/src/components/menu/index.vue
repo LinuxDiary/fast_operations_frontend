@@ -1,6 +1,7 @@
 <template>
   <div
     class="menu-container"
+    :class="{ 'menu-collapsed': collapsed }"
     v-context-menu="{
       component: 'server-manage',
       title: '菜单栏',
@@ -11,16 +12,17 @@
     <div class="logo">
       <img class="logo-img" src="@/assets/logo.png" alt="Logo" />
       <!-- <span>快速部署</span> -->
-      <img class="logo-text" src="@/assets/home/menu-text.png" alt="" />
+      <img v-if="!collapsed" class="logo-text" src="@/assets/home/menu-text.png" alt="" />
     </div>
     <el-menu
       ref="menuRef"
+      :collapse="collapsed"
       :collapse-transition="false"
       :default-active="activeMenu"
       :default-openeds="defaultOpeneds"
       class="el-menu-vertical"
       style="border-right: none"
-      background-color="transparent"
+      :background-color="!collapsed ? 'transparent' : '#35404f'"
       text-color="#BFCBD9"
       active-text-color="#03BF8A"
       @mouseleave="handleMenuContainerLeave"
@@ -29,6 +31,7 @@
       <template v-for="menu in menus" :key="menu.path">
         <sidebar-item
           :item="menu"
+          :collapse="collapsed"
           :activeMenu="activeMenu"
           :hoveredMenuPath="hoveredMenuPath"
           @menu-hover="handleMenuHover"
@@ -38,7 +41,12 @@
     </el-menu>
 
     <!-- 移动指示器 -->
-    <div ref="indicatorRef" class="menu-moving-indicator" :class="{ 'indicator-visible': indicatorVisible }"></div>
+    <div
+      ref="indicatorRef"
+      v-if="!collapsed"
+      class="menu-moving-indicator"
+      :class="{ 'indicator-visible': indicatorVisible }"
+    ></div>
   </div>
 </template>
 
@@ -48,6 +56,14 @@ import { useRoute } from 'vue-router';
 import { useMenuStore } from '@/stores/menu';
 import SidebarItem from '@/components/menu/SidebarItem.vue';
 import { useWindowManagerStore } from '@/stores/windowManager';
+
+interface Props {
+  collapsed?: boolean;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  collapsed: false,
+});
 
 const route = useRoute();
 const menuStore = useMenuStore();
@@ -180,6 +196,17 @@ const handleSubMenuClose = () => {
 .menu-container {
   position: relative;
   overflow: hidden;
+
+  &.menu-collapsed {
+    .logo {
+      justify-content: center;
+
+      .logo-img {
+        margin-left: 0;
+        margin-right: 0;
+      }
+    }
+  }
 }
 
 .logo {
@@ -190,15 +217,18 @@ const handleSubMenuClose = () => {
   align-items: center;
   background-image: url('@/assets/home/menu-title.png');
   background-size: 100% 100%;
+  transition: all 0.3s ease;
 
   .logo-img {
     width: 26px;
     margin-left: 20px;
     margin-right: 10px;
+    transition: all 0.3s ease;
   }
 
   .logo-text {
     height: 21px;
+    transition: all 0.3s ease;
   }
 
   span {
@@ -210,6 +240,7 @@ const handleSubMenuClose = () => {
 }
 
 .el-menu-vertical {
+  padding-top: 5px;
   :deep(.el-menu-item) {
     // background: #000!important;
     //   margin-left: 54px;

@@ -2,10 +2,10 @@
   <template v-if="!item.hidden">
     <el-sub-menu v-if="item.children && item.children.length > 0" :index="item.path">
       <template #title>
-        <div class="menu-title-sub" @mouseenter="handleSubMenuMouseEnter">
+        <div class="menu-title-sub" @mouseenter="handleSubMenuMouseEnter" :class="{ 'parent-active': isParentActive }">
           <img style="width: 18px; height: 18px; margin-right: 10px" :src="getImageUrl(item)" alt="" />
           <div class="menu-item-content">
-            <div class="menu-title">{{ item.meta?.title }}</div>
+            <div class="menu-title" v-if="!collapse">{{ item.meta?.title }}</div>
           </div>
         </div>
       </template>
@@ -58,6 +58,30 @@ const shouldKeepHoverStyle = computed(() => {
   return props.hoveredMenuPath === props.item.path;
 });
 
+/**
+ * 计算父菜单项是否应该高亮（当其子项被选中时）
+ */
+const isParentActive = computed(() => {
+  if (!props.item.children || props.item.children.length === 0) {
+    return false;
+  }
+  
+  // 检查是否有子项被选中
+  const checkChildActive = (children: MenuItem[]): boolean => {
+    return children.some(child => {
+      if (child.path === props.activeMenu) {
+        return true;
+      }
+      if (child.children && child.children.length > 0) {
+        return checkChildActive(child.children);
+      }
+      return false;
+    });
+  };
+  
+  return checkChildActive(props.item.children);
+});
+
 interface MenuItem {
   path: string;
   children?: MenuItem[];
@@ -74,8 +98,10 @@ interface MenuItem {
  * @param item 菜单项
  */
 function getImageUrl(item: any) {
+  // 对于父菜单项，如果其子项被选中，也应该显示active状态的图标
+  const isActive = props.activeMenu === item.path || (item.children && item.children.length > 0 && isParentActive.value);
   return new URL(
-    `../../assets/menu/${item?.meta?.icon}${props.activeMenu == item.path ? '-active' : ''}.png`,
+    `../../assets/menu/${item?.meta?.icon}${isActive ? '-active' : ''}.png`,
     import.meta.url
   ).href;
 }
@@ -85,6 +111,7 @@ const props = defineProps<{
   basePath?: string;
   activeMenu: string;
   hoveredMenuPath: string;
+  collapse?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -176,6 +203,12 @@ const getComponentName = (path: string): string => {
       font-size: 16px;
       font-weight: 500;
       line-height: 1.2;
+    }
+
+    .menu-title-sub.parent-active {
+      .menu-title {
+        color: #03BF8A !important;
+      }
     }
   }
 }

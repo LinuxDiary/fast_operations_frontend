@@ -9,11 +9,15 @@
       onOpenNewWindow: handleOpenCurrentPageInNewWindow,
     }"
   >
-    <el-aside width="220px" class="aside">
-      <CustomMenu />
+    <el-aside :width="asideWidth" class="aside" :class="{ 'aside-collapsed': isCollapsed }">
+      <CustomMenu :collapsed="isCollapsed" />
     </el-aside>
     <el-container>
       <el-header height="50px" class="admin-header">
+        <div class="sidebar-toggle">
+          <el-button type="text" @click="toggleSidebar" class="toggle-btn" :icon="isCollapsed ? Expand : Fold">
+          </el-button>
+        </div>
         <Header />
       </el-header>
       <el-main class="main-container">
@@ -27,8 +31,9 @@
 </template>
 
 <script setup lang="ts">
-import { watch, onMounted, onUnmounted, computed } from 'vue';
+import { watch, onMounted, onUnmounted, computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { Expand, Fold } from '@element-plus/icons-vue';
 import CustomMenu from '@/components/menu/index.vue';
 import Header from '@/components/header/index.vue';
 import LogDrawer from '@/components/logDrawer/index.vue';
@@ -48,6 +53,15 @@ import { useTaskLogStore } from '@/stores/tasklog';
 import socketInitializer from '@/utils/socketInit';
 const taskLogStore = useTaskLogStore();
 taskLogStore.initSocket();
+
+// 侧边栏收缩状态
+const isCollapsed = ref(false);
+const asideWidth = computed(() => (isCollapsed.value ? '64px' : '220px'));
+
+// 切换侧边栏状态
+const toggleSidebar = () => {
+  isCollapsed.value = !isCollapsed.value;
+};
 
 // 初始化日志store
 const logStore = useLogStore();
@@ -414,7 +428,7 @@ watch(
 
   .aside {
     background-color: #35404f;
-    transition: width 0.3s;
+    transition: width 0.3s ease;
     overflow-x: hidden;
     height: 100%;
     background-image: url('@/assets/home/menu-bg.png');
@@ -422,6 +436,32 @@ watch(
     background-position-x: 0;
     background-repeat: no-repeat;
     background-size: 100% auto;
+
+    &.aside-collapsed {
+      background-image: none;
+    }
+  }
+
+  .sidebar-toggle {
+    display: flex;
+    align-items: center;
+
+    .toggle-btn {
+      color: #606266;
+      font-size: 14px;
+      padding: 8px 12px;
+      border-radius: 4px;
+      transition: all 0.3s ease;
+
+      &:hover {
+        color: #409eff;
+        background-color: #ecf5ff;
+      }
+
+      :deep(.el-icon) {
+        margin-right: 4px;
+      }
+    }
   }
 
   .main-container {
