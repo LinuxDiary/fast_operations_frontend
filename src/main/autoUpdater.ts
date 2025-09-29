@@ -133,7 +133,13 @@ class AutoUpdaterManager {
         return { success: false, error: (error as Error).message };
       }
     });
-
+    ipcMain.handle('to-install-update', () => {
+      try {
+        autoUpdater.quitAndInstall();
+      } catch (error) {
+        console.error('安装更新失败:', error);
+      }
+    });
     // 开始下载更新
     ipcMain.handle('download-update', async () => {
       try {

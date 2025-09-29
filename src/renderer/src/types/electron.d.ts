@@ -276,6 +276,7 @@ interface ElectronAPI {
 
   // 窗口管理相关API
   closeAllChildWindows: () => Promise<CloseWindowsResult>;
+  toInstall:()=>void
 }
 // 详情窗口配置类型
 interface DetailWindowOptions {
@@ -308,7 +309,7 @@ declare module 'electron' {
 // 全局变量类型声明
 declare global {
   interface Window {
-    electronAPI?: ElectronAPI;
+    electronAPI: ElectronAPI;
     __IS_ELECTRON__?: boolean;
   }
 
