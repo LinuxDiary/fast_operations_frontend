@@ -173,7 +173,7 @@ const getAllResourceList = async (): Promise<ResourceItem[]> => {
       pageSize: 999,
       rs_name: '',
       rs_type: '',
-      rs_path: '/',
+      rs_path: '',
     };
 
     const res = await resourceSpace.getResourceList(queryData);
