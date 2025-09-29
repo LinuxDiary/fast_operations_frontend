@@ -344,9 +344,9 @@ defineExpose({
   min-height: 120px;
 
   .selected-tags-area {
-    min-height: 60px;
-    margin-bottom: 12px;
-    padding: 8px;
+    min-height: 40px;
+    // margin-bottom: 12px;
+    padding: 2px 8px;
     border: 1px dashed #d9d9d9;
     border-radius: 6px;
     background-color: #fafafa;
@@ -424,7 +424,7 @@ defineExpose({
   }
 
   .resources-display-area {
-    margin-top: 16px;
+    margin-top: 5px;
     border: 1px solid #e4e7ed;
     border-radius: 8px;
     background-color: #ffffff;
@@ -447,7 +447,7 @@ defineExpose({
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 14px 18px;
+      padding: 4px 18px;
       border-bottom: 1px solid #e4e7ed;
       background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
 
@@ -506,7 +506,7 @@ defineExpose({
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 12px 16px;
+        padding: 0px 16px;
         border-radius: 6px;
         border: 1px solid transparent;
         margin-bottom: 6px;
