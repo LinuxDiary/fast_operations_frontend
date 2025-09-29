@@ -67,7 +67,7 @@ import SftpClient from 'ssh2-sftp-client';
 import os from 'os';
 // 创建自动更新管理器实例
 const autoUpdaterManager = new AutoUpdaterManager();
-
+autoUpdaterManager.checkForUpdates()
 // 忽略证书错误（用于开发和测试环境）
 app.commandLine.appendSwitch('--ignore-certificate-errors');
 app.commandLine.appendSwitch('--ignore-ssl-errors');
