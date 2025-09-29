@@ -130,7 +130,7 @@
               </vxe-column>
 
               <vxe-column field="Name" title="镜像名称" width="250" show-overflow="tooltip"></vxe-column>
-              <vxe-column field="storage" title="存储信息" sortable width="120">
+              <vxe-column field="storage" title="存储信息" width="120">
                 <template #default="{ row }">
                   <div class="storage-info">
                     {{ getStorageInfo(row) }}

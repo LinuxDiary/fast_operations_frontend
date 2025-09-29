@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref } from 'vue';
 import { deepClone } from '@/utils';
 import { ElForm, ElMessage } from 'element-plus';
 import selectResource from '@/components/selectResource/index.vue';
@@ -7,7 +7,6 @@ import { version } from '@/api/index';
 
 const drawer = ref(false);
 
-const typeObj = ref<any>({}); // 类型对象
 const title = ref('修改');
 
 const serveRules = {
@@ -34,7 +33,6 @@ const open = async (row: any) => {
   drawer.value = true;
   serverData.value = row ? { ...deepClone(row) } : { version: '', rs_id: '', available: true, desc: '' };
   title.value = row ? '修改' : '保存';
-  typeObj.value = {};
   isEdit.value = !!row;
 };
 
