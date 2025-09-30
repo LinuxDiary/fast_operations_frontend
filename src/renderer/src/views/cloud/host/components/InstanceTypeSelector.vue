@@ -505,7 +505,6 @@ watch(
 );
 const emit = defineEmits<Emits>();
 
-// const priceJson
 
 const getInstancePrice = (instanceType: string, type: string) => {
   try {

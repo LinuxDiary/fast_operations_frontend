@@ -32,6 +32,7 @@
                       <el-tooltip
                         :content="getCurrentLog()?.cmd || '无'"
                         placement="top"
+                        show-after="800"
                         :disabled="!getCurrentLog()?.cmd || getCurrentLog()?.cmd.length <= 50"
                       >
                         <el-text class="command-text">{{ getCurrentLog()?.cmd || '无' }}</el-text>

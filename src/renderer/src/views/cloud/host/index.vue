@@ -211,6 +211,57 @@
             </template>
           </el-table-column>
           <el-table-column prop="instance.InstanceType" label="实例" sortable="custom"></el-table-column>
+          <el-table-column prop="instance.Architecture" label="架构" sortable="custom"></el-table-column>
+          <el-table-column label="内存" sortable="custom">
+            <template #default="{ row }">
+              {{ Math.round((row.typeInfo.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB
+            </template>
+          </el-table-column>
+          <el-table-column label="核心" sortable="custom">
+            <template #default="{ row }"> {{ row.instance.CpuOptions.CoreCount || 0 }} </template>
+          </el-table-column>
+          <el-table-column
+            field="type.NetworkInfo.NetworkPerformance"
+            label="按照SUSE价格"
+            width="150"
+            show-overflow="tooltip"
+          >
+            <template #default="{ row }">
+              {{ getInstancePrice(row.instance.InstanceType, 'SUSE') }}
+            </template>
+          </el-table-column>
+          <el-table-column
+            field="type.NetworkInfo.NetworkPerformance"
+            label="按照Linux价格"
+            width="150"
+            show-overflow="tooltip"
+          >
+            <template #default="{ row }">
+              {{ getInstancePrice(row.instance.InstanceType, 'Linux') }}
+            </template>
+          </el-table-column>
+          <el-table-column
+            field="type.NetworkInfo.NetworkPerformance"
+            label="按照Ubuntu Pro价格"
+            width="150"
+            show-overflow="tooltip"
+          >
+            <template #default="{ row }">
+              {{ getInstancePrice(row.instance.InstanceType, 'Ubuntu Pro') }}
+            </template>
+          </el-table-column>
+          <el-table-column field="Manufacturer" label="处理器" width="120" show-overflow="tooltip">
+            <template #default="{ row }"> {{ row.typeInfo.ProcessorInfo?.Manufacturer || '未知' }} </template>
+          </el-table-column>
+          <el-table-column field="type.InstanceStorageInfo.TotalSizeInGB" label="存储类型" width="150">
+            <template #default="{ row }">
+              {{
+                row.typeInfo.InstanceStorageSupported
+                  ? `${row.typeInfo.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD`
+                  : 'EBS存储'
+              }}
+            </template>
+          </el-table-column>
           <el-table-column
             prop="instance.PublicDnsName"
             label="公有IPv4 DNS"
@@ -223,12 +274,13 @@
                 style="cursor: pointer"
                 size="small"
                 @click="handleCopyInstanceId(row.instance.PublicDnsName)"
-                title="点击复制ID"
+                label="点击复制ID"
                 type="primary"
                 >{{ row.instance.PublicDnsName || '-' }}</el-tag
               >
             </template>
           </el-table-column>
+
           <el-table-column
             prop="instance.PublicIpAddress"
             label="公有IPv4 地址"
@@ -533,7 +585,18 @@ const handleDelete = async (row: any) => {
     getData();
   } catch {}
 };
+import priceJson from '@/price/pricing-ap-southeast-2.json';
 
+const getInstancePrice = (instanceType: string, type: string) => {
+  try {
+    const instance = priceJson[instanceType].onDemand;
+    const item = instance.find(item => item.platform === type);
+    return `${Number(item?.price).toFixed(4)}${item.currency}`;
+  } catch (error) {
+    return '-';
+  }
+  // return instance
+};
 const handleBatchStart = async () => {
   await ElMessageBox.confirm('确定启动选中的主机吗？', '提示', {
     confirmButtonText: '确定',
