@@ -425,6 +425,7 @@ import {
 } from 'vxe-table';
 import XEUtils from 'xe-utils';
 import domZIndex from 'dom-zindex';
+import { storeToRefs } from 'pinia';
 domZIndex.setCurrent(3000);
 
 // 系统类型配置
@@ -508,25 +509,9 @@ const customConfig = reactive<VxeTablePropTypes.CustomConfig>({
   storage: true,
   enabled: true,
 });
-
+import { systemStore } from '@/stores/system';
 // 筛选表单
-const filterForm = ref({
-  imageId: '',
-  imageName: '',
-  description: '',
-  architecture: [] as string[],
-  platform: [] as string[],
-  state: [] as string[],
-  imageType: [] as string[],
-  visibility: '',
-  virtualizationType: [] as string[],
-  rootDeviceType: [] as string[],
-  ownerId: '',
-  enaSupport: '',
-  freeTier: '',
-  hypervisor: [] as string[],
-  bootMode: [] as string[],
-});
+const filterForm = storeToRefs(systemStore()).sysFilterForm;
 
 // 系统类型映射
 const systemTypeMap: Record<string, string> = {
@@ -559,6 +544,8 @@ const fetchImageInfo = async (imageId: string) => {
     if (response && response.list && response.list.length > 0) {
       const imageData = response.list[0];
       selectedImage.value = imageData.image;
+      selectedImageDesc.value = imageData.image.Description;
+          emit('update:modelValue', imageData.image.Description);
       // 触发SystemSelector组件的system-change事件
     } else {
       console.warn('未找到对应的镜像信息:', imageId);

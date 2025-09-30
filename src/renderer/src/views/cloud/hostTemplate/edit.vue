@@ -23,6 +23,7 @@ const open = async (row: any) => {
   serverData.value = row
     ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } }
     : { max_count: 1 };
+    console.log('serverData.value', serverData.value);
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
   await nextTick();

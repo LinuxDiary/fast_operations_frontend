@@ -533,25 +533,10 @@ const customConfig = reactive<VxeTablePropTypes.CustomConfig>({
   storage: true,
   enabled: true,
 });
-
+import { systemStore } from '@/stores/system';
+import { storeToRefs } from 'pinia';
 // 筛选表单
-const filterForm = ref({
-  name: '',
-  cpuCountMin: null as number | null,
-  cpuCountMax: null as number | null,
-  cpuCoresMin: null as number | null,
-  cpuCoresMax: null as number | null,
-  sizeInMiBMin: null as number | null,
-  sizeInMiBMax: null as number | null,
-  supportedArchitectures: '',
-  currentGeneration: '',
-  freeTierEligible: '',
-  instanceStorageSupported: '',
-  supportedVirtualizationTypes: '',
-  dedicatedHostsSupported: '',
-  hypervisor: '',
-  architectureOptions: '',
-});
+const filterForm = storeToRefs(systemStore()).instancefilterForm;
 
 // 显示值
 const displayValue = computed(() => {

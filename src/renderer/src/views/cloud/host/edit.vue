@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, useTemplateRef } from 'vue';
 import { ElMessage } from 'element-plus';
-import { account, createCloudHost, ec2instance, searchAmiList } from '@/api';
+import { account, ec2instance } from '@/api';
 import { deepClone } from '@/utils';
 import KeyPairSelector from './components/KeyPairSelector.vue';
 import SystemSelector from './components/SystemSelector.vue';
@@ -132,11 +132,10 @@ const handleConfirm = async () => {
       }
       ElMessage.success('创建成功');
     }
-    // project-save
-    windowCommunication.sendOperationComplete('main', 'project-save', true, {
+    windowCommunication.sendOperationComplete('main', 'host-save', true, {
       operation: isEdit.value ? 'update' : 'create',
     });
-    windowCommunication.sendOperationComplete('cloud-host', 'project-save', true, {
+    windowCommunication.sendOperationComplete('cloud-host', 'host-save', true, {
       operation: isEdit.value ? 'update' : 'create',
     });
     setTimeout(() => {
@@ -156,7 +155,7 @@ const instanceTypeRef = useTemplateRef('instanceTypeRef');
 const handleTemplateChange = async (val: any) => {
   // serverData.value.image_id = val.image_id || '';
   if (val) {
-    serverData.value.image_decs = val.image_decs;
+    serverData.value.image_des = val.image_des;
     serverData.value.instance_type = val.instance_type;
     serverData.value.name = val.name;
     serverData.value.size = val.ssd_size;
@@ -186,7 +185,7 @@ const getCloseCallBack = () => {
 
 const handleAccountChange = (val: any) => {
   if (val) {
-    const find = awsAccountList.value.find((item) => item.id === val);
+    const find = awsAccountList.value.find(item => item.id === val);
     console.log('find', find);
     // serverData.value.account_id = val;
     // serverData.value.key_id = null;
@@ -338,7 +337,11 @@ defineExpose({
           ></span
         >
         <el-form-item label="子网：">
-          <SubnetSelector ref="subnetSelectorRef" v-model="serverData.subnet_id" :aws_account_id="serverData.account_id" />
+          <SubnetSelector
+            ref="subnetSelectorRef"
+            v-model="serverData.subnet_id"
+            :aws_account_id="serverData.account_id"
+          />
         </el-form-item>
       </div>
     </el-col>
