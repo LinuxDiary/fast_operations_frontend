@@ -1,6 +1,6 @@
 {
   "name": "fast-operations-frontend",
-  "version": "1.0.20",
+  "version": "1.0.21",
   "description": "快速运维桌面应用",
   "main": "./out/main/index.js",
   "license": "MIT",
