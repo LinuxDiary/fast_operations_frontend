@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, useTemplateRef } from 'vue';
 import { ElMessage } from 'element-plus';
 import { account, createCloudHost, hostTemplate } from '@/api';
 import { deepClone } from '@/utils';
 import SystemSelector from '@/views/cloud/host/components/SystemSelector.vue';
 import InstanceTypeSelector from '@/views/cloud/host/components/InstanceTypeSelector.vue';
+import { nextTick } from 'vue';
 
 onMounted(() => {
   getAwsAccountListDate();
@@ -13,7 +14,8 @@ onMounted(() => {
 const drawer = ref(false);
 
 const title = ref('修改');
-
+const systemSelectorRef = useTemplateRef('systemSelectorRef');
+const instanceTypeRef = useTemplateRef('instanceTypeRef');
 const isEdit = ref(false);
 // 开启弹框方法
 const open = async (row: any) => {
@@ -23,6 +25,15 @@ const open = async (row: any) => {
     : { max_count: 1 };
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
+  await nextTick();
+  if (row.image_des) {
+    await systemSelectorRef.value?.fetchDecsImageInfo(row.image_des);
+  } else if (row.image_id) {
+    await systemSelectorRef.value?.fetchImageInfo(row.image_id);
+  }
+  if (row.instance_type) {
+    await instanceTypeRef.value?.getSelectedInstanceTypeDetail(row.instance_type);
+  }
 };
 const accoundOpen = (row: any) => {
   drawer.value = true;
@@ -122,30 +133,11 @@ defineExpose({
           <el-input v-model="serverData.name" placeholder="请输入名称" />
         </el-form-item>
       </div>
-      <!-- <div class="form-warp">
-        <span class="form-title">用户</span>
-        <el-form-item label="用户：">
-          <el-select v-model="serverData.aws_account_id" placeholder="请选择用户">
-            <el-option v-for="item in awsAccountList" :label="item.name" :value="item.id" :key="item.id"></el-option>
-          </el-select>
-        </el-form-item>
-      </div> -->
-      <!-- <div class="form-warp">
-        <span class="form-title">开机任务</span>
-        <el-form-item label="开机任务：">
-          <SelectStartupTask v-model="serverData.boot_task_id" />
-        </el-form-item>
-      </div> -->
-      <!-- <div class="form-warp" >
-        <span class="form-title">密钥</span>
-        <el-form-item label="密钥：">
-          <KeyPairSelector v-model="serverData.key_id" :aws_account_id="serverData.aws_account_id" />
-        </el-form-item>
-      </div> -->
       <div class="form-warp">
         <span class="form-title required">选择系统</span>
         <el-form-item label="系统：">
           <SystemSelector
+          ref="systemSelectorRef"
             v-model="serverData.image_des"
             :aws_account_id="serverData.aws_account_id"
             @system-change="handleSystemChange"
@@ -156,6 +148,7 @@ defineExpose({
         <span class="form-title required">实例</span>
         <el-form-item label="实例：">
           <InstanceTypeSelector
+          ref="instanceTypeRef"
             v-model="serverData.instance_type"
             :aws_account_id="serverData.aws_account_id"
             :architecture-filter="selectedImageArchitecture"
@@ -172,26 +165,6 @@ defineExpose({
           </el-input>
         </el-form-item>
       </div>
-      <!-- <div class="form-warp" v-if="!isEdit">
-        <span class="form-title">创建数量</span>
-        <el-form-item label="创建数量：">
-          <el-input-number v-model="serverData.max_count" style="width: 200px;" step="1" min="1"
-            max="100"></el-input-number>
-        </el-form-item>
-      </div> -->
-      <!-- <div class="form-warp" v-if="serverData.aws_account_id">
-        <span class="form-title">策略安全组</span>
-        <el-form-item label="策略安全组：">
-          <SecurityGroupSelector v-model="serverData.security_group_ids" :aws_account_id="serverData.aws_account_id" />
-        </el-form-item>
-      </div> -->
-
-      <!-- <div class="form-warp" v-if="serverData.aws_account_id">
-        <span class="form-title">子网</span>
-        <el-form-item label="子网：">
-          <SubnetSelector v-model="serverData.subnet_id" :aws_account_id="serverData.aws_account_id" />
-        </el-form-item>
-      </div> -->
       <div class="form-warp">
         <span class="form-title">标签</span>
         <el-form-item label="标签：">
