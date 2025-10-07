@@ -694,8 +694,10 @@ defineExpose({
   }
 
   .file-list-section {
+    height: calc(100% - 140px);
     .file-table {
       max-height: 100%;
+      // height: 300px;
       overflow-y: auto;
 
       &::-webkit-scrollbar {
