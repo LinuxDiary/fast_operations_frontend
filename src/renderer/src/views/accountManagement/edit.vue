@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus';
 import { account } from '@/api';
 import { deepClone } from '@/utils';
 import TagSelector from '@/components/TagSelector/index.vue';
+import { AWS_REGION_MAP } from '@/utils/aws-regions';
 
 const drawer = ref(false);
 
@@ -128,7 +129,14 @@ defineExpose({
         <div class="form-warp">
           <span class="form-title required">区域</span>
           <el-form-item>
-            <el-input v-model="serverData.extra_info.region" placeholder="请输入区域" />
+            <el-select v-model="serverData.extra_info.region" placeholder="请选择区域" style="width: 100%">
+              <el-option
+                v-for="(label, value) in AWS_REGION_MAP"
+                :key="value"
+                :label="label"
+                :value="value"
+              />
+            </el-select>
           </el-form-item>
         </div>
         <div class="form-warp">
