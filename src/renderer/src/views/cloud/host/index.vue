@@ -214,7 +214,7 @@
           <el-table-column prop="instance.Architecture" label="架构" sortable="custom"></el-table-column>
           <el-table-column label="内存" sortable="custom">
             <template #default="{ row }">
-              {{ Math.round((row.typeInfo.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB
+              {{ Math.round((row.typeInfo?.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB
             </template>
           </el-table-column>
           <el-table-column label="核心" sortable="custom">
@@ -251,13 +251,13 @@
             </template>
           </el-table-column>
           <el-table-column field="Manufacturer" label="处理器" width="120" show-overflow="tooltip">
-            <template #default="{ row }"> {{ row.typeInfo.ProcessorInfo?.Manufacturer || '未知' }} </template>
+            <template #default="{ row }"> {{ row.typeInfo?.ProcessorInfo?.Manufacturer || '未知' }} </template>
           </el-table-column>
           <el-table-column field="type.InstanceStorageInfo.TotalSizeInGB" label="存储类型" width="150">
             <template #default="{ row }">
               {{
-                row.typeInfo.InstanceStorageSupported
-                  ? `${row.typeInfo.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD`
+                row.typeInfo?.InstanceStorageSupported
+                  ? `${row.typeInfo?.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD`
                   : 'EBS存储'
               }}
             </template>

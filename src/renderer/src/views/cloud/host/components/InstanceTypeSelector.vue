@@ -86,20 +86,20 @@
 
               <vxe-column field="sizeInMiB" title="内存" sortable width="100">
                 <template #default="{ row }">
-                  {{ Math.round((row.type.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB
+                  {{ Math.round((row.type?.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB
                 </template>
               </vxe-column>
 
               <vxe-column field="Manufacturer" title="处理器" width="120" show-overflow="tooltip">
-                <template #default="{ row }"> {{ row.type.ProcessorInfo?.Manufacturer || '未知' }} </template>
+                <template #default="{ row }"> {{ row.type?.ProcessorInfo?.Manufacturer || '未知' }} </template>
               </vxe-column>
 
               <vxe-column field="type.ProcessorInfo.SupportedArchitectures" title="架构" width="120">
                 <template #default="{ row }">
                   {{
-                    Array.isArray(row.type.ProcessorInfo?.SupportedArchitectures)
-                      ? row.type.ProcessorInfo?.SupportedArchitectures.join(', ')
-                      : row.type.ProcessorInfo?.SupportedArchitectures
+                    Array.isArray(row.type?.ProcessorInfo?.SupportedArchitectures)
+                      ? row.type?.ProcessorInfo?.SupportedArchitectures.join(', ')
+                      : row.type?.ProcessorInfo?.SupportedArchitectures
                   }}
                 </template>
               </vxe-column>

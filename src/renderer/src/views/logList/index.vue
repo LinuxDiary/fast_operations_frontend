@@ -75,6 +75,7 @@
 import { routeInterceptor } from '@/utils/routeInterceptor';
 
 const url = routeInterceptor.getBaseURL().replace('/api', '') + import.meta.env.VITE_LOG_URL;
+console.log('url', url);
 // import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
 // import {
 //   deleteProject,
