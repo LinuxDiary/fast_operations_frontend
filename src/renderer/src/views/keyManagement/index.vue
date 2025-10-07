@@ -35,6 +35,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="name" label="Name"> </el-table-column>
+        <el-table-column prop="region" label="地区" width="140"></el-table-column>
 
         <el-table-column prop="key_pair_info.KeyPairId" label="key_pair_id">
           <template #default="{ row }">
