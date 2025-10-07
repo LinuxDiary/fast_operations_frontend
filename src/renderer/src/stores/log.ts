@@ -182,6 +182,7 @@ export const useLogStore = defineStore('log', () => {
           button_id: buttonInfo.id,
         };
         logs.set(logId, baseLog);
+        updateLog(baseLog);
       }
 
       // 添加到日志ID列表

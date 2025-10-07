@@ -194,7 +194,7 @@ export class LogDatabase {
       const index = store.index('created_at');
 
       // 按创建时间倒序获取
-      const request = index.openCursor(null, 'prev');
+      const request = index.openCursor(null, 'next');
       const results: LogData[] = [];
       let count = 0;
 

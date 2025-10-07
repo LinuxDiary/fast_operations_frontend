@@ -111,9 +111,10 @@ interface AccountItem {
 interface Props {
   placeholder?: string;
   disabled?: boolean;
+  defaultFirst?: boolean;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   placeholder: '请选择AWS账户',
   disabled: false,
 });
@@ -132,8 +133,6 @@ const pagination = ref({
   page: 1,
   size: 20,
 });
-
-
 
 // 获取账户列表
 const getAccountList = async (reset = false) => {
@@ -240,6 +239,10 @@ const handleRefresh = async () => {
 // 组件挂载时初始化数据
 onMounted(async () => {
   await getAccountList(true);
+  if (props.defaultFirst && accountList.value.length > 0) {
+    value.value = accountList.value[0]?.id || '';
+    emit('change', accountList.value[0] || null);
+  }
 });
 
 // 暴露方法

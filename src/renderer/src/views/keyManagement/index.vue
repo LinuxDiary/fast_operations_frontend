@@ -5,7 +5,12 @@
         <el-form :inline="true" :model="query" class="demo-form-inline">
           <el-form-item label="账号">
             <!-- <SelectAccount v-model="query.aws_account_name" @change="handleAccountChange" /> -->
-            <selectAwsAccount v-model="query.account_id" @change="handleAccountChange" placeholder="请选择AWS账户" />
+            <selectAwsAccount
+              v-model="query.account_id"
+              default-first
+              @change="handleAccountChange"
+              placeholder="请选择AWS账户"
+            />
           </el-form-item>
         </el-form>
       </div>
@@ -93,7 +98,7 @@ const total = ref(0);
 const query = ref({
   page: 1,
   size: 10,
-  account_id: 1,
+  account_id: "",
 });
 // const aws_account_id = ref<number>();
 const tableRef = ref();
@@ -106,6 +111,10 @@ const getData = () => {
 };
 const getList = async () => {
   tableLoading.value = true;
+  if(!query.value.account_id) {
+    // ElMessage.error('请选择AWS账户');
+    return;
+  }
   const params: any = {
     // aws_account_id: aws_account_id.value,
     page: query.value.page,

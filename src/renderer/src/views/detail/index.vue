@@ -26,7 +26,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, defineAsyncComponent } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import WindowControls from '@/components/WindowControls/index.vue';
 import { globalRecentItems } from '@/composables/useRecentItems';
