@@ -49,6 +49,11 @@
         </template>
       </el-table-column>
       <el-table-column prop="name" label="名称" width="180" />
+      <el-table-column prop="region" label="地区" width="140">
+        <template #default="{ row }">
+          {{ getRegionDisplayName(row.region) }}
+        </template>
+      </el-table-column>
       <el-table-column prop="instance_count" label="使用数" />
       <el-table-column prop="subnet_id" width="300" label="subnet_id">
         <template #default="{ row }">
@@ -139,6 +144,7 @@ import { internalNetwork } from '@/api/internal';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import AddView from './add.vue';
 import TagSelector from '@/components/TagSelector/index.vue';
+import { getRegionDisplayName } from '@/utils/aws-regions';
 
 const selectedAccount = ref('');
 const awsAccounts = ref<any[]>([]);
