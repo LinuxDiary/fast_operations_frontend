@@ -142,7 +142,7 @@ const setupCopyPaste = () => {
   if (!terminal) return;
 
   // 拦截键盘事件处理复制粘贴
-  terminal.attachCustomKeyEventHandler((event) => {
+  terminal.attachCustomKeyEventHandler(event => {
     // 检查是否是复制操作 (Ctrl+C 或 Cmd+C)
     if ((event.ctrlKey || event.metaKey) && event.code === 'KeyC' && event.type === 'keydown') {
       const selection = terminal.getSelection();
@@ -227,7 +227,7 @@ const setupContextMenu = () => {
   if (!terminalContainer.value) return;
 
   // 阻止默认右键菜单
-  terminalContainer.value.addEventListener('contextmenu', (event) => {
+  terminalContainer.value.addEventListener('contextmenu', event => {
     event.preventDefault();
     showContextMenu(event);
   });
@@ -412,7 +412,13 @@ const initTerminal = () => {
 
   // 挂载到DOM
   terminal.open(terminalContainer.value);
-  fitAddon.fit();
+
+  // 延迟调用 fit() 确保容器完全渲染
+  nextTick(() => {
+    if (fitAddon) {
+      fitAddon.fit();
+    }
+  });
 
   // 添加复制粘贴功能
   setupCopyPaste();
@@ -946,8 +952,47 @@ const checkAndExecutePendingCommand = () => {
   }
 };
 
+// 窗口大小变化处理函数
+const handleResize = () => {
+  if (fitAddon && terminal) {
+    // 使用 nextTick 确保 DOM 更新完成后再调整大小
+    nextTick(() => {
+      try {
+        fitAddon.fit();
+      } catch (error) {
+        console.warn('Terminal resize failed:', error);
+      }
+    });
+  }
+};
+
+// 组件挂载时添加事件监听
+onMounted(() => {
+  // 监听窗口大小变化
+  window.addEventListener('resize', handleResize);
+
+  // 使用 ResizeObserver 监听容器大小变化
+  if (terminalContainer.value) {
+    const resizeObserver = new ResizeObserver(() => {
+      handleResize();
+    });
+    resizeObserver.observe(terminalContainer.value);
+
+    // 保存 observer 引用以便清理
+    (terminalContainer.value as any)._resizeObserver = resizeObserver;
+  }
+});
+
 // 组件卸载时清理资源
 onUnmounted(() => {
+  // 清理窗口大小变化监听
+  window.removeEventListener('resize', handleResize);
+
+  // 清理 ResizeObserver
+  if (terminalContainer.value && (terminalContainer.value as any)._resizeObserver) {
+    (terminalContainer.value as any)._resizeObserver.disconnect();
+  }
+
   close();
 });
 
@@ -1010,6 +1055,9 @@ defineExpose({
   padding: 10px;
   box-sizing: border-box;
   border-radius: 0 6px 6px 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 /* 响应式设计 */
@@ -1050,13 +1098,26 @@ defineExpose({
 }
 
 /* xterm样式覆盖 */
+:deep(.xterm) {
+  height: 100% !important;
+  width: 100% !important;
+  padding-bottom: 10px;
+}
+
 :deep(.xterm-viewport) {
   background-color: #1e1e1e !important;
+  height: 100% !important;
+  overflow-y: auto !important;
 }
 
 :deep(.xterm-screen) {
   background-color: #1e1e1e !important;
   width: 100% !important;
+  height: 100% !important;
+}
+
+:deep(.xterm-helper-textarea) {
+  z-index: -1 !important;
 }
 
 /* 滚动条样式 */
@@ -1103,7 +1164,6 @@ defineExpose({
   border-color: #555 !important;
   color: #cccccc !important;
 }
-
 
 /* :deep(.file-manager-section .el-button--primary:hover) {
   background-color: #1177bb !important;
