@@ -10,12 +10,8 @@
       <!-- 当前路径显示 -->
       <div class="path-section">
         <el-form-item label="当前路径">
-          <el-input
-            v-model="currentPath"
-            placeholder="/home/user"
-            @keyup.enter="handlePathChange"
-            @blur="handlePathChange"
-          >
+          <!-- @blur="handlePathChange" -->
+          <el-input v-model="currentPath" placeholder="/home/user" @keyup.enter="handlePathChange">
             <template #append>
               <el-button @click="handlePathChange" :loading="pathLoading">
                 <el-icon><Refresh /></el-icon>
@@ -77,9 +73,9 @@
       </div>
 
       <!-- 空状态 -->
-      <div class="empty-state" v-if="props.serverData && fileList.length === 0 && !fileListLoading">
+      <!-- <div class="empty-state" v-if="props.serverData && fileList.length === 0 && !fileListLoading">
         <el-empty description="当前目录为空" :image-size="60" />
-      </div>
+      </div> -->
 
       <!-- 错误状态 -->
       <div class="error-state" v-if="props.serverData && hasError && !fileListLoading">
@@ -353,20 +349,20 @@ const getFileList = async () => {
     hasError.value = true;
 
     // 显示用户友好的错误信息
-    let errorMessage = '获取文件列表失败';
-    if (error.message === '请求超时') {
-      errorMessage = '请求超时，请检查网络连接或服务器状态';
-    } else if (error.response?.status === 404) {
-      errorMessage = '路径不存在或无权限访问';
-    } else if (error.response?.status === 403) {
-      errorMessage = '无权限访问该路径';
-    } else if (error.response?.status >= 500) {
-      errorMessage = '服务器内部错误，请稍后重试';
-    } else if (error.response?.data?.message) {
-      errorMessage = error.response.data.message;
-    }
+    // let errorMessage = '获取文件列表失败';
+    // if (error.message === '请求超时') {
+    //   errorMessage = '请求超时，请检查网络连接或服务器状态';
+    // } else if (error.response?.status === 404) {
+    //   errorMessage = '路径不存在或无权限访问';
+    // } else if (error.response?.status === 403) {
+    //   errorMessage = '无权限访问该路径';
+    // } else if (error.response?.status >= 500) {
+    //   errorMessage = '服务器内部错误，请稍后重试';
+    // } else if (error.response?.data?.message) {
+    //   errorMessage = error.response.data.message;
+    // }
 
-    ElMessage.error(errorMessage);
+    // ElMessage.error(errorMessage);
   } finally {
     fileListLoading.value = false;
     currentRequest = null;
@@ -694,8 +690,10 @@ defineExpose({
   }
 
   .file-list-section {
+    height: calc(100% - 140px);
     .file-table {
       max-height: 100%;
+      // height: 300px;
       overflow-y: auto;
 
       &::-webkit-scrollbar {
