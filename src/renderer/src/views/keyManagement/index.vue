@@ -35,7 +35,11 @@
           </template>
         </el-table-column>
         <el-table-column prop="name" label="Name"> </el-table-column>
-        <el-table-column prop="region" label="地区" width="140"></el-table-column>
+        <el-table-column prop="region" label="地区" width="140">
+          <template #default="{ row }">
+            {{ getRegionDisplayName(row.region) }}
+          </template>
+        </el-table-column>
 
         <el-table-column prop="key_pair_info.KeyPairId" label="key_pair_id">
           <template #default="{ row }">
@@ -84,6 +88,7 @@ import { ElMessage } from 'element-plus';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import { downloadBinaryFile } from '@/utils';
+import { getRegionDisplayName } from '@/utils/aws-regions';
 const total = ref(0);
 const query = ref({
   page: 1,
