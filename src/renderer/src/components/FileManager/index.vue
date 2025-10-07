@@ -10,12 +10,8 @@
       <!-- 当前路径显示 -->
       <div class="path-section">
         <el-form-item label="当前路径">
-          <el-input
-            v-model="currentPath"
-            placeholder="/home/user"
-            @keyup.enter="handlePathChange"
-            @blur="handlePathChange"
-          >
+          <!-- @blur="handlePathChange" -->
+          <el-input v-model="currentPath" placeholder="/home/user" @keyup.enter="handlePathChange">
             <template #append>
               <el-button @click="handlePathChange" :loading="pathLoading">
                 <el-icon><Refresh /></el-icon>
