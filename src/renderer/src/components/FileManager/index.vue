@@ -149,6 +149,7 @@ const handleDownload = (file: FileItem) => {
           filename,
           hostId: props.serverData?.id,
           path: currentPath.value + '/' + file.name,
+          cloud_host_id: props.serverData?.cloud_host_id,
         },
       },
     });
