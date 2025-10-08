@@ -243,8 +243,18 @@ const handleDownloadStart = (data: {
   filename: string;
   hostId?: string;
   path?: string;
+  cloud_host_id?: string | number;
 }) => {
-  downloadStore.startDownload(data.downloadId, data.type, data.id, data.name, data.filename, data.hostId, data.path);
+  downloadStore.startDownload(
+    data.downloadId,
+    data.type,
+    data.id,
+    data.name,
+    data.filename,
+    data.hostId,
+    data.path,
+    data.cloud_host_id
+  );
 };
 // 组件挂载时添加消息监听
 onMounted(() => {

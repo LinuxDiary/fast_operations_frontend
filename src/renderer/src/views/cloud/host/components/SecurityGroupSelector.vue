@@ -41,7 +41,13 @@
           <div class="option-main">
             <div class="security-group-wrap">
               <div class="security-group-name">
-                <span class="option-name">{{ item.description  || item.group_id }}</span>
+                <span class="option-name"
+                  >{{ item.description || item.group_id }}
+                  <span v-if="item.group" class="group-region">
+                    {{ getRegionDisplayName(item.group.Region) }}
+                  </span></span
+                >
+
                 <el-tooltip effect="light" placement="top">
                   <template #content>
                     <div v-for="tag in item.tags" :key="tag">
@@ -63,8 +69,10 @@
               </div>
             </div>
           </div>
-          <div v-if="item.description" class="option-description">
-            {{ item.description }}
+          <div>
+            <div v-if="item.description" class="option-description">
+              {{ item.description }}
+            </div>
           </div>
         </div>
       </el-option>
@@ -99,6 +107,7 @@ import { Loading } from '@element-plus/icons-vue';
 import { security } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
+import { getRegionDisplayName } from '@/utils/aws-regions';
 
 // {
 //     "PlatformDetails": "Ubuntu Pro Linux",
@@ -163,6 +172,7 @@ interface Props {
   aws_account_id?: string;
   placeholder?: string;
   disabled?: boolean;
+  region?: string;
 }
 
 interface Emits {
@@ -174,6 +184,7 @@ const props = withDefaults(defineProps<Props>(), {
   modelValue: () => [],
   placeholder: '请选择策略安全组',
   disabled: false,
+  region: '',
 });
 
 const emit = defineEmits<Emits>();
@@ -223,6 +234,7 @@ const getSecurityGroupsList = async (reset = false) => {
 
     const params: any = {
       aws_account_id: props.aws_account_id,
+      region: props.region,
       page: pagination.value.page,
       size: pagination.value.size,
     };
@@ -338,7 +350,7 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 4px;
+  // margin-bottom: 4px;
 
   .security-group-wrap {
     width: 100%;
@@ -355,6 +367,10 @@ defineExpose({
         font-weight: 500;
         font-size: 16px;
         color: #303133;
+      }
+      .group-region {
+        font-size: 12px;
+        color: #666;
       }
     }
 
@@ -381,7 +397,7 @@ defineExpose({
   color: #909399;
   font-size: 12px;
   line-height: 1.4;
-  margin-top: 4px;
+  // margin-top: 4px;
 }
 
 .empty-state {

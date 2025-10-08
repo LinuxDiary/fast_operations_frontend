@@ -99,12 +99,13 @@ export class ShellManager {
       const serverId = this.getServerId(server);
       const serverName = server.name;
       const { host, port } = this.getConnectionInfo(server);
-      
+
       // 提取instance_id、ssh_user和username参数
       const instanceId = (server as any).instance_id || '';
       const sshUser = (server as any).ssh_user || '';
       const username = server.username || '';
-      
+      const cloud_host_id = server.id || '';
+
       console.log('Shell管理器接收到的server数据:', server);
       console.log('提取的instanceId:', instanceId);
       console.log('提取的sshUser:', sshUser);
@@ -133,7 +134,8 @@ export class ShellManager {
         port: port.toString(),
         ...(instanceId && { instance_id: instanceId }),
         ...(sshUser && { ssh_user: sshUser }),
-        ...(username && { username: username })
+        ...(username && { username: username }),
+        ...(cloud_host_id && { cloud_host_id: cloud_host_id }),
       });
 
       // 使用Electron API创建新窗口或聚焦现有窗口

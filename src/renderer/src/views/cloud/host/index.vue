@@ -185,7 +185,7 @@
               {{ getRegionDisplayName(row.region) }}
             </template>
           </el-table-column>
-          <el-table-column prop="account_name" label="账户名" width="120" sortable="custom">
+          <el-table-column prop="account_name" label="账户名" width="150" sortable="custom">
             <template #default="{ row }">
               <div class="account-name">
                 <div>
@@ -214,7 +214,13 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="instance.InstanceType" label="实例" sortable="custom"></el-table-column>
+          <el-table-column prop="update_time" label="更新时间" width="150" sortable>
+            <template #default="{ row }">
+              <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
+              {{ formatDate(row.update_time) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="instance.InstanceType" label="实例" sortable="custom" width="100"></el-table-column>
           <el-table-column prop="instance.Architecture" label="架构" sortable="custom"></el-table-column>
           <el-table-column label="内存" sortable="custom">
             <template #default="{ row }">
@@ -486,6 +492,7 @@ import { useWindowManagerStore } from '@/stores/windowManager';
 import { searchParams } from '@/utils';
 import { createCloudHostShellManager, type ServerInfo, type BatchCommandData } from '@/utils/shellManager';
 import { getRegionDisplayName } from '@/utils/aws-regions';
+import { formatDate } from '@/utils/date';
 
 const windowManagerStore = useWindowManagerStore();
 const tableRef = ref();

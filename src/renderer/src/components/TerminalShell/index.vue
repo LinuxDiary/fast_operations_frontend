@@ -86,10 +86,16 @@ const handleServerChange = (serverId: string) => {
  * 处理路径变化
  */
 const handlePathChange = (path: string) => {
-  if (isSSHReady && terminal) {
-    // 发送cd命令切换目录
-    sendCommand(`cd "${path}"\n`);
-  }
+  console.log(path);
+
+  // if (isSSHReady && terminal) {
+  //   // 清空当前输入行
+  //   currentLine = '';
+  //   cursorPosition = 0;
+  //   redrawCurrentLine();
+  //   // 发送cd命令切换目录
+  //   sendCommand(`cd "${path}"\n`);
+  // }
 };
 
 /**
