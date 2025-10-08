@@ -172,6 +172,7 @@ interface Props {
   aws_account_id?: string;
   placeholder?: string;
   disabled?: boolean;
+  region?: string;
 }
 
 interface Emits {
@@ -183,6 +184,7 @@ const props = withDefaults(defineProps<Props>(), {
   modelValue: () => [],
   placeholder: '请选择策略安全组',
   disabled: false,
+  region: '',
 });
 
 const emit = defineEmits<Emits>();
@@ -232,6 +234,7 @@ const getSecurityGroupsList = async (reset = false) => {
 
     const params: any = {
       aws_account_id: props.aws_account_id,
+      region: props.region,
       page: pagination.value.page,
       size: pagination.value.size,
     };

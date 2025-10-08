@@ -109,6 +109,7 @@ interface Props {
   aws_account_id?: string;
   placeholder?: string;
   disabled?: boolean;
+  region?: string;
 }
 
 interface Emits {
@@ -120,6 +121,7 @@ const props = withDefaults(defineProps<Props>(), {
   modelValue: null,
   placeholder: '请选择子网',
   disabled: false,
+  region: '',
 });
 
 const emit = defineEmits<Emits>();
@@ -173,6 +175,7 @@ const getSubnetsList = async (reset = false) => {
       page: pagination.value.page,
       size: pagination.value.size,
       active: true,
+      region: props.region,
     };
 
     // 如果有搜索关键词，添加到请求参数中
