@@ -180,7 +180,11 @@
             </template>
           </el-table-column>
           <el-table-column prop="ssh_user" label="ssh_user" sortable="custom" width="120"></el-table-column>
-          <el-table-column prop="region" label="地区" width="120"></el-table-column>
+          <el-table-column prop="region" label="地区" width="140">
+            <template #default="{ row }">
+              {{ getRegionDisplayName(row.region) }}
+            </template>
+          </el-table-column>
           <el-table-column prop="account_name" label="账户名" width="120" sortable="custom">
             <template #default="{ row }">
               <div class="account-name">
@@ -481,6 +485,7 @@ import selectTask from '@/components/selectTask/index.vue';
 import { useWindowManagerStore } from '@/stores/windowManager';
 import { searchParams } from '@/utils';
 import { createCloudHostShellManager, type ServerInfo, type BatchCommandData } from '@/utils/shellManager';
+import { getRegionDisplayName } from '@/utils/aws-regions';
 
 const windowManagerStore = useWindowManagerStore();
 const tableRef = ref();
