@@ -197,6 +197,7 @@ const handleSyncClick = async (row: any) => {
     getData();
   } catch (error) {
     console.error(error);
+    ElMessage.error('接口请求超时，同步失败');
     tableLoading.value = false;
   }
 };

@@ -85,6 +85,8 @@ const handleSystemChange = (imageInfo: any) => {
     selectedImageArchitecture.value = imageInfo.Architecture;
     // 清空当前选择的实例类型，因为架构可能不匹配
     serverData.value.instance_type = null;
+    // 清空当前选择的实例类型详情
+    instanceTypeRef.value?.clearValue();
   } else {
     selectedImageArchitecture.value = '';
   }

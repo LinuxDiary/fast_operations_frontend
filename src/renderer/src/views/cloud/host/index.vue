@@ -509,6 +509,11 @@ const getList = async () => {
   await ec2instance.getList(params).then(res => {
     listData.value = res.list;
     total.value = res.total;
+    
+    // 预加载价格数据
+    preloadPrices().catch(error => {
+      console.warn('预加载价格数据失败:', error);
+    });
   });
   tableLoading.value = false;
 };
@@ -585,18 +590,53 @@ const handleDelete = async (row: any) => {
     getData();
   } catch {}
 };
-import priceJson from '@/price/pricing-ap-southeast-2.json';
+import priceManager from '@/utils/priceManager';
 
-const getInstancePrice = (instanceType: string, type: string) => {
-  try {
-    const instance = priceJson[instanceType].onDemand;
-    const item = instance.find(item => item.platform === type);
-    return `${Number(item?.price).toFixed(4)}${item.currency}`;
-  } catch (error) {
-    return '-';
+// 价格缓存
+const priceCache = ref<Record<string, string>>({});
+
+/**
+ * 获取实例价格（同步版本，用于模板）
+ * @param instanceType 实例类型
+ * @param platform 平台类型
+ * @returns 格式化的价格字符串
+ */
+const getInstancePrice = (instanceType: string, platform: string): string => {
+  const cacheKey = `${instanceType}-${platform}`;
+  if (priceCache.value[cacheKey]) {
+    return priceCache.value[cacheKey];
   }
-  // return instance
+  
+  // 异步获取价格并缓存
+  priceManager.getInstancePrice(instanceType, platform).then(price => {
+    priceCache.value[cacheKey] = price;
+  });
+  
+  return '-'; // 加载中显示
 };
+
+/**
+  * 预加载价格数据
+  */
+ const preloadPrices = async () => {
+   const platforms = ['SUSE', 'Linux', 'Ubuntu Pro'];
+   const promises: Promise<void>[] = [];
+   
+   listData.value.forEach(item => {
+     platforms.forEach(platform => {
+       const cacheKey = `${item.instance.InstanceType}-${platform}`;
+       if (!priceCache.value[cacheKey]) {
+         promises.push(
+           priceManager.getInstancePrice(item.instance.InstanceType, platform).then(price => {
+             priceCache.value[cacheKey] = price;
+           })
+         );
+       }
+     });
+   });
+   
+   await Promise.all(promises);
+ };
 const handleBatchStart = async () => {
   await ElMessageBox.confirm('确定启动选中的主机吗？', '提示', {
     confirmButtonText: '确定',

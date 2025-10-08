@@ -56,9 +56,9 @@ class SocketManager {
       },
       autoConnect: false, // 改为手动连接，避免立即连接
       reconnection: true,
-      reconnectionAttempts: 5,
-      reconnectionDelay: 2000,
-      reconnectionDelayMax: 10000,
+      reconnectionAttempts: 100000,
+      reconnectionDelay: 10000,
+      reconnectionDelayMax: 20000,
       timeout: 10000,
       transports: ['websocket'],
     };

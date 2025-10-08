@@ -8,6 +8,7 @@
       @click="openDialog"
       :disabled="disabled"
       class="selector-input"
+      clearable
     >
       <template #suffix>
         <el-icon class="cursor-pointer">
@@ -61,7 +62,6 @@
               id="instanceTypeSelectorStorage"
               height="100%"
               @cell-click="handleCellClick"
-              @current-change="handleCurrentChange"
               @sort-change="handleSortChange"
               class="instance-table"
               :custom-config="customConfig"
@@ -471,7 +471,8 @@ import { VxeTable, VxeColumn, VxeToolbarInstance, VxeTableInstance, VxeTableProp
 import domZIndex from 'dom-zindex';
 domZIndex.setCurrent(3000);
 
-import priceJson from '@/price/pricing-ap-southeast-2.json';
+import priceManager from '@/utils/priceManager';
+
 // 定义props和emits
 interface Props {
   modelValue?: any;
@@ -505,22 +506,55 @@ watch(
 );
 const emit = defineEmits<Emits>();
 
+// 价格缓存
+const priceCache = ref<Record<string, string>>({});
 
-const getInstancePrice = (instanceType: string, type: string) => {
-  try {
-    const instance = priceJson[instanceType].onDemand;
-    const item = instance.find(item => item.platform === type);
-    console.log(item);
-    return `${Number(item?.price).toFixed(4)}${item.currency}`;
-  } catch (error) {
-    return '-';
+/**
+ * 获取实例价格（同步版本，用于模板）
+ * @param instanceType 实例类型
+ * @param platform 平台类型
+ * @returns 格式化的价格字符串
+ */
+const getInstancePrice = (instanceType: string, platform: string): string => {
+  const cacheKey = `${instanceType}-${platform}`;
+  if (priceCache.value[cacheKey]) {
+    return priceCache.value[cacheKey];
   }
-  // return instance
+
+  // 异步获取价格并缓存
+  priceManager.getInstancePrice(instanceType, platform).then(price => {
+    priceCache.value[cacheKey] = price;
+  });
+
+  return '-'; // 加载中显示
 };
+
+/**
+ * 预加载价格数据
+ */
+const preloadPrices = async () => {
+  const platforms = ['SUSE', 'Linux', 'Windows', 'Ubuntu Pro'];
+  const promises: Promise<void>[] = [];
+
+  allInstanceTypes.value.forEach(instance => {
+    platforms.forEach(platform => {
+      const cacheKey = `${instance.InstanceType}-${platform}`;
+      if (!priceCache.value[cacheKey]) {
+        promises.push(
+          priceManager.getInstancePrice(instance.InstanceType, platform).then(price => {
+            priceCache.value[cacheKey] = price;
+          })
+        );
+      }
+    });
+  });
+
+  await Promise.all(promises);
+};
+
 // 响应式数据
 const dialogVisible = ref(false);
 const filterDialogVisible = ref(false);
-const systemOption = ref<any[]>([]);
 const allInstanceTypes = ref<any[]>([]);
 const loading = ref(false);
 const selectedInstanceType = ref('');
@@ -694,6 +728,11 @@ const getInstanceTypeList = async () => {
     });
     allInstanceTypes.value = data.items;
     total.value = data.total;
+
+    // 预加载价格数据
+    preloadPrices().catch(error => {
+      console.warn('预加载价格数据失败:', error);
+    });
   } catch (error) {
     console.error('获取实例类型列表失败:', error);
   } finally {
@@ -718,19 +757,12 @@ const openDialog = async () => {
 const handleCellClick = ({ row }: any) => {
   selectedInstanceType.value = row.type.InstanceType;
   selectedInstanceInfo.value = row.type;
-  console.log('selectedInstanceType.value', row);
   // 设置单选框选中状态
   if (tableRef.value) {
     tableRef.value.setRadioRow(row);
   }
 };
 
-const handleCurrentChange = ({ row }: any) => {
-  if (row) {
-    selectedInstanceType.value = row.type.InstanceType;
-    selectedInstanceInfo.value = row.type;
-  }
-};
 const sortParams = ref<Array<{ key: string; sort: string }>>([]);
 // 处理排序变化
 const handleSortChange = ({ field, order }: { field: string; order: string | null }) => {
@@ -751,6 +783,11 @@ const handleSortChange = ({ field, order }: { field: string; order: string | nul
   getInstanceTypeList();
 };
 const confirmSelection = () => {
+  if (tableRef.value) {
+    // console.log(tableRef.value.getRadioRecord(true).type)
+    selectedInstanceType.value = tableRef.value.getRadioRecord(true).type.InstanceType;
+    selectedInstanceInfo.value = tableRef.value.getRadioRecord(true).type;
+  }
   if (selectedInstanceType.value) {
     emit('update:modelValue', selectedInstanceType.value);
 
@@ -858,8 +895,13 @@ const removeFilter = (key: string) => {
 onMounted(() => {
   // getInstanceTypeList();
 });
+const clearValue = () => {
+  selectedInstanceType.value = '';
+  selectedInstanceInfo.value = null;
+};
 defineExpose({
   getSelectedInstanceTypeDetail,
+  clearValue,
 });
 </script>
 
