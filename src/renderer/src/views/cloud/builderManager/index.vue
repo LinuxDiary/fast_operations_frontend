@@ -112,7 +112,7 @@
     :close-on-press-escape="false"
     width="500"
   >
-    <el-form :model="formData" :rules="rules" ref="formRef" :label-width="120">
+    <el-form :model="formData" :rules="rules" ref="formRef" :label-width="130">
       <el-form-item label="名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入名称" />
       </el-form-item>

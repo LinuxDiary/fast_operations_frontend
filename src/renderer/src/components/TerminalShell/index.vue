@@ -536,6 +536,26 @@ const registerSocketEvents = () => {
   socket.on('ssh_output', (data: any) => {
     if (terminal && data) {
       terminal.write(data);
+      
+      // 检测是否包含新的提示符，如果是则重置整行颜色
+      const lines = data.split('\n');
+      const lastLine = lines[lines.length - 1] || lines[lines.length - 2] || '';
+      const hasPrompt = /[\w\-\/]*[$#>]\s*$/.test(lastLine.trim()) || 
+                       /\w+@\w+.*[$#>]\s*$/.test(lastLine.trim()) ||
+                       lastLine.includes('$ ') || lastLine.includes('# ');
+      
+      // 如果检测到新的提示符，重置整行的颜色状态
+       if (hasPrompt) {
+         // 保存当前光标位置
+         terminal.write('\x1b[s');
+         // 移动到行首并重置颜色
+         terminal.write('\r\x1b[0m');
+         // 重新写入最后一行内容（已重置颜色）
+         terminal.write(lastLine);
+         // 恢复到行尾位置并确保后续输入区域颜色也被重置
+         terminal.write('\x1b[u\x1b[0m');
+       }
+      
       if (!hasReceivedOutput) {
         hasReceivedOutput = true;
         isSSHReady = true;
@@ -624,6 +644,12 @@ const handleEnterKey = () => {
     // 发送命令到服务器
     if (socket) {
       socket.emit('ssh_input', currentLine + '\r');
+      // 在发送命令后重置颜色状态，防止颜色污染
+      setTimeout(() => {
+        if (terminal) {
+          terminal.write('\x1b[0m'); // 重置所有ANSI属性
+        }
+      }, 100);
     }
   }
 
@@ -685,6 +711,12 @@ const handleCtrlC = () => {
 
   if (isSSHReady && socket) {
     socket.emit('ssh_input', '\x03');
+    // 中断命令后重置颜色状态
+    setTimeout(() => {
+      if (terminal) {
+        terminal.write('\x1b[0m'); // 重置所有ANSI属性
+      }
+    }, 50);
   }
 };
 
