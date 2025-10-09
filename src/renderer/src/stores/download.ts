@@ -441,8 +441,11 @@ export const useDownloadStore = defineStore('download', () => {
     sourceName?: string,
     filename?: string,
     hostId?: string,
-    path?: string
+    path?: string,
+    cloud_host_id?: string | number
   ) => {
+    console.log(cloud_host_id, 'sdsdsd');
+
     if (!socketManager.isConnected(NAMESPACE)) {
       console.warn('Socket未连接，无法开始下载');
       return false;
@@ -465,7 +468,7 @@ export const useDownloadStore = defineStore('download', () => {
         type: SourceType;
         path?: string;
         host_id?: string;
-        cloud_host_id?: string;
+        cloud_host_id?: string | number;
       }
       currentDownloadId.value = id;
       if (path) {
@@ -478,7 +481,8 @@ export const useDownloadStore = defineStore('download', () => {
           params.host_id = hostId.replace('server_', '');
         }
         if (hostId?.includes('host_')) {
-          params.cloud_host_id = hostId.replace('host_', '');
+          // params.cloud_host_id = hostId.replace('host_', '');
+          params.cloud_host_id = cloud_host_id;
         }
         socketManager.emit(NAMESPACE, 'start_download', params);
       } else {
@@ -715,7 +719,7 @@ export const useDownloadStore = defineStore('download', () => {
     // 发送消息给下载窗口
     sendMessageToDownloadWindow({
       type: 'DOWNLOAD_DELETED',
-      data: { download_id: downloadId }
+      data: { download_id: downloadId },
     });
   };
 
@@ -738,7 +742,7 @@ export const useDownloadStore = defineStore('download', () => {
 
     // 发送消息给下载窗口
     sendMessageToDownloadWindow({
-      type: 'CLEAR_ALL'
+      type: 'CLEAR_ALL',
     });
   };
 

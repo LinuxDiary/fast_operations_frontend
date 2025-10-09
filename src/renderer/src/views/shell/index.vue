@@ -124,6 +124,9 @@ const parseServerData = (): ServerInfo | null => {
       if (route.query.username) {
         serverInfo.username = route.query.username as string;
       }
+      if (route.query.cloud_host_id) {
+        serverInfo.cloud_host_id = route.query.cloud_host_id as string;
+      }
 
       console.log('URL参数中的instance_id:', route.query.instance_id);
       console.log('URL参数中的ssh_user:', route.query.ssh_user);

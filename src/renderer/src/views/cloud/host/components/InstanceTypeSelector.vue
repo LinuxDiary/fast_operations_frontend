@@ -750,7 +750,22 @@ const openDialog = async () => {
     if ($table && $toolbar) {
       $table.connect($toolbar);
     }
-    getInstanceTypeList();
+    await getInstanceTypeList();
+    // 恢复之前选中的状态
+    restoreSelectedState();
+  }
+};
+
+// 恢复选中状态
+const restoreSelectedState = async () => {
+  if (props.modelValue && allInstanceTypes.value.length > 0) {
+    await nextTick();
+    const selectedRow = allInstanceTypes.value.find(item => item.type.InstanceType === props.modelValue);
+    if (selectedRow && tableRef.value) {
+      selectedInstanceType.value = props.modelValue;
+      selectedInstanceInfo.value = selectedRow.type;
+      tableRef.value.setRadioRow(selectedRow);
+    }
   }
 };
 
@@ -891,6 +906,27 @@ const removeFilter = (key: string) => {
   }
   getInstanceTypeList();
 };
+
+// 监听modelValue变化，同步选中状态
+watch(
+  () => props.modelValue,
+  (newValue) => {
+    if (newValue) {
+      selectedInstanceType.value = newValue;
+      // 如果对话框是打开状态，需要同步表格选中状态
+      if (dialogVisible.value && allInstanceTypes.value.length > 0) {
+        restoreSelectedState();
+      }
+    } else {
+      selectedInstanceType.value = '';
+      selectedInstanceInfo.value = null;
+      if (dialogVisible.value && tableRef.value) {
+        tableRef.value.clearRadioRow();
+      }
+    }
+  },
+  { immediate: true }
+);
 
 onMounted(() => {
   // getInstanceTypeList();

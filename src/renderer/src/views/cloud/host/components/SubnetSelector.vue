@@ -46,6 +46,9 @@
                 <span v-if="item.availability_zone" class="subnet-desc">{{ item.availability_zone }}</span>
                 <span v-if="item.state" class="subnet-desc">{{ item.state }}</span>
               </div>
+              <div class="subnet-region" v-if="item.subnet">
+                {{ getRegionDisplayName(item.subnet.Region) }}
+              </div>
             </div>
           </div>
           <div v-if="item.description" class="option-description">
@@ -87,6 +90,7 @@ import { Loading } from '@element-plus/icons-vue';
 import { internalNetwork } from '@/api/internal';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
+import { getRegionDisplayName } from '@/utils/aws-regions';
 
 interface SubnetItem {
   id: string;
@@ -105,6 +109,7 @@ interface Props {
   aws_account_id?: string;
   placeholder?: string;
   disabled?: boolean;
+  region?: string;
 }
 
 interface Emits {
@@ -116,6 +121,7 @@ const props = withDefaults(defineProps<Props>(), {
   modelValue: null,
   placeholder: '请选择子网',
   disabled: false,
+  region: '',
 });
 
 const emit = defineEmits<Emits>();
@@ -169,6 +175,7 @@ const getSubnetsList = async (reset = false) => {
       page: pagination.value.page,
       size: pagination.value.size,
       active: true,
+      region: props.region,
     };
 
     // 如果有搜索关键词，添加到请求参数中

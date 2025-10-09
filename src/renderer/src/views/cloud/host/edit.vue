@@ -191,6 +191,7 @@ const handleAccountChange = (val: any) => {
     console.log('find', find);
     // serverData.value.account_id = val;
     // serverData.value.key_id = null;
+    serverData.value.region = find?.extra_info?.region || '';
   }
 };
 const emit = defineEmits(['close']);
@@ -324,7 +325,11 @@ defineExpose({
       <div class="form-warp">
         <span class="form-title">策略安全组</span>
         <el-form-item label="策略安全组：">
-          <SecurityGroupSelector v-model="serverData.security_group_ids" :aws_account_id="serverData.account_id" />
+          <SecurityGroupSelector
+            v-model="serverData.security_group_ids"
+            :aws_account_id="serverData.account_id"
+            :region="serverData.region"
+          />
         </el-form-item>
       </div>
     </el-col>
@@ -343,6 +348,7 @@ defineExpose({
             ref="subnetSelectorRef"
             v-model="serverData.subnet_id"
             :aws_account_id="serverData.account_id"
+            :region="serverData.region"
           />
         </el-form-item>
       </div>
