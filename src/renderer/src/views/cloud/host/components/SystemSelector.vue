@@ -106,7 +106,13 @@
               :data="tableData"
               :row-config="{ keyField: 'ImageId', isHover: true }"
               :column-config="{ resizable: true }"
-              :sort-config="{ multiple: false, remote: true }"
+              :sort-config="{
+                multiple: false,
+                remote: true,
+                trigger: 'cell',
+                showIcon: true,
+                allowBtn: false,
+              }"
               id="systemSelectorStorage"
               height="100%"
               @cell-click="handleCellClick"
@@ -545,7 +551,7 @@ const fetchImageInfo = async (imageId: string) => {
       const imageData = response.list[0];
       selectedImage.value = imageData.image;
       selectedImageDesc.value = imageData.image.Description;
-          emit('update:modelValue', imageData.image.Description);
+      emit('update:modelValue', imageData.image.Description);
       // 触发SystemSelector组件的system-change事件
     } else {
       console.warn('未找到对应的镜像信息:', imageId);
@@ -1379,6 +1385,18 @@ onMounted(() => {
   .vxe-table--custom-wrapper {
     .vxe-custom--option-wrapper {
       max-height: 400px;
+    }
+  }
+
+  // 禁用排序图标的点击事件，只允许表头排序
+  .vxe-header--column {
+    .vxe-sort--btn {
+      pointer-events: none;
+      cursor: default;
+    }
+
+    .vxe-cell {
+      cursor: pointer;
     }
   }
 }

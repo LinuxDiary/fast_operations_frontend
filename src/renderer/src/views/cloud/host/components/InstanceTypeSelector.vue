@@ -58,7 +58,7 @@
               :data="allInstanceTypes"
               :row-config="{ keyField: 'InstanceType', isHover: true }"
               :column-config="{ resizable: true }"
-              :sort-config="{ multiple: false, remote: true }"
+              :sort-config="{ multiple: false, remote: true, trigger: 'cell' }"
               id="instanceTypeSelectorStorage"
               height="100%"
               @cell-click="handleCellClick"
