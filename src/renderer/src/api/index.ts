@@ -745,7 +745,7 @@ export const builder = {
     return request.post('/builder/addBuilder', data);
   },
   update: (data: any): Promise<any> => {
-    return request.post('/builder/update/builder/infor', data);
+    return request.post('/builder/update/builder/info', data);
   },
   delete: (data: any): Promise<any> => {
     return request.post('/builder/remove/' + data.id, data);

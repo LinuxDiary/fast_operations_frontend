@@ -31,7 +31,7 @@ class AutoUpdaterManager {
     // 配置更新服务器URL
     autoUpdater.setFeedURL({
       provider: 'generic',
-      url: `http://192.168.3.37/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-9hppPd_GEXvhRa5pNoSv`,
+      url: `http://192.168.3.37/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-N6Jcw3t9er86BsxfQwBN`,
     });
 
     // 配置 autoUpdater 选项
