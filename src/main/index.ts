@@ -271,17 +271,66 @@ function getWindowSizes() {
 // 计算窗口偏移位置
 function getWindowPosition() {
   const offsetStep = 40; // 每个窗口的偏移步长
-  const maxOffset = 200; // 最大偏移量，避免窗口跑到屏幕外
-
-  // 计算当前偏移量
-  const currentOffset = (windowManager.windowOffset * offsetStep) % maxOffset;
-
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { width: screenWidth, height: screenHeight } = primaryDisplay.workAreaSize;
+  
+  let baseX = 0;
+  let baseY = 0;
+  
+  // 获取基准窗口位置
+  if (windowManager.windowOffset === 0) {
+    // 第一个子窗口：以主窗口为基准
+    if (windowManager.mainWindow) {
+      const mainBounds = windowManager.mainWindow.getBounds();
+      baseX = mainBounds.x;
+      baseY = mainBounds.y;
+    }
+  } else {
+    // 后续窗口：以上一个窗口为基准
+    const lastPosition = windowManager.lastWindowPosition;
+    if (lastPosition) {
+      baseX = lastPosition.x;
+      baseY = lastPosition.y;
+    }
+  }
+  
+  // 计算新窗口位置（向右下偏移）
+  let newX = baseX + offsetStep;
+  let newY = baseY + offsetStep;
+  
+  // 获取窗口尺寸（假设为shell窗口尺寸）
+  const windowSizes = getWindowSizes();
+  const windowWidth = windowSizes.shell.width;
+  const windowHeight = windowSizes.shell.height;
+  
+  // 检查是否超出屏幕边界
+  if (newX + windowWidth > screenWidth || newY + windowHeight > screenHeight) {
+    // 超出屏幕，向左上偏移
+    newX = baseX - offsetStep;
+    newY = baseY - offsetStep;
+    
+    // 如果向左上偏移后仍然超出边界，则重置到屏幕内
+    if (newX < 0) newX = 0;
+    if (newY < 0) newY = 0;
+    
+    // 如果重置后仍然超出右下边界，则居中显示
+    if (newX + windowWidth > screenWidth) {
+      newX = Math.max(0, (screenWidth - windowWidth) / 2);
+    }
+    if (newY + windowHeight > screenHeight) {
+      newY = Math.max(0, (screenHeight - windowHeight) / 2);
+    }
+  }
+  
+  // 保存当前窗口位置，供下一个窗口使用
+  windowManager.lastWindowPosition = { x: newX, y: newY };
+  
   // 增加偏移计数器
   windowManager.windowOffset++;
 
   return {
-    x: currentOffset,
-    y: currentOffset,
+    x: newX,
+    y: newY,
   };
 }
 
@@ -294,6 +343,7 @@ const windowManager = {
   pendingCommands: new Map(), // 存储待处理命令，key为serverId，value为命令数组
   readyWindows: new Set(), // 存储已准备好的窗口，key为serverId
   windowOffset: 0, // 窗口偏移计数器
+  lastWindowPosition: null as { x: number; y: number } | null, // 上一个窗口的位置
   // 添加shell窗口
   addShellWindow(serverId, window) {
     this.shellWindows.set(serverId, window);
@@ -416,6 +466,7 @@ const windowManager = {
     this.pendingCommands.clear();
     this.readyWindows.clear();
     this.windowOffset = 0;
+    this.lastWindowPosition = null;
 
     console.log('所有子窗口已关闭');
   },
@@ -443,6 +494,8 @@ function createWindow(): void {
     titleBarStyle: 'hidden',
   });
   autoUpdaterManager.setMainWindow(mainWindow);
+  // 保存主窗口引用到窗口管理器
+  windowManager.mainWindow = mainWindow;
   // 设置应用标题
   mainWindow.setTitle('快速运维');
 
