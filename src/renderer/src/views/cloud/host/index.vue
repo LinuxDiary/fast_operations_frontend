@@ -521,7 +521,7 @@ const getList = async () => {
   await ec2instance.getList(params).then(res => {
     listData.value = res.list;
     total.value = res.total;
-    
+
     // 预加载价格数据
     preloadPrices().catch(error => {
       console.warn('预加载价格数据失败:', error);
@@ -618,37 +618,37 @@ const getInstancePrice = (instanceType: string, platform: string): string => {
   if (priceCache.value[cacheKey]) {
     return priceCache.value[cacheKey];
   }
-  
+
   // 异步获取价格并缓存
   priceManager.getInstancePrice(instanceType, platform).then(price => {
     priceCache.value[cacheKey] = price;
   });
-  
+
   return '-'; // 加载中显示
 };
 
 /**
-  * 预加载价格数据
-  */
- const preloadPrices = async () => {
-   const platforms = ['SUSE', 'Linux', 'Ubuntu Pro'];
-   const promises: Promise<void>[] = [];
-   
-   listData.value.forEach(item => {
-     platforms.forEach(platform => {
-       const cacheKey = `${item.instance.InstanceType}-${platform}`;
-       if (!priceCache.value[cacheKey]) {
-         promises.push(
-           priceManager.getInstancePrice(item.instance.InstanceType, platform).then(price => {
-             priceCache.value[cacheKey] = price;
-           })
-         );
-       }
-     });
-   });
-   
-   await Promise.all(promises);
- };
+ * 预加载价格数据
+ */
+const preloadPrices = async () => {
+  const platforms = ['SUSE', 'Linux', 'Ubuntu Pro'];
+  const promises: Promise<void>[] = [];
+
+  listData.value.forEach(item => {
+    platforms.forEach(platform => {
+      const cacheKey = `${item.instance.InstanceType}-${platform}`;
+      if (!priceCache.value[cacheKey]) {
+        promises.push(
+          priceManager.getInstancePrice(item.instance.InstanceType, platform).then(price => {
+            priceCache.value[cacheKey] = price;
+          })
+        );
+      }
+    });
+  });
+
+  await Promise.all(promises);
+};
 const handleBatchStart = async () => {
   await ElMessageBox.confirm('确定启动选中的主机吗？', '提示', {
     confirmButtonText: '确定',
@@ -1050,23 +1050,30 @@ const handleAccountChange = (selectedAccount: any) => {
 
 const handleBatchSecurityGroup = async (row: any) => {
   try {
-    if (row) {
-      await ElMessageBox.confirm('确定开启安全门吗？', '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      });
-      await ec2instance.enableSsh({ instanceIds: [row.id] });
-      ElMessage.success('开启成功');
-    } else {
-      await ElMessageBox.confirm('确定批量开启安全门吗？', '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      });
-      await ec2instance.enableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
-      ElMessage.success('开启成功');
-    }
+    // if (row) {
+    //   await ElMessageBox.confirm('确定开启安全门吗？', '提示', {
+    //     confirmButtonText: '确定',
+    //     cancelButtonText: '取消',
+    //     type: 'warning',
+    //   });
+    //   await ec2instance.enableSsh({ instanceIds: [row.id] });
+    //   ElMessage.success('开启成功');
+    // } else {
+    //   await ElMessageBox.confirm('确定批量开启安全门吗？', '提示', {
+    //     confirmButtonText: '确定',
+    //     cancelButtonText: '取消',
+    //     type: 'warning',
+    //   });
+    //   await ec2instance.enableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
+    //   ElMessage.success('开启成功');
+    // }
+    await ElMessageBox.confirm('确定批量开启安全门吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+    await ec2instance.enableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
+    ElMessage.success('开启成功');
   } catch {
   } finally {
     getData();
@@ -1074,23 +1081,30 @@ const handleBatchSecurityGroup = async (row: any) => {
 };
 const handleBatchSecurityGroupClose = async (row: any) => {
   try {
-    if (row) {
-      await ElMessageBox.confirm('确定关闭安全门吗？', '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      });
-      await ec2instance.disableSsh({ instanceIds: [row.id] });
-      ElMessage.success('关闭成功');
-    } else {
-      await ElMessageBox.confirm('确定批量关闭安全门吗？', '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      });
-      await ec2instance.disableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
-      ElMessage.success('关闭成功');
-    }
+    // if (row) {
+    //   await ElMessageBox.confirm('确定关闭安全门吗？', '提示', {
+    //     confirmButtonText: '确定',
+    //     cancelButtonText: '取消',
+    //     type: 'warning',
+    //   });
+    //   await ec2instance.disableSsh({ instanceIds: [row.id] });
+    //   ElMessage.success('关闭成功');
+    // } else {
+    //   await ElMessageBox.confirm('确定批量关闭安全门吗？', '提示', {
+    //     confirmButtonText: '确定',
+    //     cancelButtonText: '取消',
+    //     type: 'warning',
+    //   });
+    //   await ec2instance.disableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
+    //   ElMessage.success('关闭成功');
+    // }
+    await ElMessageBox.confirm('确定批量关闭安全门吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+    await ec2instance.disableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
+    ElMessage.success('关闭成功');
   } catch {
   } finally {
     getData();
