@@ -40,7 +40,8 @@ export const useHostCacheStore = defineStore('hostCache', () => {
 
     try {
       const res = await host.getList({ all: false, tags: [] });
-      hostList.value = res.list || [];
+
+      hostList.value = res.list || res || [];
       hostListTimestamp.value = Date.now();
       return hostList.value;
     } catch (error) {
