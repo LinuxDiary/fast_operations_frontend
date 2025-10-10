@@ -130,268 +130,271 @@
         </div>
       </div>
       <div>
-        <el-table
-          height="calc(100vh - 380px)"
-          :data="listData"
-          ref="tableRef"
-          row-key="id"
-          v-loading="tableLoading"
-          class="host-table"
-          @selection-change="handleSelectionChange"
-          @expand-change="handleExpandChange"
-          @sort-change="handleSortChange"
-        >
-          <el-table-column type="selection" width="55"></el-table-column>
-          <!-- <el-table-column type="expand" width="120" label="终端">
+        <div>
+          <vxe-toolbar ref="toolbarRef" :refresh="{ queryMethod: getData }" custom>
+            <template #buttons>
+              <!-- 可以在这里添加其他按钮 -->
+            </template>
+          </vxe-toolbar>
+        </div>
+        <div class="table-container">
+          <vxe-table
+            ref="tableRef"
+            :data="listData"
+            :row-config="{ keyField: 'id', isHover: true }"
+            :column-config="{ resizable: true }"
+            :sort-config="{
+              multiple: false,
+              remote: true,
+              trigger: 'cell',
+              showIcon: true,
+              allowBtn: false,
+            }"
+            :custom-config="customConfig"
+            :loading="tableLoading"
+            class="host-table"
+            @checkbox-change="handleSelectionChange"
+            @checkbox-all="handleSelectionChange"
+            @sort-change="handleSortChange"
+            height="100%"
+          >
+            <vxe-column type="checkbox" field="checkbox" width="55" fixed="left"></vxe-column>
+            <!-- <vxe-column type="expand" width="120" title="终端">
             <template #default="{ row }">
               <div style="height: 300px;">
                 <TerminalShell :ref="(el: any) => setTableShellRef(el, row.id)"></TerminalShell>
               </div>
             </template>
-          </el-table-column> -->
-          <el-table-column prop="instance_id" label="ID" width="180" sortable="custom">
-            <template #default="{ row }">
-              <el-tag
-                style="cursor: pointer"
-                size="small"
-                @click="handleCopyInstanceId(row.instance_id)"
-                title="点击复制实例ID"
-              >
-                {{ row.instance_id }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="name" label="名称" sortable="custom" />
-          <el-table-column prop="instance.State.Name" label="实例状态" sortable="custom" width="120">
-            <template #default="{ row }">
-              <el-tooltip :content="row.instance.State.Name">
-                <el-tag :type="getInstanceStatusType(row.instance.State.Name)" size="small" v-if="row.active">
-                  {{ getInstanceStatusText(row.instance.State.Name) }}
+          </vxe-column> -->
+            <vxe-column field="instance_id" title="ID" width="180" sortable>
+              <template #default="{ row }">
+                <el-tag
+                  style="cursor: pointer"
+                  size="small"
+                  @click="handleCopyInstanceId(row.instance_id)"
+                  title="点击复制实例ID"
+                >
+                  {{ row.instance_id }}
                 </el-tag>
-                <el-tag type="danger" size="small" v-else> 已终止 </el-tag>
-              </el-tooltip>
-              <el-button
-                @click="handleRefreshClick(row)"
-                icon="refresh"
-                circle
-                size="small"
-                :loading="row.loading"
-              ></el-button>
-            </template>
-          </el-table-column>
-          <el-table-column prop="ssh_user" label="ssh_user" sortable="custom" width="120"></el-table-column>
-          <el-table-column prop="region" label="地区" width="140">
-            <template #default="{ row }">
-              {{ getRegionDisplayName(row.region) }}
-            </template>
-          </el-table-column>
-          <el-table-column prop="account_name" label="账户名" width="150" sortable="custom">
-            <template #default="{ row }">
-              <div class="account-name">
-                <div>
-                  {{ row.account_name }}
+              </template>
+            </vxe-column>
+            <vxe-column field="name" title="名称" sortable width="80" />
+            <vxe-column field="instance.State.Name" title="实例状态" sortable width="120">
+              <template #default="{ row }">
+                <el-tooltip :content="row.instance.State.Name">
+                  <el-tag :type="getInstanceStatusType(row.instance.State.Name)" size="small" v-if="row.active">
+                    {{ getInstanceStatusText(row.instance.State.Name) }}
+                  </el-tag>
+                  <el-tag type="danger" size="small" v-else> 已终止 </el-tag>
+                </el-tooltip>
+                <el-button
+                  @click="handleRefreshClick(row)"
+                  icon="refresh"
+                  circle
+                  size="small"
+                  :loading="row.loading"
+                ></el-button>
+              </template>
+            </vxe-column>
+            <vxe-column field="ssh_user" title="ssh_user" sortable width="120"></vxe-column>
+            <vxe-column field="region" title="地区" width="140">
+              <template #default="{ row }">
+                {{ getRegionDisplayName(row.region) }}
+              </template>
+            </vxe-column>
+            <vxe-column field="account_name" title="账户名" width="150" sortable>
+              <template #default="{ row }">
+                <div class="account-name">
+                  <div>
+                    {{ row.account_name }}
+                  </div>
+                  <el-icon color="#03bf8a" @click="handleAccountClick(row)">
+                    <Search />
+                  </el-icon>
                 </div>
-                <el-icon color="#03bf8a" @click="handleAccountClick(row)">
-                  <Search />
-                </el-icon>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column prop="instance.InstanceType" label="安全门" width="100">
-            <template #default="{ row }">
-              <el-switch v-model="row.has_22" @change="handleSecurityGroupsChange(row)" />
-            </template>
-          </el-table-column>
-          <!-- <el-table-column prop="active" label="可用状态" sortable="custom" width="110">
-            <template #default="{ row }">
-              <el-tag :type="row.active ? 'success' : 'danger'">{{ row.active ? '可用' : '不可用' }}</el-tag>
-            </template>
-          </el-table-column> -->
-          <el-table-column label="标签">
-            <template #default="{ row }">
-              <el-tag v-for="tag in row.tags" :key="tag">
-                {{ tag }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="update_time" label="更新时间" width="150" sortable>
-            <template #default="{ row }">
-              <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
-              {{ formatDate(row.update_time) }}
-            </template>
-          </el-table-column>
-          <el-table-column prop="instance.InstanceType" label="实例" sortable="custom" width="100"></el-table-column>
-          <el-table-column prop="instance.Architecture" label="架构" sortable="custom"></el-table-column>
-          <el-table-column label="内存" sortable="custom">
-            <template #default="{ row }">
-              {{ Math.round((row.typeInfo?.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB
-            </template>
-          </el-table-column>
-          <el-table-column label="核心" sortable="custom">
-            <template #default="{ row }"> {{ row.instance.CpuOptions.CoreCount || 0 }} </template>
-          </el-table-column>
-          <el-table-column
-            field="type.NetworkInfo.NetworkPerformance"
-            label="按照SUSE价格"
-            width="150"
-            show-overflow="tooltip"
-          >
-            <template #default="{ row }">
-              {{ getInstancePrice(row.instance.InstanceType, 'SUSE') }}
-            </template>
-          </el-table-column>
-          <el-table-column
-            field="type.NetworkInfo.NetworkPerformance"
-            label="按照Linux价格"
-            width="150"
-            show-overflow="tooltip"
-          >
-            <template #default="{ row }">
-              {{ getInstancePrice(row.instance.InstanceType, 'Linux') }}
-            </template>
-          </el-table-column>
-          <el-table-column
-            field="type.NetworkInfo.NetworkPerformance"
-            label="按照Ubuntu Pro价格"
-            width="150"
-            show-overflow="tooltip"
-          >
-            <template #default="{ row }">
-              {{ getInstancePrice(row.instance.InstanceType, 'Ubuntu Pro') }}
-            </template>
-          </el-table-column>
-          <el-table-column field="Manufacturer" label="处理器" width="120" show-overflow="tooltip">
-            <template #default="{ row }"> {{ row.typeInfo?.ProcessorInfo?.Manufacturer || '未知' }} </template>
-          </el-table-column>
-          <el-table-column field="type.InstanceStorageInfo.TotalSizeInGB" label="存储类型" width="150">
-            <template #default="{ row }">
-              {{
-                row.typeInfo?.InstanceStorageSupported
-                  ? `${row.typeInfo?.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD`
-                  : 'EBS存储'
-              }}
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="instance.PublicDnsName"
-            label="公有IPv4 DNS"
-            show-overflow-tooltip
-            width="180"
-            sortable="custom"
-          >
-            <template #default="{ row }">
-              <el-tag
-                style="cursor: pointer"
-                size="small"
-                @click="handleCopyInstanceId(row.instance.PublicDnsName)"
-                label="点击复制ID"
-                type="primary"
-                >{{ row.instance.PublicDnsName || '-' }}</el-tag
-              >
-            </template>
-          </el-table-column>
+              </template>
+            </vxe-column>
+            <vxe-column field="security_gate" title="安全门" width="100">
+              <template #default="{ row }">
+                <el-switch v-model="row.has_22" @change="handleSecurityGroupsChange(row)" />
+              </template>
+            </vxe-column>
+            <!-- <vxe-column field="active" title="可用状态" sortable width="110">
+             <template #default="{ row }">
+               <el-tag :type="row.active ? 'success' : 'danger'">{{ row.active ? '可用' : '不可用' }}</el-tag>
+             </template>
+           </vxe-column> -->
+            <vxe-column field="tags" title="标签" width="80">
+              <template #default="{ row }">
+                <el-tag v-for="tag in row.tags" :key="tag">
+                  {{ tag }}
+                </el-tag>
+              </template>
+            </vxe-column>
+            <vxe-column field="update_time" title="更新时间" width="150" sortable>
+              <template #default="{ row }">
+                <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
+                {{ formatDate(row.update_time) }}
+              </template>
+            </vxe-column>
+            <vxe-column field="instance.InstanceType" title="实例" sortable width="100"></vxe-column>
+            <vxe-column field="instance.Architecture" title="架构" sortable width="80"></vxe-column>
+            <vxe-column field="memory" title="内存" sortable width="80">
+              <template #default="{ row }">
+                {{ Math.round((row.typeInfo?.MemoryInfo?.SizeInMiB || 0) / 1024) }}GB
+              </template>
+            </vxe-column>
+            <vxe-column field="core_count" title="核心" sortable width="80">
+              <template #default="{ row }"> {{ row.instance.CpuOptions.CoreCount || 0 }} </template>
+            </vxe-column>
+            <vxe-column field="suse_price" title="按照SUSE价格" width="150" show-overflow="tooltip">
+              <template #default="{ row }">
+                {{ getInstancePrice(row.instance.InstanceType, 'SUSE') }}
+              </template>
+            </vxe-column>
+            <vxe-column field="linux_price" title="按照Linux价格" width="150" show-overflow="tooltip">
+              <template #default="{ row }">
+                {{ getInstancePrice(row.instance.InstanceType, 'Linux') }}
+              </template>
+            </vxe-column>
+            <vxe-column field="ubuntu_pro_price" title="按照Ubuntu Pro价格" width="160" show-overflow="tooltip">
+              <template #default="{ row }">
+                {{ getInstancePrice(row.instance.InstanceType, 'Ubuntu Pro') }}
+              </template>
+            </vxe-column>
+            <vxe-column field="Manufacturer" title="处理器" width="120" show-overflow="tooltip">
+              <template #default="{ row }"> {{ row.typeInfo?.ProcessorInfo?.Manufacturer || '未知' }} </template>
+            </vxe-column>
+            <vxe-column field="type.InstanceStorageInfo.TotalSizeInGB" title="存储类型" width="150">
+              <template #default="{ row }">
+                {{
+                  row.typeInfo?.InstanceStorageSupported
+                    ? `${row.typeInfo?.InstanceStorageInfo?.TotalSizeInGB || 0}GB SSD`
+                    : 'EBS存储'
+                }}
+              </template>
+            </vxe-column>
+            <vxe-column
+              field="instance.PublicDnsName"
+              title="公有IPv4 DNS"
+              show-overflow="tooltip"
+              width="380"
+              sortable
+            >
+              <template #default="{ row }">
+                <el-tag
+                  style="cursor: pointer"
+                  size="small"
+                  @click="handleCopyInstanceId(row.instance.PublicDnsName)"
+                  label="点击复制ID"
+                  type="primary"
+                  >{{ row.instance.PublicDnsName || '-' }}</el-tag
+                >
+              </template>
+            </vxe-column>
 
-          <el-table-column
-            prop="instance.PublicIpAddress"
-            label="公有IPv4 地址"
-            width="140"
-            show-overflow-tooltip
-            sortable="custom"
-          >
-            <template #default="{ row }">
-              <el-tag
-                style="cursor: pointer"
-                size="small"
-                @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
-                title="点击复制ID"
-                type="primary"
-                >{{ row.instance.PublicIpAddress || '-' }}</el-tag
-              >
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="instance.PrivateDnsName"
-            label="私有IPv4 DNS"
-            width="180"
-            show-overflow-tooltip
-            sortable="custom"
-          >
-            <template #default="{ row }">
-              <el-tag
-                style="cursor: pointer"
-                size="small"
-                @click="handleCopyInstanceId(row.instance.PrivateDnsName)"
-                title="点击复制ID"
-                type="primary"
-                >{{ row.instance.PrivateDnsName || '-' }}</el-tag
-              >
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="instance.PrivateIpAddress"
-            label="私有IPv4 地址"
-            width="140"
-            show-overflow-tooltip
-            sortable="custom"
-          >
-            <template #default="{ row }">
-              <el-tag
-                style="cursor: pointer"
-                size="small"
-                @click="handleCopyInstanceId(row.instance.PrivateIpAddress)"
-                title="点击复制ID"
-                type="primary"
-                >{{ row.instance.PrivateIpAddress || '-' }}</el-tag
-              >
-            </template>
-          </el-table-column>
-          <el-table-column prop="instance.KeyName" label="密钥名称" sortable="custom" width="110"></el-table-column>
-          <el-table-column prop="instance.LaunchTime" label="启动时间" sortable="custom" width="110">
-            <template #default="{ row }">
-              <!-- {{ row.instance.LaunchTime === '0' ? '' : formatTime(row.instance.LaunchTime,0,6,'-') }} -->
-              <EasyTime :time="row.instance.LaunchTime" />
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" :width="160" fixed="right">
-            <template #default="{ row }">
-              <div class="host-operation-buttons">
-                <template v-if="row.instance.State.Code !== 48">
-                  <el-button
-                    type="success"
-                    plain
-                    size="small"
-                    v-if="row.instance.State.Code === 80"
-                    @click="handleStartClick(row)"
-                    >启动</el-button
-                  >
-                  <el-button
-                    type="danger"
-                    plain
-                    size="small"
-                    v-else-if="row.instance.State.Code === 16"
-                    @click="handleStopClick(row)"
-                    >关闭</el-button
-                  >
-                  <el-dropdown @click="updateClientConfigHandler(row)" split-button type="primary" size="small">
-                    配置
-                    <template #dropdown>
-                      <el-dropdown-menu>
-                        <el-dropdown-item @click="handleRestartClick(row)">重启</el-dropdown-item>
-                        <el-dropdown-item @click="handleRefreshClick(row)">刷新</el-dropdown-item>
-                        <el-dropdown-item @click="handleShell(row)">Shell</el-dropdown-item>
-                        <el-dropdown-item @click="handleDelete(row)">终止</el-dropdown-item>
-                        <el-dropdown-item @click="handleSaveTemplate(row)">保存为模板</el-dropdown-item>
-                        <el-dropdown-item @click="updateClientSSH(row)">修改</el-dropdown-item>
-                        <el-dropdown-item @click="editSecurityGroups(row)">编辑安全组</el-dropdown-item>
-                        <el-dropdown-item @click="handleCreateSubnet(row)">新建子网</el-dropdown-item>
-                      </el-dropdown-menu>
-                    </template>
-                  </el-dropdown>
-                </template>
-              </div>
-            </template>
-          </el-table-column>
-        </el-table>
+            <vxe-column
+              field="instance.PublicIpAddress"
+              title="公有IPv4 地址"
+              width="140"
+              show-overflow="tooltip"
+              sortable
+            >
+              <template #default="{ row }">
+                <el-tag
+                  style="cursor: pointer"
+                  size="small"
+                  @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
+                  title="点击复制ID"
+                  type="primary"
+                  >{{ row.instance.PublicIpAddress || '-' }}</el-tag
+                >
+              </template>
+            </vxe-column>
+            <vxe-column
+              field="instance.PrivateDnsName"
+              title="私有IPv4 DNS"
+              width="320"
+              show-overflow="tooltip"
+              sortable
+            >
+              <template #default="{ row }">
+                <el-tag
+                  style="cursor: pointer"
+                  size="small"
+                  @click="handleCopyInstanceId(row.instance.PrivateDnsName)"
+                  title="点击复制ID"
+                  type="primary"
+                  >{{ row.instance.PrivateDnsName || '-' }}</el-tag
+                >
+              </template>
+            </vxe-column>
+            <vxe-column
+              field="instance.PrivateIpAddress"
+              title="私有IPv4 地址"
+              width="140"
+              show-overflow="tooltip"
+              sortable
+            >
+              <template #default="{ row }">
+                <el-tag
+                  style="cursor: pointer"
+                  size="small"
+                  @click="handleCopyInstanceId(row.instance.PrivateIpAddress)"
+                  title="点击复制ID"
+                  type="primary"
+                  >{{ row.instance.PrivateIpAddress || '-' }}</el-tag
+                >
+              </template>
+            </vxe-column>
+            <vxe-column field="instance.KeyName" title="密钥名称" sortable width="110"></vxe-column>
+            <vxe-column field="instance.LaunchTime" title="启动时间" sortable width="110">
+              <template #default="{ row }">
+                <!-- {{ row.instance.LaunchTime === '0' ? '' : formatTime(row.instance.LaunchTime,0,6,'-') }} -->
+                <EasyTime :time="row.instance.LaunchTime" />
+              </template>
+            </vxe-column>
+            <vxe-column field="operations" title="操作" :width="160" fixed="right">
+              <template #default="{ row }">
+                <div class="host-operation-buttons">
+                  <template v-if="row.instance.State.Code !== 48">
+                    <el-button
+                      type="success"
+                      plain
+                      size="small"
+                      v-if="row.instance.State.Code === 80"
+                      @click="handleStartClick(row)"
+                      >启动</el-button
+                    >
+                    <el-button
+                      type="danger"
+                      plain
+                      size="small"
+                      v-else-if="row.instance.State.Code === 16"
+                      @click="handleStopClick(row)"
+                      >关闭</el-button
+                    >
+                    <el-dropdown @click="updateClientConfigHandler(row)" split-button type="primary" size="small">
+                      配置
+                      <template #dropdown>
+                        <el-dropdown-menu>
+                          <el-dropdown-item @click="handleRestartClick(row)">重启</el-dropdown-item>
+                          <el-dropdown-item @click="handleRefreshClick(row)">刷新</el-dropdown-item>
+                          <el-dropdown-item @click="handleShell(row)">Shell</el-dropdown-item>
+                          <el-dropdown-item @click="handleDelete(row)">终止</el-dropdown-item>
+                          <el-dropdown-item @click="handleSaveTemplate(row)">保存为模板</el-dropdown-item>
+                          <el-dropdown-item @click="updateClientSSH(row)">修改</el-dropdown-item>
+                          <el-dropdown-item @click="editSecurityGroups(row)">编辑安全组</el-dropdown-item>
+                          <el-dropdown-item @click="handleCreateSubnet(row)">新建子网</el-dropdown-item>
+                        </el-dropdown-menu>
+                      </template>
+                    </el-dropdown>
+                  </template>
+                </div>
+              </template>
+            </vxe-column>
+          </vxe-table>
+        </div>
       </div>
       <!-- 分页器 -->
     </div>
@@ -493,11 +496,28 @@ import { searchParams } from '@/utils';
 import { createCloudHostShellManager, type ServerInfo, type BatchCommandData } from '@/utils/shellManager';
 import { getRegionDisplayName } from '@/utils/aws-regions';
 import { formatDate } from '@/utils/date';
+import {
+  VxeTable,
+  VxeColumn,
+  VxeToolbar,
+  type VxeTableInstance,
+  type VxeToolbarInstance,
+  type VxeTablePropTypes,
+  type VxeToolbarPropTypes,
+} from 'vxe-table';
 
 const windowManagerStore = useWindowManagerStore();
-const tableRef = ref();
+const tableRef = ref<VxeTableInstance>();
+const toolbarRef = ref<VxeToolbarInstance>();
 const tableLoading = ref(false);
 const total = ref(0);
+
+// vxe-table配置
+const customConfig = reactive<VxeTablePropTypes.CustomConfig>({
+  mode: 'model',
+  storage: true,
+  enabled: true,
+});
 const query = ref({
   page: 1,
   size: 10,
@@ -521,7 +541,7 @@ const getList = async () => {
   await ec2instance.getList(params).then(res => {
     listData.value = res.list;
     total.value = res.total;
-    
+
     // 预加载价格数据
     preloadPrices().catch(error => {
       console.warn('预加载价格数据失败:', error);
@@ -618,37 +638,37 @@ const getInstancePrice = (instanceType: string, platform: string): string => {
   if (priceCache.value[cacheKey]) {
     return priceCache.value[cacheKey];
   }
-  
+
   // 异步获取价格并缓存
   priceManager.getInstancePrice(instanceType, platform).then(price => {
     priceCache.value[cacheKey] = price;
   });
-  
+
   return '-'; // 加载中显示
 };
 
 /**
-  * 预加载价格数据
-  */
- const preloadPrices = async () => {
-   const platforms = ['SUSE', 'Linux', 'Ubuntu Pro'];
-   const promises: Promise<void>[] = [];
-   
-   listData.value.forEach(item => {
-     platforms.forEach(platform => {
-       const cacheKey = `${item.instance.InstanceType}-${platform}`;
-       if (!priceCache.value[cacheKey]) {
-         promises.push(
-           priceManager.getInstancePrice(item.instance.InstanceType, platform).then(price => {
-             priceCache.value[cacheKey] = price;
-           })
-         );
-       }
-     });
-   });
-   
-   await Promise.all(promises);
- };
+ * 预加载价格数据
+ */
+const preloadPrices = async () => {
+  const platforms = ['SUSE', 'Linux', 'Ubuntu Pro'];
+  const promises: Promise<void>[] = [];
+
+  listData.value.forEach(item => {
+    platforms.forEach(platform => {
+      const cacheKey = `${item.instance.InstanceType}-${platform}`;
+      if (!priceCache.value[cacheKey]) {
+        promises.push(
+          priceManager.getInstancePrice(item.instance.InstanceType, platform).then(price => {
+            priceCache.value[cacheKey] = price;
+          })
+        );
+      }
+    });
+  });
+
+  await Promise.all(promises);
+};
 const handleBatchStart = async () => {
   await ElMessageBox.confirm('确定启动选中的主机吗？', '提示', {
     confirmButtonText: '确定',
@@ -773,6 +793,12 @@ let unsubscribeOperationComplete: (() => void) | null = null;
 import { windowCommunication } from '@/utils/windowCommunication';
 
 onMounted(async () => {
+  await nextTick();
+  const $table = tableRef.value;
+  const $toolbar = toolbarRef.value;
+  if ($table && $toolbar) {
+    $table.connect($toolbar);
+  }
   getData();
   unsubscribeOperationComplete = windowCommunication.onOperationComplete((operation, success, data) => {
     if (operation === 'host-save' && success) {
@@ -830,11 +856,16 @@ const handleExpandChange = (row: any, expandedRows: any[]) => {
 
 /**
  * 处理表格选择变化事件
- * @param selection 选中的行数据
+ * @param records 选中的行数据
  */
-const handleSelectionChange = (selection: any[]) => {
-  selectedServers.value = selection;
+const handleSelectionChange = ({ records }: { records: any[] }) => {
+  selectedServers.value = records;
   console.log('选中的服务器:', selectedServers.value);
+};
+
+const handleCheckboxAll = ({ records }: { records: any[] }) => {
+  selectedServers.value = records;
+  console.log('全选的服务器:', selectedServers.value);
 };
 
 const handleSecurityGroupsChange = async (row: any) => {
@@ -1024,12 +1055,12 @@ const handleResetClick = () => {
 };
 
 // 处理排序变化
-const handleSortChange = ({ prop, order }: any) => {
+const handleSortChange = ({ field, order }: any) => {
   if (order) {
     query.value.sort = [
       {
-        key: prop.replace('instance.', ''),
-        sort: order === 'ascending' ? 'ASC' : 'DESC',
+        key: field.replace('instance.', ''),
+        sort: order === 'asc' ? 'ASC' : 'DESC',
       },
     ];
   } else {
@@ -1050,23 +1081,30 @@ const handleAccountChange = (selectedAccount: any) => {
 
 const handleBatchSecurityGroup = async (row: any) => {
   try {
-    if (row) {
-      await ElMessageBox.confirm('确定开启安全门吗？', '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      });
-      await ec2instance.enableSsh({ instanceIds: [row.id] });
-      ElMessage.success('开启成功');
-    } else {
-      await ElMessageBox.confirm('确定批量开启安全门吗？', '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      });
-      await ec2instance.enableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
-      ElMessage.success('开启成功');
-    }
+    // if (row) {
+    //   await ElMessageBox.confirm('确定开启安全门吗？', '提示', {
+    //     confirmButtonText: '确定',
+    //     cancelButtonText: '取消',
+    //     type: 'warning',
+    //   });
+    //   await ec2instance.enableSsh({ instanceIds: [row.id] });
+    //   ElMessage.success('开启成功');
+    // } else {
+    //   await ElMessageBox.confirm('确定批量开启安全门吗？', '提示', {
+    //     confirmButtonText: '确定',
+    //     cancelButtonText: '取消',
+    //     type: 'warning',
+    //   });
+    //   await ec2instance.enableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
+    //   ElMessage.success('开启成功');
+    // }
+    await ElMessageBox.confirm('确定批量开启安全门吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+    await ec2instance.enableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
+    ElMessage.success('开启成功');
   } catch {
   } finally {
     getData();
@@ -1074,23 +1112,30 @@ const handleBatchSecurityGroup = async (row: any) => {
 };
 const handleBatchSecurityGroupClose = async (row: any) => {
   try {
-    if (row) {
-      await ElMessageBox.confirm('确定关闭安全门吗？', '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      });
-      await ec2instance.disableSsh({ instanceIds: [row.id] });
-      ElMessage.success('关闭成功');
-    } else {
-      await ElMessageBox.confirm('确定批量关闭安全门吗？', '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      });
-      await ec2instance.disableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
-      ElMessage.success('关闭成功');
-    }
+    // if (row) {
+    //   await ElMessageBox.confirm('确定关闭安全门吗？', '提示', {
+    //     confirmButtonText: '确定',
+    //     cancelButtonText: '取消',
+    //     type: 'warning',
+    //   });
+    //   await ec2instance.disableSsh({ instanceIds: [row.id] });
+    //   ElMessage.success('关闭成功');
+    // } else {
+    //   await ElMessageBox.confirm('确定批量关闭安全门吗？', '提示', {
+    //     confirmButtonText: '确定',
+    //     cancelButtonText: '取消',
+    //     type: 'warning',
+    //   });
+    //   await ec2instance.disableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
+    //   ElMessage.success('关闭成功');
+    // }
+    await ElMessageBox.confirm('确定批量关闭安全门吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+    await ec2instance.disableSsh({ instanceIds: selectedServers.value.map((item: any) => item.id) });
+    ElMessage.success('关闭成功');
   } catch {
   } finally {
     getData();
@@ -1297,6 +1342,14 @@ const getCloseCallBack = () => {
   .el-icon {
     cursor: pointer;
     margin-left: 4px;
+  }
+}
+.table-container {
+  height: calc(100vh - 450px);
+  padding: 10px;
+  .host-table {
+    border-radius: 10px;
+    // overflow: hidden;
   }
 }
 </style>
