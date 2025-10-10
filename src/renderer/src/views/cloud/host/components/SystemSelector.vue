@@ -505,6 +505,7 @@ const checkedType = ref('amzn');
 const toolbarRef = ref<VxeToolbarInstance>();
 const tableRef = ref<VxeTableInstance>();
 const sortParams = ref<Array<{ key: string; value: string }>>([{ key: 'CreationDate', value: 'ASC' }]);
+const hasUserSorted = ref(false); // 标记用户是否进行过排序操作
 const toolbarButtons = ref<VxeToolbarPropTypes.Buttons>([
   { code: 'myToolbarExport', name: '点击导出' },
   { code: 'myToolbarLink', name: '点击跳转' },
@@ -689,7 +690,12 @@ const processedImages = computed(() => {
     });
   });
 
-  // 按组名排序返回结果
+  // 如果用户进行过排序操作，不在前端重新排序，保持后端排序结果
+  if (hasUserSorted.value) {
+    return result;
+  }
+
+  // 没有用户排序操作时，按组名排序返回结果
   return result.sort((a, b) => a.groupName.localeCompare(b.groupName));
 });
 
@@ -916,6 +922,8 @@ const handlePageChange = (page: number) => {
 
 // 处理排序变化
 const handleSortChange = ({ field, order }: { field: string; order: string | null }) => {
+  hasUserSorted.value = true; // 标记用户进行了排序操作
+  
   if (order) {
     // 将vxe-table的排序方向转换为后端需要的格式
     const sortValue = order === 'asc' ? 'ASC' : 'DESC';
