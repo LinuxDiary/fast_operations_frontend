@@ -113,7 +113,7 @@
 import { nextTick, onMounted, ref } from 'vue';
 // import ObjectInput from "@/views/templateManagement/components/ObjectInput.vue";
 import codeEdit from '@/components/codeEdit/index.vue';
-import { getCloudFuncs, getTaskList, script } from '@/api';
+import { builder, getCloudFuncs, getTaskList, script } from '@/api';
 import { ElMessage } from 'element-plus';
 import TagSelector from '@/components/TagSelector/index.vue';
 import customFieldBuilder from '@/components/fast-form/builder/index.vue';
@@ -280,6 +280,9 @@ const formatData = (find: any) => {
         if (param.type === 'cloud_build_machine') {
           return `${param.key}:<{"type":"select","placeholder":"${escapedDesc}","required":"${param.required}","options":${JSON.stringify(cloudBuildMachine.value)}${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`;
         }
+        if (param.type === 'cloud_builder') {
+          return `${param.key}:<{"type":"select","placeholder":"${escapedDesc}","required":"${param.required}","options":${JSON.stringify(cloudBuilderList.value)}${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`;
+        }
         if (param.type === 'script') {
           return `${param.key}:<{"type":"select","placeholder":"${escapedDesc}","required":"${param.required}","options":${JSON.stringify(cloudScriptMachine.value)}${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`;
         }
@@ -326,6 +329,20 @@ const getCloudBuildMachine = async () => {
     });
   });
 };
+const cloudBuilderList = ref<any>([]);
+const getCloudBuilderList = async (): Promise<void> => {
+  try {
+    const res = await builder.getList({page:1,pageSize:999});
+    cloudBuilderList.value = res.map((item: any) => {
+      return {
+        label: item.meta.hostname,
+        value: item.id.toString(),
+      };
+    });
+  } catch (error) {
+    console.error('Failed to fetch cloud builder list:', error);
+  }
+};
 const cloudScriptMachine = ref<any>([]);
 const getCloudScriptMachine = async () => {
   script.getList({ page: 1, size: 999, script_type: 'shell' }).then(res => {
@@ -338,6 +355,7 @@ const getCloudScriptMachine = async () => {
   });
 };
 getCloudBuildMachine();
+getCloudBuilderList();
 getCloudScriptMachine();
 const handleScriptTypeChange = (value: string) => {
   if (value !== 'cloud_func') {
