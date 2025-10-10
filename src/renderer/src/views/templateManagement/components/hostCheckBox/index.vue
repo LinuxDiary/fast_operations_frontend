@@ -114,12 +114,18 @@ const CloudCheckList = computed(() => {
 
 // 已选择的主机列表
 const selectedHostList = computed(() => {
-  return hostList.value.filter((item: any) => {
+  // return hostList.value.filter((item: any) => {
+  //   return checkedHosts.value.includes(item.id);
+  // });
+  return hostCheckList.value.filter((item: any) => {
     return checkedHosts.value.includes(item.id);
   });
 });
 const selectedCloudHostList = computed(() => {
-  return CloudList.value.filter((item: any) => {
+  // return CloudList.value.filter((item: any) => {
+  //   return checkedCloudHosts.value.includes(item.id);
+  // });
+  return CloudCheckList.value.filter((item: any) => {
     return checkedCloudHosts.value.includes(item.id);
   });
 });

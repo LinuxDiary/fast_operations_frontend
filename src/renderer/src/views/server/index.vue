@@ -71,7 +71,7 @@
       <div class="server-filters" style="display: flex"></div>
 
       <!-- </div> -->
-      <div style="height: calc(100vh - 250px); overflow: auto">
+      <div style="height: calc(100vh - 300px); overflow: auto">
         <el-table
           :data="listData"
           ref="tableRef"
@@ -128,9 +128,17 @@
         </el-table>
       </div>
       <!-- 分页器 -->
-      <!-- <el-pagination style="margin-top: 10px;" v-model:currentPage="query.page" v-model:page-size="query.size"
-        :total="total" background layout="->,total, sizes, prev, pager, next, jumper" :page-sizes="[100, 200, 300, 500]"
-        @change="getData" /> -->
+      <el-pagination
+        class="server-pagination"
+        style="margin-top: 10px"
+        v-model:currentPage="query.page"
+        v-model:page-size="query.size"
+        :total="total"
+        background
+        layout="->,total, sizes, prev, pager, next, jumper"
+        :page-sizes="[10, 20, 30, 100]"
+        @change="getData"
+      />
     </div>
   </div>
   <el-dialog v-model="tabDilogVisible" title="打标签" width="500px">
@@ -237,10 +245,13 @@ const query = ref({
   tags: [],
   name: '',
   all: false,
+  page: 1,
+  size: 20,
 });
 const editClientConfigRef = ref();
 
 const listData = ref<any[]>([]);
+const total = ref(0);
 
 //默认查询
 const getData = (): void => {
@@ -255,6 +266,7 @@ const getList = async (): Promise<void> => {
   tableLoading.value = true;
   await getServerList({ ...query.value }).then(res => {
     listData.value = res.list;
+    total.value = res.total;
   });
   tableLoading.value = false;
 };
@@ -355,6 +367,7 @@ const handleTagChange = (values: string[]): void => {
   });
 };
 const handleSearchClick = (): void => {
+  query.value.page = 1; // 搜索时重置到第一页
   getData();
 };
 const handleResetClick = (): void => {
@@ -362,6 +375,8 @@ const handleResetClick = (): void => {
     tags: [],
     name: '',
     all: false,
+    page: 1,
+    size: 20,
   };
   getData();
 };
