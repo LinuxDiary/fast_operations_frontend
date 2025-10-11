@@ -64,9 +64,11 @@ build:
       - node_modules/
   before_script:
     - *yarn_install_script # 复用安装脚本
+    # 安装curl和jq用于文件上传
+    - apt-get update && apt-get install -y curl jq
   script:
     - echo "🚀 开始构建流程..."
-    # 确定版本号并写入 .env 文件，传递给 release 阶段
+    # 确定版本号
     - |
       if [ -n "$CI_COMMIT_TAG" ]; then
         APP_VERSION=$CI_COMMIT_TAG
@@ -77,14 +79,70 @@ build:
     - yarn build:win
     - echo "✅ 构建完成，检查产物..."
     - ls -la dist-electron-new/
+    
+    # 上传文件并生成下载地址
+    - echo "📤 开始上传构建产物..."
+    - |
+      PACKAGE_REGISTRY_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/fast_operation/${APP_VERSION}"
+      LATEST_REGISTRY_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/fast_operation/latest"
+      
+      # 初始化下载地址JSON
+      DOWNLOAD_URLS_JSON="{}"
+      
+      # 检查构建产物目录
+      if [ ! -d "dist-electron-new" ] || [ -z "$(ls -A dist-electron-new)" ]; then
+        echo "❌ 错误: 构建产物目录 'dist-electron-new' 不存在或为空。"
+        exit 1
+      fi
+      
+      # 上传文件并记录下载地址
+      for file in dist-electron-new/*; do
+        BASENAME=$(basename "$file")
+        case "$BASENAME" in
+          *.exe|latest.yml|*.exe.blockmap)
+            if [ -f "$file" ]; then
+              echo "  -> 正在上传: $BASENAME"
+              
+              # 上传到带版本号路径
+              curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/${BASENAME}"
+              
+              # 上传到"latest"路径
+              curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${LATEST_REGISTRY_URL}/${BASENAME}"
+              
+              # 记录下载地址
+              VERSIONED_URL="${PACKAGE_REGISTRY_URL}/${BASENAME}"
+              LATEST_URL="${LATEST_REGISTRY_URL}/${BASENAME}"
+              
+              # 添加到JSON对象
+              DOWNLOAD_URLS_JSON=$(echo "$DOWNLOAD_URLS_JSON" | jq --arg key "$BASENAME" --arg versioned "$VERSIONED_URL" --arg latest "$LATEST_URL" '. + {($key): {versioned: $versioned, latest: $latest}}')
+              
+              echo "✅ 上传完成: $BASENAME"
+            fi
+          ;;
+          *)
+            echo "跳过文件: $BASENAME"
+          ;;
+        esac
+      done
+      
+      # 保存下载地址到文件
+      echo "$DOWNLOAD_URLS_JSON" > download_urls.json
+      echo "📋 下载地址已保存到 download_urls.json"
+      cat download_urls.json
+      
+      # 保存版本信息
+      echo "$APP_VERSION" > app_version.txt
+      
+    - echo "✅ 构建和上传完成"
   artifacts:
-    # 将构建结果和版本信息文件作为产物传递
+    # 只传递下载地址和版本信息，不传递大文件
     paths:
-      - dist-electron-new/
+      - download_urls.json
+      - app_version.txt
       - package.json
     expire_in: 1 hour
 
-# 阶段 2: 上传并创建 Release
+# 阶段 2: 创建 Release
 release:
   stage: release
   image: alpine:3.18 # 使用明确的版本以保证稳定性
@@ -95,13 +153,26 @@ release:
     - sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
     - apk add --no-cache curl jq
   script:
+    # 从build步骤传递的文件中读取版本和下载地址
     - |
-      if [ -n "$CI_COMMIT_TAG" ]; then
+      if [ -f "app_version.txt" ]; then
+        APP_VERSION=$(cat app_version.txt)
+      elif [ -n "$CI_COMMIT_TAG" ]; then
         APP_VERSION=$CI_COMMIT_TAG
       else
         APP_VERSION=$(jq -r .version package.json)
       fi
       echo "应用版本: ${APP_VERSION}"
+      
+      # 检查下载地址文件是否存在
+      if [ ! -f "download_urls.json" ]; then
+        echo "❌ 错误: 下载地址文件 'download_urls.json' 不存在。"
+        exit 1
+      fi
+      
+      echo "📋 读取下载地址信息:"
+      cat download_urls.json
+      
     - |
       cat > release.md <<EOF
       # 快速运维桌面应用 ${APP_VERSION}
@@ -116,53 +187,37 @@ release:
     - |
       echo "🚀 开始发布流程，版本: ${APP_VERSION}"
 
-      PACKAGE_REGISTRY_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/fast_operation/${APP_VERSION}"
-      LATEST_REGISTRY_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/fast_operation/latest"
-
-      # 检查构建产物目录
-      if [ ! -d "dist-electron-new" ] || [ -z "$(ls -A dist-electron-new)" ]; then
-        echo "❌ 错误: 构建产物目录 'dist-electron-new' 不存在或为空。"
-        exit 1
-      fi
-
+      # 读取下载地址JSON
+      DOWNLOAD_URLS=$(cat download_urls.json)
+      
       # 初始化资产链接数组
       ASSETS_LINKS_JSON="[]"
       LATEST_LINKS_JSON="[]"
 
-      # 只收集exe、latest.yml和exe.blockmap
-      for file in dist-electron-new/*; do
-        BASENAME=$(basename "$file")
-        case "$BASENAME" in
-          *.exe|latest.yml|*.exe.blockmap)
-            if [ -f "$file" ]; then
-              # 上传到带版本号路径
-              echo "  -> 正在上传: $BASENAME"
-              curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/${BASENAME}"
+      # 遍历下载地址JSON，生成资产链接
+      for filename in $(echo "$DOWNLOAD_URLS" | jq -r 'keys[]'); do
+        echo "处理文件: $filename"
+        
+        # 获取版本化和最新版本的URL
+        VERSIONED_URL=$(echo "$DOWNLOAD_URLS" | jq -r --arg key "$filename" '.[$key].versioned')
+        LATEST_URL=$(echo "$DOWNLOAD_URLS" | jq -r --arg key "$filename" '.[$key].latest')
+        
+        # 确定链接类型
+        LINK_TYPE="other"
+        if echo "$filename" | grep -E '\.exe$' > /dev/null; then
+          LINK_TYPE="package"
+        fi
 
-              # 上传到"latest"路径，不带版本
-              curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${LATEST_REGISTRY_URL}/${BASENAME}"
+        # 生成带版本链接
+        NEW_LINK=$(jq -n --arg name "$filename" --arg url "$VERSIONED_URL" --arg type "$LINK_TYPE" '{name: $name, url: $url, link_type: $type}')
+        echo -e "\n### $filename\n- **下载链接**: $VERSIONED_URL" >> release.md
+        ASSETS_LINKS_JSON=$(echo "$ASSETS_LINKS_JSON" | jq --argjson new_link "$NEW_LINK" '. += [$new_link]')
 
-              LINK_TYPE="other"
-              if echo "$BASENAME" | grep -E '\.exe$' > /dev/null; then
-                LINK_TYPE="package"
-              fi
-
-              # 生成带版本链接
-              NEW_LINK=$(jq -n --arg name "$BASENAME" --arg url "${PACKAGE_REGISTRY_URL}/${BASENAME}" --arg type "$LINK_TYPE" '{name: $name, url: $url, link_type: $type}')
-              echo -e "\n### $BASENAME\n- **下载链接**: ${PACKAGE_REGISTRY_URL}/${BASENAME}" >> release.md
-              ASSETS_LINKS_JSON=$(echo "$ASSETS_LINKS_JSON" | jq --argjson new_link "$NEW_LINK" '. += [$new_link]')
-
-              # 生成latest无版本链接
-              # 去除文件名中的版本号
-              BASENAME_NO_VERSION=$(echo "$BASENAME" | sed -E 's/-[0-9]+\.[0-9]+\.[0-9]+//g')
-              LATEST_LINK=$(jq -n --arg name "$BASENAME_NO_VERSION (Latest)" --arg url "${LATEST_REGISTRY_URL}/${BASENAME}" --arg type "$LINK_TYPE" '{name: $name, url: $url, link_type: $type}')
-              LATEST_LINKS_JSON=$(echo "$LATEST_LINKS_JSON" | jq --argjson new_link "$LATEST_LINK" '. += [$new_link]')
-            fi
-          ;;
-          *)
-            echo "跳过文件: $BASENAME"
-          ;;
-        esac
+        # 生成latest无版本链接
+        # 去除文件名中的版本号
+        BASENAME_NO_VERSION=$(echo "$filename" | sed -E 's/-[0-9]+\.[0-9]+\.[0-9]+//g')
+        LATEST_LINK=$(jq -n --arg name "$BASENAME_NO_VERSION (Latest)" --arg url "$LATEST_URL" --arg type "$LINK_TYPE" '{name: $name, url: $url, link_type: $type}')
+        LATEST_LINKS_JSON=$(echo "$LATEST_LINKS_JSON" | jq --argjson new_link "$LATEST_LINK" '. += [$new_link]')
       done
 
       if [ -z "$ASSETS_LINKS_JSON" ] || [ "$ASSETS_LINKS_JSON" = "[]" ]; then
