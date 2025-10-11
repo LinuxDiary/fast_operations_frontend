@@ -46,8 +46,8 @@
                 <span v-if="item.availability_zone" class="subnet-desc">{{ item.availability_zone }}</span>
                 <span v-if="item.state" class="subnet-desc">{{ item.state }}</span>
               </div>
-              <div class="subnet-region" v-if="item.subnet">
-                {{ getRegionDisplayName(item.subnet.Region) }}
+              <div class="subnet-region">
+                {{ getRegionDisplayName(item.region) || getRegionDisplayName(item.subnet.Region) }}
               </div>
             </div>
           </div>
@@ -328,6 +328,9 @@ defineExpose({
         color: #666;
       }
     }
+    // .subnet-region {
+    //   color: #666;
+    // }
   }
 }
 
