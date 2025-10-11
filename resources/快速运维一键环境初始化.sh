@@ -543,7 +543,7 @@ start_backend() {
     cd "$extract_dir"
 
     if [ -f "../package.json" ]; then
-        mv  ../package.json ./
+        cp  ../package.json ./
     fi
 
     log_info "安装 yarn 依赖..."

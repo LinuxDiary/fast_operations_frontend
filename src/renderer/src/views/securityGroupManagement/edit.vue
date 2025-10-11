@@ -26,11 +26,14 @@ const open = async (row: any) => {
     try {
       const res = await security.detail(row.id);
       let rules = [];
+      const isUserIdGroupPairs = res.group.IpPermissions.some(
+        (permission: any) => permission.UserIdGroupPairs?.length > 0
+      );
       if (res.group.IpPermissions && res.group.IpPermissions.length > 0) {
         rules = res.group.IpPermissions.map((permission: any) => {
           // 获取第一个IP范围的信息（如果存在）
           const firstIpRange = permission.IpRanges && permission.IpRanges.length > 0 ? permission.IpRanges[0] : {};
-
+          const userIdGroupPairs = permission.UserIdGroupPairs?.length > 0;
           return {
             fromPort: permission.FromPort || 0,
             toPort: permission.ToPort || 0,
@@ -38,11 +41,13 @@ const open = async (row: any) => {
             oldCidr: firstIpRange.CidrIp || '0.0.0.0/0',
             newCidr: firstIpRange.CidrIp || '0.0.0.0/0',
             description: firstIpRange.Description || '',
+            userIdGroupPairs,
           };
         });
       }
-      serverData.value = { ...res, rules: rules, vpc_id: res.group.VpcId };
+      serverData.value = { ...res, rules: rules, vpc_id: res.group.VpcId, userIdGroupPairs: isUserIdGroupPairs };
     } catch {
+      console.error('失败');
     } finally {
       loading.value = false;
     }
@@ -86,7 +91,7 @@ const validateFormData = () => {
     { key: 'rules', label: '输入规则' },
   ];
   // 描述只能是英文
-  if(serverData.value.description && !/^[a-zA-Z0-9\s]*$/.test(serverData.value.description)) {
+  if (serverData.value.description && !/^[a-zA-Z0-9\s]*$/.test(serverData.value.description)) {
     ElMessage.warning('描述只能是英文');
     return false;
   }
@@ -122,6 +127,10 @@ const handleConfirm = async () => {
     loading.value = true;
     const data = {
       ...serverData.value,
+      rules: serverData.value.rules.map((rule: any) => ({
+        ...rule,
+        userIdGroupPairs: serverData.value.userIdGroupPairs,
+      })),
     };
     if (serverData.value.id) {
       await security.update(data);
@@ -177,6 +186,7 @@ const addSecurityGroupRule = () => {
     oldCidr: '0.0.0.0/0',
     newCidr: '0.0.0.0/0',
     description: '',
+    new: true,
   });
 };
 const emit = defineEmits(['close']);
@@ -228,6 +238,20 @@ defineExpose({
             <el-select v-model="serverData.project_id" placeholder="请选择关联项目" multiple>
               <el-option v-for="item in projectList" :key="item.id" :label="item.name" :value="item.id" />
             </el-select>
+          </el-form-item>
+        </div>
+        <div class="form-warp">
+          <span class="form-title">内网规则</span>
+          <el-form-item>
+            <el-form-item prop="userIdGroupPairs">
+              <el-checkbox
+                :disabled="isEdit"
+                :true-value="true"
+                :false-value="false"
+                v-model="serverData.userIdGroupPairs"
+                label="是否启用内网规则"
+              />
+            </el-form-item>
           </el-form-item>
         </div>
         <div class="form-warp">
@@ -289,8 +313,8 @@ defineExpose({
                       </el-col>
                     </el-row>
 
-                    <el-row :gutter="20">
-                      <el-col :span="12">
+                    <el-row :gutter="20" v-if="!serverData.userIdGroupPairs">
+                      <el-col :span="12" v-if="!item.new">
                         <el-form-item label="原CIDR" prop="oldCidr">
                           <el-input v-model="item.oldCidr" placeholder="例如: 0.0.0.0/0" />
                         </el-form-item>

@@ -1,14 +1,46 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { onMounted, nextTick } from 'vue';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
 import { RouterView } from 'vue-router';
-
-import hotReloadDetector from '@/utils/hotReload';
+import { ElMessageBox } from 'element-plus';
 
 // 初始化热更新检测
 onMounted(() => {
   // hotReloadDetector.init(20000) // 每20秒检查一次
+
+  // 在Electron环境中设置更新弹窗监听器
+  setupUpdateDialogListener();
 });
+
+// 设置更新弹窗监听器
+const setupUpdateDialogListener = () => {
+  if (window.electronAPI && window.electronAPI.onUpdateReadyDialog) {
+    console.log('设置更新弹窗监听器');
+    window.electronAPI.onUpdateReadyDialog((event: any, data: { version: string; message: string }) => {
+      console.log('收到更新准备就绪通知:', data);
+
+      // 确保在下一个事件循环中显示弹窗
+      setTimeout(() => {
+        ElMessageBox.confirm(data.message, '更新提示', {
+          confirmButtonText: '立即更新',
+          cancelButtonText: '稍后更新',
+          type: 'info',
+          closeOnClickModal: false,
+          closeOnPressEscape: false,
+        })
+          .then(() => {
+            // 用户选择立即更新
+            console.log('用户选择立即更新');
+            window.electronAPI.toInstall();
+          })
+          .catch(() => {
+            // 用户选择稍后更新，不做任何处理
+            console.log('用户选择稍后更新，将在应用关闭时自动更新');
+          });
+      }, 100);
+    });
+  }
+};
 </script>
 
 <template>

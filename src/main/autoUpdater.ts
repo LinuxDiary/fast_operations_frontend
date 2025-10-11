@@ -8,6 +8,10 @@ import { autoUpdater } from 'electron-updater';
 
 class AutoUpdaterManager {
   private mainWindow: BrowserWindow | null = null;
+  private updateCheckTimer: NodeJS.Timeout | null = null;
+  private readonly CHECK_INTERVAL = 4 * 60 * 60 * 1000; // 4小时 = 4 * 60 * 60 * 1000 毫秒
+  private isUpdateDownloaded = false;
+  private hasShownUpdateDialog = false;
 
   constructor() {
     // 配置 autoUpdater
@@ -15,6 +19,9 @@ class AutoUpdaterManager {
 
     // 绑定IPC处理程序
     this.setupIPC();
+
+    // 启动定时检测
+    this.startPeriodicUpdateCheck();
   }
 
   /**
@@ -22,6 +29,33 @@ class AutoUpdaterManager {
    */
   setMainWindow(window: BrowserWindow): void {
     this.mainWindow = window;
+  }
+
+  /**
+   * 启动定时检测更新
+   */
+  private startPeriodicUpdateCheck(): void {
+    // 立即执行一次检测
+    this.silentCheckForUpdates();
+
+    // 设置定时器，每4小时检测一次
+    this.updateCheckTimer = setInterval(() => {
+      this.silentCheckForUpdates();
+    }, this.CHECK_INTERVAL);
+
+    console.log('已启动定时更新检测，间隔：4小时');
+  }
+
+  /**
+   * 静默检测更新（不显示检测中的提示）
+   */
+  private async silentCheckForUpdates(): Promise<void> {
+    try {
+      console.log('开始静默检测更新...');
+      await autoUpdater.checkForUpdates();
+    } catch (error) {
+      console.error('静默检测更新失败:', error);
+    }
   }
 
   /**
@@ -91,6 +125,8 @@ class AutoUpdaterManager {
     // 更新下载完成
     autoUpdater.on('update-downloaded', info => {
       console.log('更新下载完成:', info.version);
+      this.isUpdateDownloaded = true;
+
       this.sendToRenderer('update-downloaded', {
         version: info.version,
         releaseDate: info.releaseDate,
@@ -99,6 +135,9 @@ class AutoUpdaterManager {
       // 设置应用退出时自动安装
       autoUpdater.autoInstallOnAppQuit = true;
       console.log('已设置应用退出时自动安装更新');
+
+      // 显示更新准备就绪的弹窗提示
+      this.showUpdateReadyDialog(info.version);
     });
 
     // 更新错误
@@ -118,6 +157,32 @@ class AutoUpdaterManager {
     if (this.mainWindow && !this.mainWindow.isDestroyed()) {
       this.mainWindow.webContents.send(channel, data);
     }
+  }
+
+  /**
+   * 显示更新准备就绪的弹窗
+   */
+  private showUpdateReadyDialog(version: string): void {
+    // 防止重复弹窗
+    if (this.hasShownUpdateDialog) {
+      console.log('更新弹窗已显示过，跳过重复显示');
+      return;
+    }
+
+    this.hasShownUpdateDialog = true;
+
+    console.log('更新下载完成，将在10秒后显示更新弹窗');
+
+    // 延迟10秒发送消息，确保页面完全加载
+    setTimeout(() => {
+      console.log('发送更新弹窗消息');
+
+      // 直接发送消息到渲染进程显示弹窗，不使用重试机制
+      this.sendToRenderer('show-update-ready-dialog', {
+        version: version,
+        message: `最新版本 ${version} 已准备好，将在关闭后自动更新。是否立即更新？`
+      });
+    }, 10000); // 延迟10秒
   }
 
   /**
@@ -197,6 +262,12 @@ class AutoUpdaterManager {
    * 清理资源
    */
   cleanup(): void {
+    // 清理定时器
+    if (this.updateCheckTimer) {
+      clearInterval(this.updateCheckTimer);
+      this.updateCheckTimer = null;
+    }
+
     // 清理事件监听器
     autoUpdater.removeAllListeners();
   }

@@ -106,6 +106,8 @@ if (typeof window !== 'undefined') {
         router.push('/login');
       });
     }
+
+
   } else {
     console.log('🌐 运行在Web浏览器环境');
   }

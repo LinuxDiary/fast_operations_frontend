@@ -130,4 +130,17 @@ interface ElectronAPI {
     notifyLoginExpired: () => void;
     onNavigateToLogin: (callback: () => void) => void;
     removeNavigateToLoginListener: () => void;
+
+    // 应用更新相关API
+    checkForUpdates: () => Promise<{ success: boolean; updateInfo?: any }>;
+    restartApp: () => Promise<void>;
+    getVersion: () => Promise<string>;
+    checkUpdateStatus: () => Promise<any>;
+    toInstall: () => Promise<void>;
+    onUpdateAvailable: (callback: (event: any, info: any) => void) => void;
+    onUpdateNotAvailable: (callback: (event: any, info: any) => void) => void;
+    onUpdateDownloaded: (callback: (event: any, info: any) => void) => void;
+    onUpdateError: (callback: (event: any, error: any) => void) => void;
+    onDownloadProgress: (callback: (event: any, progress: any) => void) => void;
+    onUpdateReadyDialog?: (callback: (event: any, data: { version: string; message: string }) => void) => void;
 }

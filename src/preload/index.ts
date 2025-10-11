@@ -62,6 +62,7 @@ try {
     onUpdateDownloaded: callback => ipcRenderer.on('update-downloaded', callback),
     onUpdateError: callback => ipcRenderer.on('update-error', callback),
     onDownloadProgress: callback => ipcRenderer.on('download-progress', callback),
+    onUpdateReadyDialog: callback => ipcRenderer.on('show-update-ready-dialog', callback),
 
     // 通知主进程命令执行结果
     notifyCommandResult: data => {
