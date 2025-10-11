@@ -173,7 +173,7 @@ const getSubnetsList = async (reset = false) => {
     const params: any = {
       aws_account_id: props.aws_account_id,
       page: pagination.value.page,
-      size: pagination.value.size,
+      page_size: pagination.value.size,
       active: true,
       region: props.region,
     };
