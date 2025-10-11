@@ -1169,7 +1169,7 @@ watch(
 }
 
 .path-navigator {
-  padding: 8px 0;
+  // padding: 8px 0;
 
   :deep(.el-breadcrumb) {
     font-size: 14px;
@@ -1187,8 +1187,9 @@ watch(
   }
 
   .path-text {
-    font-size: 12px;
-    line-height: 12px;
+    font-size: 13px;
+    line-height: 13px;
+    transform: translateY(1.5px);
     display: inline-block;
     max-width: 7ch;
     overflow: hidden;
