@@ -1,6 +1,7 @@
 import request from './request';
 export type * from './type';
 import { useUserStore } from '@/stores/user';
+import type { Param } from '../types/internal';
 // 内网管理
 export const internalNetwork = {
   // 获取vpc列表
@@ -14,21 +15,21 @@ export const internalNetwork = {
   // createVpc: (aws_account_id: string, data: any): Promise<any> => {
   //   return request.post(`/ec2instance/vpc/create/${aws_account_id}`, data);
   // },
-  createVpc: (aws_account_id: string, data: any): Promise<any> => {
+  createVpc: (aws_account_id: string, data: Param.createVpcRequest): Promise<any> => {
     return request.post(`/aws-subnet/create-vpc/${aws_account_id}`, data);
   },
   // 获取子网列表
   // getSubnetList: (aws_account_id: string): Promise<any> => {
   //   return request.get(`/ec2instance/subnets/list/${aws_account_id}`);
   // },
-  getSubnetList: (data?: any): Promise<any> => {
+  getSubnetList: (data?: Param.SubnetListRequest): Promise<any> => {
     return request.post(`/aws-subnet/list`, data);
   },
   // 创建子网
   // createSubnet: (aws_account_id: string, data: any): Promise<any> => {
   //   return request.post(`/ec2instance/subnets/create/${aws_account_id}`, data);
   // },
-  createSubnet: (aws_account_id: string, data: any): Promise<any> => {
+  createSubnet: (aws_account_id: string, data: Param.createSubnetRequest): Promise<any> => {
     return request.post(`/aws-subnet/create/${aws_account_id}`, data);
   },
   // 获取可用区列表
@@ -36,11 +37,11 @@ export const internalNetwork = {
     return request.get(`/ec2instance/availability_zone/list/${aws_account_id}`);
   },
   // 获取vpc子网列表
-  getVpcSubList: (aws_account_id: string, vpc_id: any): Promise<any> => {
+  getVpcSubList: (aws_account_id: string, vpc_id: string | number): Promise<any> => {
     return request.post(`/aws-subnet/subnet-of-vpc/${aws_account_id}/${vpc_id}`);
   },
   // 删除子网
-  deleteSub: (id: any): Promise<any> => {
+  deleteSub: (id: string | number): Promise<any> => {
     return request.post(`/aws-subnet/${id}`);
   },
 };
@@ -48,27 +49,27 @@ export const internalNetwork = {
 // 资源空间
 export const resourceSpace = {
   // 获取资源空间列表
-  getResourceList: (data: any): Promise<any> => {
+  getResourceList: (data?: Param.getResourceListRequest): Promise<any> => {
     return request.post(`/resource-spaces/list`, data);
   },
   // 创建资源空间
-  createResource: (data: any): Promise<any> => {
+  createResource: (data: Param.createResourceRequest): Promise<any> => {
     return request.post(`/resource-spaces/create`, data);
   },
   // 获取资源空间详情
-  getResourceSpaceDetail: (id: any): Promise<any> => {
+  getResourceSpaceDetail: (id: string | number): Promise<any> => {
     return request.post(`/resource-spaces/detail/${id}`);
   },
   // 更新资源空间
-  updateResourceSpace: (id: any, data: any): Promise<any> => {
+  updateResourceSpace: (id: string | number, data: Param.updateResourceSpaceRequest): Promise<any> => {
     return request.post(`/resource-spaces/update/${id}`, data);
   },
   // 删除资源空间
-  deleteResourceSpace: (ids: any): Promise<any> => {
+  deleteResourceSpace: (ids: Param.deleteResourceSpaceRequest): Promise<any> => {
     return request.post(`/resource-spaces/delete`, ids);
   },
   // 获取资源访问链接
-  getResoureLink: (id: any): Promise<any> => {
+  getResoureLink: (id: string | number): Promise<any> => {
     return request.get(`/resource/${id}`);
   },
   // 文件上传
@@ -117,7 +118,7 @@ export const resourceSpace = {
     }
   },
   // 文件下载
-  fileDownload: (id: any): Promise<any> => {
+  fileDownload: (id: string | number): Promise<any> => {
     return request.post(
       `/resource-spaces/download/${id}`,
       {},
@@ -150,28 +151,25 @@ export const resourceSpace = {
 //   fa2_secret: 'string';
 //   pages: ['string'];
 // }
-interface userCreate {
-  username: 'string';
-  password: 'string';
-}
+
 export const userManage = {
   // 创建用户
-  createUser: (data: userCreate): Promise<any> => {
+  createUser: (data: Param.userCreate): Promise<any> => {
     return request.post(`/create/user`, data);
   },
   // 获取用户列表
-  getUserList: (data: any): Promise<any> => {
+  getUserList: (data: Param.getUserListRequest): Promise<any> => {
     return request.post(`/users/list`, data);
   },
   // 获取用户详情
   //   {
   //   "id": 0
   // }
-  getUserDetails: (data: any): Promise<any> => {
-    return request.post(`/users/datail`, data);
-  },
+  // getUserDetails: (data: any): Promise<any> => {
+  //   return request.post(`/users/datail`, data);
+  // },
   // 更新用户信息
-  updateUserInfo: (data: any): Promise<any> => {
+  updateUserInfo: (data: Param.updateUserInfoRequest): Promise<any> => {
     return request.post(`/users/update`, data);
   },
   // 更改用户密码
