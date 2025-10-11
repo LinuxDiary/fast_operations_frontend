@@ -125,4 +125,9 @@ interface ElectronAPI {
     onLoadDownloadHistoryRequest: (callback: (data: { downloadId: string }) => void) => void;
     sendDownloadHistoryResponse: (data: { requestId: string; downloads: DownloadData[] }) => void;
     removeDownloadHistoryListeners: () => void;
+
+    // 登录过期相关API
+    notifyLoginExpired: () => void;
+    onNavigateToLogin: (callback: () => void) => void;
+    removeNavigateToLoginListener: () => void;
 }

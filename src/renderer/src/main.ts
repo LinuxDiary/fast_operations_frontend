@@ -98,6 +98,14 @@ if (typeof window !== 'undefined') {
 
     // 添加Electron特有的样式类
     document.body.classList.add('electron-app');
+
+    // 添加登录过期事件监听器
+    if (window.electronAPI) {
+      window.electronAPI.onNavigateToLogin(() => {
+        console.log('收到主进程登录过期通知，跳转到登录页');
+        router.push('/login');
+      });
+    }
   } else {
     console.log('🌐 运行在Web浏览器环境');
   }

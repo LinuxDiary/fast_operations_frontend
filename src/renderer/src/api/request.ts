@@ -22,6 +22,12 @@ const showLoginTimeoutMessage = (error: any) => {
         : error.response.data.message;
     // if(msg)
     ElMessage.warning(msg);
+    
+    // 通知主进程登录过期
+    if (window.electronAPI) {
+      window.electronAPI.notifyLoginExpired();
+    }
+    
     // 3秒后重置防抖状态
     if (loginTimeoutTimer) {
       clearTimeout(loginTimeoutTimer);
@@ -84,9 +90,16 @@ service.interceptors.response.use(
     if (loading) loading.close();
     if (data.code == 401) {
       ElMessage.warning('登录超时，请重新登录！');
-      router.push({
-        path: '/login',
-      });
+      
+      // 通知主进程登录过期
+      if (window.electronAPI) {
+        window.electronAPI.notifyLoginExpired();
+      } else {
+        // 如果不在Electron环境中，直接跳转
+        router.push({
+          path: '/login',
+        });
+      }
       return Promise.reject(data);
     }
     // if(response)
@@ -113,9 +126,13 @@ service.interceptors.response.use(
       // 使用防抖机制避免重复提示
       showLoginTimeoutMessage(error);
       await useUserStore().logout();
-      router.push({
-        path: '/login',
-      });
+      
+      // 在Electron环境中，主进程会处理跳转，否则直接跳转
+      if (!window.electronAPI) {
+        router.push({
+          path: '/login',
+        });
+      }
     } else {
       ElMessage.warning(error.response.data.message ?? error.msg ?? error.data.msg ?? error.data.message);
       return Promise.reject(error);

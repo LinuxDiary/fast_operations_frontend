@@ -791,6 +791,24 @@ ipcMain.handle('close-all-child-windows', async () => {
   }
 });
 
+// 处理登录过期事件
+ipcMain.on('login-expired', (event) => {
+  console.log('收到登录过期通知，开始处理...');
+  
+  try {
+    // 关闭所有子窗口
+    windowManager.closeAllChildWindows();
+    
+    // 通知主窗口跳转到登录页
+    if (windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()) {
+      windowManager.mainWindow.webContents.send('navigate-to-login');
+      console.log('已通知主窗口跳转到登录页');
+    }
+  } catch (error) {
+    console.error('处理登录过期失败:', error);
+  }
+});
+
 /**
  * 创建Shell窗口
  */

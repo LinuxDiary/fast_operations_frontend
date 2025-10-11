@@ -170,6 +170,19 @@ try {
     removeDownloadHistoryListeners: () => {
       ipcRenderer.removeAllListeners('load-download-history-request');
     },
+
+    // 登录过期相关API
+    notifyLoginExpired: () => ipcRenderer.send('login-expired'),
+    
+    // 监听主窗口导航到登录页的事件
+    onNavigateToLogin: (callback) => {
+      ipcRenderer.on('navigate-to-login', callback);
+    },
+    
+    // 移除登录导航监听
+    removeNavigateToLoginListener: () => {
+      ipcRenderer.removeAllListeners('navigate-to-login');
+    },
   });
   console.log('electronAPI exposed successfully');
 } catch (error) {
