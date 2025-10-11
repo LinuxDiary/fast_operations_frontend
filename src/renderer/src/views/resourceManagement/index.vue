@@ -3,7 +3,7 @@
   <div style="height: 100%" v-loading="loading">
     <div class="resource_header">
       <el-row class="resource_query" :gutter="20">
-        <el-col :span="8">
+        <el-col :span="16">
           <div class="path-navigator">
             <el-breadcrumb separator=">">
               <el-breadcrumb-item @click="handlePath">
@@ -14,12 +14,12 @@
                 :key="index"
                 style="font-size: 16px; line-height: 20px"
               >
-                <span @click="handlePathClick(index)">{{ path }}</span>
+                <span class="path-text" @click="handlePathClick(index)">{{ path }}</span>
               </el-breadcrumb-item>
             </el-breadcrumb>
           </div>
         </el-col>
-        <el-col :span="8"></el-col>
+        <!-- <el-col :span="8"></el-col> -->
         <el-col :span="8">
           <div class="search-box">
             <div class="search-box-title">文件名称</div>
@@ -1169,7 +1169,7 @@ watch(
 }
 
 .path-navigator {
-  padding: 8px 0;
+  // padding: 8px 0;
 
   :deep(.el-breadcrumb) {
     font-size: 14px;
@@ -1184,6 +1184,18 @@ watch(
         }
       }
     }
+  }
+
+  .path-text {
+    font-size: 13px;
+    line-height: 13px;
+    transform: translateY(1.5px);
+    display: inline-block;
+    max-width: 7ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
   }
 }
 </style>
