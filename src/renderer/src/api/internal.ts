@@ -173,11 +173,11 @@ export const userManage = {
     return request.post(`/users/update`, data);
   },
   // 更改用户密码
-  changeUserPassword: (data: any): Promise<any> => {
+  changeUserPassword: (data: Param.changeUserPasswordRequest): Promise<any> => {
     return request.post(`/changeUserPassword`, data);
   },
   // 删除用户
-  deleteUser: (data: any): Promise<any> => {
+  deleteUser: (data: Param.deleteUserRequest): Promise<any> => {
     return request.post(`/users/delete`, data);
   },
 };
@@ -190,22 +190,22 @@ export const userManage = {
 //   "status": 0,
 //   "is_super": true
 // }
-interface adminCreate extends userCreate {
-  is_super: boolean;
-}
+// interface adminCreate extends userCreate {
+//   is_super: boolean;
+// }
 export const administrator = {
   // 创建管理员
-  createAdmin: (data: adminCreate): Promise<any> => {
+  createAdmin: (data: Param.adminCreate): Promise<any> => {
     return request.post(`/create/admin`, data);
   },
   // 获取管理员列表
-  getAListOfAdmins: (data: any): Promise<any> => {
+  getAListOfAdmins: (data: Param.getAListOfAdminsRequest): Promise<any> => {
     return request.post(`/admins/list`, data);
   },
   // 获取管理员详情
-  getAdministratorDetails: (data: any): Promise<any> => {
-    return request.post(`/admins/detail`, data);
-  },
+  // getAdministratorDetails: (data: { id: number }): Promise<any> => {
+  //   return request.post(`/admins/detail`, data);
+  // },
   //   {
   //   "id": 0,
   //   "username": "string",
@@ -214,18 +214,18 @@ export const administrator = {
   //   "fa2": true
   // }
   // 更新管理员信息
-  updateAdministrator: (data: any): Promise<any> => {
+  updateAdministrator: (data: Param.updateAdministratorRequest): Promise<any> => {
     return request.post(`/admins/update`, data);
   },
   // 更改 管理员密码
-  changeAdminPassword: (data: any): Promise<any> => {
+  changeAdminPassword: (data: Param.changeUserPasswordRequest): Promise<any> => {
     return request.post(`/changeAdminPassword`, data);
   },
   //   {
   //   "id": 0
   // }
   // 删除管理员
-  deleteAdministrator: (data: any): Promise<any> => {
+  deleteAdministrator: (data: Param.deleteUserRequest): Promise<any> => {
     return request.post(`/admins/delete`, data);
   },
   // 获取totp二维码
@@ -260,7 +260,7 @@ export const administrator = {
 export const workOrder = {
   // 获取工单列表
 
-  getWorkOrderList: (data: any): Promise<any> => {
+  getWorkOrderList: (data: Param.getWorkOrderListRequest): Promise<any> => {
     return request.post(`/assist-order/list`, data);
   },
   // 获取工单详情
@@ -268,11 +268,11 @@ export const workOrder = {
     return request.post(`/assist-order/detail/${id}`);
   },
   // 创建工单
-  createWorderOrder: (data: any): Promise<any> => {
+  createWorderOrder: (data: Param.createWorderOrderRequest): Promise<any> => {
     return request.post(`/assist-order/create`, data);
   },
   // 更新工单
-  updateWorkOrder: (id: string, data: any): Promise<any> => {
+  updateWorkOrder: (id: string, data: Param.updateWorkOrderRequest): Promise<any> => {
     return request.post(`/assist-order/update/${id}`, data);
   },
   // 删除工单
@@ -283,7 +283,7 @@ export const workOrder = {
   //   "assignee": 0,
   // }
   // 指派工单负责人
-  assignWorkOrderOwner: (id: string, data: any): Promise<any> => {
+  assignWorkOrderOwner: (id: string, data: { assignee: number | string }): Promise<any> => {
     return request.post(`/assist-order/assign/${id}`, data);
   },
   // 获取所有工单分类
@@ -304,7 +304,7 @@ export const workOrder = {
     return request.post(`/assist-order/${orderId}/comments/list`);
   },
   // 工单上传附件
-  uploadWorkOrderAttachment: (data: any): Promise<any> => {
+  uploadWorkOrderAttachment: (data: FormData): Promise<any> => {
     return request.post(`/assist-order/upload`, data);
   },
 };
