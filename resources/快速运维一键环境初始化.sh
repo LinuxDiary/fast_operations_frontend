@@ -1,4 +1,5 @@
 
+
 #!/bin/bash
 
 # Ubuntu 环境初始化及 Docker 部署脚本
@@ -540,11 +541,11 @@ start_backend() {
         return 1
     fi
 
-    cd "$extract_dir"
+    # cd "$extract_dir"
 
-    if [ -f "../package.json" ]; then
-        cp  ../package.json ./
-    fi
+    # if [ -f "../package.json" ]; then
+    #     cp  ../package.json ./
+    # fi
 
     log_info "安装 yarn 依赖..."
     corepack enable
@@ -557,21 +558,21 @@ start_backend() {
 
     log_info "安装依赖..."
     yarn install
+    yarn start
+    # log_info "启动后端服务..."
+    # NODE_ENV=production npx pm2 start -i max ./main.js --name ansible-ctl
 
-    log_info "启动后端服务..."
-    NODE_ENV=production npx pm2 start -i max ./main.js --name ansible-ctl
+    # log_info "保存 PM2 配置-------------------------------"
+    # pm2 save
 
-    log_info "保存 PM2 配置-------------------------------"
-    pm2 save
-
-    log_info "pm2 startup---------------------------------"
-    startup_cmd=$(pm2 startup 2>/dev/null | grep -oP 'sudo \K.*' || true)
-    if [ -n "$startup_cmd" ]; then
-        log_info "执行 PM2 开机自启配置命令: $startup_cmd"
-        sudo $startup_cmd
-    else
-        log_error "未能获取 PM2 开机自启配置命令，可能导致服务无法开机启动"
-    fi
+    # log_info "pm2 startup---------------------------------"
+    # startup_cmd=$(pm2 startup 2>/dev/null | grep -oP 'sudo \K.*' || true)
+    # if [ -n "$startup_cmd" ]; then
+    #     log_info "执行 PM2 开机自启配置命令: $startup_cmd"
+    #     sudo $startup_cmd
+    # else
+    #     log_error "未能获取 PM2 开机自启配置命令，可能导致服务无法开机启动"
+    # fi
 
     log_info "查看启动日志---------------------------------"
     tail -n 2  ~/.pm2/logs/*-out.log
@@ -646,4 +647,5 @@ main() {
 }
 
 main "$@"
+
 
