@@ -236,7 +236,7 @@ const getSecurityGroupsList = async (reset = false) => {
       aws_account_id: props.aws_account_id,
       region: props.region,
       page: pagination.value.page,
-      size: pagination.value.size,
+      pageSize: pagination.value.size,
     };
 
     // 如果有搜索关键词，添加到请求参数中
