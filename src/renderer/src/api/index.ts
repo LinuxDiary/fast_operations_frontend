@@ -102,9 +102,9 @@ export const deleteServer = (data: string | number): Promise<any> => {
   return request.post(`/host/delete/${data}`);
 };
 
-export const updataActionButtom = (data: any): Promise<any> => {
-  return request.post(`/action-button/update/${data.id}`, data);
-};
+// export const updataActionButtom = (data: any): Promise<any> => {
+//   return request.post(`/action-button/update/${data.id}`, data);
+// };
 
 export const updateScript = (data: any): Promise<any> => {
   return request.post(`/action-script/update/${data.id}`, data);
