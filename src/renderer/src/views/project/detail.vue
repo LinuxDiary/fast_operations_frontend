@@ -298,7 +298,7 @@ const handleLogHistoryRequest = async (data: { logId: string }) => {
     if (window.electronAPI) {
       window.electronAPI.sendLogHistoryResponse({
         requestId: data.logId,
-        logs: responseData
+        logs: responseData,
       });
     }
 
@@ -310,7 +310,7 @@ const handleLogHistoryRequest = async (data: { logId: string }) => {
     if (window.electronAPI) {
       window.electronAPI.sendLogHistoryResponse({
         requestId: data.logId,
-        logs: []
+        logs: [],
       });
     }
   }
@@ -335,23 +335,23 @@ onMounted(() => {
     window.electronAPI.onLoadLogHistoryRequest(handleLogHistoryRequest);
 
     console.log('已设置主窗口通信监听');
-   }
- });
+  }
+});
 
- // 组件卸载时清理
- onUnmounted(() => {
-   console.log('项目详情组件卸载');
+// 组件卸载时清理
+onUnmounted(() => {
+  console.log('项目详情组件卸载');
 
-   // 移除窗口间通信监听
-   if (window.electronAPI) {
-     window.electronAPI.removeDetailWindowMessageListener();
-     window.electronAPI.removeLogHistoryListeners();
-     console.log('已移除主窗口通信监听');
-   }
+  // 移除窗口间通信监听
+  if (window.electronAPI) {
+    window.electronAPI.removeDetailWindowMessageListener();
+    window.electronAPI.removeLogHistoryListeners();
+    console.log('已移除主窗口通信监听');
+  }
 
-   // 断开日志store连接
-   logStore.disconnect();
- });
+  // 断开日志store连接
+  logStore.disconnect();
+});
 const buttonList = computed(() => {
   if (rightGroup.value) {
     return rightGroup.value.scripts;
@@ -427,7 +427,7 @@ const handleButtonClick = async (type: string, item?: any) => {
         type: 'warning',
       });
     }
-    runProjectLog(params, item.script_entity.name);
+    runProjectLog(params, item.name || item.script_entity.name);
   }
 };
 const runProjectLog = async (params: any, name: any) => {
@@ -472,8 +472,8 @@ const runProjectLog = async (params: any, name: any) => {
           component: 'log-window',
           title: `操作日志 - ${name}`,
           params: {
-            logId: result.runId
-          }
+            logId: result.runId,
+          },
         });
         ElMessage.success('执行成功，日志窗口已打开');
       } else {
