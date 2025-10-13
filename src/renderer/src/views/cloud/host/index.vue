@@ -1353,7 +1353,7 @@ const getCloseCallBack = () => {
 }
 .table-container {
   margin-top: -15px;
-  // height: calc(100vh - 350px);
+  height: calc(100vh - 350px);
   padding: 10px;
   .host-table {
     border-radius: 10px;
