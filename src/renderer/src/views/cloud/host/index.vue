@@ -114,7 +114,7 @@
             关闭安全门 ({{ selectedServers.length }})
           </el-button>
         </div>
-        <div>
+        <div style="margin-left: auto">
           <el-button type="success" plain @click="handleBatchStart" :disabled="selectedServers.length === 0">
             开机 ({{ selectedServers.length }})
           </el-button>
@@ -128,15 +128,20 @@
             终止 ({{ selectedServers.length }})
           </el-button>
         </div>
-      </div>
-      <div>
-        <div>
+        <div class="table-toolbar">
           <vxe-toolbar ref="toolbarRef" :refresh="{ queryMethod: getData }" custom>
             <template #buttons>
               <!-- 可以在这里添加其他按钮 -->
             </template>
           </vxe-toolbar>
         </div>
+      </div>
+      <div>
+        <!-- <div class="table-toolbar">
+          <vxe-toolbar ref="toolbarRef" :refresh="{ queryMethod: getData }" custom>
+            <template #buttons> </template>
+          </vxe-toolbar>
+        </div> -->
         <div class="table-container">
           <vxe-table
             ref="tableRef"
@@ -397,18 +402,17 @@
         </div>
       </div>
       <!-- 分页器 -->
+      <el-pagination
+        class="host-pagination"
+        v-model:currentPage="query.page"
+        v-model:page-size="query.size"
+        :total="total"
+        background
+        layout="->,total, sizes, prev, pager, next, jumper"
+        :page-sizes="[10, 20, 30, 50]"
+        @change="getData"
+      />
     </div>
-    <el-pagination
-      class="host-pagination"
-      style="margin-top: 10px"
-      v-model:currentPage="query.page"
-      v-model:page-size="query.size"
-      :total="total"
-      background
-      layout="->,total, sizes, prev, pager, next, jumper"
-      :page-sizes="[10, 20, 30, 50]"
-      @change="getData"
-    />
   </div>
   <!-- <editHost ref="editHostRef" @close="getCloseCallBack" /> -->
   <Shell ref="shellRef" />
@@ -1344,12 +1348,24 @@ const getCloseCallBack = () => {
     margin-left: 4px;
   }
 }
+.table-toolbar {
+  margin-left: 10px;
+}
 .table-container {
-  height: calc(100vh - 450px);
+  margin-top: -15px;
+  // height: calc(100vh - 350px);
   padding: 10px;
   .host-table {
     border-radius: 10px;
     // overflow: hidden;
+  }
+
+  // 基于宽高比的适配
+  @media (max-aspect-ratio: 1630/876) {
+    height: calc(100vh - 400px);
+  }
+  @media (min-aspect-ratio: 1630/876) {
+    height: calc(100vh - 350px);
   }
 }
 </style>

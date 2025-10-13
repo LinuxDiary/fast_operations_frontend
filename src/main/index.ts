@@ -437,28 +437,40 @@ const windowManager = {
   closeAllChildWindows() {
     console.log('开始关闭所有子窗口...');
 
-    // 关闭所有shell窗口
+    // 强制关闭所有shell窗口
     this.shellWindows.forEach((window, serverId) => {
       if (window && !window.isDestroyed()) {
-        console.log(`关闭shell窗口: ${serverId}`);
-        window.close();
+        console.log(`强制关闭shell窗口: ${serverId}`);
+        try {
+          window.destroy(); // 使用destroy()强制关闭
+        } catch (error) {
+          console.error(`关闭shell窗口${serverId}失败:`, error);
+        }
       }
     });
     this.shellWindows.clear();
 
-    // 关闭所有详情窗口
+    // 强制关闭所有详情窗口
     this.detailWindows.forEach((window, windowId) => {
       if (window && !window.isDestroyed()) {
-        console.log(`关闭详情窗口: ${windowId}`);
-        window.close();
+        console.log(`强制关闭详情窗口: ${windowId}`);
+        try {
+          window.destroy(); // 使用destroy()强制关闭
+        } catch (error) {
+          console.error(`关闭详情窗口${windowId}失败:`, error);
+        }
       }
     });
     this.detailWindows.clear();
 
-    // 关闭初始化窗口
+    // 强制关闭初始化窗口
     if (this.initializationWindow && !this.initializationWindow.isDestroyed()) {
-      console.log('关闭初始化窗口');
-      this.initializationWindow.close();
+      console.log('强制关闭初始化窗口');
+      try {
+        this.initializationWindow.destroy(); // 使用destroy()强制关闭
+      } catch (error) {
+        console.error('关闭初始化窗口失败:', error);
+      }
       this.initializationWindow = null;
     }
 
@@ -468,7 +480,7 @@ const windowManager = {
     this.windowOffset = 0;
     this.lastWindowPosition = null;
 
-    console.log('所有子窗口已关闭');
+    console.log('所有子窗口已强制关闭');
   },
 };
 
@@ -523,6 +535,14 @@ function createWindow(): void {
 
   // 将主窗口添加到管理器
   windowManager.mainWindow = mainWindow;
+
+  // 当主窗口即将关闭时，先关闭所有子窗口
+  mainWindow.on('close', (event) => {
+    console.log('主窗口即将关闭，开始关闭所有子窗口...');
+    
+    // 关闭所有子窗口
+    windowManager.closeAllChildWindows();
+  });
 
   // 当窗口被关闭时，取消引用 window 对象
   mainWindow.on('closed', () => {
@@ -2041,19 +2061,9 @@ app.on('before-quit', () => {
     terminalConnection = null;
   }
 
-  // 关闭所有shell窗口
-  windowManager.shellWindows.forEach(window => {
-    if (window && !window.isDestroyed()) {
-      window.destroy();
-    }
-  });
-  windowManager.shellWindows.clear();
-
-  // 关闭初始化窗口
-  if (windowManager.hasInitializationWindow()) {
-    windowManager.getInitializationWindow()?.destroy();
-    windowManager.setInitializationWindow(null);
-  }
+  // 使用统一的方法关闭所有子窗口
+  console.log('应用退出前关闭所有子窗口');
+  windowManager.closeAllChildWindows();
 
   // 清理主窗口引用
   if (windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()) {

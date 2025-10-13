@@ -12,6 +12,7 @@
 
 import Detail from '@renderer/views/project/detail.vue';
 import request from './request';
+import type { Param } from '../types/indexApi';
 export type * from './type';
 export { Statement, resourceSpace } from './internal';
 
@@ -39,10 +40,10 @@ export const deleteActionButtom = (data: any): Promise<any> => {
 export const cloneTemplate = (data: any): Promise<any> => {
   return request.post(`/template/clone/${data}`);
 };
-export const cloneProject = (data: any): Promise<any> => {
+export const cloneProject = (data: string | number): Promise<any> => {
   return request.post(`/project/clone/${data}`);
 };
-export const cloneServer = (data: any): Promise<any> => {
+export const cloneServer = (data: string | number): Promise<any> => {
   return request.post(`/host/clone/${data}`);
 };
 
@@ -61,49 +62,49 @@ export const importProject = (formData: FormData): Promise<any> => {
   });
 };
 
-export const exportProject = (data: any): Promise<any> => {
+export const exportProject = (data: string | number): Promise<any> => {
   return request.post(`/project/export/${data}`, {}, { responseType: 'blob', timeout: 10 * 1000 * 60 });
 };
 export const exportTemplate = (data: any): Promise<any> => {
   return request.post(`/template/export/${data}`, {}, { responseType: 'blob', timeout: 10 * 1000 * 60 });
 };
 
-export const getProjectList = (data: any): Promise<any> => {
+export const getProjectList = (data: Param.getProjectListRequest): Promise<any> => {
   return request.post('/project/list', data);
 };
-export const createProject = (data: any): Promise<any> => {
+export const createProject = (data: Param.createProjectRequest): Promise<any> => {
   return request.post('/project', data);
 };
-export const updateProject = (data: any): Promise<any> => {
+export const updateProject = (data: Param.updateProjectRequest): Promise<any> => {
   return request.post(`/project/update/${data.id}`, data);
 };
-export const deleteProject = (data: any): Promise<any> => {
+export const deleteProject = (data: string | number): Promise<any> => {
   return request.post(`/project/delete/${data}`);
 };
-export const deleteProjectFile = (data: any): Promise<any> => {
+export const deleteProjectFile = (data: { id: string | number; path: string }): Promise<any> => {
   return request.post(`/project/files/delete/${data.id}`, data);
 };
 
-export const runProject = (data: any): Promise<any> => {
+export const runProject = (data: { id: string | number; script_uuid?: string; group_uuid?: string }): Promise<any> => {
   return request.post(`/project/run/${data.id}`, data);
 };
 
-export const getServerList = (data: any): Promise<any> => {
+export const getServerList = (data: Param.getServerListRequest): Promise<any> => {
   return request.post('/host/findByTags', data);
 };
-export const createServer = (data: any): Promise<any> => {
+export const createServer = (data: Param.createServerRequest): Promise<any> => {
   return request.post('/host', data);
 };
-export const updateServer = (data: any): Promise<any> => {
+export const updateServer = (data: Param.updateServerRequest): Promise<any> => {
   return request.post(`/host/update/${data.id}`, data);
 };
-export const deleteServer = (data: any): Promise<any> => {
+export const deleteServer = (data: string | number): Promise<any> => {
   return request.post(`/host/delete/${data}`);
 };
 
-export const updataActionButtom = (data: any): Promise<any> => {
-  return request.post(`/action-button/update/${data.id}`, data);
-};
+// export const updataActionButtom = (data: any): Promise<any> => {
+//   return request.post(`/action-button/update/${data.id}`, data);
+// };
 
 export const updateScript = (data: any): Promise<any> => {
   return request.post(`/action-script/update/${data.id}`, data);
@@ -513,19 +514,19 @@ export const template = {
   },
 };
 export const host = {
-  getList: (data: any): Promise<any> => {
+  getList: (data: Param.getServerListRequest): Promise<any> => {
     return request.post('/host/findByTags', data);
   },
-  create: (data: any): Promise<any> => {
+  create: (data: Param.createServerRequest): Promise<any> => {
     return request.post('/host/create', data);
   },
-  update: (data: any): Promise<any> => {
+  update: (data: Param.updateServerRequest): Promise<any> => {
     return request.post('/host/update/' + data.id, data);
   },
-  delete: (data: any): Promise<any> => {
+  delete: (data: string | number): Promise<any> => {
     return request.post('/host/delete/' + data);
   },
-  runTask: (data: any): Promise<any> => {
+  runTask: (data: { taskId: string; hostIds: number[] }): Promise<any> => {
     return request.post('/host/run-task', data);
   },
 };
@@ -533,10 +534,10 @@ export const project = {
   getList: (data: any): Promise<any> => {
     return request.post('/project/list', data);
   },
-  create: (data: any): Promise<any> => {
+  create: (data: Param.createProjectRequest): Promise<any> => {
     return request.post('/project', data);
   },
-  update: (data: any): Promise<any> => {
+  update: (data: Param.updateProjectRequest): Promise<any> => {
     return request.post('/project/update/' + data.id, data);
   },
   delete: (data: any): Promise<any> => {

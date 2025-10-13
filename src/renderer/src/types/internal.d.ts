@@ -54,4 +54,60 @@ export namespace Param {
     fa2?: boolean;
     pages?: string[]; //用户页面权限
   }
+  interface changeUserPasswordRequest {
+    id: number;
+    password: string;
+  }
+  interface deleteUserRequest {
+    id: number;
+  }
+  interface adminCreate extends userCreate {
+    is_super: boolean;
+  }
+  interface getAListOfAdminsRequest {
+    page?: number;
+    pageSize?: number;
+    username?: string;
+    status?: number;
+    is_super?: boolean;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
+  interface updateAdministratorRequest {
+    id: number;
+    username?: string;
+    status?: number;
+    is_super?: boolean;
+    fa2?: boolean;
+  }
+  interface getWorkOrderListRequest {
+    page?: number;
+    size?: number;
+    ao_title?: string;
+    ao_category?: string;
+    ao_tags?: string[];
+    ao_status?: string;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
+  interface BaseWorkOrderRequest {
+    ao_title?: string;
+    ao_description?: string;
+    ao_priority?: string;
+    ao_category?: string;
+    ao_attachments?: string[];
+    ao_extra_info?: Record<string, unknown>;
+    ao_tags?: string[];
+  }
+
+  interface createWorderOrderRequest extends BaseWorkOrderRequest {
+    ao_title: string;
+    ao_description: string;
+    ao_priority: string;
+    ao_collaborators?: number[];
+  }
+
+  interface updateWorkOrderRequest extends BaseWorkOrderRequest {
+    ao_status?: string;
+    ao_assignee?: string;
+    ao_collaborators?: string[];
+  }
 }
