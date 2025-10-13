@@ -62,7 +62,9 @@
         <div class="dialog-header">
           <!-- 系统类型选择 -->
           <div class="system-type-section">
-            <div class="section-title">系统类型</div>
+            <div class="section-title">系统类型
+              <el-button type="primary" size="small" :loading="syncLoading" @click="syncImages">同步镜像</el-button>
+            </div>
             <div class="system-type-list">
               <div
                 class="system-type-item"
@@ -433,7 +435,18 @@ import XEUtils from 'xe-utils';
 import domZIndex from 'dom-zindex';
 import { storeToRefs } from 'pinia';
 domZIndex.setCurrent(3000);
-
+const syncLoading = ref(false);
+const syncImages = async () => {
+  try {
+    syncLoading.value = true;
+    await ec2instance.syncImage();
+    ElMessage.success('镜像同步成功');
+  } catch (error) {
+    ElMessage.error('镜像同步失败');
+  } finally {
+    syncLoading.value = false;
+  }
+};
 // 系统类型配置
 const systemTypeList = [
   {
@@ -923,7 +936,7 @@ const handlePageChange = (page: number) => {
 // 处理排序变化
 const handleSortChange = ({ field, order }: { field: string; order: string | null }) => {
   hasUserSorted.value = true; // 标记用户进行了排序操作
-  
+
   if (order) {
     // 将vxe-table的排序方向转换为后端需要的格式
     const sortValue = order === 'asc' ? 'ASC' : 'DESC';
@@ -1288,6 +1301,7 @@ onMounted(() => {
     }
 
     .active-filters {
+      margin-top: 8px;
       margin-bottom: 16px;
       padding: 12px;
       background-color: #f8f9fa;
