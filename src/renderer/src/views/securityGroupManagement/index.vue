@@ -75,6 +75,11 @@
             </template>
           </el-table-column>
           <!-- <el-table-column prop="access_key_id" label="access_key_id"></el-table-column>-->
+          <el-table-column prop="region" label="地区" width="140">
+            <template #default="{ row }">
+              {{ getRegionDisplayName(row.region) }}
+            </template>
+          </el-table-column>
           <el-table-column prop="tags" label="标签">
             <template #default="{ row }">
               <el-tag style="margin: 5px" v-for="tag in row.tags" :key="tag">{{ tag }}</el-tag>
@@ -117,7 +122,6 @@
       <el-button type="primary" @click="handleEditSubmit">确定</el-button>
     </template>
   </el-dialog>
-
 </template>
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
@@ -127,6 +131,7 @@ import editAccount from './edit.vue';
 import SelectAccount from '@/components/selectAccount/index.vue';
 
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { getRegionDisplayName } from '@/utils/aws-regions';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
