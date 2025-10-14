@@ -771,17 +771,28 @@ export const builder = {
   },
 };
 
+interface createDnsRecordReq {
+  account_id: number;
+  zone_id: string;
+  record: { type: string; name: string; content: string; proxied: boolean };
+}
+interface updateDnsRecordReq {
+  account_id: number;
+  zone_id: string;
+  record_id: string;
+  record: { type: string; name: string; content: string; proxied: boolean };
+}
 export const cloudflare = {
   // 创建域名
   createDomain: (data: any): Promise<any> => {
     return request.post('/cloudflare/domain/create', data);
   },
   // 刷新账户信息
-  refreshAccount: (data: any): Promise<any> => {
-    return request.post(`/cloudflare/refresh/account/${data.account_id}`, data);
+  refreshAccount: (account_id: any): Promise<any> => {
+    return request.post(`/cloudflare/refresh/account/${account_id}`);
   },
   // 创建DNS记录
-  createDnsRecord: (data: any): Promise<any> => {
+  createDnsRecord: (data: createDnsRecordReq): Promise<any> => {
     return request.post('/cloudflare/dns/create', data);
   },
   // 删除DNS记录
@@ -789,7 +800,7 @@ export const cloudflare = {
     return request.post(`/cloudflare/dns/delete`, data);
   },
   // 更新DNS记录
-  updateDnsRecord: (data: any): Promise<any> => {
+  updateDnsRecord: (data: updateDnsRecordReq): Promise<any> => {
     return request.post(`/cloudflare/dns/update`, data);
   },
   // 获取域名列表

@@ -57,3 +57,33 @@ export interface DnsDomain {
   /** DNS记录列表 */
   records?: DnsRecord[];
 }
+
+/**
+ * DNS记录表单接口
+ */
+export interface DnsRecordForm {
+  /** 记录类型 */
+  type: string;
+  /** 记录名称 */
+  name: string;
+  /** 记录内容（IP地址等） */
+  content: string;
+  /** 是否代理 */
+  proxied: boolean;
+  /** TTL值（可选） */
+  ttl?: number;
+  /** 优先级（MX记录等使用，可选） */
+  priority?: number;
+}
+
+/**
+ * DNS记录弹窗参数接口
+ */
+export interface DnsRecordDialogParams {
+  /** 账户ID */
+  account_id: string;
+  /** 区域ID */
+  zone_id: string;
+  /** 记录ID（编辑时使用） */
+  record_id?: string;
+}

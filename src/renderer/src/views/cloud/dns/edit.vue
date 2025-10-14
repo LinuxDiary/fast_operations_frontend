@@ -419,7 +419,7 @@ onMounted(() => {
           </el-form-item>
         </div>
 
-        <div class="form-warp">
+        <!-- <div class="form-warp">
           <span class="form-title">管理{{ dnsData.ym }}的DNS</span>
           <div class="form-flex">
             <div class="flex-left">
@@ -488,7 +488,7 @@ onMounted(() => {
               </el-table-column>
             </el-table>
           </div>
-        </div>
+        </div> -->
       </el-form>
 
       <template #footer>

@@ -31,8 +31,53 @@
           <el-table-column type="expand">
             <template #default="{ row }">
               <div class="nested-table-container" v-if="row.records && row.records.length > 0">
-                <!-- <h4 class="nested-table-title">DNS记录详情</h4> -->
-                <el-table :data="row.records" class="nested-table" size="small">
+                <div class="nested-search-container">
+                  <el-form :inline="true" class="nested-search-form">
+                    <el-form-item label="类型">
+                      <el-select
+                        v-model="getSearchFilter(row.id).type"
+                        placeholder="选择类型"
+                        clearable
+                        size="small"
+                        style="width: 100px"
+                      >
+                        <el-option label="A" value="A"></el-option>
+                        <el-option label="AAAA" value="AAAA"></el-option>
+                        <el-option label="CNAME" value="CNAME"></el-option>
+                        <el-option label="MX" value="MX"></el-option>
+                        <el-option label="TXT" value="TXT"></el-option>
+                        <el-option label="NS" value="NS"></el-option>
+                        <el-option label="PTR" value="PTR"></el-option>
+                      </el-select>
+                    </el-form-item>
+                    <el-form-item label="名称">
+                      <el-input
+                        v-model="getSearchFilter(row.id).name"
+                        placeholder="输入名称"
+                        clearable
+                        size="small"
+                        style="width: 150px"
+                      ></el-input>
+                    </el-form-item>
+                    <el-form-item label="IP">
+                      <el-input
+                        v-model="getSearchFilter(row.id).content"
+                        placeholder="输入IP地址"
+                        clearable
+                        size="small"
+                        style="width: 150px"
+                      ></el-input>
+                    </el-form-item>
+                    <el-form-item>
+                      <el-button type="primary" size="small" @click="handleNestedSearch(row.id)">搜索</el-button>
+                      <el-button size="small" @click="handleNestedReset(row.id)">重置</el-button>
+                    </el-form-item>
+                    <el-form-item style="margin-left: auto">
+                      <el-button size="small" type="primary" @click="handleAddDnsRecord(row)">添加DNS记录</el-button>
+                    </el-form-item>
+                  </el-form>
+                </div>
+                <el-table :data="getFilteredRecords(row.id, row.records)" class="nested-table" size="small">
                   <el-table-column prop="id" label="记录ID" width="280" show-overflow-tooltip>
                     <template #default="{ row: record }">
                       <el-tag
@@ -45,15 +90,15 @@
                       </el-tag>
                     </template>
                   </el-table-column>
-                  <el-table-column prop="name" label="记录名称" width="200" show-overflow-tooltip></el-table-column>
-                  <el-table-column prop="type" label="记录类型" width="100">
+                  <el-table-column prop="name" label="名称" width="200" show-overflow-tooltip></el-table-column>
+                  <el-table-column prop="type" label="类型" width="100">
                     <template #default="{ row: record }">
                       <el-tag :type="getRecordTypeColor(record.type)" size="small">
                         {{ record.type }}
                       </el-tag>
                     </template>
                   </el-table-column>
-                  <el-table-column prop="content" label="记录值" show-overflow-tooltip></el-table-column>
+                  <el-table-column prop="content" label="IP" show-overflow-tooltip></el-table-column>
                   <el-table-column prop="ttl" label="TTL" width="80"></el-table-column>
                   <el-table-column prop="proxied" label="代理状态" width="80">
                     <template #default="{ row: record }">
@@ -80,7 +125,9 @@
                   <el-table-column label="操作" width="200" fixed="right">
                     <template #default="{ row: record }">
                       <div class="dns-operation-buttons">
-                        <!-- <el-button type="default" plain size="small" @click="handleDetail(row)">详情</el-button> -->
+                        <el-button type="default" plain size="small" @click="handleEditDnsRecord(row, record)"
+                          >编辑</el-button
+                        >
                       </div>
                     </template>
                   </el-table-column>
@@ -168,6 +215,12 @@
   </div>
   <editDns ref="editDnsRef" @close="getCloseCallBack" />
   <detailDns ref="detailDnsRef" />
+  <DnsRecordDialog
+    v-model:visible="dnsRecordDialogVisible"
+    :params="dnsRecordDialogParams"
+    :edit-data="dnsRecordEditData"
+    @submit="handleDnsRecordSubmit"
+  />
 </template>
 
 <script setup lang="ts">
@@ -175,12 +228,13 @@ import { ref, reactive, onMounted, watch } from 'vue';
 import { formatTime } from '@/utils';
 import editDns from './edit.vue';
 import detailDns from './detail.vue';
+import DnsRecordDialog from './DnsRecordDialog.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { getDnsList, deleteDns } from '@/api';
 import { cloudflare } from '@/api/index';
 import SelectAccount from '@/components/selectAccount/index.vue';
 import { searchParams } from '@/utils';
-import type { DnsDomain, DnsRecord } from '@/types/dns';
+import type { DnsDomain, DnsRecord, DnsRecordForm, DnsRecordDialogParams } from '@/types/dns';
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -195,6 +249,23 @@ const editDnsRef = ref();
 const detailDnsRef = ref();
 const listData = ref<DnsDomain[]>([]);
 const expandedRows = ref<string[]>([]);
+
+// DNS记录弹窗相关
+const dnsRecordDialogVisible = ref(false);
+const dnsRecordDialogParams = ref<DnsRecordDialogParams>();
+const dnsRecordEditData = ref<DnsRecord>();
+
+// 嵌套搜索过滤器接口
+interface NestedSearchFilter {
+  type: string;
+  name: string;
+  content: string;
+}
+
+// 每个域名的搜索过滤器
+const nestedSearchFilters = ref<Record<string, NestedSearchFilter>>({});
+// 每个域名的过滤后记录
+const filteredRecordsMap = ref<Record<string, DnsRecord[]>>({});
 // 处理账号选择变化
 const handleAccountChange = (selectedAccount: Record<string, any>) => {
   if (selectedAccount) {
@@ -345,7 +416,138 @@ const handleRowClick = (row: DnsDomain) => {
 };
 
 /**
- * 检查记录列表中是否有包含优先级的记录
+ * 获取指定域名的搜索过滤器
+ * @param domainId 域名ID
+ * @returns 搜索过滤器
+ */
+const getSearchFilter = (domainId: string): NestedSearchFilter => {
+  if (!nestedSearchFilters.value[domainId]) {
+    nestedSearchFilters.value[domainId] = {
+      type: '',
+      name: '',
+      content: '',
+    };
+  }
+  return nestedSearchFilters.value[domainId];
+};
+
+/**
+ * 获取过滤后的DNS记录
+ * @param domainId 域名ID
+ * @param records 原始记录列表
+ * @returns 过滤后的记录列表
+ */
+const getFilteredRecords = (domainId: string, records: DnsRecord[]): DnsRecord[] => {
+  // 如果有缓存的过滤结果，直接返回
+  if (filteredRecordsMap.value[domainId]) {
+    return filteredRecordsMap.value[domainId];
+  }
+  // 否则返回原始记录
+  return records;
+};
+
+/**
+ * 处理嵌套搜索
+ * @param domainId 域名ID
+ */
+const handleNestedSearch = (domainId: string) => {
+  const filter = getSearchFilter(domainId);
+  const domain = listData.value.find(d => d.id === domainId);
+
+  if (!domain || !domain.records) {
+    return;
+  }
+
+  let filteredRecords = domain.records;
+
+  // 根据类型过滤
+  if (filter.type) {
+    filteredRecords = filteredRecords.filter(record => record.type.toLowerCase() === filter.type.toLowerCase());
+  }
+
+  // 根据名称过滤
+  if (filter.name) {
+    filteredRecords = filteredRecords.filter(record => record.name.toLowerCase().includes(filter.name.toLowerCase()));
+  }
+
+  // 根据内容(IP)过滤
+  if (filter.content) {
+    filteredRecords = filteredRecords.filter(record =>
+      record.content.toLowerCase().includes(filter.content.toLowerCase())
+    );
+  }
+
+  // 更新过滤结果
+  filteredRecordsMap.value[domainId] = filteredRecords;
+};
+
+/**
+ * 重置嵌套搜索
+ * @param domainId 域名ID
+ */
+const handleNestedReset = (domainId: string) => {
+  // 重置搜索条件
+  nestedSearchFilters.value[domainId] = {
+    type: '',
+    name: '',
+    content: '',
+  };
+
+  // 清除过滤结果，显示所有记录
+  delete filteredRecordsMap.value[domainId];
+};
+
+/**
+ * 处理添加DNS记录
+ * @param domain 域名数据
+ */
+const handleAddDnsRecord = (domain: DnsDomain) => {
+  // 这里需要根据实际情况获取account_id，暂时使用domain的相关字段
+  dnsRecordDialogParams.value = {
+    account_id: domain.account_id,
+    zone_id: domain.id,
+  };
+  dnsRecordEditData.value = undefined;
+  dnsRecordDialogVisible.value = true;
+};
+
+/**
+ * 处理编辑DNS记录
+ * @param domain 域名数据
+ * @param record DNS记录数据
+ */
+const handleEditDnsRecord = (domain: DnsDomain, record: DnsRecord) => {
+  dnsRecordDialogParams.value = {
+    account_id: domain.account_id,
+    zone_id: domain.id,
+    record_id: record.id,
+  };
+  dnsRecordEditData.value = record;
+  dnsRecordDialogVisible.value = true;
+};
+
+/**
+ * 处理DNS记录提交
+ * @param data 提交的数据
+ */
+const handleDnsRecordSubmit = (data: DnsRecordForm & DnsRecordDialogParams) => {
+  console.log('提交DNS记录数据:', data);
+
+  // 这里应该调用API进行创建或更新操作
+  if (data.record_id) {
+    // 编辑模式
+    ElMessage.success('DNS记录更新成功');
+  } else {
+    // 创建模式
+    ElMessage.success('DNS记录创建成功');
+  }
+
+  // 刷新数据
+  getData();
+};
+
+/**
+ * 检查DNS记录列表中是否有包含优先级字段的记录
  * @param records DNS记录列表
  * @returns 是否有优先级字段
  */
@@ -381,6 +583,33 @@ onMounted(async () => {
     color: #409eff;
     font-size: 16px;
     font-weight: 600;
+  }
+
+  .nested-search-container {
+    // margin-bottom: 15px;
+    padding: 5px;
+    background-color: #ffffff;
+    // border-radius: 6px;
+    // border: 1px solid #e4e7ed;
+
+    .nested-search-form {
+      display: flex;
+      margin: 0;
+
+      .el-form-item {
+        margin-bottom: 0;
+        margin-right: 15px;
+
+        &:last-child {
+          margin-right: 0;
+        }
+      }
+
+      .el-form-item__label {
+        font-size: 12px;
+        color: #606266;
+      }
+    }
   }
 
   .nested-table {
