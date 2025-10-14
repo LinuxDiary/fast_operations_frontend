@@ -102,7 +102,8 @@
 <script setup lang="ts">
 import { ref, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
-import { getDomainDetail } from '@/api';
+// import { getDomainDetail } from '@/api';
+import { cloudflare } from '@/api/index';
 
 /**
  * 域名详情数据类型定义
@@ -201,11 +202,11 @@ const getRecordTypeColor = (type: string) => {
  * 获取域名详情
  * @param domain 域名
  */
-const fetchDomainDetail = async (domain: string) => {
+const fetchDomainDetail = async (cfid: string) => {
   loading.value = true;
   try {
-    const response = await getDomainDetail(domain);
-    domainDetail.value = response.data;
+    const response = await cloudflare.getCloudflareDetail({ cfid });
+    domainDetail.value = response;
   } catch (error) {
     console.error('获取域名详情失败:', error);
     ElMessage.error('获取域名详情失败');
@@ -219,16 +220,16 @@ const fetchDomainDetail = async (domain: string) => {
  * @param row 域名数据
  */
 const open = async (row: any) => {
-  if (!row || !row.ym) {
+  if (!row || !row.cfid) {
     ElMessage.error('域名信息不完整');
     return;
   }
 
-  currentDomain.value = row.ym;
+  currentDomain.value = row.name;
   dialogVisible.value = true;
 
   await nextTick();
-  await fetchDomainDetail(row.ym);
+  await fetchDomainDetail(row.cfid);
 };
 
 /**

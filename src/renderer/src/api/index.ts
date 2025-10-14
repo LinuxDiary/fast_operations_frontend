@@ -770,3 +770,42 @@ export const builder = {
     return request.post('/builder/tasks/list', data);
   },
 };
+
+export const cloudflare = {
+  // 创建域名
+  createDomain: (data: any): Promise<any> => {
+    return request.post('/cloudflare/domain/create', data);
+  },
+  // 刷新账户信息
+  refreshAccount: (data: any): Promise<any> => {
+    return request.post(`/cloudflare/refresh/account/${data.account_id}`, data);
+  },
+  // 创建DNS记录
+  createDnsRecord: (data: any): Promise<any> => {
+    return request.post('/cloudflare/dns/create', data);
+  },
+  // 删除DNS记录
+  deleteDnsRecord: (data: any): Promise<any> => {
+    return request.post(`/cloudflare/dns/delete`, data);
+  },
+  // 更新DNS记录
+  updateDnsRecord: (data: any): Promise<any> => {
+    return request.post(`/cloudflare/dns/update`, data);
+  },
+  // 获取域名列表
+  getList: (data: any): Promise<any> => {
+    return request.post('/cloudflare/domains/list', data);
+  },
+  // // 列出账户
+  // getAccountList: (data: any): Promise<any> => {
+  //   return request.post('/cloudflare/account/list', data);
+  // },
+  // // 删除Cloudflare账户
+  // deleteCloudflare: (data: any): Promise<any> => {
+  //   return request.post(`/cloudflare/account/delete`, data);
+  // },
+  // // 获取Cloudflare账户详情
+  getCloudflareDetail: (data: any): Promise<any> => {
+    return request.post(`/cloudflare/account/detail`, data);
+  },
+};
