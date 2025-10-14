@@ -693,7 +693,7 @@ export const ec2instance = {
     return request.post(`/ec2instance/instance/type/details/${data}`);
   },
   imageDetail: (data: any): Promise<any> => {
-    return request.get(`/ec2instance/image/details/desc`, data);
+    return request.post(`/ec2instance/image/details/desc`, data);
   },
   syncImage: (): Promise<any> => {
     return request.get(`/ec2instance/image/sync`, {
