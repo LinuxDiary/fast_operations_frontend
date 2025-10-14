@@ -57,6 +57,7 @@
             <template #default="{ row }">
               <el-button type="primary" size="small" @click="viewTaskDetail(row)">详情</el-button>
               <el-button type="primary" size="small" @click="handleCopyClick(row)">复制参数</el-button>
+              <el-button type="danger" size="small" @click="handleStopTaskClick(row)" v-if="row.status === 1">停止</el-button>
               <!-- <el-button type="danger" size="small" @click="deleteTask(row)" v-if="row.status !== 1">删除</el-button> -->
             </template>
           </el-table-column>
@@ -155,26 +156,23 @@ const handleCopyClick = (row: any) => {
   editTaskRef.value.open({ ...row, ...props.client, task_id: undefined });
 };
 /**
- * 删除任务
+ * 停止任务
  * @param row 任务数据
  */
-const deleteTask = async (row: any) => {
+const handleStopTaskClick = async (row: any) => {
   try {
-    await ElMessageBox.confirm(`确定要删除任务 "${row.task_id}" 吗？`, '删除确认', {
+    await ElMessageBox.confirm(`确定要停止任务 "${row.task_id}" 吗？`, '停止确认', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'warning',
     });
 
     // TODO: 调用删除任务的API
-    // await deleteTaskApi(row.id);
-    ElMessage.success('删除成功');
+    await builder.stopTask({ task_id: row.task_id });
+    ElMessage.success('停止成功');
     getList();
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('删除任务失败:', error);
-      ElMessage.error('删除任务失败');
-    }
+    console.error('停止任务失败:', error);
   }
 };
 

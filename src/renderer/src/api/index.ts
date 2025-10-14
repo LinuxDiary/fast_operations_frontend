@@ -774,4 +774,7 @@ export const builder = {
   taskList: (data: any): Promise<any> => {
     return request.post('/builder/tasks/list', data);
   },
+  stopTask: (data: any): Promise<any> => {
+    return request.post('/builder/stopTask', data);
+  },
 };
