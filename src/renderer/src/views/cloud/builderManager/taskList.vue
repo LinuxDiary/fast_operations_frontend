@@ -53,11 +53,13 @@
               <span v-else>-</span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="200">
+          <el-table-column label="操作" width="240">
             <template #default="{ row }">
               <el-button type="primary" size="small" @click="viewTaskDetail(row)">详情</el-button>
               <el-button type="primary" size="small" @click="handleCopyClick(row)">复制参数</el-button>
-              <el-button type="danger" size="small" @click="handleStopTaskClick(row)" v-if="row.status === 1">停止</el-button>
+              <el-button type="danger" size="small" @click="handleStopTaskClick(row)" v-if="row.status === 1"
+                >停止</el-button
+              >
               <!-- <el-button type="danger" size="small" @click="deleteTask(row)" v-if="row.status !== 1">删除</el-button> -->
             </template>
           </el-table-column>
@@ -111,8 +113,8 @@ const getList = async () => {
   tableLoading.value = true;
   try {
     const { tasks, total: totalCount } = await builder.taskList(query.value);
-    taskListData.value = tasks.map((item) => {
-      let task_params:any = {};
+    taskListData.value = tasks.map(item => {
+      let task_params: any = {};
       try {
         task_params = JSON.parse(item.task_params);
         console.log('task_params', task_params);
@@ -168,7 +170,7 @@ const handleStopTaskClick = async (row: any) => {
     });
 
     // TODO: 调用删除任务的API
-    await builder.stopTask({ task_id: row.task_id });
+    await builder.stopTask({ task_id: row.task_id, builder_id: props.client.clientId });
     ElMessage.success('停止成功');
     getList();
   } catch (error) {
@@ -199,6 +201,7 @@ const getStatusType = (status: number) => {
  */
 const getStatusText = (status: number) => {
   const statusMap: Record<number, string> = {
+    0: '排队中',
     1: '构建中',
     2: '已完成',
     3: '已失败',

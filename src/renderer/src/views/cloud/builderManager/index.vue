@@ -183,7 +183,7 @@ const getList = async () => {
 // 注意：getCloseCallBack函数已在上面重新定义
 const activeItem = ref();
 const hanldeActiveClick = (row: any) => {
-  selectedClient.value = { id: row.id, ...row.meta };
+  selectedClient.value = { id: row.id, ...row.meta, clientId: row.clientId };
   showTaskList.value = true;
 };
 
