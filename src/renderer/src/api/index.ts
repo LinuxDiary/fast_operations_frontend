@@ -93,33 +93,33 @@ export const deleteServer = (data: string | number): Promise<any> => {
 //   return request.post(`/action-button/update/${data.id}`, data);
 // };
 
-export const updateScript = (data: any): Promise<any> => {
+export const updateScript = (data: Param.updateScriptRequest): Promise<any> => {
   return request.post(`/action-script/update/${data.id}`, data);
 };
-export const deleteScript = (data: any): Promise<any> => {
+export const deleteScript = (data: string | number): Promise<any> => {
   return request.post(`/action-script/delete/${data}`);
 };
-export const getFileList = (data: any): Promise<any> => {
+export const getFileList = (data: string | number): Promise<any> => {
   return request.post(`/template/files/${data}`);
 };
-export const getProjectFileList = (data: any): Promise<any> => {
+export const getProjectFileList = (data: string | number): Promise<any> => {
   return request.post(`/project/files/${data}`);
 };
-export const Login = (data: any): Promise<any> => {
+export const Login = (data: Param.LoginRequest): Promise<any> => {
   return request.post(`/login`, data);
 };
-export const getCommandLogs = (data: any): Promise<any> => {
+export const getCommandLogs = (data: Param.getCommandLogsRequest): Promise<any> => {
   return request.post('/command-logs/list', data);
 };
-export const getCommandDetail = (data: any): Promise<any> => {
+export const getCommandDetail = (data: string | number): Promise<any> => {
   return request.get(`/command-logs/${data}`);
 };
 
 //云主机
-export const getInstanceType = (data: any): Promise<any> => {
+export const getInstanceType = (data: Param.getInstanceTypeRequest): Promise<any> => {
   return request.post(`/ec2instance/instance_type/list`, data);
 };
-export const searchAmiList = (data: any): Promise<any> => {
+export const searchAmiList = (data: Param.searchAmiListRequest): Promise<any> => {
   return request.post(`/ec2instance/ami`, data);
 };
 // 安全组
@@ -132,26 +132,26 @@ export const getSubnets = (aws_account_id: string): Promise<any> => {
 };
 
 // 密钥对
-export const getKeyPairs = (data: any): Promise<any> => {
+export const getKeyPairs = (data: Param.getKeyPairsRequest): Promise<any> => {
   // return request.get('/key-pair/list', { params: data });
   return request.post('/key-pair/list', data);
 };
 // 创建密钥对
-export const createKeyPairs = (data: any): Promise<any> => {
+export const createKeyPairs = (data: { name?: string; aws_account_id?: string | number }): Promise<any> => {
   return request.post('/ec2instance/key-pairs/create', data);
 };
 
 // 创建云主机
-export const createCloudHost = (data: any): Promise<any> => {
+export const createCloudHost = (data: Param.createKeyPairsRequest): Promise<any> => {
   return request.post('/ec2instance', data);
 };
 // 更新云主机
-export const updateCloudHost = (data: any): Promise<any> => {
+export const updateCloudHost = (data: Param.updateCloudHostRequest): Promise<any> => {
   return request.post(`/ec2instance/update/${data.id}`, data);
 };
 
 // 获取云主机
-export const getCloudHost = (data: any): Promise<any> => {
+export const getCloudHost = (data: Param.getCloudHostRequest): Promise<any> => {
   return request.post(`/ec2instance/list`, data);
 };
 
@@ -249,7 +249,7 @@ export const batchUploadFile = (formData: any): Promise<any> => {
   });
 };
 
-export const login = (data: any): Promise<any> => {
+export const login = (data: Param.LoginRequest): Promise<any> => {
   return request.post('/login', data);
 };
 
@@ -440,7 +440,7 @@ export const script = {
   create: (data: any): Promise<any> => {
     return request.post('/action-script', data);
   },
-  update: (data: any): Promise<any> => {
+  update: (data: Param.updateScriptRequest): Promise<any> => {
     return request.post('/action-script/update/' + data.id, data);
   },
   delete: (data: any): Promise<any> => {
@@ -763,5 +763,55 @@ export const builder = {
   },
   stopTask: (data: any): Promise<any> => {
     return request.post('/builder/stopTask', data);
+  },
+};
+
+interface createDnsRecordReq {
+  account_id: number;
+  zone_id: string;
+  record: { type: string; name: string; content: string; proxied: boolean };
+}
+interface updateDnsRecordReq {
+  account_id: number;
+  zone_id: string;
+  record_id: string;
+  record: { type: string; name: string; content: string; proxied: boolean };
+}
+export const cloudflare = {
+  // 创建域名
+  createDomain: (data: any): Promise<any> => {
+    return request.post('/cloudflare/domain/create', data);
+  },
+  // 刷新账户信息
+  refreshAccount: (account_id: any): Promise<any> => {
+    return request.post(`/cloudflare/refresh/account/${account_id}`);
+  },
+  // 创建DNS记录
+  createDnsRecord: (data: createDnsRecordReq): Promise<any> => {
+    return request.post('/cloudflare/dns/create', data);
+  },
+  // 删除DNS记录
+  deleteDnsRecord: (data: any): Promise<any> => {
+    return request.post(`/cloudflare/dns/delete`, data);
+  },
+  // 更新DNS记录
+  updateDnsRecord: (data: updateDnsRecordReq): Promise<any> => {
+    return request.post(`/cloudflare/dns/update`, data);
+  },
+  // 获取域名列表
+  getList: (data: any): Promise<any> => {
+    return request.post('/cloudflare/domains/list', data);
+  },
+  // // 列出账户
+  // getAccountList: (data: any): Promise<any> => {
+  //   return request.post('/cloudflare/account/list', data);
+  // },
+  // // 删除Cloudflare账户
+  // deleteCloudflare: (data: any): Promise<any> => {
+  //   return request.post(`/cloudflare/account/delete`, data);
+  // },
+  // // 获取Cloudflare账户详情
+  getCloudflareDetail: (data: any): Promise<any> => {
+    return request.post(`/cloudflare/account/detail`, data);
   },
 };

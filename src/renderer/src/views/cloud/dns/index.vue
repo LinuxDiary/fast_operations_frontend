@@ -1,23 +1,212 @@
 <template>
   <div class="page_client_config dns-container">
     <div class="table_date dns-records">
+      <div class="host-search">
+        <el-form :inline="true" :model="query" class="demo-form-inline">
+          <el-form-item label="账号">
+            <SelectAccount v-model="query.name" :accountType="'cloudflare'" @change="handleAccountChange" />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="default" @click="handleResetClick">重置</el-button>
+            <el-button type="primary" @click="handleSearchClick">搜索</el-button>
+          </el-form-item>
+        </el-form>
+        <!-- <el-input v-model="searchText" placeholder="请输入实例ID或名称" clearable @keyup.enter="handleSearch"></el-input>
+        <el-button type="primary" @click="handleSearch">搜索</el-button> -->
+      </div>
       <div class="create_btn dns-actions">
         <el-button id="create-dns-btn" type="primary" @click="createDnsHandler">创建域名解析</el-button>
       </div>
-      <div style="height: calc(100vh - 250px); overflow: auto">
-        <el-table :data="listData" ref="tableRef" row-key="id" v-loading="tableLoading" class="dns-table">
-          <el-table-column prop="ym" label="名称" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="dns" label="域名DNS" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="zcsj" label="注册时间" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="dqsj" label="到期时间" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="zcs" label="注册商" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="zt_txt" label="域名状态" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="ymfz" label="域名分组" show-overflow-tooltip></el-table-column>
+      <div>
+        <el-table
+          style="height: calc(100vh - 300px); overflow: auto"
+          :data="listData"
+          ref="tableRef"
+          row-key="id"
+          v-loading="tableLoading"
+          class="dns-table"
+          :expand-row-keys="expandedRows"
+          @row-click="handleRowClick"
+        >
+          <el-table-column type="expand">
+            <template #default="{ row }">
+              <div class="nested-table-container" v-if="row.records && row.records.length > 0">
+                <div class="nested-search-container">
+                  <el-form :inline="true" class="nested-search-form">
+                    <el-form-item label="类型">
+                      <el-select
+                        v-model="getSearchFilter(row.id).type"
+                        placeholder="选择类型"
+                        clearable
+                        size="small"
+                        style="width: 100px"
+                      >
+                        <el-option label="A" value="A"></el-option>
+                        <el-option label="AAAA" value="AAAA"></el-option>
+                        <el-option label="CNAME" value="CNAME"></el-option>
+                        <el-option label="MX" value="MX"></el-option>
+                        <el-option label="TXT" value="TXT"></el-option>
+                        <el-option label="NS" value="NS"></el-option>
+                        <el-option label="PTR" value="PTR"></el-option>
+                      </el-select>
+                    </el-form-item>
+                    <el-form-item label="名称">
+                      <el-input
+                        v-model="getSearchFilter(row.id).name"
+                        placeholder="输入名称"
+                        clearable
+                        size="small"
+                        style="width: 150px"
+                      ></el-input>
+                    </el-form-item>
+                    <el-form-item label="IP">
+                      <el-input
+                        v-model="getSearchFilter(row.id).content"
+                        placeholder="输入IP地址"
+                        clearable
+                        size="small"
+                        style="width: 150px"
+                      ></el-input>
+                    </el-form-item>
+                    <el-form-item>
+                      <el-button type="primary" size="small" @click="handleNestedSearch(row.id)">搜索</el-button>
+                      <el-button size="small" @click="handleNestedReset(row.id)">重置</el-button>
+                    </el-form-item>
+                    <el-form-item style="margin-left: auto">
+                      <el-button size="small" type="primary" @click="handleAddDnsRecord(row)">添加DNS记录</el-button>
+                    </el-form-item>
+                  </el-form>
+                </div>
+                <el-table :data="getFilteredRecords(row.id, row.records)" class="nested-table" size="small">
+                  <el-table-column prop="id" label="记录ID" width="280" show-overflow-tooltip>
+                    <template #default="{ row: record }">
+                      <el-tag
+                        size="small"
+                        style="cursor: pointer"
+                        @click="handleCopyInstanceId(record.id)"
+                        title="点击复制记录ID"
+                      >
+                        {{ record.id }}
+                      </el-tag>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="name" label="名称" width="200" show-overflow-tooltip>
+                    <template #default="{ row: record }">
+                      <el-tag
+                        size="small"
+                        style="cursor: pointer"
+                        @click="handleCopyInstanceId(record.name)"
+                        title="点击复制记录名称"
+                      >
+                        {{ record.name }}
+                      </el-tag>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="type" label="类型" width="100">
+                    <template #default="{ row: record }">
+                      <el-tag :type="getRecordTypeColor(record.type)" size="small">
+                        {{ record.type }}
+                      </el-tag>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="content" label="IP" show-overflow-tooltip></el-table-column>
+                  <el-table-column prop="ttl" label="TTL" width="80"></el-table-column>
+                  <el-table-column prop="proxied" label="代理状态" width="80">
+                    <template #default="{ row: record }">
+                      <el-tag :type="record.proxied ? 'success' : 'info'" size="small">
+                        {{ record.proxied ? '已代理' : '未代理' }}
+                      </el-tag>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="priority" label="优先级" width="80" v-if="hasRecordWithPriority(row.records)">
+                    <template #default="{ row: record }">
+                      {{ record.priority || '-' }}
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="created_on" label="创建时间" width="160">
+                    <template #default="{ row: record }">
+                      {{ new Date(record.created_on).toLocaleString() }}
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="modified_on" label="更新时间" width="160">
+                    <template #default="{ row: record }">
+                      {{ new Date(record.modified_on).toLocaleString() }}
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="操作" width="200" fixed="right">
+                    <template #default="{ row: record }">
+                      <div class="dns-operation-buttons">
+                        <el-button type="default" plain size="small" @click="handleEditDnsRecord(row, record)"
+                          >编辑</el-button
+                        >
+                        <el-button type="danger" plain size="small" @click="handleDeleteDnsRecord(row, record)"
+                          >删除</el-button
+                        >
+                      </div>
+                    </template>
+                  </el-table-column>
+                </el-table>
+              </div>
+              <div v-else class="no-records">
+                <el-empty description="暂无DNS记录" :image-size="60"></el-empty>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="id" label="id" width="270" show-overflow-tooltip>
+            <template #default="{ row }">
+              <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
+                {{ row.id }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="cfid" label="cfid" width="280" show-overflow-tooltip>
+            <template #default="{ row }">
+              <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
+                {{ row.cfid }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="name" label="名称"></el-table-column>
+          <el-table-column prop="status" label="是否可用">
+            <template #default="{ row }">
+              <el-tag :type="row.status == 'active' ? 'success' : 'danger'">
+                {{ row.status ? '可用' : '不可用' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="name_servers" label="服务器名称">
+            <template #default="{ row }">
+              <div style="display: flex; flex-wrap: wrap; gap: 5px">
+                <el-tag v-for="item in row.name_servers" :key="item">
+                  {{ item }}
+                </el-tag>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="original_name_servers" label="原始服务器名称" show-overflow-tooltip>
+            <template #default="{ row }">
+              <div style="display: flex; flex-wrap: wrap; gap: 5px">
+                <el-tag v-for="item in row.original_name_servers" :key="item">
+                  {{ item }}
+                </el-tag>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="create_time" label="注册时间">
+            <template #default="{ row }">
+              {{ new Date(Number(row.create_time)).toLocaleString() }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="update_time" label="更新时间">
+            <template #default="{ row }">
+              {{ new Date(Number(row.update_time)).toLocaleString() }}
+            </template>
+          </el-table-column>
           <el-table-column label="操作" width="200" fixed="right">
             <template #default="{ row }">
               <div class="dns-operation-buttons">
                 <!-- <el-button type="primary" size="small" @click="handleDelete(row.id)">删除</el-button> -->
-                <el-button type="primary" plain size="small" @click="updateDnsHandler(row)">修改</el-button>
+                <!-- <el-button type="primary" plain size="small" @click="updateDnsHandler(row)">修改</el-button> -->
                 <el-button type="default" plain size="small" @click="handleDetail(row)">详情</el-button>
               </div>
             </template>
@@ -40,6 +229,12 @@
   </div>
   <editDns ref="editDnsRef" @close="getCloseCallBack" />
   <detailDns ref="detailDnsRef" />
+  <DnsRecordDialog
+    v-model:visible="dnsRecordDialogVisible"
+    :params="dnsRecordDialogParams"
+    :edit-data="dnsRecordEditData"
+    @submit="handleDnsRecordSubmit"
+  />
 </template>
 
 <script setup lang="ts">
@@ -47,21 +242,56 @@ import { ref, reactive, onMounted, watch } from 'vue';
 import { formatTime } from '@/utils';
 import editDns from './edit.vue';
 import detailDns from './detail.vue';
+import DnsRecordDialog from './DnsRecordDialog.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { getDnsList, deleteDns } from '@/api';
+import { cloudflare } from '@/api/index';
+import SelectAccount from '@/components/selectAccount/index.vue';
+import { searchParams } from '@/utils';
+import type { DnsDomain, DnsRecord, DnsRecordForm, DnsRecordDialogParams } from '@/types/dns';
 
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
-const searchName = ref('');
+// const searchName = ref('');
 const query = ref({
   page: 1,
   size: 10,
+  name: '',
 });
 const editDnsRef = ref();
 const detailDnsRef = ref();
-const listData = ref<any>([]);
+const listData = ref<DnsDomain[]>([]);
+const expandedRows = ref<string[]>([]);
 
+// DNS记录弹窗相关
+const dnsRecordDialogVisible = ref(false);
+const dnsRecordDialogParams = ref<DnsRecordDialogParams>();
+const dnsRecordEditData = ref<DnsRecord>();
+
+// 嵌套搜索过滤器接口
+interface NestedSearchFilter {
+  type: string;
+  name: string;
+  content: string;
+}
+
+// 每个域名的搜索过滤器
+const nestedSearchFilters = ref<Record<string, NestedSearchFilter>>({});
+// 每个域名的过滤后记录
+const filteredRecordsMap = ref<Record<string, DnsRecord[]>>({});
+// 处理账号选择变化
+const handleAccountChange = (selectedAccount: Record<string, any>) => {
+  if (selectedAccount) {
+    console.log('选中的账号:', selectedAccount);
+    // 可以在这里处理账号选择后的逻辑
+    handleSearchClick();
+  }
+};
+const handleSearchClick = () => {
+  query.value.page = 1;
+  getData();
+};
 /**
  * 获取记录类型对应的颜色
  * @param type 记录类型
@@ -93,33 +323,35 @@ const getData = () => {
 const getList = async () => {
   tableLoading.value = true;
   try {
-    const params = {
-      page: query.value.page,
-      size: query.value.size,
-    };
-    const response = await getDnsList({ params });
-    listData.value = response.data || [];
-    total.value = response.pagination.count || 0;
+    const params = searchParams({ ...query.value });
+    // const response = await getDnsList({ params });
+    const response = await cloudflare.getList(params);
+    listData.value = response.list || [];
+    total.value = response.total;
   } catch (error) {
     console.error('获取域名解析列表失败:', error);
   } finally {
     tableLoading.value = false;
   }
 };
-
+const handleResetClick = () => {
+  query.value.page = 1;
+  query.value.name = '';
+  getData();
+};
 /**
  * 创建域名解析
  */
 const createDnsHandler = () => {
-  ElMessage.warning('暂不支持创建');
-  // editDnsRef.value.open();
+  // ElMessage.warning('暂不支持创建');
+  editDnsRef.value.open();
 };
 
 /**
  * 修改域名解析
  * @param row 域名解析记录
  */
-const updateDnsHandler = (row: any) => {
+const updateDnsHandler = (row: DnsDomain) => {
   editDnsRef.value.open(row);
 };
 
@@ -147,13 +379,238 @@ const handleDelete = async (id: number) => {
 const getCloseCallBack = () => {
   // getData();
 };
-
+/**
+ * 复制实例ID到剪贴板
+ * @param instanceId 实例ID
+ */
+const handleCopyInstanceId = async (instanceId: string) => {
+  try {
+    await navigator.clipboard.writeText(instanceId);
+    ElMessage.success('实例ID已复制到剪贴板');
+  } catch {
+    // 降级方案：使用传统的复制方法
+    const textArea = document.createElement('textarea');
+    textArea.value = instanceId;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      ElMessage.success('实例ID已复制到剪贴板');
+    } catch (fallbackError) {
+      ElMessage.error('复制失败，请手动复制');
+      console.error('复制失败:', fallbackError);
+    } finally {
+      document.body.removeChild(textArea);
+    }
+  }
+};
 /**
  * 查看域名详情
  * @param row 域名记录
  */
-const handleDetail = (row: any) => {
+const handleDetail = (row: DnsDomain) => {
   detailDnsRef.value.open(row);
+};
+
+/**
+ * 处理表格行点击事件
+ * @param row 点击的行数据
+ */
+const handleRowClick = (row: DnsDomain) => {
+  const rowId = row.id;
+  const index = expandedRows.value.indexOf(rowId);
+
+  if (index > -1) {
+    // 如果已展开，则收起
+    expandedRows.value.splice(index, 1);
+  } else {
+    // 如果未展开，则展开
+    expandedRows.value.push(rowId);
+  }
+};
+
+/**
+ * 获取指定域名的搜索过滤器
+ * @param domainId 域名ID
+ * @returns 搜索过滤器
+ */
+const getSearchFilter = (domainId: string): NestedSearchFilter => {
+  if (!nestedSearchFilters.value[domainId]) {
+    nestedSearchFilters.value[domainId] = {
+      type: '',
+      name: '',
+      content: '',
+    };
+  }
+  return nestedSearchFilters.value[domainId];
+};
+
+/**
+ * 获取过滤后的DNS记录
+ * @param domainId 域名ID
+ * @param records 原始记录列表
+ * @returns 过滤后的记录列表
+ */
+const getFilteredRecords = (domainId: string, records: DnsRecord[]): DnsRecord[] => {
+  // 如果有缓存的过滤结果，直接返回
+  if (filteredRecordsMap.value[domainId]) {
+    return filteredRecordsMap.value[domainId];
+  }
+  // 否则返回原始记录
+  return records;
+};
+
+/**
+ * 处理嵌套搜索
+ * @param domainId 域名ID
+ */
+const handleNestedSearch = (domainId: string) => {
+  const filter = getSearchFilter(domainId);
+  const domain = listData.value.find(d => d.id === domainId);
+
+  if (!domain || !domain.records) {
+    return;
+  }
+
+  let filteredRecords = domain.records;
+
+  // 根据类型过滤
+  if (filter.type) {
+    filteredRecords = filteredRecords.filter(record => record.type.toLowerCase() === filter.type.toLowerCase());
+  }
+
+  // 根据名称过滤
+  if (filter.name) {
+    filteredRecords = filteredRecords.filter(record => record.name.toLowerCase().includes(filter.name.toLowerCase()));
+  }
+
+  // 根据内容(IP)过滤
+  if (filter.content) {
+    filteredRecords = filteredRecords.filter(record =>
+      record.content.toLowerCase().includes(filter.content.toLowerCase())
+    );
+  }
+
+  // 更新过滤结果
+  filteredRecordsMap.value[domainId] = filteredRecords;
+};
+
+/**
+ * 重置嵌套搜索
+ * @param domainId 域名ID
+ */
+const handleNestedReset = (domainId: string) => {
+  // 重置搜索条件
+  nestedSearchFilters.value[domainId] = {
+    type: '',
+    name: '',
+    content: '',
+  };
+
+  // 清除过滤结果，显示所有记录
+  delete filteredRecordsMap.value[domainId];
+};
+
+/**
+ * 处理添加DNS记录
+ * @param domain 域名数据
+ */
+const handleAddDnsRecord = (domain: DnsDomain) => {
+  // 这里需要根据实际情况获取account_id，暂时使用domain的相关字段
+  dnsRecordDialogParams.value = {
+    account_id: domain.account_id,
+    zone_id: domain.id,
+  };
+  dnsRecordEditData.value = undefined;
+  dnsRecordDialogVisible.value = true;
+};
+
+/**
+ * 处理编辑DNS记录
+ * @param domain 域名数据
+ * @param record DNS记录数据
+ */
+const handleEditDnsRecord = (domain: DnsDomain, record: DnsRecord) => {
+  dnsRecordDialogParams.value = {
+    account_id: domain.account_id,
+    zone_id: domain.id,
+    record_id: record.id,
+  };
+  dnsRecordEditData.value = record;
+  dnsRecordDialogVisible.value = true;
+};
+
+/**
+ * 处理DNS记录提交
+ * @param data 提交的数据
+ */
+const handleDnsRecordSubmit = (data: DnsRecordForm & DnsRecordDialogParams) => {
+  console.log('提交DNS记录数据:', data);
+
+  // 确保对应域名保持展开状态
+  const zoneId = data.zone_id;
+  if (zoneId && !expandedRows.value.includes(zoneId)) {
+    expandedRows.value.push(zoneId);
+  }
+
+  // 等待3秒后刷新数据
+  setTimeout(() => {
+    getData();
+  }, 3000);
+};
+
+/**
+ * 处理DNS记录删除
+ * @param domain 域名信息
+ * @param record DNS记录信息
+ */
+const handleDeleteDnsRecord = async (domain: DnsDomain, record: DnsRecord) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除DNS记录 "${record.name}" (${record.type}) 吗？此操作不可撤销。`,
+      '删除确认',
+      {
+        confirmButtonText: '确定删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger'
+      }
+    );
+
+    const deleteData = {
+      account_id: Number(domain.account_id),
+      zone_id: domain.id,
+      record_id: record.id
+    };
+
+    await cloudflare.deleteDnsRecord(deleteData);
+    ElMessage.success('DNS记录删除成功');
+
+    // 确保对应域名保持展开状态
+    const zoneId = domain.id;
+    if (zoneId && !expandedRows.value.includes(zoneId)) {
+      expandedRows.value.push(zoneId);
+    }
+
+    // 等待3秒后刷新数据
+    setTimeout(() => {
+      getData();
+    }, 3000);
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('DNS记录删除失败:', error);
+      ElMessage.error('DNS记录删除失败');
+    }
+  }
+};
+
+/**
+ * 检查DNS记录列表中是否有包含优先级字段的记录
+ * @param records DNS记录列表
+ * @returns 是否有优先级字段
+ */
+const hasRecordWithPriority = (records: DnsRecord[]): boolean => {
+  return records.some(record => record.priority !== undefined && record.priority !== null);
 };
 
 onMounted(async () => {
@@ -169,6 +626,97 @@ onMounted(async () => {
       align-items: center;
       margin-bottom: 20px;
     }
+  }
+}
+
+// 嵌套表格样式
+.nested-table-container {
+  // padding: 20px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  margin-top: -7px;
+
+  .nested-table-title {
+    margin: 0 0 15px 0;
+    color: #409eff;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .nested-search-container {
+    // margin-bottom: 15px;
+    padding: 5px;
+    background-color: #ffffff;
+    // border-radius: 6px;
+    // border: 1px solid #e4e7ed;
+
+    .nested-search-form {
+      display: flex;
+      margin: 0;
+
+      .el-form-item {
+        margin-bottom: 0;
+        margin-right: 15px;
+
+        &:last-child {
+          margin-right: 0;
+        }
+      }
+
+      .el-form-item__label {
+        font-size: 12px;
+        color: #606266;
+      }
+    }
+  }
+
+  .nested-table {
+    width: 100%;
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    overflow: hidden;
+    height: auto;
+    min-height: 300px;
+
+    :deep(.el-table__header) {
+      background-color: #fff;
+    }
+
+    :deep(.el-table__row) {
+      background-color: #ffffff;
+
+      &:hover {
+        background-color: #f5f7fa;
+      }
+    }
+
+    :deep(.el-table__body-wrapper) {
+      max-height: 410px;
+      overflow-y: auto;
+    }
+  }
+}
+
+.no-records {
+  padding: 40px 20px;
+  text-align: center;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  margin: 10px 0;
+}
+
+// 主表格行点击样式
+.dns-table {
+  :deep(.el-table__row) {
+    cursor: pointer;
+
+    &:hover {
+      background-color: #f5f7fa;
+    }
+  }
+
+  :deep(.el-table__expand-icon) {
+    color: #409eff;
   }
 }
 </style>
