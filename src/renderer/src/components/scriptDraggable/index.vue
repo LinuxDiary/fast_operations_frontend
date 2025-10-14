@@ -18,16 +18,16 @@
         <SelectScript
           class="script-select"
           v-model="item.script_id"
-          style="min-width: 200px"
+          style="min-width: 100px"
           @change="value => emit('handleScriptChange', index, value)"
           placeholder="选择脚本"
         />
         <div class="action-buttons">
           <el-button type="primary" size="small" @click.stop="handleEditScript(item)" text>
             <el-icon color="#03bf8a" size="14" style="margin-right: 4px"> <Edit /> </el-icon
-            ><span style="transform: translateY(1px)">编辑/查看脚本</span></el-button
+            ><span style="transform: translateY(1px)">编辑</span></el-button
           >
-          <el-button type="danger" size="small" @click="emit('removeScript', index)" text>
+          <el-button style="margin-left: 0;" type="danger" size="small" @click="emit('removeScript', index)" text>
             <el-icon color="#ff4949" size="14" style="margin-right: 4px"> <Delete /> </el-icon
             ><span style="transform: translateY(1px)">删除</span></el-button
           >
@@ -93,7 +93,7 @@ const handleEditScript = async (item): Promise<void> => {
   .script-item-content {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 4px;
     padding: 12px 16px;
     background: #f8f9fa;
     border: 1px solid #e9ecef;

@@ -131,7 +131,7 @@
     </el-form>
     <template #footer>
       <el-button type="default" @click="createVisible = false">取消</el-button>
-      <el-button type="primary" @click="submitForm">确定</el-button>
+      <el-button type="primary" @click="submitForm"  :loading="createLoading">确定</el-button>
     </template>
   </el-dialog>
 </template>
@@ -305,12 +305,13 @@ const rules = ref({
   description: [{ required: false, message: '请输入描述', trigger: 'blur' }],
   api_key: [{ required: true, message: '请输入API Key', trigger: 'blur' }],
 });
-
+const createLoading = ref(false);
 const submitForm = async () => {
   if (!formRef.value) return;
   await formRef.value.validate();
 
   try {
+    createLoading.value = true;
     if (isEdit.value) {
       // const params = {
       //   builder_id: formData.value.id,
@@ -326,6 +327,8 @@ const submitForm = async () => {
     getData();
   } catch (error) {
     ElMessage.error('创建失败');
+  } finally {
+    createLoading.value = false;
   }
 };
 const handleDeleteClick = async (client: any) => {

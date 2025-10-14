@@ -258,12 +258,12 @@ const getCloudeFuncs = async () => {
 };
 const cloudParamsKeys = ref<any>(0);
 const currentCloudParam = ref<any>({});
-const formatData = (find: any) => {
+const formatData = async (find: any) => {
   if (find) {
     if (!scriptForm.value.parameters) {
       scriptForm.value.parameters = {};
     }
-
+    await Promise.all([getCloudBuildMachine(), getCloudBuilderList(), getCloudScriptMachine()]).then(() => {});
     if (find.cloud_params && Array.isArray(find.cloud_params)) {
       // 设置云函数参数列表
 
@@ -332,7 +332,7 @@ const getCloudBuildMachine = async () => {
 const cloudBuilderList = ref<any>([]);
 const getCloudBuilderList = async (): Promise<void> => {
   try {
-    const res = await builder.getList({page:1,pageSize:999});
+    const res = await builder.getList({ page: 1, pageSize: 999 });
     cloudBuilderList.value = res.map((item: any) => {
       return {
         label: item.meta.hostname,
@@ -354,6 +354,7 @@ const getCloudScriptMachine = async () => {
     });
   });
 };
+
 getCloudBuildMachine();
 getCloudBuilderList();
 getCloudScriptMachine();
