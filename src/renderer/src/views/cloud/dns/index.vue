@@ -90,7 +90,18 @@
                       </el-tag>
                     </template>
                   </el-table-column>
-                  <el-table-column prop="name" label="名称" width="200" show-overflow-tooltip></el-table-column>
+                  <el-table-column prop="name" label="名称" width="200" show-overflow-tooltip>
+                    <template #default="{ row: record }">
+                      <el-tag
+                        size="small"
+                        style="cursor: pointer"
+                        @click="handleCopyInstanceId(record.name)"
+                        title="点击复制记录名称"
+                      >
+                        {{ record.name }}
+                      </el-tag>
+                    </template>
+                  </el-table-column>
                   <el-table-column prop="type" label="类型" width="100">
                     <template #default="{ row: record }">
                       <el-tag :type="getRecordTypeColor(record.type)" size="small">
@@ -117,7 +128,7 @@
                       {{ new Date(record.created_on).toLocaleString() }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="modified_on" label="修改时间" width="160">
+                  <el-table-column prop="modified_on" label="更新时间" width="160">
                     <template #default="{ row: record }">
                       {{ new Date(record.modified_on).toLocaleString() }}
                     </template>
@@ -127,6 +138,9 @@
                       <div class="dns-operation-buttons">
                         <el-button type="default" plain size="small" @click="handleEditDnsRecord(row, record)"
                           >编辑</el-button
+                        >
+                        <el-button type="danger" plain size="small" @click="handleDeleteDnsRecord(row, record)"
+                          >删除</el-button
                         >
                       </div>
                     </template>
@@ -533,17 +547,61 @@ const handleEditDnsRecord = (domain: DnsDomain, record: DnsRecord) => {
 const handleDnsRecordSubmit = (data: DnsRecordForm & DnsRecordDialogParams) => {
   console.log('提交DNS记录数据:', data);
 
-  // 这里应该调用API进行创建或更新操作
-  if (data.record_id) {
-    // 编辑模式
-    ElMessage.success('DNS记录更新成功');
-  } else {
-    // 创建模式
-    ElMessage.success('DNS记录创建成功');
+  // 确保对应域名保持展开状态
+  const zoneId = data.zone_id;
+  if (zoneId && !expandedRows.value.includes(zoneId)) {
+    expandedRows.value.push(zoneId);
   }
 
-  // 刷新数据
-  getData();
+  // 等待3秒后刷新数据
+  setTimeout(() => {
+    getData();
+  }, 3000);
+};
+
+/**
+ * 处理DNS记录删除
+ * @param domain 域名信息
+ * @param record DNS记录信息
+ */
+const handleDeleteDnsRecord = async (domain: DnsDomain, record: DnsRecord) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除DNS记录 "${record.name}" (${record.type}) 吗？此操作不可撤销。`,
+      '删除确认',
+      {
+        confirmButtonText: '确定删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger'
+      }
+    );
+
+    const deleteData = {
+      account_id: Number(domain.account_id),
+      zone_id: domain.id,
+      record_id: record.id
+    };
+
+    await cloudflare.deleteDnsRecord(deleteData);
+    ElMessage.success('DNS记录删除成功');
+
+    // 确保对应域名保持展开状态
+    const zoneId = domain.id;
+    if (zoneId && !expandedRows.value.includes(zoneId)) {
+      expandedRows.value.push(zoneId);
+    }
+
+    // 等待3秒后刷新数据
+    setTimeout(() => {
+      getData();
+    }, 3000);
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('DNS记录删除失败:', error);
+      ElMessage.error('DNS记录删除失败');
+    }
+  }
 };
 
 /**

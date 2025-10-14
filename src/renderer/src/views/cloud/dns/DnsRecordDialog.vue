@@ -37,7 +37,7 @@
         </el-select>
       </el-form-item>
 
-      <el-form-item label="优先级" prop="priority" v-if="showPriority">
+      <!-- <el-form-item label="优先级" prop="priority" v-if="showPriority">
         <el-input-number
           v-model="formData.priority"
           :min="0"
@@ -51,7 +51,7 @@
         <el-button type="text" @click="showAdvanced = !showAdvanced" style="padding: 0; font-size: 12px">
           {{ showAdvanced ? '隐藏高级选项' : '显示高级选项' }}
         </el-button>
-      </el-form-item>
+      </el-form-item> -->
     </el-form>
 
     <template #footer>
@@ -119,13 +119,13 @@ const formData = reactive<DnsRecordForm>({
 
 // 记录类型选项
 const recordTypes = [
-  { label: 'A记录', value: 'A', description: '将域名指向IPv4地址' },
-  { label: 'AAAA记录', value: 'AAAA', description: '将域名指向IPv6地址' },
-  { label: 'CNAME记录', value: 'CNAME', description: '将域名指向另一个域名' },
-  { label: 'MX记录', value: 'MX', description: '邮件交换记录' },
-  { label: 'TXT记录', value: 'TXT', description: '文本记录，常用于验证' },
-  { label: 'NS记录', value: 'NS', description: '域名服务器记录' },
-  { label: 'PTR记录', value: 'PTR', description: '反向解析记录' },
+  { label: 'A', value: 'A', description: '将域名指向IPv4地址' },
+  { label: 'AAAA', value: 'AAAA', description: '将域名指向IPv6地址' },
+  { label: 'CNAME', value: 'CNAME', description: '将域名指向另一个域名' },
+  { label: 'MX', value: 'MX', description: '邮件交换记录' },
+  { label: 'TXT', value: 'TXT', description: '文本记录，常用于验证' },
+  { label: 'NS', value: 'NS', description: '域名服务器记录' },
+  { label: 'PTR', value: 'PTR', description: '反向解析记录' },
 ];
 
 // TTL选项
