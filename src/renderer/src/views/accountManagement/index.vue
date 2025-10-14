@@ -88,9 +88,7 @@
               <div class="host-operation-buttons">
                 <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
                 <el-button type="danger" plain size="small" @click="handleDeleteClick(row)">删除</el-button>
-                <el-button type="default" plain size="small" v-if="row.type === 'aws'" @click="handleSyncClick(row)"
-                  >同步</el-button
-                >
+                <el-button type="default" plain size="small" @click="handleSyncClick(row)">同步</el-button>
                 <!-- <el-button
                   type="default"
                   plain
@@ -130,11 +128,10 @@
       <el-button type="primary" @click="handleEditSubmit">确定</el-button>
     </template>
   </el-dialog>
-
 </template>
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
-import { account, syncAwsAccount, updateCloudHost } from '@/api';
+import { account, syncAwsAccount, updateCloudHost, cloudflare } from '@/api';
 import editAccount from './edit.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 const tableRef = ref();
@@ -190,15 +187,28 @@ const handleDeleteClick = (row: any) => {
     });
 };
 const handleSyncClick = async (row: any) => {
-  try {
-    tableLoading.value = true;
-    await syncAwsAccount(row.id);
-    ElMessage.success('同步成功');
-    getData();
-  } catch (error) {
-    console.error(error);
-    ElMessage.error('接口请求超时，同步失败');
-    tableLoading.value = false;
+  if (row.type == 'aws') {
+    try {
+      tableLoading.value = true;
+      await syncAwsAccount(row.id);
+      ElMessage.success('同步成功');
+      getData();
+    } catch (error) {
+      console.error(error);
+      ElMessage.error('接口请求超时，同步失败');
+      tableLoading.value = false;
+    }
+  } else if (row.type == 'cloudflare') {
+    try {
+      tableLoading.value = true;
+      await cloudflare.refreshAccount(row.id);
+      ElMessage.success('同步成功');
+      getData();
+    } catch (error) {
+      console.error(error);
+      ElMessage.error('接口请求超时，同步失败');
+      tableLoading.value = false;
+    }
   }
 };
 const createHostRef = ref();

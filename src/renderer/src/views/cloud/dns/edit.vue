@@ -15,6 +15,7 @@ import {
   updateDnsRecord,
   toggleDnsRecordStatus,
 } from '@/api';
+import { account, cloudflare } from '@/api';
 
 const drawer = ref(false);
 const title = ref('修改');
@@ -97,6 +98,7 @@ const open = async (row: any) => {
   } else {
     // 新建模式
     dnsData.value = {
+      account_id: '',
       domain: '',
       type: 'A',
       value: '',
@@ -184,13 +186,44 @@ const getValuePlaceholder = (type: string) => {
   };
   return placeholders[type] || '请输入记录值';
 };
+/**
+ * 检测数据完整性
+ * @returns {boolean} 数据是否完整
+ */
+const validateFormData = () => {
+  const requiredFields = [
+    { key: 'account_id', label: '用户名' },
+    { key: 'ym', label: '域名' },
+  ];
 
+  for (const field of requiredFields) {
+    const value = dnsData.value[field.key];
+    if (!value || (Array.isArray(value) && value.length === 0)) {
+      ElMessage.warning(`请输入${field.label}`);
+      return false;
+    }
+  }
+  return true;
+};
 /**
  * 确认提交
  */
 const handleConfirm = async () => {
-  emit('close');
-  drawer.value = false;
+  try {
+    if (!validateFormData()) {
+      return;
+    }
+    const params = {
+      account_id: dnsData.value.account_id,
+      name: dnsData.value.ym,
+    };
+    await cloudflare.createDomain(params);
+    ElMessage.success('创建成功');
+    emit('close');
+    drawer.value = false;
+  } catch (error) {
+    console.log(error);
+  }
 };
 const handleDelete = async (row: any) => {
   await ElMessageBox.confirm('确定要删除吗?', '删除提示', {
@@ -206,6 +239,7 @@ const handleDelete = async (row: any) => {
     ElMessage.error(res.message);
   }
 };
+
 const isEditRecord = ref(false);
 const handleEditRecords = (row: any) => {
   isEditRecord.value = true;
@@ -355,6 +389,15 @@ const handleSwitchChange = async (record: any) => {
     // ElMessage.error(data.message);
   }
 };
+
+const awsAccountList = ref<any[]>([]);
+const getAwsAccountListDate = async () => {
+  const res = await account.getList({ page: 1, size: 999, type: 'cloudflare' });
+  awsAccountList.value = res.list;
+};
+onMounted(() => {
+  getAwsAccountListDate();
+});
 </script>
 
 <template>
@@ -362,13 +405,21 @@ const handleSwitchChange = async (record: any) => {
     <el-drawer v-model="drawer" :title="title + '域名解析'" size="900px" class="dns-edit-drawer">
       <el-form ref="formRef" :model="dnsData">
         <div class="form-warp">
-          <span class="form-title">域名：</span>
-          <el-form-item label="域名" prop="domain">
+          <span class="form-title required">用户：</span>
+          <el-form-item prop="account_id">
+            <el-select v-model="dnsData.account_id" placeholder="请选择用户" @change="handleAccountChange">
+              <el-option v-for="item in awsAccountList" :label="item.name" :value="item.id" :key="item.id"></el-option>
+            </el-select>
+          </el-form-item>
+        </div>
+        <div class="form-warp">
+          <span class="form-title required">域名：</span>
+          <el-form-item prop="ym">
             <el-input v-model="dnsData.ym" placeholder="请输入域名" clearable :disabled="isEdit" />
           </el-form-item>
         </div>
 
-        <div class="form-warp">
+        <!-- <div class="form-warp">
           <span class="form-title">管理{{ dnsData.ym }}的DNS</span>
           <div class="form-flex">
             <div class="flex-left">
@@ -437,7 +488,7 @@ const handleSwitchChange = async (record: any) => {
               </el-table-column>
             </el-table>
           </div>
-        </div>
+        </div> -->
       </el-form>
 
       <template #footer>
@@ -486,8 +537,12 @@ const handleSwitchChange = async (record: any) => {
   line-height: 16px;
   margin-left: 10px;
   position: relative;
+  &.required::before {
+    content: ' * ';
+    color: var(--el-color-danger);
+  }
 
-  &::before {
+  &::after {
     content: ' ';
     height: 16px;
     width: 3px;
@@ -496,6 +551,15 @@ const handleSwitchChange = async (record: any) => {
     top: 0;
     left: -10px;
   }
+  // &::before {
+  //   content: ' ';
+  //   height: 16px;
+  //   width: 3px;
+  //   background: var(--el-color-primary);
+  //   position: absolute;
+  //   top: 0;
+  //   left: -10px;
+  // }
 }
 
 .form-tip {

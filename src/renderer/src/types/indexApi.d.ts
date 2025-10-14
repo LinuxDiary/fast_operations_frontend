@@ -9,35 +9,35 @@ export namespace Param {
   }
 
   interface Script {
-    _uuid: string;
-    task_id: string;
-    script_id: number;
-    params: Record<string, string>;
-    hosts: number[];
-    cloud_hosts: number[];
-    index: number;
-    remark: string;
-    name: string;
+    _uuid?: string;
+    task_id?: string;
+    script_id?: number;
+    params?: Record<string, string>;
+    hosts?: number[];
+    cloud_hosts?: number[];
+    index?: number;
+    remark?: string;
+    name?: string;
   }
   interface ScriptGroup {
-    task_id: string;
-    name: string;
-    _uuid: string;
-    index: number;
-    scripts: Script[];
-    hosts: number[];
-    cloud_hosts: number[];
+    task_id?: string;
+    name?: string;
+    _uuid?: string;
+    index?: number;
+    scripts?: Script[];
+    hosts?: number[];
+    cloud_hosts?: number[];
   }
   interface ResourceMapping {
-    id: string;
-    mapping_path: string;
-    mapping_target: string;
-    auto_sync: boolean;
+    id?: string;
+    mapping_path?: string;
+    mapping_target?: string;
+    auto_sync?: boolean;
   }
   interface ConfigItem {
-    script_id: number;
-    uuid: string;
-    params: Record<string, string>;
+    script_id?: number;
+    uuid?: string;
+    params?: Record<string, string>;
   }
   interface createProjectRequest {
     name: string;
@@ -79,5 +79,108 @@ export namespace Param {
   }
   interface updateServerRequest extends createServerRequest {
     id: string;
+  }
+  interface CloudParam {
+    key?: string;
+    desc?: string;
+    type?: string;
+    default?: string;
+    required?: boolean;
+  }
+
+  interface updateScriptRequest {
+    id: string | number;
+    script_type?: string;
+    name?: string;
+    description?: string;
+    cmd?: string;
+    form_str?: string;
+    cloud_name?: string;
+    cloud_params?: CloudParam[];
+    tags?: string[];
+  }
+  interface LoginRequest {
+    username: string;
+    password: string;
+    code?: string;
+  }
+  interface getCommandLogsRequest {
+    page?: number;
+    size?: number;
+    button_id?: string | number;
+    project_id?: string | number;
+    script_id?: string | number;
+  }
+  interface getInstanceTypeRequest {
+    name?: string;
+    page?: number;
+    pageSize?: number;
+    cpuCountMin?: number;
+    cpuCountMax?: number;
+    cpuCoresMin?: number;
+    cpuCoresMax?: number;
+    sizeInMiBMax?: number;
+    sizeInMiBMin?: number;
+    supportedArchitectures?: string;
+    currentGeneration?: boolean;
+    freeTierEligible?: boolean;
+    instanceStorageSupported?: boolean;
+    supportedVirtualizationTypes?: string;
+    hypervisor?: string;
+    dedicatedHostsSupported?: boolean;
+    sort?: Record<string, 'ASC' | 'DESC'>;
+  }
+  interface searchAmiListRequest {
+    name?: string;
+    pageSize?: number;
+    sort?: Record<string, 'ASC' | 'DESC'>;
+    find?: Record<string, 'ASC' | 'DESC'>;
+  }
+  interface getKeyPairsRequest extends Omit<searchAmiListRequest, 'find'> {
+    account_id?: string | number;
+  }
+
+  interface SsdOptions {
+    size?: number;
+    type?: Record<string, any>; // 根据实际情况调整类型
+    iops?: number;
+    throughput?: number;
+    deleteOnTermination?: boolean;
+    deviceName?: string;
+  }
+  interface createKeyPairsRequest {
+    account_id?: number;
+    name?: string;
+    image_id?: string;
+    image_des?: string;
+    instance_type?: string;
+    min_count?: number;
+    max_count?: number;
+    key_id?: number;
+    security_group_ids?: number[];
+    subnet_id?: number;
+    tags?: string[];
+    ssdOptions?: SsdOptions[];
+    boot_task_id?: number;
+  }
+
+  interface updateCloudHostRequest {
+    id: string | number;
+    ssh_user?: string;
+    tags?: string[];
+    name?: string;
+  }
+  interface getCloudHostRequest {
+    page?: number;
+    size?: number;
+    account_id?: number;
+    email?: string;
+    name?: string;
+    aws_name?: string;
+    tags?: string[];
+    ip?: string;
+    sort?: Record<string, 'ASC' | 'DESC'>;
+    active?: boolean;
+    state?: string;
   }
 }
