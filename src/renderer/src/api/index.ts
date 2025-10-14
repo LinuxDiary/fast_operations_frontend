@@ -1,16 +1,3 @@
-// 路由:上传成本计划 post /Cost/upload
-// 路由:查询成本计划 post /Cost/query
-
-// 路由:获取成本曲线图 post /Cost/chart
-
-// 路由:确认成本数据 post /Cost/confirm
-
-// 路由:获取用户信息 post /info
-// 路由:修改用户信息 post /update
-
-// 路由:修改成本数据 post /Cost/update
-
-import Detail from '@renderer/views/project/detail.vue';
 import request from './request';
 import type { Param } from '../types/indexApi';
 export type * from './type';
