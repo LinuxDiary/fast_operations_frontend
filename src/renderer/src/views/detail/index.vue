@@ -125,6 +125,8 @@ onUnmounted(() => {
   padding: 0 6px 0 16px;
 
   .window-title {
+    height: 58px;
+    line-height: 58px;
     font-size: 14px;
     color: #333;
     font-weight: 500;
