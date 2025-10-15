@@ -202,15 +202,15 @@
               {{ new Date(Number(row.update_time)).toLocaleString() }}
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="200" fixed="right">
+          <!-- <el-table-column label="操作" width="200" fixed="right">
             <template #default="{ row }">
               <div class="dns-operation-buttons">
-                <!-- <el-button type="primary" size="small" @click="handleDelete(row.id)">删除</el-button> -->
-                <!-- <el-button type="primary" plain size="small" @click="updateDnsHandler(row)">修改</el-button> -->
+                <el-button type="primary" size="small" @click="handleDelete(row.id)">删除</el-button>
+                <el-button type="primary" plain size="small" @click="updateDnsHandler(row)">修改</el-button>
                 <el-button type="default" plain size="small" @click="handleDetail(row)">详情</el-button>
               </div>
             </template>
-          </el-table-column>
+          </el-table-column> -->
         </el-table>
       </div>
       <!-- 分页器 -->
@@ -566,21 +566,17 @@ const handleDnsRecordSubmit = (data: DnsRecordForm & DnsRecordDialogParams) => {
  */
 const handleDeleteDnsRecord = async (domain: DnsDomain, record: DnsRecord) => {
   try {
-    await ElMessageBox.confirm(
-      `确定要删除DNS记录 "${record.name}" (${record.type}) 吗？此操作不可撤销。`,
-      '删除确认',
-      {
-        confirmButtonText: '确定删除',
-        cancelButtonText: '取消',
-        type: 'warning',
-        confirmButtonClass: 'el-button--danger'
-      }
-    );
+    await ElMessageBox.confirm(`确定要删除DNS记录 "${record.name}" (${record.type}) 吗？此操作不可撤销。`, '删除确认', {
+      confirmButtonText: '确定删除',
+      cancelButtonText: '取消',
+      type: 'warning',
+      confirmButtonClass: 'el-button--danger',
+    });
 
     const deleteData = {
       account_id: Number(domain.account_id),
       zone_id: domain.id,
-      record_id: record.id
+      record_id: record.id,
     };
 
     await cloudflare.deleteDnsRecord(deleteData);
