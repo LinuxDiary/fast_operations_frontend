@@ -105,6 +105,7 @@ const open = async (row: any) => {
   console.log(row);
   formData.value = {
     // ...row,
+    id: row.id,
     aws_account_id: row.account_id,
     instance_id: row.instance_id,
     has_22: row.has_22,
