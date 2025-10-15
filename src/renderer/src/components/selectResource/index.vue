@@ -310,6 +310,17 @@ const removeTag = (tag: TreeNode) => {
   const index = selectedTags.value.findIndex(item => item.value === tag.value);
   if (index !== -1) {
     selectedTags.value.splice(index, 1);
+    
+    // 如果移除的tag是当前正在展示资源的tag，清空资源展示区域
+    if (currentClickedTag.value && currentClickedTag.value.value === tag.value) {
+      clearResourcesDisplay();
+    }
+    
+    // 如果移除的tag是当前高亮的tag，取消高亮
+    if (selectedTagForHighlight.value === tag.value) {
+      selectedTagForHighlight.value = null;
+    }
+    
     emitUpdate();
   }
 };
