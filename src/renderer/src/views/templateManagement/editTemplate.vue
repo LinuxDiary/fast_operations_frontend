@@ -617,6 +617,7 @@ const initFieldGroups = () => {
   fieldGroups.value = [];
   originalGroupNames.value.clear();
   if (formData.value.config && typeof formData.value.config === 'object') {
+    // Object.keys会保持convertToPageFormat中已经排序的分组顺序
     Object.keys(formData.value.config).forEach((key, index) => {
       fieldGroups.value.push({
         name: key,
@@ -647,18 +648,28 @@ const convertToBackendFormat = (pageConfig: any) => {
     return backendConfig;
   }
 
+  // 创建分组名到索引的映射
+  const groupOrderMap = new Map<string, number>();
+  fieldGroups.value.forEach((group: any, index: number) => {
+    groupOrderMap.set(group.name, index);
+  });
+
   // 遍历每个分组
   Object.keys(pageConfig).forEach(groupName => {
     const groupFields = pageConfig[groupName];
     if (groupFields && typeof groupFields === 'object') {
+      // 获取当前分组的order
+      const groupOrder = groupOrderMap.get(groupName) ?? 0;
+
       // 遍历分组中的每个字段
       Object.keys(groupFields).forEach(fieldName => {
         const fieldData = groupFields[fieldName];
         if (fieldData && typeof fieldData === 'object') {
-          // 添加group字段到每个字段数据中
+          // 添加group字段和groupOrder字段到每个字段数据中
           backendConfig[fieldName] = {
             ...fieldData,
             group: groupName,
+            groupOrder: groupOrder,
           };
         }
       });
@@ -670,27 +681,52 @@ const convertToBackendFormat = (pageConfig: any) => {
 
 // 将后端格式转换为页面格式
 const convertToPageFormat = (backendConfig: any) => {
-  const pageConfig: any = {};
-
   if (!backendConfig || typeof backendConfig !== 'object') {
-    return pageConfig;
+    return {};
   }
 
-  // 遍历后端配置中的每个字段
+  const groupOrderMap = new Map<string, number>();
+  const groupFieldsMap = new Map<string, any>();
+
+  // 收集分组信息和字段
   Object.keys(backendConfig).forEach(fieldName => {
     const fieldData = backendConfig[fieldName];
     if (fieldData && typeof fieldData === 'object') {
-      const groupName = fieldData.group || '默认分组'; // 如果没有group字段，使用默认分组
+      const groupName = fieldData.group || '默认分组';
+      const order = fieldData.groupOrder;
 
-      // 确保分组存在
-      if (!pageConfig[groupName]) {
-        pageConfig[groupName] = {};
+      // 记录分组顺序
+      if (order !== undefined && !groupOrderMap.has(groupName)) {
+        groupOrderMap.set(groupName, order);
       }
 
-      // 复制字段数据，但排除group字段
-      const { group, ...fieldDataWithoutGroup } = fieldData;
-      pageConfig[groupName][fieldName] = fieldDataWithoutGroup;
+      // 收集字段到对应分组
+      if (!groupFieldsMap.has(groupName)) {
+        groupFieldsMap.set(groupName, {});
+      }
+
+      // 复制字段数据，排除group和groupOrder
+      const { group, groupOrder, ...fieldDataWithoutGroup } = fieldData;
+      groupFieldsMap.get(groupName)![fieldName] = fieldDataWithoutGroup;
     }
+  });
+
+  // 按groupOrder排序分组
+  const sortedGroups = Array.from(groupOrderMap.entries())
+    .sort((a, b) => a[1] - b[1])
+    .map(entry => entry[0]);
+
+  // 添加没有groupOrder的分组
+  groupFieldsMap.forEach((fields, groupName) => {
+    if (!groupOrderMap.has(groupName)) {
+      sortedGroups.push(groupName);
+    }
+  });
+
+  // 构建pageConfig - 手动构建以保持顺序
+  const pageConfig: any = {};
+  sortedGroups.forEach(groupName => {
+    pageConfig[groupName] = groupFieldsMap.get(groupName) || {};
   });
 
   return pageConfig;
