@@ -1,6 +1,7 @@
 /**
  * 数据类型分析工具
  */
+import type { FormField } from '../../../../../types/form-field';
 
 /**
  * 分析数据类型并生成配置
@@ -139,6 +140,19 @@ type Type = {
 class TypeParser {
   parseType(typeStr: string): Type {
     typeStr = typeStr.trim();
+
+    // 检测是否为JSON数组格式的表单字段配置
+    if (typeStr.startsWith('[') && typeStr.endsWith(']')) {
+      try {
+        const formFields = JSON.parse(typeStr);
+        if (Array.isArray(formFields)) {
+          return this.parseFormFieldsArray(formFields);
+        }
+      } catch (error) {
+        console.error('Failed to parse form fields array:', error);
+      }
+    }
+
     if (typeStr.startsWith('array<') && typeStr.endsWith('>')) {
       return {
         type: 'array',
@@ -168,6 +182,37 @@ class TypeParser {
 
     return { type: 'unknown' };
   }
+  parseFormFieldsArray(formFields: FormField[]): Type {
+    const fields = formFields.map(field => ({
+      key: field.key,
+      type: this.mapFormFieldType(field.type),
+    }));
+
+    return {
+      type: 'object',
+      fields,
+    };
+  }
+
+  mapFormFieldType(fieldType: string): Type {
+    switch (fieldType) {
+      case 'script':
+      case 'cloud_build_machine':
+      case 'string':
+        return { type: 'string' };
+      case 'number':
+        return { type: 'number' };
+      case 'boolean':
+        return { type: 'boolean' };
+      case 'date':
+        return { type: 'date' };
+      case 'textarea':
+        return { type: 'textarea' };
+      default:
+        return { type: 'string' };
+    }
+  }
+
   typeChange = (obj: any): any => {
     switch (obj.type) {
       case 'array':

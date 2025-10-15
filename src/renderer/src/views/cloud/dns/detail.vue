@@ -205,8 +205,8 @@ const getRecordTypeColor = (type: string) => {
 const fetchDomainDetail = async (cfid: string) => {
   loading.value = true;
   try {
-    const response = await cloudflare.getCloudflareDetail({ cfid });
-    domainDetail.value = response;
+    // const response = await cloudflare.getCloudflareDetail({ cfid });
+    // domainDetail.value = response;
   } catch (error) {
     console.error('获取域名详情失败:', error);
     ElMessage.error('获取域名详情失败');
