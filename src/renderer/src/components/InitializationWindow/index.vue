@@ -151,7 +151,7 @@
               </div>
             </div>
           </template>
-          <template v-if="activeTab === 'terminal'">
+          <div v-show="activeTab === 'terminal'">
             <div class="terminal-actions">
               <el-button
                 @click="connectTerminal"
@@ -174,7 +174,7 @@
                    <p class="placeholder-hint">请先填写服务器信息，然后点击"连接终端"按钮</p>
                  </div> -->
             </div>
-          </template>
+          </div>
         </div>
       </div>
     </div>

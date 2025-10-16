@@ -1527,7 +1527,13 @@ ipcMain.handle('get-default-app-path', async () => {
     const path = await import('path');
     const fs = await import('fs');
 
-    // 在生产环境中使用正确的资源路径
+    // 优先返回用户数据目录中的覆盖文件（无需管理员权限）
+    const userOverridePath = path.join(app.getPath('userData'), 'dist.zip');
+    if (fs.existsSync(userOverridePath)) {
+      return userOverridePath;
+    }
+
+    // 在生产/开发环境中使用内置默认资源路径
     let appPath;
     if (isDev) {
       // 开发环境：从项目根目录的resources目录获取
@@ -1562,18 +1568,8 @@ ipcMain.handle('download-app-package', async () => {
 
     const downloadUrl = 'https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX';
 
-    // 目标路径与 get-default-app-path 保持一致
-    let targetPath: string;
-    if (isDev) {
-      targetPath = path.join(process.cwd(), 'resources', 'dist.zip');
-    } else {
-      const unpackedPublic = path.join(process.resourcesPath, 'app.asar.unpacked', 'public');
-      if (fs.existsSync(unpackedPublic)) {
-        targetPath = path.join(unpackedPublic, 'dist.zip');
-      } else {
-        targetPath = path.join(process.resourcesPath, 'dist.zip');
-      }
-    }
+    // 目标路径改为用户数据目录，避免 Program Files 写入权限问题
+    const targetPath: string = path.join(app.getPath('userData'), 'dist.zip');
 
     // 优先尝试使用打包后的 worker 文件；若不存在，则使用内联 eval Worker，避免路径问题
     const workerScript = path.join(__dirname, 'workers', 'downloadAppWorker.js');
@@ -1615,7 +1611,9 @@ ipcMain.handle('download-app-package', async () => {
               try {
                 fs.renameSync(src, dest);
               } catch (err: any) {
-                if (err && err.code === 'EXDEV') {
+                const code = err?.code;
+                if (code === 'EXDEV' || code === 'EPERM' || code === 'EACCES') {
+                  // 跨设备或权限不足时，回退为复制+删除
                   fs.copyFileSync(src, dest);
                   try { fs.unlinkSync(src); } catch {}
                 } else {

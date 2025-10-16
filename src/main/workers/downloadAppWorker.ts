@@ -76,12 +76,13 @@ async function run() {
     zip.writeZip(tmpZipPath);
     post('zipped', { tmpZipPath });
 
-    // 安全移动（处理 EXDEV）
+    // 安全移动（处理 EXDEV/EPERM/EACCES 回退复制）
     const moveFileSafe = (src: string, dest: string) => {
       try {
         fs.renameSync(src, dest);
       } catch (err: any) {
-        if (err && err.code === 'EXDEV') {
+        const code = err?.code;
+        if (code === 'EXDEV' || code === 'EPERM' || code === 'EACCES') {
           fs.copyFileSync(src, dest);
           try { fs.unlinkSync(src); } catch {}
         } else {
