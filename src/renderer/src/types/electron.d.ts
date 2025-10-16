@@ -253,7 +253,10 @@ interface ElectronAPI {
   openInitializationWindow: () => Promise<InitializationWindowResult>;
   selectFile: (options: FileSelectOptions) => Promise<FileSelectResult>;
   loadDefaultScript: () => Promise<string | null>;
+  loadUpdateScript: () => Promise<string | null>;
   getDefaultAppPath: () => Promise<string | null>;
+  // 下载并替换内置应用包（.tar.gz -> dist.zip）
+  downloadAppPackage: () => Promise<{ success: boolean; path?: string; error?: string }>;
   executeServerInitialization: (config: InitializationConfig) => Promise<InitializationResult>;
   stopServerInitialization: () => Promise<{ success: boolean; message?: string; error?: string }>;
   checkFileExists: (filePath: string) => Promise<boolean>;

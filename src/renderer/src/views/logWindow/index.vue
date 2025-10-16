@@ -60,9 +60,12 @@
                       </div>
                     </template>
                     <div ref="stdoutContainer" class="output-content stdout">
-                      <div v-for="(line, index) in getStdoutLines()" :key="`stdout-${index}`" class="log-line">
-                        {{ line }}
-                      </div>
+                      <div
+                        v-for="(line, index) in getStdoutLines()"
+                        :key="`stdout-${index}`"
+                        class="log-line"
+                        v-html="ansiToHtml(line)"
+                      ></div>
                     </div>
                   </el-card>
 
@@ -77,9 +80,12 @@
                       </div>
                     </template>
                     <div ref="stderrContainer" class="output-content stderr">
-                      <div v-for="(line, index) in getStderrLines()" :key="`stderr-${index}`" class="log-line">
-                        {{ line }}
-                      </div>
+                      <div
+                        v-for="(line, index) in getStderrLines()"
+                        :key="`stderr-${index}`"
+                        class="log-line"
+                        v-html="ansiToHtml(line)"
+                      ></div>
                     </div>
                   </el-card>
                 </div>
@@ -239,6 +245,131 @@ const getStderrLines = () => {
     lines.pop();
   }
   return lines;
+};
+
+/**
+ * 将包含 ANSI 转义序列的文本转换为带样式的 HTML
+ */
+const ansiToHtml = (input: string): string => {
+  if (!input) return '';
+
+  // 预处理：移除常见的字符集控制序列，如 ESC(B
+  // 这些不是样式码，直接忽略即可
+  input = input.replace(/\x1b\(B/g, '');
+
+  const escapeHtml = (str: string) =>
+    str.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] as string));
+
+  // 标准 ANSI 16 色映射（更贴近终端默认配色）
+  const fgMap: Record<number, string> = {
+    // 普通色 30-37
+    30: '#000000', // black
+    31: '#aa0000', // red
+    32: '#00aa00', // green
+    33: '#aa5500', // yellow
+    34: '#0000aa', // blue
+    35: '#aa00aa', // magenta
+    36: '#00aaaa', // cyan
+    37: '#aaaaaa', // white (light gray)
+    // 亮色 90-97
+    90: '#555555', // bright black (gray)
+    91: '#ff5555', // bright red
+    92: '#55ff55', // bright green
+    93: '#ffff55', // bright yellow
+    94: '#5555ff', // bright blue
+    95: '#ff55ff', // bright magenta
+    96: '#55ffff', // bright cyan
+    97: '#ffffff', // bright white
+  };
+  const bgMap: Record<number, string> = {
+    40: '#000000',
+    41: '#aa0000',
+    42: '#00aa00',
+    43: '#aa5500',
+    44: '#0000aa',
+    45: '#aa00aa',
+    46: '#00aaaa',
+    47: '#aaaaaa',
+    100: '#555555',
+    101: '#ff5555',
+    102: '#55ff55',
+    103: '#ffff55',
+    104: '#5555ff',
+    105: '#ff55ff',
+    106: '#55ffff',
+    107: '#ffffff',
+  };
+
+  // 支持空参数的重置码 ESC[m（等价于 ESC[0m）
+  const ESC_REGEX = /\x1b\[([0-9;]*)m/g;
+  let result = '';
+  let lastIndex = 0;
+  let state: { color: string | null; background: string | null; bold: boolean; underline: boolean } = {
+    color: null,
+    background: null,
+    bold: false,
+    underline: false,
+  };
+
+  const styleString = () => {
+    const styles: string[] = [];
+    if (state.color) styles.push(`color: ${state.color}`);
+    if (state.background) styles.push(`background-color: ${state.background}`);
+    if (state.bold) styles.push('font-weight: 600');
+    if (state.underline) styles.push('text-decoration: underline');
+    return styles.join('; ');
+  };
+
+  const wrap = (text: string) => {
+    const escaped = escapeHtml(text);
+    const styles = styleString();
+    if (!styles) return escaped;
+    return `<span style="${styles}">${escaped}</span>`;
+  };
+
+  let match: RegExpExecArray | null;
+  while ((match = ESC_REGEX.exec(input)) !== null) {
+    const index = match.index;
+    const codes = match[1].split(';').map(n => parseInt(n, 10));
+
+    // 输出前一段文本
+    if (index > lastIndex) {
+      result += wrap(input.slice(lastIndex, index));
+    }
+
+    // 更新样式状态
+    for (const code of codes) {
+      if (code === 0) {
+        state = { color: null, background: null, bold: false, underline: false };
+      } else if (code === 1) {
+        state.bold = true;
+      } else if (code === 4) {
+        state.underline = true;
+      } else if (code === 22) {
+        state.bold = false;
+      } else if (code === 24) {
+        state.underline = false;
+      } else if (code === 39) {
+        state.color = null;
+      } else if (code === 49) {
+        state.background = null;
+      } else if ((code >= 30 && code <= 37) || (code >= 90 && code <= 97)) {
+        state.color = fgMap[code] || state.color;
+      } else if ((code >= 40 && code <= 47) || (code >= 100 && code <= 107)) {
+        state.background = bgMap[code] || state.background;
+      }
+      // 简化：忽略 38/48 扩展色，必要时可加
+    }
+
+    lastIndex = ESC_REGEX.lastIndex;
+  }
+
+  // 追加最后一段文本
+  if (lastIndex < input.length) {
+    result += wrap(input.slice(lastIndex));
+  }
+
+  return result;
 };
 
 /**

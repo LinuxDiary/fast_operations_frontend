@@ -104,72 +104,77 @@
 
         <div class="panel-content">
           <el-tabs v-model="activeTab" class="script-log-tabs">
-            <!-- Shell脚本Tab -->
-            <el-tab-pane label="Shell脚本" name="script">
-              <div class="tab-actions">
-                <el-button @click="loadDefaultScript" type="info" size="small">加载默认脚本</el-button>
-                <el-button @click="resetScript" type="warning" size="small">重置脚本</el-button>
-                <el-button @click="saveScript" type="success" size="small">保存脚本</el-button>
-              </div>
-
-              <div class="script-editor">
-                <codeEdit
-                  v-model="scriptContent"
-                  ref="codeEditRef"
-                  :options="{ language: 'shell', fontSize: 14 }"
-                  codeHeight="100%"
-                />
-              </div>
-            </el-tab-pane>
-
+            <el-tab-pane label="初始化脚本" name="script"> </el-tab-pane>
+            <el-tab-pane label="更新脚本" name="update"> </el-tab-pane>
             <!-- 执行日志Tab -->
-            <el-tab-pane label="执行日志" name="log">
-              <div class="log-actions">
-                <el-button @click="stopExecution" type="danger" size="small" v-if="executing"> 停止执行 </el-button>
-                <el-button @click="clearLogs" type="info" size="small"> 清空日志 </el-button>
-                <el-button @click="exportLogs" type="success" size="small"> 导出日志 </el-button>
-              </div>
-
-              <div class="execution-log">
-                <div class="log-content" ref="logContainer">
-                  <div v-for="(log, index) in executionLogs" :key="index" class="log-line" :class="log.type">
-                    <span class="log-time">{{ log.time }}</span>
-                    <span class="log-message">{{ log.message }}</span>
-                  </div>
-                  <div v-if="executionLogs.length === 0" class="empty-log">
-                    <p>暂无执行日志</p>
-                    <p class="empty-hint">点击"开始初始化"按钮执行脚本后，日志将在此处显示</p>
-                  </div>
-                </div>
-              </div>
-            </el-tab-pane>
+            <el-tab-pane label="执行日志" name="log"> </el-tab-pane>
 
             <!-- 远程终端Tab -->
-            <el-tab-pane label="远程终端" name="terminal">
-              <div class="terminal-actions">
-                <el-button
-                  @click="connectTerminal"
-                  type="primary"
-                  size="small"
-                  :disabled="!canConnect || terminalConnected"
-                >
-                  {{ terminalConnected ? '已连接' : '连接终端' }}
-                </el-button>
-                <el-button @click="disconnectTerminal" type="danger" size="small" v-if="terminalConnected">
-                  断开连接
-                </el-button>
-                <el-button @click="clearTerminal" type="info" size="small"> 清空终端 </el-button>
-              </div>
+            <el-tab-pane label="远程终端" name="terminal"> </el-tab-pane>
+          </el-tabs>
+          <template v-if="activeTab === 'script' || activeTab === 'update'">
+            <!-- Shell脚本Tab -->
+            <div class="tab-actions">
+              <el-button @click="loadDefaultScript" type="info" size="small">加载默认脚本</el-button>
+              <el-button @click="resetScript" type="warning" size="small">重置脚本</el-button>
+              <el-button @click="saveScript" type="success" size="small">保存脚本</el-button>
+              <el-button @click="executeInitialization(true)" v-if="activeTab === 'update'" type="success" size="small"
+                >执行脚本</el-button
+              >
+            </div>
+            <div class="script-editor">
+              <codeEdit
+                v-model="scriptContent"
+                ref="codeEditRef"
+                :options="{ language: 'shell', fontSize: 14 }"
+                codeHeight="100%"
+              />
+            </div>
+          </template>
+          <template v-if="activeTab === 'log'">
+            <div class="log-actions">
+              <el-button @click="stopExecution" type="danger" size="small" v-if="executing"> 停止执行 </el-button>
+              <el-button @click="clearLogs" type="info" size="small"> 清空日志 </el-button>
+              <el-button @click="exportLogs" type="success" size="small"> 导出日志 </el-button>
+            </div>
 
-              <div class="terminal-container">
-                <div ref="terminalElement" class="xterm-container"></div>
-                <!-- <div v-if="!terminalConnected" class="terminal-placeholder">
+            <div class="execution-log">
+              <div class="log-content" ref="logContainer">
+                <div v-for="(log, index) in executionLogs" :key="index" class="log-line" :class="log.type">
+                  <span class="log-time">{{ log.time }}</span>
+                  <span class="log-message">{{ log.message }}</span>
+                </div>
+                <div v-if="executionLogs.length === 0" class="empty-log">
+                  <p>暂无执行日志</p>
+                  <p class="empty-hint">点击"开始初始化"按钮执行脚本后，日志将在此处显示</p>
+                </div>
+              </div>
+            </div>
+          </template>
+          <template v-if="activeTab === 'terminal'">
+            <div class="terminal-actions">
+              <el-button
+                @click="connectTerminal"
+                type="primary"
+                size="small"
+                :disabled="!canConnect || terminalConnected"
+              >
+                {{ terminalConnected ? '已连接' : '连接终端' }}
+              </el-button>
+              <el-button @click="disconnectTerminal" type="danger" size="small" v-if="terminalConnected">
+                断开连接
+              </el-button>
+              <el-button @click="clearTerminal" type="info" size="small"> 清空终端 </el-button>
+            </div>
+
+            <div class="terminal-container">
+              <div ref="terminalElement" class="xterm-container"></div>
+              <!-- <div v-if="!terminalConnected" class="terminal-placeholder">
                    <p>终端未连接</p>
                    <p class="placeholder-hint">请先填写服务器信息，然后点击"连接终端"按钮</p>
                  </div> -->
-              </div>
-            </el-tab-pane>
-          </el-tabs>
+            </div>
+          </template>
         </div>
       </div>
     </div>
@@ -191,6 +196,7 @@ const serverConfigStore = useServerConfigStore();
 const serverConfig = computed(() => serverConfigStore.config);
 // 脚本内容
 const scriptContent = ref('');
+const updataContent = ref('');
 const defaultScript = ref('');
 
 // 执行状态
@@ -198,7 +204,7 @@ const executing = ref(false);
 const executionLogs = ref<Array<{ time: string; message: string; type: 'info' | 'success' | 'error' | 'warning' }>>([]);
 
 // Tab切换状态
-const activeTab = ref('script');
+const activeTab = ref('log');
 
 // 终端相关状态
 const terminalConnected = ref(false);
@@ -229,6 +235,36 @@ const canConnect = computed(() => {
     (serverConfig.value.authType === 'key' ? serverConfig.value.keyFile : serverConfig.value.password)
   );
 });
+
+// 监听Tab切换并同步编辑器内容
+watch(
+  activeTab,
+  async (newVal, oldVal) => {
+    try {
+      // 离开旧Tab时保存当前编辑器内容到对应变量
+      if (oldVal === 'script') {
+        defaultScript.value = scriptContent.value;
+      } else if (oldVal === 'update') {
+        updataContent.value = scriptContent.value;
+      }
+
+      // 进入新Tab时加载并设置编辑器内容
+      if (newVal === 'script') {
+        scriptContent.value = defaultScript.value;
+        await nextTick();
+        codeEditRef.value.setEditValue(defaultScript.value);
+      } else if (newVal === 'update') {
+        scriptContent.value = updataContent.value;
+        await nextTick();
+        codeEditRef.value.setEditValue(updataContent.value);
+      }
+    } catch (err) {
+      console.error('切换Tab同步脚本内容失败:', err);
+      ElMessage.error('切换标签同步脚本内容失败');
+    }
+  },
+  { immediate: false }
+);
 
 // 选择密钥文件
 const selectKeyFile = async () => {
@@ -279,16 +315,21 @@ const selectAppFile = async () => {
 // 加载默认脚本
 const loadDefaultScript = async () => {
   try {
-    if (window.electronAPI) {
-      const script = await window.electronAPI.loadDefaultScript();
-      if (script) {
-        scriptContent.value = script;
-        codeEditRef.value.setEditValue(script);
-      }
-    } else {
-      // 浏览器环境下的fallback
-      scriptContent.value = defaultScript.value;
-      ElMessage.success('默认脚本加载成功');
+    const script = await window.electronAPI.loadDefaultScript();
+    const update = await window.electronAPI.loadUpdateScript();
+    if (update) {
+      updataContent.value = update;
+    }
+    if (script) {
+      scriptContent.value = script;
+      defaultScript.value = script;
+      // codeEditRef.value?.setEditValue(script);
+    }
+    if (activeTab.value === 'script') {
+      codeEditRef.value.setEditValue(script);
+    }
+    if (activeTab.value === 'update') {
+      codeEditRef.value.setEditValue(update);
     }
   } catch (error) {
     console.error('加载默认脚本失败:', error);
@@ -302,8 +343,14 @@ const resetScript = async () => {
     await ElMessageBox.confirm('确定要重置脚本内容吗？', '确认重置', {
       type: 'warning',
     });
-    scriptContent.value = '';
-    codeEditRef.value.setEditValue('');
+    if (activeTab.value === 'script') {
+      scriptContent.value = '';
+      defaultScript.value = '';
+      codeEditRef.value.setEditValue('');
+    } else if (activeTab.value === 'update') {
+      updataContent.value = '';
+      codeEditRef.value.setEditValue('');
+    }
     ElMessage.success('脚本已重置');
   } catch {
     // 用户取消
@@ -318,18 +365,16 @@ const saveScript = async () => {
   }
 
   try {
-    if (window.electronAPI) {
-      // Electron环境：使用文件对话框保存
-      const result = await window.electronAPI.saveScriptFile({
-        content: scriptContent.value,
-        defaultName: 'initialization-script.sh',
-      });
+    // Electron环境：使用文件对话框保存
+    const result = await window.electronAPI.saveScriptFile({
+      content: activeTab.value === 'script' ? scriptContent.value : updataContent.value,
+      defaultName: activeTab.value === 'script' ? 'initialization-script.sh' : 'update-script.sh',
+    });
 
-      if (result.success) {
-        ElMessage.success(`脚本已保存到: ${result.filePath}`);
-      } else if (!result.canceled) {
-        ElMessage.error(`保存失败: ${result.error}`);
-      }
+    if (result.success) {
+      ElMessage.success(`脚本已保存到: ${result.filePath}`);
+    } else if (!result.canceled) {
+      ElMessage.error(`保存失败: ${result.error}`);
     }
   } catch (error) {
     console.error('保存脚本失败:', error);
@@ -361,8 +406,8 @@ const addLog = (message: string, type: 'info' | 'success' | 'error' | 'warning' 
   });
 };
 
-// 执行初始化
-const executeInitialization = async () => {
+// 执行初始化/更新
+const executeInitialization = async (isUpdate: boolean = false) => {
   if (!canExecute.value) {
     ElMessage.error('请完善配置信息');
     return;
@@ -375,23 +420,30 @@ const executeInitialization = async () => {
 
     // 检查应用程序文件是否存在
     if (serverConfig.value.appFile) {
-      addLog('检查应用程序文件...', 'info');
+      addLog(isUpdate ? '检查更新包文件...' : '检查应用程序文件...', 'info');
 
       if (window.electronAPI && window.electronAPI.checkFileExists) {
         const fileExists = await window.electronAPI.checkFileExists(serverConfig.value.appFile);
         if (!fileExists) {
-          addLog(`应用程序文件不存在: ${serverConfig.value.appFile}`, 'error');
-          ElMessage.error('应用程序文件不存在，请重新选择文件');
+          addLog(`${isUpdate ? '更新包文件' : '应用程序文件'}不存在: ${serverConfig.value.appFile}`, 'error');
+          ElMessage.error(`${isUpdate ? '更新包文件' : '应用程序文件'}不存在，请重新选择文件`);
           executing.value = false;
           return;
         }
-        addLog('应用程序文件检查通过', 'success');
+        addLog(`${isUpdate ? '更新包文件' : '应用程序文件'}检查通过`, 'success');
       }
     } else {
-      addLog('未指定应用程序文件，将跳过应用程序部署', 'warning');
+      if (isUpdate) {
+        addLog('未选择更新包文件，无法执行更新', 'error');
+        ElMessage.error('请先选择更新包文件');
+        executing.value = false;
+        return;
+      } else {
+        addLog('未指定应用程序文件，将跳过应用程序部署', 'warning');
+      }
     }
 
-    addLog('开始服务器初始化...', 'info');
+    addLog(isUpdate ? '开始服务器更新...' : '开始服务器初始化...', 'info');
 
     if (window.electronAPI) {
       // 移除之前的日志监听器（避免重复监听）
@@ -431,12 +483,16 @@ const executeInitialization = async () => {
         });
 
         if (result.success) {
-          addLog('正在添加到线路管理...', 'info');
-          // 这里可以添加到线路管理的逻辑
-          // TODO: 实现添加到线路管理的功能
-          addLog('已添加到线路管理', 'success');
+          if (isUpdate) {
+            addLog('更新脚本执行完成', 'success');
+          } else {
+            addLog('正在添加到线路管理...', 'info');
+            // 这里可以添加到线路管理的逻辑
+            // TODO: 实现添加到线路管理的功能
+            addLog('已添加到线路管理', 'success');
+          }
         } else {
-          addLog(`初始化失败: ${result.error}`, 'error');
+          addLog(`${isUpdate ? '更新失败' : '初始化失败'}: ${result.error}`, 'error');
         }
       } finally {
         // 移除日志监听器
@@ -447,7 +503,7 @@ const executeInitialization = async () => {
     }
   } catch (error) {
     console.error('执行初始化失败:', error);
-    addLog(`执行失败: ${error}`, 'error');
+    addLog(`${isUpdate ? '更新' : '初始化'}执行失败: ${error}`, 'error');
   } finally {
     executing.value = false;
   }
@@ -655,6 +711,7 @@ const resetServerConfig = async () => {
 onMounted(async () => {
   // 初始化终端（只初始化一次）
   initTerminal();
+  loadDefaultScript();
 
   // 设置默认应用文件路径（如果store中没有配置）
   if (window.electronAPI) {
@@ -668,6 +725,29 @@ onMounted(async () => {
     }
   }
 
+  // 打开页面时下载最新应用包，并替换本地 dist.zip
+  try {
+    if (window.electronAPI && window.electronAPI.downloadAppPackage) {
+      addLog('正在下载最新应用程序包...', 'info');
+      const res = await window.electronAPI.downloadAppPackage();
+      if (res?.success) {
+        addLog('应用程序包下载完成，已替换默认包', 'success');
+        const latestPath = await window.electronAPI.getDefaultAppPath();
+        setTimeout(() => {
+          activeTab.value = 'script';
+        }, 1000);
+        if (latestPath) {
+          serverConfigStore.updateConfig({ appFile: latestPath });
+        }
+      } else {
+        addLog(`应用程序包下载失败: ${res?.error || '未知错误'}`, 'error');
+      }
+    }
+  } catch (error) {
+    console.error('下载应用程序包失败:', error);
+    addLog('下载应用程序包失败', 'error');
+  }
+
   // 监听配置变化并自动保存（排除密码字段）
   watch(
     () => serverConfig,
@@ -676,8 +756,6 @@ onMounted(async () => {
     },
     { deep: true }
   );
-
-  loadDefaultScript();
 });
 
 // 组件卸载时清理
@@ -821,7 +899,8 @@ onUnmounted(() => {
 }
 
 .script-log-tabs {
-  height: 100%;
+  //height: 100%;
+  // flex: 1;
   display: flex;
   // flex-direction: column;
 

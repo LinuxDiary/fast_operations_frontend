@@ -65,6 +65,7 @@ import path from 'path';
 import { Client, ClientChannel } from 'ssh2';
 import SftpClient from 'ssh2-sftp-client';
 import os from 'os';
+import { Worker } from 'node:worker_threads';
 // 创建自动更新管理器实例
 const autoUpdaterManager = new AutoUpdaterManager();
 autoUpdaterManager.checkForUpdates()
@@ -273,10 +274,10 @@ function getWindowPosition() {
   const offsetStep = 40; // 每个窗口的偏移步长
   const primaryDisplay = screen.getPrimaryDisplay();
   const { width: screenWidth, height: screenHeight } = primaryDisplay.workAreaSize;
-  
+
   let baseX = 0;
   let baseY = 0;
-  
+
   // 获取基准窗口位置
   if (windowManager.windowOffset === 0) {
     // 第一个子窗口：以主窗口为基准
@@ -293,26 +294,26 @@ function getWindowPosition() {
       baseY = lastPosition.y;
     }
   }
-  
+
   // 计算新窗口位置（向右下偏移）
   let newX = baseX + offsetStep;
   let newY = baseY + offsetStep;
-  
+
   // 获取窗口尺寸（假设为shell窗口尺寸）
   const windowSizes = getWindowSizes();
   const windowWidth = windowSizes.shell.width;
   const windowHeight = windowSizes.shell.height;
-  
+
   // 检查是否超出屏幕边界
   if (newX + windowWidth > screenWidth || newY + windowHeight > screenHeight) {
     // 超出屏幕，向左上偏移
     newX = baseX - offsetStep;
     newY = baseY - offsetStep;
-    
+
     // 如果向左上偏移后仍然超出边界，则重置到屏幕内
     if (newX < 0) newX = 0;
     if (newY < 0) newY = 0;
-    
+
     // 如果重置后仍然超出右下边界，则居中显示
     if (newX + windowWidth > screenWidth) {
       newX = Math.max(0, (screenWidth - windowWidth) / 2);
@@ -321,10 +322,10 @@ function getWindowPosition() {
       newY = Math.max(0, (screenHeight - windowHeight) / 2);
     }
   }
-  
+
   // 保存当前窗口位置，供下一个窗口使用
   windowManager.lastWindowPosition = { x: newX, y: newY };
-  
+
   // 增加偏移计数器
   windowManager.windowOffset++;
 
@@ -539,7 +540,7 @@ function createWindow(): void {
   // 当主窗口即将关闭时，先关闭所有子窗口
   mainWindow.on('close', (event) => {
     console.log('主窗口即将关闭，开始关闭所有子窗口...');
-    
+
     // 关闭所有子窗口
     windowManager.closeAllChildWindows();
   });
@@ -814,11 +815,11 @@ ipcMain.handle('close-all-child-windows', async () => {
 // 处理登录过期事件
 ipcMain.on('login-expired', (event) => {
   console.log('收到登录过期通知，开始处理...');
-  
+
   try {
     // 关闭所有子窗口
     windowManager.closeAllChildWindows();
-    
+
     // 通知主窗口跳转到登录页
     if (windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()) {
       windowManager.mainWindow.webContents.send('navigate-to-login');
@@ -1487,6 +1488,39 @@ ipcMain.handle('load-default-script', async () => {
   }
 });
 
+// 加载更新脚本
+ipcMain.handle('load-update-script', async () => {
+  try {
+    const fs = await import('fs');
+    const path = await import('path');
+
+    let scriptPath: string;
+    if (isDev) {
+      // 开发环境：项目根目录的resources目录
+      scriptPath = path.join(process.cwd(), 'resources', 'ksyw_update_v1.sh');
+    } else {
+      // 生产环境：优先从resources根目录读取
+      scriptPath = path.join(process.resourcesPath, 'ksyw_update_v1.sh');
+      // 若不存在，尝试从解包的public目录读取（兼容不同打包配置）
+      if (!fs.existsSync(scriptPath)) {
+        scriptPath = path.join(process.resourcesPath, 'app.asar.unpacked', 'public', 'ksyw_update_v1.sh');
+      }
+    }
+
+    console.log('尝试加载更新脚本文件:', scriptPath);
+    if (fs.existsSync(scriptPath)) {
+      const scriptContent = fs.readFileSync(scriptPath, 'utf8');
+      return scriptContent;
+    } else {
+      console.warn('更新脚本文件不存在:', scriptPath);
+      return null;
+    }
+  } catch (error) {
+    console.error('加载更新脚本失败:', error);
+    return null;
+  }
+});
+
 // 获取默认应用路径
 ipcMain.handle('get-default-app-path', async () => {
   try {
@@ -1517,6 +1551,150 @@ ipcMain.handle('get-default-app-path', async () => {
   } catch (error) {
     console.error('获取默认应用路径失败:', error);
     return null;
+  }
+});
+
+// 下载并替换内置应用包（将 .tar.gz 重命名为 dist.zip 并覆盖本地 dist.zip）
+ipcMain.handle('download-app-package', async () => {
+  try {
+    const fs = await import('fs');
+    const path = await import('path');
+
+    const downloadUrl = 'https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX';
+
+    // 目标路径与 get-default-app-path 保持一致
+    let targetPath: string;
+    if (isDev) {
+      targetPath = path.join(process.cwd(), 'resources', 'dist.zip');
+    } else {
+      const unpackedPublic = path.join(process.resourcesPath, 'app.asar.unpacked', 'public');
+      if (fs.existsSync(unpackedPublic)) {
+        targetPath = path.join(unpackedPublic, 'dist.zip');
+      } else {
+        targetPath = path.join(process.resourcesPath, 'dist.zip');
+      }
+    }
+
+    // 优先尝试使用打包后的 worker 文件；若不存在，则使用内联 eval Worker，避免路径问题
+    const workerScript = path.join(__dirname, 'workers', 'downloadAppWorker.js');
+
+    const result = await new Promise<{ success: boolean; path?: string; error?: string }>(async (resolve) => {
+      let worker: Worker;
+      const fs = await import('fs');
+      if (fs.existsSync(workerScript)) {
+        worker = new Worker(workerScript, { workerData: { downloadUrl, targetPath } });
+      } else {
+        const workerCode = `
+          const { parentPort, workerData } = require('worker_threads');
+          const fs = require('fs');
+          const path = require('path');
+          const https = require('https');
+          const os = require('os');
+          const tar = require('tar');
+          const AdmZipCtor = require('adm-zip');
+
+          const ensureDir = (p) => {
+            const dir = path.dirname(p);
+            if (!fs.existsSync(dir)) {
+              fs.mkdirSync(dir, { recursive: true });
+            }
+          };
+
+          const moveFileSafe = (src, dest) => {
+            try {
+              fs.renameSync(src, dest);
+            } catch (err) {
+              if (err && err.code === 'EXDEV') {
+                fs.copyFileSync(src, dest);
+                try { fs.unlinkSync(src); } catch {}
+              } else {
+                throw err;
+              }
+            }
+          };
+
+          (async () => {
+            try {
+              const { downloadUrl, targetPath } = workerData;
+              const tmpDownloadPath = path.join(os.tmpdir(), 'fast_ops_pkg_' + Date.now() + '.tar.gz');
+              const tmpExtractDir = path.join(os.tmpdir(), 'fast_ops_extract_' + Date.now());
+              const tmpZipPath = path.join(os.tmpdir(), 'fast_ops_zip_' + Date.now() + '.zip');
+
+              ensureDir(tmpDownloadPath);
+              fs.mkdirSync(tmpExtractDir, { recursive: true });
+
+              await new Promise((resolve, reject) => {
+                const fileStream = fs.createWriteStream(tmpDownloadPath);
+                const handleResponse = (res) => {
+                  if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+                    https.get(res.headers.location, handleResponse).on('error', err => {
+                      fileStream.close();
+                      fs.unlink(tmpDownloadPath, () => reject(err));
+                    });
+                    return;
+                  }
+                  if (res.statusCode !== 200) {
+                    fileStream.close();
+                  fs.unlink(tmpDownloadPath, () => reject(new Error('Download failed: HTTP ' + res.statusCode)));
+                    return;
+                  }
+                  res.pipe(fileStream);
+                  fileStream.on('finish', () => fileStream.close(() => resolve()));
+                };
+                const req = https.get(downloadUrl, handleResponse);
+                req.on('error', err => {
+                  fileStream.close();
+                  fs.unlink(tmpDownloadPath, () => reject(err));
+                });
+              });
+
+              await tar.x({ file: tmpDownloadPath, cwd: tmpExtractDir });
+
+              const zip = new AdmZipCtor();
+              zip.addLocalFolder(tmpExtractDir);
+              zip.writeZip(tmpZipPath);
+
+              try { if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath); } catch {}
+              ensureDir(targetPath);
+              moveFileSafe(tmpZipPath, targetPath);
+
+              try { fs.unlinkSync(tmpDownloadPath); } catch {}
+              try { fs.rmSync(tmpExtractDir, { recursive: true, force: true }); } catch {}
+
+              parentPort.postMessage({ type: 'done', success: true, path: targetPath });
+            } catch (error) {
+              parentPort.postMessage({ type: 'error', error: error.message });
+            }
+          })();
+        `;
+        worker = new Worker(workerCode, { eval: true, workerData: { downloadUrl, targetPath } });
+      }
+
+      worker.on('message', (msg: any) => {
+        if (msg?.type === 'done') {
+          resolve({ success: true, path: targetPath });
+        } else if (msg?.type === 'error') {
+          resolve({ success: false, error: msg.error });
+        } else {
+          // 其他进度消息暂不处理
+        }
+      });
+
+      worker.on('error', (err) => {
+        resolve({ success: false, error: err.message });
+      });
+
+      worker.on('exit', (code) => {
+        if (code !== 0) {
+          resolve({ success: false, error: `Worker exited with code ${code}` });
+        }
+      });
+    });
+
+    return result;
+  } catch (error) {
+    console.error('download-app-package error:', error);
+    return { success: false, error: (error as Error).message };
   }
 });
 
