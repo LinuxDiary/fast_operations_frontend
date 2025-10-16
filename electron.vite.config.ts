@@ -4,7 +4,8 @@ import vue from '@vitejs/plugin-vue';
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()],
+    // 外部化主进程依赖，但将 tar 与 adm-zip 保留在打包内，避免生产缺模块
+    plugins: [externalizeDepsPlugin({ exclude: ['tar', 'adm-zip'] })],
     build: {
       watch: {
         // 监听主进程文件变化

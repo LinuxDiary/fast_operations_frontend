@@ -1579,116 +1579,102 @@ ipcMain.handle('download-app-package', async () => {
     const workerScript = path.join(__dirname, 'workers', 'downloadAppWorker.js');
 
     const result = await new Promise<{ success: boolean; path?: string; error?: string }>(async (resolve) => {
-      let worker: Worker;
       const fs = await import('fs');
       if (fs.existsSync(workerScript)) {
-        worker = new Worker(workerScript, { workerData: { downloadUrl, targetPath } });
+        const worker = new Worker(workerScript, { workerData: { downloadUrl, targetPath } });
+        worker.on('message', (msg: any) => {
+          if (msg?.type === 'done') {
+            resolve({ success: true, path: targetPath });
+          } else if (msg?.type === 'error') {
+            resolve({ success: false, error: msg.error });
+          }
+        });
+        worker.on('error', (err) => resolve({ success: false, error: err.message }));
+        worker.on('exit', (code) => {
+          if (code !== 0) resolve({ success: false, error: `Worker exited with code ${code}` });
+        });
       } else {
-        const workerCode = `
-          const { parentPort, workerData } = require('worker_threads');
-          const fs = require('fs');
-          const path = require('path');
-          const https = require('https');
-          const os = require('os');
-          const tar = require('tar');
-          const AdmZipCtor = require('adm-zip');
+        // 无法找到打包后的 Worker 文件时，改为在主进程执行下载和转换逻辑，避免 eval worker 的依赖缺失问题
+        (async () => {
+          try {
+            const path = await import('path');
+            const https = await import('https');
+            const os = await import('os');
+            const tarMod: any = await import('tar');
+            const AdmZipMod: any = await import('adm-zip');
+            const AdmZipCtor = AdmZipMod.default || AdmZipMod;
 
-          const ensureDir = (p) => {
-            const dir = path.dirname(p);
-            if (!fs.existsSync(dir)) {
-              fs.mkdirSync(dir, { recursive: true });
-            }
-          };
-
-          const moveFileSafe = (src, dest) => {
-            try {
-              fs.renameSync(src, dest);
-            } catch (err) {
-              if (err && err.code === 'EXDEV') {
-                fs.copyFileSync(src, dest);
-                try { fs.unlinkSync(src); } catch {}
-              } else {
-                throw err;
+            const ensureDir = (p: string) => {
+              const dir = path.dirname(p);
+              if (!fs.existsSync(dir)) {
+                fs.mkdirSync(dir, { recursive: true });
               }
-            }
-          };
+            };
 
-          (async () => {
-            try {
-              const { downloadUrl, targetPath } = workerData;
-              const tmpDownloadPath = path.join(os.tmpdir(), 'fast_ops_pkg_' + Date.now() + '.tar.gz');
-              const tmpExtractDir = path.join(os.tmpdir(), 'fast_ops_extract_' + Date.now());
-              const tmpZipPath = path.join(os.tmpdir(), 'fast_ops_zip_' + Date.now() + '.zip');
+            const moveFileSafe = (src: string, dest: string) => {
+              try {
+                fs.renameSync(src, dest);
+              } catch (err: any) {
+                if (err && err.code === 'EXDEV') {
+                  fs.copyFileSync(src, dest);
+                  try { fs.unlinkSync(src); } catch {}
+                } else {
+                  throw err;
+                }
+              }
+            };
 
-              ensureDir(tmpDownloadPath);
-              fs.mkdirSync(tmpExtractDir, { recursive: true });
+            const tmpDownloadPath = path.join(os.tmpdir(), `fast_ops_pkg_${Date.now()}.tar.gz`);
+            const tmpExtractDir = path.join(os.tmpdir(), `fast_ops_extract_${Date.now()}`);
+            const tmpZipPath = path.join(os.tmpdir(), `fast_ops_zip_${Date.now()}.zip`);
 
-              await new Promise((resolve, reject) => {
-                const fileStream = fs.createWriteStream(tmpDownloadPath);
-                const handleResponse = (res) => {
-                  if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-                    https.get(res.headers.location, handleResponse).on('error', err => {
-                      fileStream.close();
-                      fs.unlink(tmpDownloadPath, () => reject(err));
-                    });
-                    return;
-                  }
-                  if (res.statusCode !== 200) {
+            ensureDir(tmpDownloadPath);
+            fs.mkdirSync(tmpExtractDir, { recursive: true });
+
+            await new Promise<void>((resolveDl, rejectDl) => {
+              const fileStream = fs.createWriteStream(tmpDownloadPath);
+              const handleResponse = (res: any) => {
+                if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+                  https.get(res.headers.location, handleResponse).on('error', (err: any) => {
                     fileStream.close();
-                  fs.unlink(tmpDownloadPath, () => reject(new Error('Download failed: HTTP ' + res.statusCode)));
-                    return;
-                  }
-                  res.pipe(fileStream);
-                  fileStream.on('finish', () => fileStream.close(() => resolve()));
-                };
-                const req = https.get(downloadUrl, handleResponse);
-                req.on('error', err => {
+                    fs.unlink(tmpDownloadPath, () => rejectDl(err));
+                  });
+                  return;
+                }
+                if (res.statusCode !== 200) {
                   fileStream.close();
-                  fs.unlink(tmpDownloadPath, () => reject(err));
-                });
+                  fs.unlink(tmpDownloadPath, () => rejectDl(new Error('Download failed: HTTP ' + res.statusCode)));
+                  return;
+                }
+                res.pipe(fileStream);
+                fileStream.on('finish', () => fileStream.close(() => resolveDl()));
+              };
+              const req = https.get(downloadUrl, handleResponse);
+              req.on('error', (err: any) => {
+                fileStream.close();
+                fs.unlink(tmpDownloadPath, () => rejectDl(err));
               });
+            });
 
-              await tar.x({ file: tmpDownloadPath, cwd: tmpExtractDir });
+            await tarMod.x({ file: tmpDownloadPath, cwd: tmpExtractDir });
 
-              const zip = new AdmZipCtor();
-              zip.addLocalFolder(tmpExtractDir);
-              zip.writeZip(tmpZipPath);
+            const zip = new AdmZipCtor();
+            zip.addLocalFolder(tmpExtractDir);
+            zip.writeZip(tmpZipPath);
 
-              try { if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath); } catch {}
-              ensureDir(targetPath);
-              moveFileSafe(tmpZipPath, targetPath);
+            try { if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath); } catch {}
+            ensureDir(targetPath);
+            moveFileSafe(tmpZipPath, targetPath);
 
-              try { fs.unlinkSync(tmpDownloadPath); } catch {}
-              try { fs.rmSync(tmpExtractDir, { recursive: true, force: true }); } catch {}
+            try { fs.unlinkSync(tmpDownloadPath); } catch {}
+            try { fs.rmSync(tmpExtractDir, { recursive: true, force: true }); } catch {}
 
-              parentPort.postMessage({ type: 'done', success: true, path: targetPath });
-            } catch (error) {
-              parentPort.postMessage({ type: 'error', error: error.message });
-            }
-          })();
-        `;
-        worker = new Worker(workerCode, { eval: true, workerData: { downloadUrl, targetPath } });
+            resolve({ success: true, path: targetPath });
+          } catch (err: any) {
+            resolve({ success: false, error: err?.message || String(err) });
+          }
+        })();
       }
-
-      worker.on('message', (msg: any) => {
-        if (msg?.type === 'done') {
-          resolve({ success: true, path: targetPath });
-        } else if (msg?.type === 'error') {
-          resolve({ success: false, error: msg.error });
-        } else {
-          // 其他进度消息暂不处理
-        }
-      });
-
-      worker.on('error', (err) => {
-        resolve({ success: false, error: err.message });
-      });
-
-      worker.on('exit', (code) => {
-        if (code !== 0) {
-          resolve({ success: false, error: `Worker exited with code ${code}` });
-        }
-      });
     });
 
     return result;
