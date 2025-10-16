@@ -41,7 +41,12 @@
         <div class="option-main">
           <div class="security-group-wrap">
             <div class="security-group-name">
-              <span class="option-name">{{ item.description || item.group_id }}</span>
+              <span class="option-name"
+                >{{ item.description || item.group_id
+                }}<span v-if="item.group" class="group-region">
+                  {{ getRegionDisplayName(item.group.Region) }}
+                </span></span
+              >
               <el-tooltip effect="light" placement="top">
                 <template #content>
                   <div v-for="tag in item.tags" :key="tag">
@@ -98,6 +103,7 @@ import { Loading } from '@element-plus/icons-vue';
 import { security } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
+import { getRegionDisplayName } from '@/utils/aws-regions';
 
 interface SecurityGroupItem {
   id: string;
@@ -115,11 +121,13 @@ interface Props {
   disabled?: boolean;
   accountId?: string;
   vpcId?: string;
+  region?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   placeholder: '请选择安全组',
   disabled: false,
+  region: '',
 });
 
 const value = defineModel<string[]>({
@@ -176,6 +184,7 @@ const getSecurityGroupList = async (reset = false) => {
       aws_account_id: props.accountId,
       vpc_id: props.vpcId,
       active: true,
+      region: props.region,
     };
 
     // 如果有搜索关键词，添加到请求参数中
@@ -303,6 +312,11 @@ defineExpose({
         font-weight: 500;
         font-size: 16px;
         color: #303133;
+      }
+      .group-region {
+        margin-left: 5px;
+        font-size: 12px;
+        color: #666;
       }
     }
 

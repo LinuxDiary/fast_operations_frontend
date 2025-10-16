@@ -464,6 +464,7 @@
           v-model="securityData.security_groups"
           :account-id="securityData.account_id"
           :vpcId="securityData.instance.VpcId"
+          :region="securityData.region"
         />
       </el-form-item>
     </el-form>
@@ -509,6 +510,7 @@ import {
   type VxeTablePropTypes,
   type VxeToolbarPropTypes,
 } from 'vxe-table';
+import type { DragConfig } from '@/types/table-drag';
 
 const windowManagerStore = useWindowManagerStore();
 const tableRef = ref<VxeTableInstance>();
@@ -810,12 +812,156 @@ onMounted(async () => {
       getData(); // 刷新主机列表
     }
   });
+
+  // 添加表格横向拖动功能
+  initTableDrag({
+    longPressDelay: 200,
+    dragSpeed: 1,
+    excludeSelectors: [
+      // 'button',
+      // 'input',
+      // 'select',
+      // 'textarea',
+      // 'a',
+      '.vxe-cell',
+      // '.vxe-cell--text',
+      // '.vxe-table--cell-text',
+      // '.vxe-table--cell',
+      // 'td',
+      // 'th',
+      // '.el-button',
+      // '.el-input',
+      // '.el-select',
+      // '.el-checkbox',
+      // '.el-radio',
+      // '.vxe-checkbox',
+      // '.vxe-radio'
+      'vxe-cell--label',
+    ],
+  });
 });
 onUnmounted(() => {
   if (unsubscribeOperationComplete) {
     unsubscribeOperationComplete();
   }
 });
+
+// 表格横向拖动功能
+const initTableDrag = (config: DragConfig = {}) => {
+  const {
+    longPressDelay = 200,
+    dragSpeed = 2,
+    excludeSelectors = [
+      '.el-button',
+      '.el-switch',
+      '.el-tag',
+      '.el-dropdown',
+      '.el-icon',
+      '.vxe-checkbox',
+      '.vxe-cell--sort',
+    ],
+  } = config;
+  const tableElement = tableRef.value?.$el;
+  if (!tableElement) return;
+
+  const tableBody = tableElement.querySelector('.vxe-table--body-wrapper');
+  if (!tableBody) return;
+
+  let isDragging = false;
+  let startX = 0;
+  let scrollLeft = 0;
+  let dragTimer: NodeJS.Timeout | null = null;
+
+  const handleMouseDown = (e: MouseEvent) => {
+    // 只响应左键
+    if (e.button !== 0) return;
+
+    // 检查是否点击在可拖动区域（避免与其他交互元素冲突）
+    const target = e.target as HTMLElement;
+    if (target.closest(excludeSelectors.join(', '))) {
+      return;
+    }
+
+    // 记录初始位置，但不立即开始拖动
+    startX = e.pageX - tableBody.offsetLeft;
+    scrollLeft = tableBody.scrollLeft;
+
+    // 长按检测
+    dragTimer = setTimeout(() => {
+      isDragging = true;
+      tableBody.classList.add('dragging');
+
+      // 只有在长按确认后才阻止默认行为
+      e.preventDefault();
+
+      // 添加全局事件监听
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+    }, longPressDelay);
+
+    // 添加临时的mouseup监听，用于取消长按检测
+    document.addEventListener('mouseup', handleEarlyMouseUp, { once: true });
+  };
+
+  const handleMouseMove = (e: MouseEvent) => {
+    if (!isDragging) return;
+
+    e.preventDefault();
+    const x = e.pageX - tableBody.offsetLeft;
+    const walk = (x - startX) * dragSpeed;
+    tableBody.scrollLeft = scrollLeft - walk;
+  };
+
+  const handleEarlyMouseUp = () => {
+    // 如果在长按时间内松开鼠标，取消拖动检测
+    if (dragTimer) {
+      clearTimeout(dragTimer);
+      dragTimer = null;
+    }
+  };
+
+  const handleMouseUp = () => {
+    if (dragTimer) {
+      clearTimeout(dragTimer);
+      dragTimer = null;
+    }
+
+    if (isDragging) {
+      isDragging = false;
+      tableBody.classList.remove('dragging');
+    }
+
+    // 移除全局事件监听
+    document.removeEventListener('mousemove', handleMouseMove);
+    document.removeEventListener('mouseup', handleMouseUp);
+  };
+
+  const handleMouseLeave = () => {
+    if (dragTimer) {
+      clearTimeout(dragTimer);
+      dragTimer = null;
+    }
+  };
+
+  // 绑定事件
+  tableBody.addEventListener('mousedown', handleMouseDown);
+  tableBody.addEventListener('mouseleave', handleMouseLeave);
+
+  // 清理函数
+  const cleanup = () => {
+    tableBody.removeEventListener('mousedown', handleMouseDown);
+    tableBody.removeEventListener('mouseleave', handleMouseLeave);
+    document.removeEventListener('mousemove', handleMouseMove);
+    document.removeEventListener('mouseup', handleMouseUp);
+    document.removeEventListener('mouseup', handleEarlyMouseUp);
+    if (dragTimer) {
+      clearTimeout(dragTimer);
+    }
+  };
+
+  // 在组件卸载时清理
+  onUnmounted(cleanup);
+};
 
 // 创建云主机Shell管理器
 const shellManager = createCloudHostShellManager();
@@ -1358,6 +1504,40 @@ const getCloseCallBack = () => {
   .host-table {
     border-radius: 10px;
     // overflow: hidden;
+
+    // 表格拖动样式
+    :deep(.vxe-table--body-wrapper) {
+      cursor: grab;
+
+      &:active {
+        cursor: grabbing;
+      }
+
+      // 拖动时禁用文本选择
+      &.dragging {
+        user-select: none;
+        cursor: grabbing;
+      }
+    }
+
+    // 优化滚动条样式
+    :deep(.vxe-table--body-wrapper::-webkit-scrollbar) {
+      height: 8px;
+    }
+
+    :deep(.vxe-table--body-wrapper::-webkit-scrollbar-track) {
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+
+    :deep(.vxe-table--body-wrapper::-webkit-scrollbar-thumb) {
+      background: #c1c1c1;
+      border-radius: 4px;
+
+      &:hover {
+        background: #a8a8a8;
+      }
+    }
   }
 
   // 基于宽高比的适配
