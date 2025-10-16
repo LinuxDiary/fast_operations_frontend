@@ -457,6 +457,7 @@
           v-model="securityData.security_groups"
           :account-id="securityData.account_id"
           :vpcId="securityData.instance.VpcId"
+          :region="securityData.region"
         />
       </el-form-item>
     </el-form>

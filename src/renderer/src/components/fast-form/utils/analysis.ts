@@ -134,8 +134,9 @@ const generateSampleData = (typeObj: any): any => {
 type Type = {
   type: string;
   elementType?: Type;
-  fields?: { key: string; type: Type }[];
+  fields?: { key: string; type: Type; defaultValue?: string }[];
   name?: string;
+  defaultValue?: string;
 };
 class TypeParser {
   parseType(typeStr: string): Type {
@@ -186,6 +187,7 @@ class TypeParser {
     const fields = formFields.map(field => ({
       key: field.key,
       type: this.mapFormFieldType(field.type),
+      defaultValue: field.defaultValue,
     }));
 
     return {
@@ -220,7 +222,9 @@ class TypeParser {
       case 'object':
         const data: any = {};
         for (let i = 0; i < obj.fields.length; i++) {
-          data[obj.fields[i].key] = this.typeChange(obj.fields[i].type);
+          const field = obj.fields[i];
+          // 如果字段有defaultValue，优先使用defaultValue，否则使用类型默认值
+          data[field.key] = field.defaultValue !== undefined ? field.defaultValue : this.typeChange(field.type);
         }
         return data;
       case 'boolean':
