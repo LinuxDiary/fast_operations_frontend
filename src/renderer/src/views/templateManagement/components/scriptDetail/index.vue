@@ -72,8 +72,7 @@
                 <div class="description-text">{{ script.description }}</div>
               </el-form-item>
               <el-form-item label="参数" v-if="script.form_str && script.form_str !== '{}'">
-                <!-- {{ TypeParser.parseType(script.form_str) }}
-                {{ script.parameters }} -->
+                <!-- {{ script.parameters }} -->
                 <!-- {{ updateParameters(script.parameters, script.form_str) }} -->
 
                 <anylysisScript
@@ -193,11 +192,27 @@ const scrollToScript = async (index: number) => {
 const selectedIndex = defineModel<number>('selectedIndex', {
   default: () => -1,
 });
+function updateParameters(parameters: any, formStr: string) {
+  // 解析 form_str 为对象数组
+  const formFields = JSON.parse(formStr);
 
+  // 遍历 formFields 来更新 parameters
+  for (const field of formFields) {
+    const { key, defaultValue } = field;
+
+    // 如果 parameters 中的 key 是空字符串，则使用 defaultValue
+    if (!parameters[key] || parameters[key] === '') {
+      parameters[key] = defaultValue;
+    }
+  }
+
+  return parameters;
+}
 const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].form_str = value.form_str;
-  // 直接使用TypeParser生成包含defaultValue的参数对象
   scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str));
+  // const paramster = TypeParser.typeChange(TypeParser.parseType(value.form_str));
+  // scriptList.value[index].parameters = updateParameters({ ...paramster }, value.form_str);
   scriptList.value[index].script_name = value.name;
   scriptList.value[index].script_id = value.id;
   scriptList.value[index].script_type = value.script_type;

@@ -86,37 +86,19 @@ const initializeObjectDefault = () => {
       typeof model.value !== 'object' ||
       Array.isArray(model.value)
     ) {
-      // 直接从typeObj.fields构建默认对象
-      const defaultObject: any = {};
-      if (props.typeObj.fields && Array.isArray(props.typeObj.fields)) {
-        for (const field of props.typeObj.fields) {
-          if (field && field.key) {
-            defaultObject[field.key] = field.defaultValue !== undefined ? field.defaultValue : '';
-          }
-        }
-      }
+      const defaultObject = typeChange(props.typeObj);
       model.value = defaultObject;
     } else {
-      // 如果已经是对象，检查是否需要添加缺失的字段或更新空值字段
+      // 如果已经是对象，检查是否需要添加缺失的字段
+      const defaultObject = typeChange(props.typeObj);
       const currentValue = { ...model.value };
       let hasChanges = false;
 
-      // 遍历typeObj.fields来处理每个字段
-      if (props.typeObj.fields && Array.isArray(props.typeObj.fields)) {
-        for (const field of props.typeObj.fields) {
-          if (field && field.key) {
-            if (!(field.key in currentValue)) {
-              // 字段不存在，添加默认值
-              const defaultValue = field.defaultValue !== undefined ? field.defaultValue : '';
-              currentValue[field.key] = defaultValue;
-              hasChanges = true;
-            } else if (currentValue[field.key] === '') {
-               // 字段存在但值为空字符串，使用默认值
-              const defaultValue = field.defaultValue !== undefined ? field.defaultValue : '';
-              currentValue[field.key] = defaultValue;
-              hasChanges = true;
-            }
-          }
+      // 添加缺失的字段
+      for (const key in defaultObject) {
+        if (!(key in currentValue)) {
+          currentValue[key] = defaultObject[key];
+          hasChanges = true;
         }
       }
 
@@ -138,10 +120,14 @@ const initializeObjectDefault = () => {
   }
 };
 
-// 只在组件挂载时初始化一次默认值
-onMounted(() => {
-  initializeObjectDefault();
-});
+// 监听 typeObj 变化，自动初始化对象默认值
+watch(
+  () => props.typeObj,
+  newTypeObj => {
+    initializeObjectDefault();
+  },
+  { immediate: true }
+);
 
 // 移除可能导致递归更新的 model 监听器
 // 对象字段完整性检查已在 typeObj 变化时处理
