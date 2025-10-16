@@ -8,6 +8,7 @@ import selectHost from '@/components/selectHost/index.vue';
 import selectTemplate from '@/components/selectTemplate/index.vue';
 import selectCloudHost from '@/components/selectCloudHost/index.vue';
 import { Edit, ArrowDown, ArrowRight } from '@element-plus/icons-vue';
+import { VueDraggable } from 'vue-draggable-plus';
 
 const isProject = ref(false);
 const rulesDataRules = {
@@ -482,7 +483,9 @@ const originalGroupNames = ref<Map<number, string>>(new Map());
 const handleAddFieldGroup = () => {
   const groupName = '';
   const newIndex = fieldGroups.value.length;
+  const groupId = `group_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   fieldGroups.value.push({
+    id: groupId,
     name: groupName,
     isEditing: true, // 新添加的分组默认为编辑状态
     isCollapsed: false, // 新添加的分组默认展开
@@ -612,6 +615,21 @@ const handleGroupNameChange = (index: number) => {
   }
 };
 
+// 处理分组拖拽排序
+const handleGroupDragUpdate = async (newValue: any[]) => {
+  // 确保数据同步更新
+  await nextTick();
+  
+  // 更新原始分组名映射，保持索引与分组的对应关系
+  const newMap = new Map<number, string>();
+  newValue.forEach((group, index) => {
+    newMap.set(index, group.name);
+  });
+  originalGroupNames.value = newMap;
+  
+  console.log('分组拖拽排序完成:', newValue.map(g => g.name));
+};
+
 // 初始化字段分组
 const initFieldGroups = () => {
   fieldGroups.value = [];
@@ -619,7 +637,9 @@ const initFieldGroups = () => {
   if (formData.value.config && typeof formData.value.config === 'object') {
     // Object.keys会保持convertToPageFormat中已经排序的分组顺序
     Object.keys(formData.value.config).forEach((key, index) => {
+      const groupId = `group_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`;
       fieldGroups.value.push({
+        id: groupId,
         name: key,
         isEditing: false, // 已存在的分组默认不处于编辑状态
         isCollapsed: false, // 已存在的分组默认展开
@@ -832,8 +852,16 @@ const convertToPageFormat = (backendConfig: any) => {
                       <div class="group-header">
                         <span class="group-title">字段分组</span>
                       </div>
-                      <div class="field-groups-list" v-if="fieldGroups.length > 0">
-                        <div v-for="(group, index) in fieldGroups" :key="index" class="field-group-item">
+                      <VueDraggable
+                        v-if="fieldGroups.length > 0"
+                        v-model="fieldGroups"
+                        :animation="150"
+                        ghostClass="ghost"
+                        class="field-groups-list"
+                        @update:modelValue="handleGroupDragUpdate"
+                        item-key="id"
+                      >
+                        <div v-for="(group, index) in fieldGroups" :key="group.id" class="field-group-item">
                           <div class="field-group-header">
                             <!-- 折叠/展开图标 -->
                             <el-icon @click="toggleGroupCollapse(index)" class="collapse-group-icon">
@@ -889,7 +917,7 @@ const convertToPageFormat = (backendConfig: any) => {
                             <DataEditor v-model="formData.config[group.name]" />
                           </div>
                         </div>
-                      </div>
+                      </VueDraggable>
 
                       <div v-else class="empty-groups">
                         <!-- <el-empty description="暂无字段分组，点击添加分组按钮添加" :image-size="80" /> -->
@@ -1234,6 +1262,47 @@ const convertToPageFormat = (backendConfig: any) => {
   .el-icon {
     cursor: pointer;
     margin-left: 10px;
+  }
+}
+
+// 拖拽相关样式
+.field-groups-list {
+  .field-group-item {
+    transition: all 0.2s ease;
+    cursor: move;
+    
+    &:hover {
+      background: rgba(0, 0, 0, 0.02);
+    }
+    
+    .field-group-header {
+      position: relative;
+      
+      &::before {
+        content: '⋮⋮';
+        position: absolute;
+        left: -20px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #c0c4cc;
+        font-size: 12px;
+        line-height: 1;
+        cursor: move;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+      
+      &:hover::before {
+        opacity: 1;
+      }
+    }
+  }
+  
+  .ghost {
+    opacity: 0.5;
+    background: rgba(3, 191, 138, 0.1);
+    border: 2px dashed #03bf8a;
+    transform: rotate(2deg);
   }
 }
 </style>
