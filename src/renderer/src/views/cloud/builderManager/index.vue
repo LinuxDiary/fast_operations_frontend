@@ -84,7 +84,7 @@
               </div>
               <div class="build-actions">
                 <el-button type="danger" size="small" @click.stop="handleDeleteClick(item)">删除</el-button>
-                <el-button type="success" size="small" @click.stop="handleEditClick(item)">编辑</el-button>
+                <!-- <el-button type="success" size="small" @click.stop="handleEditClick(item)">编辑</el-button> -->
                 <el-button type="primary" size="small" @click.stop="viewTaskList(item)">任务列表</el-button>
               </div>
             </div>

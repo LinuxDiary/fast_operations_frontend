@@ -81,7 +81,10 @@ try {
     // 初始化窗口相关API
     selectFile: options => ipcRenderer.invoke('select-file', options),
     loadDefaultScript: () => ipcRenderer.invoke('load-default-script'),
+    loadUpdateScript: () => ipcRenderer.invoke('load-update-script'),
     getDefaultAppPath: () => ipcRenderer.invoke('get-default-app-path'),
+    // 下载并替换内置应用包
+    downloadAppPackage: () => ipcRenderer.invoke('download-app-package'),
 
     // 执行服务器初始化
     executeServerInitialization: config => ipcRenderer.invoke('execute-server-initialization', config),
@@ -174,12 +177,12 @@ try {
 
     // 登录过期相关API
     notifyLoginExpired: () => ipcRenderer.send('login-expired'),
-    
+
     // 监听主窗口导航到登录页的事件
     onNavigateToLogin: (callback) => {
       ipcRenderer.on('navigate-to-login', callback);
     },
-    
+
     // 移除登录导航监听
     removeNavigateToLoginListener: () => {
       ipcRenderer.removeAllListeners('navigate-to-login');
