@@ -464,10 +464,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, watch, reactive, nextTick } from 'vue';
+import { ref, onMounted, onUnmounted, computed, watch, reactive, nextTick } from 'vue';
 import { ArrowDown } from '@element-plus/icons-vue';
 import { getInstanceType, ec2instance } from '@/api';
 import { VxeTable, VxeColumn, VxeToolbarInstance, VxeTableInstance, VxeTablePropTypes } from 'vxe-table';
+import type { DragConfig } from '@/types/table-drag';
 import domZIndex from 'dom-zindex';
 domZIndex.setCurrent(3000);
 
@@ -753,6 +754,8 @@ const openDialog = async () => {
     await getInstanceTypeList();
     // 恢复之前选中的状态
     restoreSelectedState();
+    // 初始化表格拖动功能
+    initDragWhenTableReady();
   }
 };
 
@@ -928,8 +931,210 @@ watch(
   { immediate: true }
 );
 
-onMounted(() => {
+// 表格横向拖动功能
+const initTableDrag = (config: DragConfig = {}) => {
+  const {
+    longPressDelay = 500,
+    dragSpeed = 1,
+    excludeSelectors = [
+      'button',
+      'input',
+      'select',
+      'textarea',
+      'a',
+      '.vxe-cell',
+      '.vxe-cell--text',
+      '.vxe-table--cell-text',
+      '.vxe-table--cell',
+      'td',
+      'th',
+      '.el-button',
+      '.el-input',
+      '.el-select',
+      '.el-checkbox',
+      '.el-radio',
+      '.vxe-checkbox',
+      '.vxe-radio',
+    ],
+  } = config;
+
+  const tableElement = tableRef.value?.$el;
+  if (!tableElement) return;
+
+  const tableBody = tableElement.querySelector('.vxe-table--body-wrapper');
+  if (!tableBody) return;
+
+  let isDragging = false;
+  let startX = 0;
+  let scrollLeft = 0;
+  let dragTimer: NodeJS.Timeout | null = null;
+
+  const handleMouseDown = (e: MouseEvent) => {
+    // 只处理左键
+    if (e.button !== 0) return;
+
+    // 检查是否点击在排除的元素上
+    const target = e.target as HTMLElement;
+    for (const selector of excludeSelectors) {
+      if (target.closest(selector)) {
+        return;
+      }
+    }
+
+    // 设置长按检测
+    dragTimer = setTimeout(() => {
+      isDragging = true;
+      tableBody.classList.add('dragging');
+      startX = e.pageX - tableBody.offsetLeft;
+      scrollLeft = tableBody.scrollLeft;
+      e.preventDefault();
+
+      // 添加全局事件监听
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+    }, longPressDelay);
+
+    // 添加临时的mouseup监听器来取消长按检测
+    document.addEventListener('mouseup', handleEarlyMouseUp, { once: true });
+  };
+
+  const handleMouseMove = (e: MouseEvent) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    const x = e.pageX - tableBody.offsetLeft;
+    const walk = (x - startX) * dragSpeed;
+    tableBody.scrollLeft = scrollLeft - walk;
+  };
+
+  const handleEarlyMouseUp = () => {
+    // 如果在长按时间内松开鼠标，取消拖动检测
+    if (dragTimer) {
+      clearTimeout(dragTimer);
+      dragTimer = null;
+    }
+  };
+
+  const handleMouseUp = () => {
+    if (dragTimer) {
+      clearTimeout(dragTimer);
+      dragTimer = null;
+    }
+
+    if (isDragging) {
+      isDragging = false;
+      tableBody.classList.remove('dragging');
+    }
+
+    // 移除全局事件监听
+    document.removeEventListener('mousemove', handleMouseMove);
+    document.removeEventListener('mouseup', handleMouseUp);
+  };
+
+  const handleMouseLeave = () => {
+    if (isDragging) {
+      isDragging = false;
+      tableBody.classList.remove('dragging');
+
+      // 移除全局事件监听
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    }
+
+    if (dragTimer) {
+      clearTimeout(dragTimer);
+      dragTimer = null;
+    }
+  };
+
+  // 绑定事件
+  tableBody.addEventListener('mousedown', handleMouseDown);
+  tableBody.addEventListener('mouseleave', handleMouseLeave);
+
+  // 清理函数
+  const cleanup = () => {
+    tableBody.removeEventListener('mousedown', handleMouseDown);
+    tableBody.removeEventListener('mouseleave', handleMouseLeave);
+    document.removeEventListener('mousemove', handleMouseMove);
+    document.removeEventListener('mouseup', handleMouseUp);
+    document.removeEventListener('mouseup', handleEarlyMouseUp);
+    if (dragTimer) {
+      clearTimeout(dragTimer);
+    }
+  };
+
+  return cleanup;
+};
+
+let dragCleanup: (() => void) | undefined;
+
+// 初始化表格拖动功能
+const initDragWhenTableReady = async () => {
+  // 等待表格渲染完成
+  await nextTick();
+  
+  // 多次尝试获取表格元素，确保表格已完全渲染
+  let attempts = 0;
+  const maxAttempts = 10;
+  
+  const tryInitDrag = () => {
+    const tableElement = tableRef.value?.$el;
+    const tableBody = tableElement?.querySelector('.vxe-table--body-wrapper');
+    
+    if (tableBody) {
+      // 表格已渲染，初始化拖动功能
+      if (dragCleanup) {
+        dragCleanup(); // 清理之前的拖动功能
+      }
+      dragCleanup = initTableDrag({
+        longPressDelay: 500,
+        dragSpeed: 1,
+        excludeSelectors: [
+          // 'button',
+          // 'input',
+          // 'select',
+          // 'textarea',
+          // 'a',
+          '.vxe-cell',
+          // '.vxe-cell--text',
+          // '.vxe-table--cell-text',
+          // '.vxe-table--cell',
+          // 'td',
+          // 'th',
+          // '.el-button',
+          // '.el-input',
+          // '.el-select',
+          // '.el-checkbox',
+          // '.el-radio',
+          // '.vxe-checkbox',
+          // '.vxe-radio',
+        ],
+      });
+      console.log('实例类型表格拖动功能已初始化');
+      return;
+    }
+    
+    attempts++;
+    if (attempts < maxAttempts) {
+      // 表格还未渲染完成，100ms后重试
+      console.log(`实例类型表格未渲染完成，第${attempts}次重试...`);
+      setTimeout(tryInitDrag, 100);
+    } else {
+      console.warn('实例类型表格拖动功能初始化失败：超过最大重试次数');
+    }
+  };
+  
+  tryInitDrag();
+};
+
+onMounted(async () => {
   // getInstanceTypeList();
+  await initDragWhenTableReady();
+});
+
+onUnmounted(() => {
+  if (dragCleanup) {
+    dragCleanup();
+  }
 });
 const clearValue = () => {
   selectedInstanceType.value = '';
@@ -952,6 +1157,20 @@ defineExpose({
       cursor: pointer;
     }
   }
+}
+
+/* 表格拖动样式 */
+:deep(.vxe-table--body-wrapper.dragging) {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+:deep(.vxe-table--body-wrapper) {
+  cursor: grab;
+}
+
+:deep(.vxe-table--body-wrapper.dragging *) {
+  pointer-events: none;
 }
 .el-form-item .el-form-item {
   margin-bottom: 12px;
