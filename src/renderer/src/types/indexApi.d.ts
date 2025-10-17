@@ -188,9 +188,40 @@ export namespace Param {
     instanceIds: string[];
   }
 
+  interface Rule {
+    fromPort?: number;
+    toPort?: number;
+    protocol?: string;
+    oldCidr?: string;
+    newCidr?: string;
+    description?: string;
+  }
+
+  interface updateSecurityGroup {
+    aws_account_id?: number;
+    rules?: Rule[];
+  }
+
   interface templateGetListRequest {
     tags?: string[];
     page?: number;
     size?: number;
+  }
+
+  interface createDnsRecordReq {
+    account_id: number;
+    zone_id: string;
+    record: { type: string; name: string; content: string; proxied: boolean };
+  }
+  interface updateDnsRecordReq {
+    account_id: number;
+    zone_id: string;
+    record_id: string;
+    record: { type: string; name: string; content: string; proxied: boolean };
+  }
+  interface deleteDnsRecordReq {
+    account_id: number;
+    zone_id: string;
+    record_id: string;
   }
 }

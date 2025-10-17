@@ -5,8 +5,8 @@ import { deepClone, ElMessageBoxConfirm } from '@/utils';
 import { useGuide } from '@/composables/useGuide';
 import { useGuideStore } from '@/stores/guide';
 import {
-  createDns,
-  updateDns,
+  // createDns,
+  // updateDns,
   getDnsDetail,
   getDomainDetail,
   getDomainRecords,
