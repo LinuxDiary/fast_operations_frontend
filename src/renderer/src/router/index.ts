@@ -83,6 +83,11 @@ const router = createRouter({
           component: () => import('@/views/logList/index.vue'),
         },
         {
+          path: '/operation',
+          name: 'operation',
+          component: () => import('@/views/operation/index.vue'),
+        },
+        {
           path: '/rustFs',
           name: 'rustFs',
           component: () => import('@/views/rustFs/index.vue'),

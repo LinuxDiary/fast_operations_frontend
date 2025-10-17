@@ -257,14 +257,14 @@ export const useMenuStore = defineStore('menu', () => {
             icon: 'resource',
           },
         },
-        {
-          path: '/version',
-          name: 'version',
-          meta: {
-            title: '版本管理',
-            icon: 'version',
-          },
-        },
+        // {
+        //   path: '/version',
+        //   name: 'version',
+        //   meta: {
+        //     title: '版本管理',
+        //     icon: 'version',
+        //   },
+        // },
         // {
         //   path:'/domainAccount',
         //   name:'domainAccount',
@@ -278,6 +278,14 @@ export const useMenuStore = defineStore('menu', () => {
           name: 'log',
           meta: {
             title: '日志管理',
+            icon: 'log',
+          },
+        },
+        {
+          path: '/operation',
+          name: 'operation',
+          meta: {
+            title: '运维服务',
             icon: 'log',
           },
         },
