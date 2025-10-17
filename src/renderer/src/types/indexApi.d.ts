@@ -183,4 +183,14 @@ export namespace Param {
     active?: boolean;
     state?: string;
   }
+
+  interface startServerRequest {
+    instanceIds: string[];
+  }
+
+  interface templateGetListRequest {
+    tags?: string[];
+    page?: number;
+    size?: number;
+  }
 }

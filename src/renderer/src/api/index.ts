@@ -3,28 +3,28 @@ import type { Param } from '../types/indexApi';
 export type * from './type';
 export { Statement, resourceSpace } from './internal';
 
-export const getTemplateList = (data: any): Promise<any> => {
-  return request.post('/template/list', data);
-};
-export const createTemlateList = (data: any): Promise<any> => {
-  return request.post('/template', data);
-};
-export const updateTemlateList = (data: any): Promise<any> => {
-  return request.post(`/template/update/${data.id}`, data);
-};
-export const deleteTemplateList = (data: any): Promise<any> => {
-  return request.post(`/template/delete/${data}`);
-};
-export const getTemplateDetail = (data: any): Promise<any> => {
-  return request.get(`/template/${data}`);
-};
-export const deleteTemplateFile = (data: any): Promise<any> => {
-  return request.post(`/template/files/delete/${data.id}`, data);
-};
-export const deleteActionButtom = (data: any): Promise<any> => {
-  return request.post(`/action-button/delete/${data}`);
-};
-export const cloneTemplate = (data: any): Promise<any> => {
+// export const getTemplateList = (data: any): Promise<any> => {
+//   return request.post('/template/list', data);
+// };
+// export const createTemlateList = (data: any): Promise<any> => {
+//   return request.post('/template', data);
+// };
+// export const updateTemlateList = (data: any): Promise<any> => {
+//   return request.post(`/template/update/${data.id}`, data);
+// };
+// export const deleteTemplateList = (data: any): Promise<any> => {
+//   return request.post(`/template/delete/${data}`);
+// };
+// export const getTemplateDetail = (data: any): Promise<any> => {
+//   return request.get(`/template/${data}`);
+// };
+// export const deleteTemplateFile = (data: any): Promise<any> => {
+//   return request.post(`/template/files/delete/${data.id}`, data);
+// };
+// export const deleteActionButtom = (data: any): Promise<any> => {
+//   return request.post(`/action-button/delete/${data}`);
+// };
+export const cloneTemplate = (data: string | number): Promise<any> => {
   return request.post(`/template/clone/${data}`);
 };
 export const cloneProject = (data: string | number): Promise<any> => {
@@ -160,18 +160,18 @@ export const getAllTags = (): Promise<any> => {
 };
 
 // 启动主机
-export const startServer = (data: any): Promise<any> => {
+export const startServer = (data: Param.startServerRequest): Promise<any> => {
   return request.post(`/ec2instance/instance/start`, data);
 };
 // 关闭主机
-export const stopServer = (data: any): Promise<any> => {
+export const stopServer = (data: Param.startServerRequest): Promise<any> => {
   return request.post(`/ec2instance/instance/stop`, data);
 };
 // 重启主机
-export const restartServer = (data: any): Promise<any> => {
+export const restartServer = (data: Param.startServerRequest): Promise<any> => {
   return request.post(`/ec2instance/instance/reboot`, data);
 };
-export const terminateServer = (data: any): Promise<any> => {
+export const terminateServer = (data: Param.startServerRequest): Promise<any> => {
   return request.post(`/ec2instance/instance/terminate`, data);
 };
 
@@ -484,7 +484,7 @@ export const account = {
   },
 };
 export const template = {
-  getList: (data: any): Promise<any> => {
+  getList: (data: Param.templateGetListRequest): Promise<any> => {
     return request.post('/template/list', data);
   },
   create: (data: any): Promise<any> => {
