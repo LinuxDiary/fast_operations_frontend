@@ -244,7 +244,7 @@ import editDns from './edit.vue';
 import detailDns from './detail.vue';
 import DnsRecordDialog from './DnsRecordDialog.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { getDnsList, deleteDns } from '@/api';
+// import { getDnsList, deleteDns } from '@/api';
 import { cloudflare } from '@/api/index';
 import SelectAccount from '@/components/selectAccount/index.vue';
 import { searchParams } from '@/utils';
@@ -359,19 +359,19 @@ const updateDnsHandler = (row: DnsDomain) => {
  * 删除域名解析记录
  * @param id 记录ID
  */
-const handleDelete = async (id: number) => {
-  await ElMessageBox.confirm('确定要删除吗?', '删除提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  });
+// const handleDelete = async (id: number) => {
+//   await ElMessageBox.confirm('确定要删除吗?', '删除提示', {
+//     confirmButtonText: '确定',
+//     cancelButtonText: '取消',
+//     type: 'warning',
+//   });
 
-  try {
-    await deleteDns(id);
-    ElMessage.success('删除成功');
-    getData();
-  } catch (error) {}
-};
+//   try {
+//     await deleteDns(id);
+//     ElMessage.success('删除成功');
+//     getData();
+//   } catch (error) {}
+// };
 
 /**
  * 编辑页面关闭回调

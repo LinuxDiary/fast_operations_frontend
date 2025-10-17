@@ -39,6 +39,14 @@ export namespace Param {
     uuid?: string;
     params?: Record<string, string>;
   }
+  interface projectGetListResponse {
+    name?: string;
+    id?: number;
+    tags?: string[];
+    page?: number;
+    size?: number;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
   interface createProjectRequest {
     name: string;
     config?: ConfigItem[];
@@ -58,7 +66,6 @@ export namespace Param {
     tags?: string[];
     all?: boolean;
     name?: string;
-    order?: Order;
     page?: number;
     size?: number;
     order?: Record<string, 'ASC' | 'DESC'>;
@@ -98,6 +105,31 @@ export namespace Param {
     cloud_name?: string;
     cloud_params?: CloudParam[];
     tags?: string[];
+  }
+  interface scriptGetListReq {
+    name?: string;
+    script_type?: string;
+    tags?: string[];
+    page?: number;
+    size?: number;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
+
+  interface scriptCreateReq {
+    id?: number;
+    name?: string;
+    script_type?: string;
+    description?: string;
+    cmd?: string;
+    form_str?: string;
+    cloud_name?: string;
+    cloud_params?: CloudParam[];
+    tags?: string[];
+    version?: number;
+    env?: string;
+    work_dir?: string;
+    local?: boolean;
+    config_file_name?: string;
   }
   interface LoginRequest {
     username: string;
@@ -182,5 +214,179 @@ export namespace Param {
     sort?: Record<string, 'ASC' | 'DESC'>;
     active?: boolean;
     state?: string;
+  }
+
+  interface startServerRequest {
+    instanceIds: string[];
+  }
+
+  interface Rule {
+    fromPort?: number;
+    toPort?: number;
+    protocol?: string;
+    oldCidr?: string;
+    newCidr?: string;
+    description?: string;
+  }
+
+  interface updateSecurityGroup {
+    aws_account_id?: number;
+    rules?: Rule[];
+  }
+
+  interface taskGetListReq {
+    page?: number;
+    pageSize?: number;
+    task_name?: string;
+    description?: string;
+    category?: string;
+    tags?: string[];
+    script_id?: number;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
+
+  interface ScriptItem {
+    script_id?: number;
+    order?: number;
+  }
+
+  interface taskCreateReq {
+    task_name?: string;
+    description?: string;
+    category?: string;
+    tags?: string[];
+    scripts?: ScriptItem[];
+    extra?: Record<string, any>;
+  }
+  interface taskUpdateReq extends taskCreateReq {
+    task_id: string | number;
+  }
+
+  interface accountGetListReq {
+    name?: string;
+    type?: string;
+    email?: string;
+    region?: string;
+    access_key_id?: string;
+    tags?: string[];
+    page?: number;
+    page_size?: number;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
+
+  interface accountCreateReq {
+    name?: string;
+    type?: string;
+    email?: string;
+    region?: string;
+    access_key_id?: string;
+    secret_access_key?: string;
+    token?: string;
+    cfid?: string;
+    tags?: string[];
+    extra_info?: string;
+  }
+  interface accountUpdateReq extends accountCreateReq {
+    id: string | number;
+  }
+
+  interface templateGetListRequest {
+    tags?: string[];
+    page?: number;
+    size?: number;
+  }
+
+  interface createDnsRecordReq {
+    account_id: number;
+    zone_id: string;
+    record: { type: string; name: string; content: string; proxied: boolean };
+  }
+  interface updateDnsRecordReq {
+    account_id: number;
+    zone_id: string;
+    record_id: string;
+    record: { type: string; name: string; content: string; proxied: boolean };
+  }
+  interface deleteDnsRecordReq {
+    account_id: number;
+    zone_id: string;
+    record_id: string;
+  }
+
+  interface cloudflareGetListReq {
+    page?: number;
+    size?: number;
+    name?: string;
+    remark?: string;
+  }
+
+  interface cronJobGetListReq {
+    task_name?: string;
+    status?: string;
+    enabled?: boolean;
+    type?: string;
+    scheduleType?: string;
+    tags?: string[];
+    page?: number;
+    pageSize?: number;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
+
+  interface ScriptJob {
+    id?: number;
+    order?: number;
+  }
+  interface cronJobCreateReq {
+    task_name?: string;
+    description?: string;
+    type?: string;
+    schedule_type?: string;
+    schedule_config?: string;
+    enabled?: boolean;
+    tags?: string[];
+    retry_count?: number;
+    timeout?: number;
+    host_ids?: number[];
+    notify_on_failure?: boolean;
+    scripts?: ScriptJob[];
+  }
+
+  interface securityGetListReq {
+    aws_account_id?: number;
+    name?: string;
+    type?: number;
+    project_id?: number[];
+    tags?: string[];
+    page?: number;
+    pageSize?: number;
+    active?: boolean;
+    vpc_id?: string;
+    keyword?: string;
+    description?: string;
+    order?: Record<string, 'ASC' | 'DESC'>;
+    region?: string;
+  }
+
+  interface RuleSecurity {
+    fromPort?: number;
+    toPort?: number;
+    protocol?: string;
+    newCidr?: string;
+    description?: string;
+    userIdGroupPairs?: boolean;
+  }
+
+  interface securityCreateReq {
+    name?: string;
+    description?: string;
+    vpcId?: string;
+    rules?: RuleSecurity[];
+    tags?: string[];
+    type?: number;
+    project_id?: number[];
+  }
+
+  interface securityUpdateReq extends securityCreateReq {
+    id: string | number;
   }
 }

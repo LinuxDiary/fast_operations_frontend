@@ -858,6 +858,7 @@ const convertToPageFormat = (backendConfig: any) => {
                         :animation="150"
                         ghostClass="ghost"
                         class="field-groups-list"
+                        handle=".field-group-header"
                         @update:modelValue="handleGroupDragUpdate"
                         item-key="id"
                       >

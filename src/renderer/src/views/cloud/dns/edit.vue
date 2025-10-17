@@ -5,15 +5,15 @@ import { deepClone, ElMessageBoxConfirm } from '@/utils';
 import { useGuide } from '@/composables/useGuide';
 import { useGuideStore } from '@/stores/guide';
 import {
-  createDns,
-  updateDns,
+  // createDns,
+  // updateDns,
   getDnsDetail,
   getDomainDetail,
   getDomainRecords,
   createDnsRecord,
-  deleteDnsRecord,
-  updateDnsRecord,
-  toggleDnsRecordStatus,
+  // deleteDnsRecord,
+  // updateDnsRecord,
+  // toggleDnsRecordStatus,
 } from '@/api';
 import { account, cloudflare } from '@/api';
 
@@ -225,20 +225,20 @@ const handleConfirm = async () => {
     console.log(error);
   }
 };
-const handleDelete = async (row: any) => {
-  await ElMessageBox.confirm('确定要删除吗?', '删除提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  });
-  const res = await deleteDnsRecord(dnsData.value.ym, row.id);
-  if (res.success) {
-    ElMessage.success('删除成功');
-    getDomainRecordList();
-  } else {
-    ElMessage.error(res.message);
-  }
-};
+// const handleDelete = async (row: any) => {
+//   await ElMessageBox.confirm('确定要删除吗?', '删除提示', {
+//     confirmButtonText: '确定',
+//     cancelButtonText: '取消',
+//     type: 'warning',
+//   });
+//   const res = await deleteDnsRecord(dnsData.value.ym, row.id);
+//   if (res.success) {
+//     ElMessage.success('删除成功');
+//     getDomainRecordList();
+//   } else {
+//     ElMessage.error(res.message);
+//   }
+// };
 
 const isEditRecord = ref(false);
 const handleEditRecords = (row: any) => {
@@ -322,33 +322,33 @@ const handleAddButtonClick = () => {
 
 const dnsFormData = ref<any>({});
 
-const handleAddConfirmClick = async () => {
-  const valid = await formRef.value.validate((valid: any) => valid);
-  if (!valid) return;
-  try {
-    if (isEditRecord.value) {
-      // TODO: 编辑记录
-      const { data } = await updateDnsRecord(dnsData.value.ym, dnsFormData.value);
-      console.log(data);
-      if (data.message.includes('成功')) {
-        ElMessage.success('修改记录成功');
-        showAddBox.value = false;
-        getDomainRecordList();
-      } else {
-        ElMessage.error(data.message);
-      }
-      return;
-    }
-    const { data } = await createDnsRecord(dnsData.value.ym, dnsFormData.value);
-    if (data.message.includes('成功')) {
-      ElMessage.success('添加记录成功');
-      showAddBox.value = false;
-      getDomainRecordList();
-    } else {
-      ElMessage.error(data.message);
-    }
-  } catch (error) {}
-};
+// const handleAddConfirmClick = async () => {
+//   const valid = await formRef.value.validate((valid: any) => valid);
+//   if (!valid) return;
+//   try {
+//     if (isEditRecord.value) {
+//       // TODO: 编辑记录
+//       const { data } = await updateDnsRecord(dnsData.value.ym, dnsFormData.value);
+//       console.log(data);
+//       if (data.message.includes('成功')) {
+//         ElMessage.success('修改记录成功');
+//         showAddBox.value = false;
+//         getDomainRecordList();
+//       } else {
+//         ElMessage.error(data.message);
+//       }
+//       return;
+//     }
+//     const { data } = await createDnsRecord(dnsData.value.ym, dnsFormData.value);
+//     if (data.message.includes('成功')) {
+//       ElMessage.success('添加记录成功');
+//       showAddBox.value = false;
+//       getDomainRecordList();
+//     } else {
+//       ElMessage.error(data.message);
+//     }
+//   } catch (error) {}
+// };
 
 /**
  * 搜索DNS记录
@@ -378,17 +378,17 @@ const handleClearSearch = () => {
   dnsData.value.username = '';
   filteredDomainRecords.value = domainRecords.value;
 };
-const handleSwitchChange = async (record: any) => {
-  console.log(record);
-  const { data } = await toggleDnsRecordStatus(dnsData.value.ym, record);
-  if (data.message.includes('成功')) {
-    ElMessage.success('修改记录状态成功');
-    // getDomainRecordList();
-  } else {
-    record.zt = record.enabled ? 1 : 0;
-    // ElMessage.error(data.message);
-  }
-};
+// const handleSwitchChange = async (record: any) => {
+//   console.log(record);
+//   const { data } = await toggleDnsRecordStatus(dnsData.value.ym, record);
+//   if (data.message.includes('成功')) {
+//     ElMessage.success('修改记录状态成功');
+//     // getDomainRecordList();
+//   } else {
+//     record.zt = record.enabled ? 1 : 0;
+//     // ElMessage.error(data.message);
+//   }
+// };
 
 const awsAccountList = ref<any[]>([]);
 const getAwsAccountListDate = async () => {
