@@ -59,6 +59,13 @@
           </template>
         </el-table-column>
         <el-table-column prop="aws_account_name" label="账号名"></el-table-column>
+        <el-table-column prop="has_secret" label="是否有密钥">
+          <template #default="{ row }">
+            <el-tag :type="row.has_secret ? 'success' : 'danger'">
+              {{ row.has_secret ? '是' : '否' }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="操作" :width="220" fixed="right">
           <template #default="{ row }">
             <div class="project-operation-buttons">

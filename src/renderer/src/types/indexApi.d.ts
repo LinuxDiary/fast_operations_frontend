@@ -58,7 +58,6 @@ export namespace Param {
     tags?: string[];
     all?: boolean;
     name?: string;
-    order?: Order;
     page?: number;
     size?: number;
     order?: Record<string, 'ASC' | 'DESC'>;
@@ -98,6 +97,31 @@ export namespace Param {
     cloud_name?: string;
     cloud_params?: CloudParam[];
     tags?: string[];
+  }
+  interface scriptGetListReq {
+    name?: string;
+    script_type?: string;
+    tags?: string[];
+    page?: number;
+    size?: number;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
+
+  interface scriptCreateReq {
+    id?: number;
+    name?: string;
+    script_type?: string;
+    description?: string;
+    cmd?: string;
+    form_str?: string;
+    cloud_name?: string;
+    cloud_params?: CloudParam[];
+    tags?: string[];
+    version?: number;
+    env?: string;
+    work_dir?: string;
+    local?: boolean;
+    config_file_name?: string;
   }
   interface LoginRequest {
     username: string;
@@ -202,6 +226,62 @@ export namespace Param {
     rules?: Rule[];
   }
 
+  interface taskGetListReq {
+    page?: number;
+    pageSize?: number;
+    task_name?: string;
+    description?: string;
+    category?: string;
+    tags?: string[];
+    script_id?: number;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
+
+  interface ScriptItem {
+    script_id?: number;
+    order?: number;
+  }
+
+  interface taskCreateReq {
+    task_name?: string;
+    description?: string;
+    category?: string;
+    tags?: string[];
+    scripts?: ScriptItem[];
+    extra?: Record<string, any>;
+  }
+  interface taskUpdateReq extends taskCreateReq {
+    task_id: string | number;
+  }
+
+  interface accountGetListReq {
+    name?: string;
+    type?: string;
+    email?: string;
+    region?: string;
+    access_key_id?: string;
+    tags?: string[];
+    page?: number;
+    page_size?: number;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
+
+  interface accountCreateReq {
+    name?: string;
+    type?: string;
+    email?: string;
+    region?: string;
+    access_key_id?: string;
+    secret_access_key?: string;
+    token?: string;
+    cfid?: string;
+    tags?: string[];
+    extra_info?: string;
+  }
+  interface accountUpdateReq extends accountCreateReq {
+    id: string | number;
+  }
+
   interface templateGetListRequest {
     tags?: string[];
     page?: number;
@@ -223,5 +303,12 @@ export namespace Param {
     account_id: number;
     zone_id: string;
     record_id: string;
+  }
+
+  interface cloudflareGetListReq {
+    page?: number;
+    size?: number;
+    name?: string;
+    remark?: string;
   }
 }

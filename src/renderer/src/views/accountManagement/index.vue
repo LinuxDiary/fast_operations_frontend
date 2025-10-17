@@ -179,7 +179,7 @@ const handleDeleteClick = (row: any) => {
     type: 'warning',
   })
     .then(async () => {
-      await account.delete(row);
+      await account.delete(row.id);
       getData();
     })
     .catch(() => {

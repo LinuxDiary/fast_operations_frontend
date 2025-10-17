@@ -434,53 +434,53 @@ export const mapToServer = (data: { ids: string[] | number[] }): Promise<any> =>
 };
 
 export const script = {
-  getList: (data: any): Promise<any> => {
+  getList: (data: Param.scriptGetListReq): Promise<any> => {
     return request.post('/action-script/list', data);
   },
-  create: (data: any): Promise<any> => {
+  create: (data: Param.scriptCreateReq): Promise<any> => {
     return request.post('/action-script', data);
   },
   update: (data: Param.updateScriptRequest): Promise<any> => {
     return request.post('/action-script/update/' + data.id, data);
   },
-  delete: (data: any): Promise<any> => {
+  delete: (data: { ids: string[] | number[] }): Promise<any> => {
     return request.post('/action-script/delete-many', data);
   },
-  detail: (data: any): Promise<any> => {
+  detail: (data: string): Promise<any> => {
     return request.get('/action-script/' + data);
   },
 };
 
 export const task = {
-  getList: (data: any): Promise<any> => {
+  getList: (data: Param.taskGetListReq): Promise<any> => {
     return request.post('/script-tasks/list', data);
   },
-  create: (data: any): Promise<any> => {
+  create: (data: Param.taskCreateReq): Promise<any> => {
     return request.post('/script-tasks/create', data);
   },
-  update: (data: any): Promise<any> => {
+  update: (data: Param.taskUpdateReq): Promise<any> => {
     return request.post(`/script-tasks/update/${data.task_id}`, data);
   },
-  delete: (data: any): Promise<any> => {
+  delete: (data: string | number): Promise<any> => {
     return request.post(`/script-tasks/delete/${data}`);
   },
-  detail: (data: any): Promise<any> => {
+  detail: (data: { task_id: string | number }): Promise<any> => {
     return request.post(`/script-tasks/detail/${data.task_id}`);
   },
 };
 
 export const account = {
-  getList: (data?: any): Promise<any> => {
+  getList: (data?: Param.accountGetListReq): Promise<any> => {
     return request.post('/account/list', data);
   },
-  create: (data: any): Promise<any> => {
+  create: (data: Param.accountCreateReq): Promise<any> => {
     return request.post('/account/create', data);
   },
-  update: (data: any): Promise<any> => {
+  update: (data: Param.accountUpdateReq): Promise<any> => {
     return request.post('/account/update/' + data.id, data);
   },
-  delete: (data: any): Promise<any> => {
-    return request.post('/account/delete/' + data.id, data);
+  delete: (data: string | number): Promise<any> => {
+    return request.post('/account/delete/' + data);
   },
 };
 export const template = {
@@ -768,11 +768,11 @@ export const builder = {
 // 域名解析新接口
 export const cloudflare = {
   // 创建域名
-  createDomain: (data: any): Promise<any> => {
+  createDomain: (data: { account_id: string | number; name: string }): Promise<any> => {
     return request.post('/cloudflare/domain/create', data);
   },
   // 刷新账户信息
-  refreshAccount: (account_id: any): Promise<any> => {
+  refreshAccount: (account_id: string | number): Promise<any> => {
     return request.post(`/cloudflare/refresh/account/${account_id}`);
   },
   // 创建DNS记录
@@ -788,7 +788,7 @@ export const cloudflare = {
     return request.post(`/cloudflare/dns/update`, data);
   },
   // 获取域名列表
-  getList: (data: any): Promise<any> => {
+  getList: (data: Param.cloudflareGetListReq): Promise<any> => {
     return request.post('/cloudflare/domains/list', data);
   },
   // // 列出账户
@@ -800,7 +800,7 @@ export const cloudflare = {
   //   return request.post(`/cloudflare/account/delete`, data);
   // },
   // // 获取Cloudflare账户详情
-  getCloudflareDetail: (data: any): Promise<any> => {
+  getCloudflareDetail: (data: { cfid: string }): Promise<any> => {
     return request.post(`/cloudflare/account/detail`, data);
   },
 };
