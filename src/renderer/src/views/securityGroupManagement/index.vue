@@ -181,7 +181,7 @@ const handleDeleteClick = (row: any) => {
     .then(async () => {
       tableLoading.value = true;
       try {
-        await security.delete(row);
+        await security.delete(row.aws_account_id, row.group_id);
         ElMessage.success('删除成功');
         getData();
       } finally {

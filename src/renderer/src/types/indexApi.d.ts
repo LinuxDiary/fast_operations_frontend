@@ -39,6 +39,14 @@ export namespace Param {
     uuid?: string;
     params?: Record<string, string>;
   }
+  interface projectGetListResponse {
+    name?: string;
+    id?: number;
+    tags?: string[];
+    page?: number;
+    size?: number;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
   interface createProjectRequest {
     name: string;
     config?: ConfigItem[];
@@ -310,5 +318,75 @@ export namespace Param {
     size?: number;
     name?: string;
     remark?: string;
+  }
+
+  interface cronJobGetListReq {
+    task_name?: string;
+    status?: string;
+    enabled?: boolean;
+    type?: string;
+    scheduleType?: string;
+    tags?: string[];
+    page?: number;
+    pageSize?: number;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
+
+  interface ScriptJob {
+    id?: number;
+    order?: number;
+  }
+  interface cronJobCreateReq {
+    task_name?: string;
+    description?: string;
+    type?: string;
+    schedule_type?: string;
+    schedule_config?: string;
+    enabled?: boolean;
+    tags?: string[];
+    retry_count?: number;
+    timeout?: number;
+    host_ids?: number[];
+    notify_on_failure?: boolean;
+    scripts?: ScriptJob[];
+  }
+
+  interface securityGetListReq {
+    aws_account_id?: number;
+    name?: string;
+    type?: number;
+    project_id?: number[];
+    tags?: string[];
+    page?: number;
+    pageSize?: number;
+    active?: boolean;
+    vpc_id?: string;
+    keyword?: string;
+    description?: string;
+    order?: Record<string, 'ASC' | 'DESC'>;
+    region?: string;
+  }
+
+  interface RuleSecurity {
+    fromPort?: number;
+    toPort?: number;
+    protocol?: string;
+    newCidr?: string;
+    description?: string;
+    userIdGroupPairs?: boolean;
+  }
+
+  interface securityCreateReq {
+    name?: string;
+    description?: string;
+    vpcId?: string;
+    rules?: RuleSecurity[];
+    tags?: string[];
+    type?: number;
+    project_id?: number[];
+  }
+
+  interface securityUpdateReq extends securityCreateReq {
+    id: string | number;
   }
 }
