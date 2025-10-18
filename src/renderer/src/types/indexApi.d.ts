@@ -389,4 +389,234 @@ export namespace Param {
   interface securityUpdateReq extends securityCreateReq {
     id: string | number;
   }
+  interface securityupdateRuleReq {
+    aws_account_id?: number;
+    group_id?: string | number;
+    rules?: RuleSecurity[];
+  }
+
+  interface integrationGetListReq {
+    page?: number;
+    pageSize?: number;
+    keyword?: string;
+  }
+  interface integrationCreateReq {
+    isc_id?: string;
+    isc_name?: string;
+    isc_type?: string;
+    isc_config?: Record<string, unknown>;
+    isc_enabled?: boolean;
+    isc_description?: string;
+    isc_config_form?: string;
+  }
+  interface integrationUpdateReq extends integrationCreateReq {
+    id: string | number;
+  }
+
+  interface startUpGetListReq {
+    name?: string;
+    tags?: string[];
+    page?: number;
+    pageSize?: number;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
+  interface startUpCreateReq {
+    name?: string;
+    description?: string;
+    tags?: string[];
+    scripts?: {
+      _uuid?: string;
+      task_id?: string;
+      script_id?: number;
+      params?: Record<string, string>;
+      hosts?: number[];
+      cloud_hosts?: number[];
+      index?: number;
+      remark?: string;
+      name?: string;
+    }[];
+    config?: {
+      script_id?: number;
+      uuid?: string;
+      params?: Record<string, string>;
+    }[];
+  }
+
+  interface startUpUpdateReq extends startUpCreateReq {
+    id: string | number;
+  }
+
+  interface ec2instanceCreateReq {
+    account_id?: number;
+    name?: string;
+    image_id?: string;
+    image_des?: string;
+    instance_type?: string;
+    min_count?: number;
+    max_count?: number;
+    key_id?: number;
+    security_group_ids?: number[];
+    subnet_id?: number;
+    tags?: string[];
+    ssdOptions?: {
+      size?: number;
+      type?: Record<string, unknown>;
+      iops?: number;
+      throughput?: number;
+      deleteOnTermination?: boolean;
+      deviceName?: string;
+    }[];
+    boot_task_id?: number;
+  }
+  interface ec2instanceGetListReq {
+    page?: number;
+    size?: number;
+    account_id?: number;
+    email?: string;
+    name?: string;
+    aws_name?: string;
+    tags?: string[];
+    ip?: string;
+    sort?: {
+      key?: string;
+      sort?: 'ASC' | 'DESC';
+    }[];
+    active?: boolean;
+    state?: string;
+  }
+  interface ec2instanceGetDiskDetailReq {
+    account_id: string | number;
+    volumeIds: string[];
+  }
+
+  interface ec2instanceListFilesReq {
+    instanceId?: string;
+    path?: string;
+    recursive?: boolean;
+  }
+
+  interface ec2instanceGetFileListReq {
+    path?: string;
+    host_id?: string | number;
+    instanceId?: string | number;
+    recursive?: boolean;
+  }
+
+  interface ec2instanceSyncFilesReq {
+    instanceId?: string;
+    hostIds?: number[];
+    sourcePath?: string;
+    targetPath?: string;
+    filterRegex?: string;
+    overwrite?: boolean;
+    recursive?: boolean;
+  }
+
+  interface ec2instanceAdjustVolumeSizeReq {
+    volumeId?: string;
+    newSize?: number;
+    aws_account_id?: number;
+  }
+  interface ec2instanceCreateByTemplateReq {
+    template_id?: number;
+    aws_account_id?: number;
+    count?: number;
+    boot_task_id?: number;
+    subnet_id?: number;
+    key_id?: number;
+    name?: string;
+    tags?: string[];
+    ssd_size?: number;
+  }
+  interface hostTemplateGetListReq {
+    name?: string;
+    instance_type?: string;
+    page?: number;
+    page_size?: number;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
+  interface hostTemplateCreateReq {
+    name?: string;
+    image_id?: string;
+    image_des?: string;
+    instance_type?: Record<string, unknown>;
+    ssd_size?: number;
+    tags?: string[];
+    min_count?: number;
+  }
+  interface hostTemplateUpdateReq extends hostTemplateCreateReq {
+    id: string | number;
+  }
+
+  interface versionGetListReq {
+    id?: number;
+    page?: number;
+    pageSize?: number;
+    available?: boolean;
+    version?: string;
+    order?: Record<string, 'ASC' | 'DESC'>;
+  }
+  interface versionCreateReq {
+    version?: string;
+    available?: boolean;
+    rs_id?: string;
+    desc?: string;
+    file_path?: string;
+    ports?: any[];
+    secret_filename?: string;
+    passwd?: string;
+  }
+  interface versionUpdateReq extends versionCreateReq {
+    id: string | number;
+  }
+  interface builderGetListReq {
+    page?: number;
+    pageSize?: number;
+    name?: string;
+  }
+  interface builderCreateReq {
+    name?: string;
+    url?: string;
+    self_url?: string;
+    description?: string;
+    api_key?: string;
+  }
+  interface builderUpdateReq {
+    builder_id?: number;
+    active?: boolean;
+    api_key?: string;
+    name?: string;
+    description?: string;
+  }
+  interface builderAddTaskReq {
+    builder_id?: number;
+    task_type?: string;
+    task_params?: Record<string, unknown>;
+  }
+  interface builderReportReq {
+    hostname?: string;
+    os?: string;
+    ip?: string;
+    remark?: string;
+    cpu?: number;
+    cpuCores?: number;
+    memory?: number;
+    disk?: number;
+    clientId?: string;
+  }
+  interface builderLogReq {
+    task_id?: string;
+    log?: string;
+    cmd?: string;
+    start_time?: number;
+    std?: string;
+    client_id?: string;
+    complete?: boolean;
+  }
+  interface builderTaskListReq {
+    page?: number;
+    pageSize?: number;
+    builder_id?: number;
+    status?: number;
+  }
 }
