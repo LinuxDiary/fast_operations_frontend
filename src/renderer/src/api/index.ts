@@ -584,63 +584,63 @@ export const vpc = {
   },
 };
 export const integration = {
-  getList: (data: any): Promise<any> => {
+  getList: (data: Param.integrationGetListReq): Promise<any> => {
     return request.post('/integration/list', data);
   },
-  create: (data: any): Promise<any> => {
+  create: (data: Param.integrationCreateReq): Promise<any> => {
     return request.post('/integration/create', data);
   },
-  update: (data: any): Promise<any> => {
+  update: (data: Param.integrationUpdateReq): Promise<any> => {
     return request.post('/integration/update/' + data.isc_id, data);
   },
-  delete: (data: any): Promise<any> => {
+  delete: (data: string | number): Promise<any> => {
     return request.post('/integration/delete/' + data);
   },
-  detail: (data: any): Promise<any> => {
+  detail: (data: string | number): Promise<any> => {
     return request.post('/integration/detail/' + data);
   },
 };
 export const startUp = {
-  getList: (data: any): Promise<any> => {
+  getList: (data: Param.startUpGetListReq): Promise<any> => {
     return request.post('/startup-task/list', data);
   },
-  create: (data: any): Promise<any> => {
+  create: (data: Param.startUpCreateReq): Promise<any> => {
     return request.post('/startup-task', data);
   },
-  update: (data: any): Promise<any> => {
+  update: (data: Param.startUpUpdateReq): Promise<any> => {
     return request.post('/startup-task/update/' + data.id, data);
   },
-  delete: (data: any): Promise<any> => {
-    return request.post('/startup-task/delete/' + data.id, data);
+  delete: (id: string | number): Promise<any> => {
+    return request.post('/startup-task/delete/' + id);
   },
-  details: (data: any): Promise<any> => {
-    return request.get('/startup-task/details/' + data.id);
+  details: (id: string | number): Promise<any> => {
+    return request.get('/startup-task/details/' + id);
   },
 };
 export const ec2instance = {
-  create: (data: any): Promise<any> => {
+  create: (data: Param.ec2instanceCreateReq): Promise<any> => {
     return request.post('/ec2instance', data);
   },
-  getList: (data: any): Promise<any> => {
+  getList: (data: Param.ec2instanceGetListReq): Promise<any> => {
     return request.post('/ec2instance/list', data);
   },
-  enableSsh: (data: any): Promise<any> => {
+  enableSsh: (data: { instanceIds: number[] }): Promise<any> => {
     return request.post('/ec2instance/instance/enable-ssh', data);
   },
-  disableSsh: (data: any): Promise<any> => {
+  disableSsh: (data: { instanceIds: number[] }): Promise<any> => {
     return request.post('/ec2instance/instance/disable-ssh', data);
   },
-  runTask: (data: any): Promise<any> => {
+  runTask: (data: { instanceIds: number[]; taskId: string }): Promise<any> => {
     return request.post('/ec2instance/instance/run-task', data);
   },
-  getDiskDetail: (data: any): Promise<any> => {
+  getDiskDetail: (data: Param.ec2instanceGetDiskDetailReq): Promise<any> => {
     return request.post(`/ec2instance/volume/details/${data.account_id}`, data);
   },
-  listFiles: (data: any): Promise<any> => {
+  listFiles: (data: Param.ec2instanceListFilesReq): Promise<any> => {
     return request.post('/ec2instance/ec2instance/listFiles', data);
   },
   // 服务器获取文件列表
-  getFileList: (data: any): Promise<any> => {
+  getFileList: (data: Param.ec2instanceGetFileListReq): Promise<any> => {
     return request.post('/host/listFiles', data);
   },
   // 服务器上传文件
@@ -659,28 +659,31 @@ export const ec2instance = {
       },
     });
   },
-  syncFiles: (data: any): Promise<any> => {
+  syncFiles: (data: Param.ec2instanceSyncFilesReq): Promise<any> => {
     return request.post('/ec2instance/ec2instance/syncFiles', data);
   },
-  adjustVolumeSize: (data: any): Promise<any> => {
+  adjustVolumeSize: (data: Param.ec2instanceAdjustVolumeSizeReq): Promise<any> => {
     return request.post('/ec2instance/ec2instance/volumn/adjust', data);
   },
-  instanceDetail: (data: any): Promise<any> => {
+  instanceDetail: (data: { instanceId: string | number }): Promise<any> => {
     return request.get(`/ec2instance/instance/${data.instanceId}`);
   },
-  toTemplate: (data: any): Promise<any> => {
+  toTemplate: (data: { id: string | number; name: string }): Promise<any> => {
     return request.post(`/ec2instance/instance/to-template/${data.id}`, data);
   },
-  modifySecurityGroups: (data: any): Promise<any> => {
+  modifySecurityGroups: (data: {
+    instanceId: string | number;
+    securityGroupIds: string[] | number[];
+  }): Promise<any> => {
     return request.post('/ec2instance/instance/edit-security-group', data);
   },
-  createByTemplate: (data: any): Promise<any> => {
+  createByTemplate: (data: Param.ec2instanceCreateByTemplateReq): Promise<any> => {
     return request.post('/ec2instance/instance/create-by-template', data);
   },
-  instanceTypeDetail: (data: any): Promise<any> => {
+  instanceTypeDetail: (data: string): Promise<any> => {
     return request.post(`/ec2instance/instance/type/details/${data}`);
   },
-  imageDetail: (data: any): Promise<any> => {
+  imageDetail: (data: { image_des: string }): Promise<any> => {
     return request.post(`/ec2instance/image/details/desc`, data);
   },
   syncImage: (): Promise<any> => {
@@ -690,19 +693,19 @@ export const ec2instance = {
   },
 };
 export const hostTemplate = {
-  getList: (data: any): Promise<any> => {
+  getList: (data: Param.hostTemplateGetListReq): Promise<any> => {
     return request.post('/cloud-template/list', data);
   },
-  create: (data: any): Promise<any> => {
+  create: (data: Param.hostTemplateCreateReq): Promise<any> => {
     return request.post('/cloud-template', data);
   },
-  update: (data: any): Promise<any> => {
+  update: (data: Param.hostTemplateUpdateReq): Promise<any> => {
     return request.post('/cloud-template/updata/' + data.id, data);
   },
-  delete: (data: any): Promise<any> => {
+  delete: (data: string): Promise<any> => {
     return request.post('/cloud-template/delete/' + data);
   },
-  detail: (data: any): Promise<any> => {
+  detail: (data: string): Promise<any> => {
     return request.post(`/cloud-template/${data}`);
   },
 };
@@ -712,57 +715,57 @@ export const thirdData = {
   },
 };
 export const version = {
-  getList: (data: any): Promise<any> => {
+  getList: (data: Param.versionGetListReq): Promise<any> => {
     return request.post('/client-version/list', data);
   },
-  create: (data: any): Promise<any> => {
+  create: (data: Param.versionCreateReq): Promise<any> => {
     return request.post('/client-version', data);
   },
-  update: (data: any): Promise<any> => {
+  update: (data: Param.versionUpdateReq): Promise<any> => {
     return request.post('/client-version/update/' + data.id, data);
   },
-  needUpdate: (data: any): Promise<any> => {
+  needUpdate: (data: { version: string }): Promise<any> => {
     return request.post('/client-version/need-update', data);
   },
-  detail: (data: any): Promise<any> => {
+  detail: (data: string | number): Promise<any> => {
     return request.get('/client-version/details/' + data);
   },
-  delete: (data: any): Promise<any> => {
+  delete: (data: string | number): Promise<any> => {
     return request.post('/client-version/delete/' + data);
   },
 };
 export const builder = {
-  getList: (data: any): Promise<any> => {
+  getList: (data: Param.builderGetListReq): Promise<any> => {
     return request.post('/builder/builder/list', data);
   },
-  create: (data: any): Promise<any> => {
+  create: (data: Param.builderCreateReq): Promise<any> => {
     return request.post('/builder/addBuilder', data);
   },
-  update: (data: any): Promise<any> => {
+  update: (data: Param.builderUpdateReq): Promise<any> => {
     return request.post('/builder/update/builder/info', data);
   },
-  delete: (data: any): Promise<any> => {
-    return request.post('/builder/remove/' + data.id, data);
+  delete: (data: { id: string | number }): Promise<any> => {
+    return request.post('/builder/remove/' + data.id);
   },
-  detail: (data: any): Promise<any> => {
+  detail: (data: { id: string | number }): Promise<any> => {
     return request.get('/builder/builder/details/' + data.id);
   },
-  addTask: (data: any): Promise<any> => {
+  addTask: (data: Param.builderAddTaskReq): Promise<any> => {
     return request.post('/builder/addTask', data);
   },
-  upload: (data: any): Promise<any> => {
-    return request.post('/builder/upload', data);
-  },
-  report: (data: any): Promise<any> => {
+  // upload: (data: any): Promise<any> => {
+  //   return request.post('/builder/upload', data);
+  // },
+  report: (data: Param.builderReportReq): Promise<any> => {
     return request.post('/builder/report', data);
   },
-  log: (data: any): Promise<any> => {
+  log: (data: Param.builderLogReq): Promise<any> => {
     return request.post('/builder/log', data);
   },
-  taskList: (data: any): Promise<any> => {
+  taskList: (data: Param.builderTaskListReq): Promise<any> => {
     return request.post('/builder/tasks/list', data);
   },
-  stopTask: (data: any): Promise<any> => {
+  stopTask: (data: { task_id: string | number; builder_id: string | number }): Promise<any> => {
     return request.post('/builder/stopTask', data);
   },
 };

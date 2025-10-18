@@ -157,8 +157,9 @@ const handleDeleteClick = (row: TaskInfo): void => {
     type: 'warning',
   })
     .then(async () => {
-      await task.delete(row.task_id);
+      await startUp.delete(row.id);
       getData();
+      ElMessage.success('删除成功');
     })
     .catch(() => {
       // 取消删除
