@@ -26,6 +26,7 @@ export namespace Param {
     index?: number;
     scripts?: Script[];
     hosts?: number[];
+    cloudHosts?: number[];
     cloud_hosts?: number[];
   }
   interface ResourceMapping {
@@ -34,18 +35,15 @@ export namespace Param {
     mapping_target?: string;
     auto_sync?: boolean;
   }
-  interface ConfigItem {
-    script_id?: number;
-    uuid?: string;
-    params?: Record<string, string>;
+  interface ConfigParam {
+    type?: string;
+    content?: string;
+    group?: string;
+    groupOrder?: number;
   }
-  interface projectGetListResponse {
-    name?: string;
-    id?: number;
-    tags?: string[];
-    page?: number;
-    size?: number;
-    order?: Record<string, 'ASC' | 'DESC'>;
+
+  interface ConfigItem {
+    params?: Record<string, ConfigParam>;
   }
   interface createProjectRequest {
     name: string;
@@ -83,6 +81,9 @@ export namespace Param {
     passwd?: string;
     sshport?: number;
     secret?: string;
+    prots?: string[];
+    ext?: string;
+    extra?: string;
   }
   interface updateServerRequest extends createServerRequest {
     id: string;
@@ -105,6 +106,10 @@ export namespace Param {
     cloud_name?: string;
     cloud_params?: CloudParam[];
     tags?: string[];
+    env?: string;
+    work_dir?: string;
+    local?: boolean;
+    config_file_name?: string;
   }
   interface scriptGetListReq {
     name?: string;
@@ -172,28 +177,53 @@ export namespace Param {
     account_id?: string | number;
   }
 
-  interface SsdOptions {
-    size?: number;
-    type?: Record<string, any>; // 根据实际情况调整类型
-    iops?: number;
-    throughput?: number;
-    deleteOnTermination?: boolean;
-    deviceName?: string;
+  // interface SsdOptions {
+  //   size?: number;
+  //   type?: Record<string, any>; // 根据实际情况调整类型
+  //   iops?: number;
+  //   throughput?: number;
+  //   deleteOnTermination?: boolean;
+  //   deviceName?: string;
+  // }
+  // interface createKeyPairsRequest {
+  //   account_id?: number;
+  //   name?: string;
+  //   image_id?: string;
+  //   image_des?: string;
+  //   instance_type?: string;
+  //   min_count?: number;
+  //   max_count?: number;
+  //   key_id?: number;
+  //   security_group_ids?: number[];
+  //   subnet_id?: number;
+  //   tags?: string[];
+  //   ssdOptions?: SsdOptions[];
+  //   boot_task_id?: number;
+  // }
+
+  // 执行任务
+  interface BuildTaskParams {
+    taskId?: string;
+    script?: string;
+    workDir?: string;
+    env?: Record<string, unknown> | Record<string, unknown>[];
+    lang?: string;
+    langVersion?: string;
+    targetFullPath?: string;
+    runId?: string;
   }
-  interface createKeyPairsRequest {
-    account_id?: number;
-    name?: string;
-    image_id?: string;
-    image_des?: string;
-    instance_type?: string;
-    min_count?: number;
-    max_count?: number;
-    key_id?: number;
-    security_group_ids?: number[];
-    subnet_id?: number;
-    tags?: string[];
-    ssdOptions?: SsdOptions[];
-    boot_task_id?: number;
+  interface UploadArtifactParams {
+    filePath?: string;
+    taskId?: string;
+  }
+  interface TaskStatusParams {
+    taskId?: string;
+  }
+  interface execTaskReq {
+    commandNo?: number;
+    buildTaskParams?: BuildTaskParams;
+    uploadArtifactParams?: UploadArtifactParams;
+    taskStatusParams?: TaskStatusParams;
   }
 
   interface updateCloudHostRequest {
@@ -247,7 +277,8 @@ export namespace Param {
 
   interface ScriptItem {
     script_id?: number;
-    order?: number;
+    form_str?: string;
+    params?: Record<string, string>;
   }
 
   interface taskCreateReq {
@@ -256,7 +287,7 @@ export namespace Param {
     category?: string;
     tags?: string[];
     scripts?: ScriptItem[];
-    extra?: Record<string, any>;
+    // extra?: Record<string, any>;
   }
   interface taskUpdateReq extends taskCreateReq {
     task_id: string | number;
@@ -285,6 +316,7 @@ export namespace Param {
     cfid?: string;
     tags?: string[];
     extra_info?: string;
+    min_count?: number;
   }
   interface accountUpdateReq extends accountCreateReq {
     id: string | number;
@@ -334,21 +366,31 @@ export namespace Param {
 
   interface ScriptJob {
     id?: number;
-    order?: number;
+    form_str?: string;
+    params?: Record<string, string>;
   }
   interface cronJobCreateReq {
+    id?: string;
     task_name?: string;
     description?: string;
-    type?: string;
     schedule_type?: string;
     schedule_config?: string;
     enabled?: boolean;
     tags?: string[];
-    retry_count?: number;
-    timeout?: number;
+    template_id?: string;
     host_ids?: number[];
+    timeout?: number;
+    retry_count?: number;
     notify_on_failure?: boolean;
+    type?: string;
+    name?: string;
+    cron_expression?: string;
+    script_id?: string;
+
     scripts?: ScriptJob[];
+  }
+  interface updateCronJobReq extends cronJobCreateReq {
+    schedule_id: string | number;
   }
 
   interface securityGetListReq {
@@ -374,6 +416,8 @@ export namespace Param {
     newCidr?: string;
     description?: string;
     userIdGroupPairs?: boolean;
+    new?: boolean;
+    oldCidr?: string;
   }
 
   interface securityCreateReq {
@@ -382,13 +426,50 @@ export namespace Param {
     vpcId?: string;
     rules?: RuleSecurity[];
     tags?: string[];
-    type?: number;
+    type?: number | string;
     project_id?: number[];
+    aws_account_id?: string | number;
   }
 
   interface securityUpdateReq extends securityCreateReq {
     id: string | number;
+    create_time?: string;
+    update_time?: string;
+    builtin?: boolean;
+    group_id?: string | number;
+    group_name?: string;
+    userIdGroupPairs?: bboolean;
+    vpc_id?: string;
+    region?: string;
+    group?: SecurityGroup;
   }
+  // group
+  interface IpRange {
+    CidrIp?: string;
+    Description?: string;
+  }
+
+  interface IpPermission {
+    IpProtocol?: string;
+    FromPort?: number;
+    ToPort?: number;
+    UserIdGroupPairs?: unknown[];
+    IpRanges?: IpRange[];
+    Ipv6Ranges?: unknown[];
+    PrefixListIds?: unknown[];
+  }
+
+  interface SecurityGroup {
+    GroupId?: string;
+    IpPermissionsEgress?: IpPermission[];
+    VpcId?: string;
+    SecurityGroupArn?: string;
+    OwnerId?: string;
+    GroupName?: string;
+    Description?: string;
+    IpPermissions?: IpPermission[];
+  }
+
   interface securityupdateRuleReq {
     aws_account_id?: number;
     group_id?: string | number;
@@ -562,7 +643,7 @@ export namespace Param {
     rs_id?: string;
     desc?: string;
     file_path?: string;
-    ports?: any[];
+    ports?: string[];
     secret_filename?: string;
     passwd?: string;
   }
