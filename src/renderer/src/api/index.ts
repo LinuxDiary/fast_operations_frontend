@@ -24,7 +24,7 @@ export { Statement, resourceSpace } from './internal';
 // export const deleteActionButtom = (data: any): Promise<any> => {
 //   return request.post(`/action-button/delete/${data}`);
 // };
-export const cloneTemplate = (data: string | number): Promise<any> => {
+export const cloneTemplate = (data: string | number) => {
   return request.post(`/template/clone/${data}`);
 };
 export const cloneProject = (data: string | number): Promise<any> => {
@@ -49,12 +49,12 @@ export const importProject = (formData: FormData): Promise<any> => {
   });
 };
 
-export const exportProject = (data: string | number): Promise<any> => {
-  return request.post(`/project/export/${data}`, {}, { responseType: 'blob', timeout: 10 * 1000 * 60 });
-};
-export const exportTemplate = (data: any): Promise<any> => {
-  return request.post(`/template/export/${data}`, {}, { responseType: 'blob', timeout: 10 * 1000 * 60 });
-};
+// export const exportProject = (data: string | number): Promise<any> => {
+//   return request.post(`/project/export/${data}`, {}, { responseType: 'blob', timeout: 10 * 1000 * 60 });
+// };
+// export const exportTemplate = (data: string | number): Promise<any> => {
+//   return request.post(`/template/export/${data}`, {}, { responseType: 'blob', timeout: 10 * 1000 * 60 });
+// };
 
 export const getProjectList = (data: Param.getProjectListRequest): Promise<any> => {
   return request.post('/project/list', data);
@@ -142,10 +142,10 @@ export const createKeyPairs = (data: { name?: string; aws_account_id?: string | 
 };
 
 // 创建云主机
-export const createCloudHost = (data: Param.createKeyPairsRequest): Promise<any> => {
+export const createCloudHost = (data: Param.ec2instanceCreateReq): Promise<any> => {
   return request.post('/ec2instance', data);
 };
-// 更新云主机
+// // 更新云主机
 export const updateCloudHost = (data: Param.updateCloudHostRequest): Promise<any> => {
   return request.post(`/ec2instance/update/${data.id}`, data);
 };
@@ -343,7 +343,7 @@ export const createDnsRecord = (domain: string, data: Param.createDnsRecordReq):
 // };
 
 // 执行任务
-export const execTask = (client_id: string, data: any): Promise<any> => {
+export const execTask = (client_id: string, data: Param.execTaskReq): Promise<any> => {
   return request.post(`/task/cmd/${client_id}`, data);
 };
 
@@ -483,20 +483,21 @@ export const account = {
     return request.post('/account/delete/' + data);
   },
 };
+// 模板
 export const template = {
   getList: (data: Param.templateGetListRequest): Promise<any> => {
     return request.post('/template/list', data);
   },
-  create: (data: any): Promise<any> => {
+  create: (data: Param.createProjectRequest): Promise<any> => {
     return request.post('/template', data);
   },
-  update: (data: any): Promise<any> => {
+  update: (data: Param.updateProjectRequest): Promise<any> => {
     return request.post('/template/update/' + data.id, data);
   },
-  delete: (data: any): Promise<any> => {
+  delete: (data: string | number): Promise<any> => {
     return request.post('/template/delete/' + data);
   },
-  detail: (data: any): Promise<any> => {
+  detail: (data: string | number): Promise<any> => {
     return request.get('/template/' + data);
   },
 };
@@ -504,12 +505,12 @@ export const host = {
   getList: (data: Param.getServerListRequest): Promise<any> => {
     return request.post('/host/findByTags', data);
   },
-  create: (data: Param.createServerRequest): Promise<any> => {
-    return request.post('/host/create', data);
-  },
-  update: (data: Param.updateServerRequest): Promise<any> => {
-    return request.post('/host/update/' + data.id, data);
-  },
+  // create: (data: Param.createServerRequest): Promise<any> => {
+  //   return request.post('/host/create', data);
+  // },
+  // update: (data: Param.updateServerRequest): Promise<any> => {
+  //   return request.post('/host/update/' + data.id, data);
+  // },
   delete: (data: string | number): Promise<any> => {
     return request.post('/host/delete/' + data);
   },
@@ -517,8 +518,9 @@ export const host = {
     return request.post('/host/run-task', data);
   },
 };
+// 项目
 export const project = {
-  getList: (data: Param.projectGetListResponse): Promise<any> => {
+  getList: (data: Param.getProjectListRequest): Promise<any> => {
     return request.post('/project/list', data);
   },
   create: (data: Param.createProjectRequest): Promise<any> => {
@@ -538,11 +540,10 @@ export const cronJob = {
   getList: (data: Param.cronJobGetListReq): Promise<any> => {
     return request.post('/schedule-tasks/list', data);
   },
-  // Param.cronJobCreateReq
-  create: (data: any): Promise<any> => {
+  create: (data: Param.cronJobCreateReq): Promise<any> => {
     return request.post('/schedule-tasks/create', data);
   },
-  update: (data: any): Promise<any> => {
+  update: (data: Param.updateCronJobReq): Promise<any> => {
     return request.post(`/schedule-tasks/update/${data.schedule_id}`, data);
   },
   delete: (data: string | number): Promise<any> => {
@@ -558,6 +559,7 @@ export const cronJob = {
     return request.post('/schedule-tasks/enable/' + data);
   },
 };
+// 安全组
 export const security = {
   getList: (params: Param.securityGetListReq): Promise<any> => {
     return request.post('/security-group/list', params);
@@ -617,6 +619,7 @@ export const startUp = {
     return request.get('/startup-task/details/' + id);
   },
 };
+// 云主机
 export const ec2instance = {
   create: (data: Param.ec2instanceCreateReq): Promise<any> => {
     return request.post('/ec2instance', data);

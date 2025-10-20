@@ -19,7 +19,7 @@ const open = async (row: any) => {
     name: '',
     description: '',
     rules: [],
-    type: '1',
+    type: 1,
   };
   if (row) {
     loading.value = true;
@@ -58,6 +58,7 @@ const open = async (row: any) => {
       name: '',
       description: '',
       rules: [],
+      type: 1,
     };
   }
   isEdit.value = row ? true : false;
@@ -69,7 +70,7 @@ const serverData = ref<any>({
   name: '',
   description: '',
   rules: [],
-  type: '1',
+  type: 1,
 });
 
 const projectList = ref<any>([]);
@@ -150,7 +151,7 @@ const handleConfirm = async () => {
 };
 const awsAccountList = ref<any[]>([]);
 const getAwsAccountListDate = async () => {
-  const res = await account.getList({ page: 1, size: 999, type: 'aws' });
+  const res = await account.getList({ page: 1, page_size: 999, type: 'aws' });
   awsAccountList.value = res.list;
 };
 
@@ -210,9 +211,9 @@ defineExpose({
           <span class="form-title required">类型</span>
           <el-form-item>
             <el-radio-group v-model="serverData.type" style="margin-left: 10px">
-              <el-radio label="1">公有</el-radio>
-              <el-radio label="2">项目公有</el-radio>
-              <el-radio label="3">私有</el-radio>
+              <el-radio :value="1">公有</el-radio>
+              <el-radio :value="2">项目公有</el-radio>
+              <el-radio :value="3">私有</el-radio>
             </el-radio-group>
           </el-form-item>
         </div>
