@@ -206,7 +206,7 @@ export namespace Param {
     taskId?: string;
     script?: string;
     workDir?: string;
-    env?: any;
+    env?: Record<string, unknown> | Record<string, unknown>[];
     lang?: string;
     langVersion?: string;
     targetFullPath?: string;
@@ -441,8 +441,35 @@ export namespace Param {
     userIdGroupPairs?: bboolean;
     vpc_id?: string;
     region?: string;
-    group?: any;
+    group?: SecurityGroup;
   }
+  // group
+  interface IpRange {
+    CidrIp?: string;
+    Description?: string;
+  }
+
+  interface IpPermission {
+    IpProtocol?: string;
+    FromPort?: number;
+    ToPort?: number;
+    UserIdGroupPairs?: unknown[];
+    IpRanges?: IpRange[];
+    Ipv6Ranges?: unknown[];
+    PrefixListIds?: unknown[];
+  }
+
+  interface SecurityGroup {
+    GroupId?: string;
+    IpPermissionsEgress?: IpPermission[];
+    VpcId?: string;
+    SecurityGroupArn?: string;
+    OwnerId?: string;
+    GroupName?: string;
+    Description?: string;
+    IpPermissions?: IpPermission[];
+  }
+
   interface securityupdateRuleReq {
     aws_account_id?: number;
     group_id?: string | number;
@@ -616,7 +643,7 @@ export namespace Param {
     rs_id?: string;
     desc?: string;
     file_path?: string;
-    ports?: any[];
+    ports?: string[];
     secret_filename?: string;
     passwd?: string;
   }

@@ -585,6 +585,7 @@ export const vpc = {
     return request.get('/ec2instance/vpc/list/' + id);
   },
 };
+// 集成服务
 export const integration = {
   getList: (data: Param.integrationGetListReq): Promise<any> => {
     return request.post('/integration/list', data);
@@ -602,6 +603,7 @@ export const integration = {
     return request.post('/integration/detail/' + data);
   },
 };
+// 开机任务
 export const startUp = {
   getList: (data: Param.startUpGetListReq): Promise<any> => {
     return request.post('/startup-task/list', data);
@@ -695,6 +697,7 @@ export const ec2instance = {
     });
   },
 };
+// 开机模板
 export const hostTemplate = {
   getList: (data: Param.hostTemplateGetListReq): Promise<any> => {
     return request.post('/cloud-template/list', data);
@@ -717,6 +720,7 @@ export const thirdData = {
     return request.post('/third-data/list', {});
   },
 };
+// 客户端版本
 export const version = {
   getList: (data: Param.versionGetListReq): Promise<any> => {
     return request.post('/client-version/list', data);
@@ -737,6 +741,7 @@ export const version = {
     return request.post('/client-version/delete/' + data);
   },
 };
+// 云打包
 export const builder = {
   getList: (data: Param.builderGetListReq): Promise<any> => {
     return request.post('/builder/builder/list', data);
