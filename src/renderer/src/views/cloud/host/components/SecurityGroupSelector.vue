@@ -300,7 +300,14 @@ const handleRefresh = async () => {
   localSearchKeyword.value = '';
   await getSecurityGroupsList(true);
 };
-
+watch(
+  () => props.region,
+  () => {
+    if (props.region) {
+      getSecurityGroupsList(true);
+    }
+  }
+);
 // 组件挂载时获取数据
 onMounted(() => {
   if (props.aws_account_id) {
