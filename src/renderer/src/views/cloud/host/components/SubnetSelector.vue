@@ -91,6 +91,7 @@ import { internalNetwork } from '@/api/internal';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
 import { getRegionDisplayName } from '@/utils/aws-regions';
+import type { SubnetQueryParams } from '@/types/internal-network';
 
 interface SubnetItem {
   id: string;
@@ -181,7 +182,7 @@ const getSubnetsList = async (reset = false) => {
       pagination.value.page = 1;
     }
 
-    const params: any = {
+    const params: SubnetQueryParams = {
       aws_account_id: props.aws_account_id,
       page: pagination.value.page,
       page_size: pagination.value.size,

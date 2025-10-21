@@ -157,7 +157,7 @@ const closeCallBack = () => {
 
 const currentAwsId = ref();
 // 开启弹框方法
-const open = async (row: any) => {
+const open = async (row: { aws_account_id: string }) => {
   drawer.value = true;
   currentAwsId.value = row.aws_account_id;
   getRegionList();

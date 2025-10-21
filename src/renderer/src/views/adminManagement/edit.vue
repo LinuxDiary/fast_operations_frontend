@@ -44,6 +44,7 @@ import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { administrator } from '@/api/internal';
 import { deepClone } from '@/utils';
+import type { AdminFormData, CreateAdminParams, ChangeAdminPasswordParams } from '@/types/admin-management';
 
 const drawer = ref(false);
 
@@ -55,13 +56,13 @@ const isEdit = ref(false);
 // const newPasswordAgain = ref('');
 
 // 开启弹框方法
-const open = async (row: any) => {
+const open = async (row: AdminFormData) => {
   drawer.value = true;
   serverData.value = row ? { ...deepClone(row) } : { is_super: false };
   isEdit.value = row ? true : false;
   title.value = row ? '修改密码' : '新建管理员';
 };
-const serverData = ref<any>();
+const serverData = ref<AdminFormData>({});
 
 /**
  * 检测数据完整性
@@ -79,7 +80,7 @@ const validateFormData = () => {
       ];
 
   for (const field of requiredFields) {
-    const value = serverData.value[field.key];
+    const value = serverData.value?.[field.key as keyof AdminFormData];
     console.log(value);
 
     if (!value || (Array.isArray(value) && value.length === 0)) {
@@ -98,18 +99,20 @@ const handleConfirm = async () => {
       return;
     }
 
-    const data = {
-      ...serverData.value,
+    const data: CreateAdminParams = {
+      username: serverData.value?.username || '',
+      password: serverData.value?.password || '',
+      is_super: serverData.value?.is_super || false,
     };
-    if (serverData.value.id) {
+    if (serverData.value?.id) {
       // await updateAwsAccount(data)
       if (serverData.value.newPassword !== serverData.value.newPasswordAgain) {
         ElMessage.warning('两次密码不一致');
         return;
       }
-      const params = {
+      const params: ChangeAdminPasswordParams = {
         id: serverData.value.id,
-        password: serverData.value.newPasswordAgain,
+        password: serverData.value.newPasswordAgain || '',
       };
       // await administrator.updateAdministrator(params);
       await administrator.changeAdminPassword(params);
