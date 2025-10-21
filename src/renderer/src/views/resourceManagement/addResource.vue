@@ -32,6 +32,7 @@ import { ElMessage } from 'element-plus';
 // import { createAwsAccount,  updateAwsAccount } from '@/api'
 import { deepClone } from '@/utils';
 import { resourceSpace } from '@/api/internal';
+import type { ResourceInfo, CreateResourceParams, UpdateResourceParams } from '@/types/resource-management';
 
 const drawer = ref(false);
 
@@ -39,24 +40,25 @@ const title = ref('修改');
 
 const isEdit = ref(false);
 // 开启弹框方法
-const open = async (type: string, row: API.ResourceInfo | string): Promise<void> => {
+const open = async (type: string, row: ResourceInfo | string): Promise<void> => {
   console.log(type, row);
 
   drawer.value = true;
   if (type == 'add') {
-    serverData.value = {};
-    serverData.value.rs_path = row;
+    serverData.value = {
+      rs_path: typeof row === 'string' ? row : ''
+    };
 
     title.value = '创建';
     isEdit.value = false;
   } else {
-    const resourceRow = row as API.ResourceInfo;
+    const resourceRow = row as ResourceInfo;
     serverData.value = { ...deepClone(resourceRow), ...{ id: resourceRow.id } };
     isEdit.value = true;
     title.value = '修改';
   }
 };
-const serverData = ref<Partial<API.ResourceInfo>>();
+const serverData = ref<Partial<ResourceInfo>>({});
 
 /**
  * 检测数据完整性
@@ -74,7 +76,7 @@ const validateFormData = (): boolean => {
       continue;
     }
 
-    const value = serverData.value[field.key];
+    const value = serverData.value?.[field.key as keyof ResourceInfo];
     if (!value || (Array.isArray(value) && value.length === 0)) {
       ElMessage.warning(`请输入${field.label}`);
       return false;
@@ -95,9 +97,9 @@ const handleConfirm = async (): Promise<void> => {
     //   ...serverData.value,
     // };
 
-    if (serverData.value.id) {
+    if (serverData.value?.id) {
       // console.log(serverData.value.id, data);
-      const params = {
+      const params: UpdateResourceParams = {
         rs_name: serverData.value.rs_name,
         rs_description: serverData.value.rs_description,
       };
@@ -106,10 +108,10 @@ const handleConfirm = async (): Promise<void> => {
 
       ElMessage.success('修改成功');
     } else {
-      const params = {
-        rs_name: serverData.value.rs_name,
-        rs_path: serverData.value.rs_path + serverData.value.rs_name + '/',
-        rs_description: serverData.value.rs_description,
+      const params: CreateResourceParams = {
+        rs_name: serverData.value?.rs_name || '',
+        rs_path: (serverData.value?.rs_path || '') + (serverData.value?.rs_name || '') + '/',
+        rs_description: serverData.value?.rs_description,
       };
       console.log(params);
 

@@ -12,7 +12,7 @@ const title = ref('修改');
 
 const isEdit = ref(false);
 // 开启弹框方法
-const open = async (row: any) => {
+const open = async (row?: any) => {
   drawer.value = true;
   serverData.value = {
     aws_account_id: '',
@@ -25,13 +25,11 @@ const open = async (row: any) => {
   if (row) {
     loading.value = true;
     try {
-      const res = await security.detail(row.id);
-      let rules = [];
-      const isUserIdGroupPairs = res.group.IpPermissions.some(
-        (permission: any) => permission.UserIdGroupPairs?.length > 0
-      );
+      const res = await security.detail(row.id!);
+      let rules: any[] = [];
+      const isUserIdGroupPairs = res.group.IpPermissions.some(permission => permission.UserIdGroupPairs?.length > 0);
       if (res.group.IpPermissions && res.group.IpPermissions.length > 0) {
-        rules = res.group.IpPermissions.map((permission: any) => {
+        rules = res.group.IpPermissions.map(permission => {
           // 获取第一个IP范围的信息（如果存在）
           const firstIpRange = permission.IpRanges && permission.IpRanges.length > 0 ? permission.IpRanges[0] : {};
           const userIdGroupPairs = permission.UserIdGroupPairs?.length > 0;
@@ -105,7 +103,7 @@ const serverData = ref<any>({
   type: 1,
 });
 
-const projectList = ref<any>([]);
+const projectList = ref<any[]>([]);
 const getProjectList = async () => {
   const res = await project.getList({ page: 1, size: 999 });
   projectList.value = res.data;
