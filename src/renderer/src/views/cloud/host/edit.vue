@@ -129,6 +129,7 @@ const handleConfirm = async () => {
           name: serverData.value.name,
           tags: serverData.value.tags,
           ssd_size: serverData.value.size,
+          region: serverData.value.region,
         };
         await ec2instance.createByTemplate(params);
       } else {
@@ -186,7 +187,12 @@ const getCloseCallBack = () => {
   // 刷新子网列表
   subnetSelectorRef.value?.refresh();
 };
-
+const handleRegionChange = (val: any) => {
+  if (val) {
+    serverData.value.subnet_id = '';
+    serverData.value.security_group_ids = [];
+  }
+};
 const handleAccountChange = (val: any) => {
   if (val) {
     const find = awsAccountList.value.find(item => item.id === val);
@@ -272,11 +278,11 @@ defineExpose({
           <div class="form-warp" v-if="serverData.account_id">
             <span class="form-title required">地区</span>
             <el-form-item label="地区：">
-              <el-select v-model="serverData.region" placeholder="请选择区域" style="width: 100%">
+              <el-select v-model="serverData.region" placeholder="请选择区域" style="width: 100%" @change="handleRegionChange">
                 <el-option
                   v-for="region in regionList"
                   :key="region.value"
-                  :label="`${region.value} ${region.label}`"
+                  :label="region.label"
                   :value="region.value"
                 />
               </el-select>
@@ -332,7 +338,8 @@ defineExpose({
             ref="systemSelectorRef"
             v-model="serverData.image_des"
             @system-change="handleSystemChange"
-            :disabled="serverData.template_id"
+            :disabled="serverData.template_id || !serverData.region"
+            :region="serverData.region"
           />
         </el-form-item>
       </div>

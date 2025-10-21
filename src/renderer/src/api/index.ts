@@ -691,8 +691,9 @@ export const ec2instance = {
   imageDetail: (data: { image_des: string }): Promise<any> => {
     return request.post(`/ec2instance/image/details/desc`, data);
   },
-  syncImage: (): Promise<any> => {
-    return request.get(`/ec2instance/image/sync`, {
+  // 同步镜像
+  syncImage: (data: { region: string }): Promise<any> => {
+    return request.get(`/ec2instance/image/sync/${data.region}`, {
       timeout: 10 * 60 * 1000,
     });
   },

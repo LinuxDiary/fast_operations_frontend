@@ -69,6 +69,23 @@
             </div>
             <p class="file-hint">默认使用内置的应用程序包</p>
           </div>
+          <!-- 版本号配置 -->
+          <div class="form-section">
+            <h3>在线下载应用包</h3>
+            <div class="download-input-group">
+              <el-input v-model="versionNumber" placeholder="请输入版本号（如：v1.0.0）" clearable class="download-url-input" />
+              <el-button
+                @click="downloadAppPackage"
+                type="primary"
+                style="width: 100%; margin-top: 10px"
+                :loading="downloading"
+                :disabled="!versionNumber.trim()"
+              >
+                {{ downloading ? '下载中...' : '下载并替换' }}
+              </el-button>
+            </div>
+            <p class="file-hint">输入版本号，点击下载后将替换当前的应用程序包</p>
+          </div>
 
           <!-- Shell脚本 -->
           <div class="form-section">
@@ -203,6 +220,12 @@ const defaultScript = ref('');
 const executing = ref(false);
 const executionLogs = ref<Array<{ time: string; message: string; type: 'info' | 'success' | 'error' | 'warning' }>>([]);
 
+// 下载相关状态
+const versionNumber = ref('latest'); // 版本号输入
+const downloadUrlTemplate = 'https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX'; // 下载链接模板
+const downloadUrl = ref(downloadUrlTemplate); // 实际下载链接
+const downloading = ref(false);
+
 // Tab切换状态
 const activeTab = ref('log');
 
@@ -309,6 +332,52 @@ const selectAppFile = async () => {
   } catch (error) {
     console.error('选择应用程序文件失败:', error);
     ElMessage.error('选择应用程序文件失败');
+  }
+};
+
+// 下载应用程序包
+const downloadAppPackage = async () => {
+  if (!versionNumber.value.trim()) {
+    ElMessage.warning('请输入版本号');
+    return;
+  }
+  
+  // 根据版本号生成下载链接，替换两处 latest 字段
+  const version = versionNumber.value.trim();
+  const generatedUrl = downloadUrlTemplate
+    .replace('/latest/', `/${version}/`)  // 替换路径中的 latest
+    .replace('-latest.tar.gz', `-${version}.tar.gz`);  // 替换文件名中的 latest
+  
+  downloadUrl.value = generatedUrl;
+  activeTab.value = 'log';
+  downloading.value = true;
+  addLog(`正在从 ${generatedUrl} 下载应用程序包...`, 'info');
+
+  try {
+    if (window.electronAPI && window.electronAPI.downloadAppPackage) {
+      const res = await window.electronAPI.downloadAppPackage(generatedUrl);
+      if (res?.success) {
+        addLog('应用程序包下载完成，已替换默认包', 'success');
+        const latestPath = await window.electronAPI.getDefaultAppPath();
+        if (latestPath) {
+          serverConfigStore.updateConfig({ appFile: latestPath });
+        }
+        ElMessage.success('应用程序包下载并替换成功');
+        // 清空版本号
+        versionNumber.value = '';
+      } else {
+        addLog(`应用程序包下载失败: ${res?.error || '未知错误'}`, 'error');
+        ElMessage.error(`下载失败: ${res?.error || '未知错误'}`);
+      }
+    } else {
+      ElMessage.error('下载功能不可用');
+    }
+  } catch (error) {
+    console.error('下载应用程序包失败:', error);
+    addLog(`下载应用程序包失败: ${error}`, 'error');
+    ElMessage.error('下载应用程序包失败');
+  } finally {
+    downloading.value = false;
   }
 };
 
@@ -729,6 +798,7 @@ onMounted(async () => {
   try {
     if (window.electronAPI && window.electronAPI.downloadAppPackage) {
       addLog('正在下载最新应用程序包...', 'info');
+      // 使用默认下载地址
       const res = await window.electronAPI.downloadAppPackage();
       if (res?.success) {
         addLog('应用程序包下载完成，已替换默认包', 'success');

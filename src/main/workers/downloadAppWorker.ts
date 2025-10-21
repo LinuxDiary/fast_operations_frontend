@@ -5,6 +5,7 @@ async function run() {
     const fs = await import('fs');
     const path = await import('path');
     const https = await import('https');
+    const http = await import('http');
     const os = await import('os');
     const tar = await import('tar');
     const AdmZipMod: any = await import('adm-zip');
@@ -35,10 +36,17 @@ async function run() {
     // 下载（处理一次重定向）
     await new Promise<void>((resolve, reject) => {
       const fileStream = fs.createWriteStream(tmpDownloadPath);
+      
+      // 根据 URL 协议选择合适的模块
+      const isHttps = downloadUrl.startsWith('https:');
+      const httpModule = isHttps ? https : http;
 
       const handleResponse = (res: any) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          https.get(res.headers.location, handleResponse).on('error', err => {
+          // 重定向时也要根据新 URL 的协议选择模块
+          const redirectIsHttps = res.headers.location.startsWith('https:');
+          const redirectModule = redirectIsHttps ? https : http;
+          redirectModule.get(res.headers.location, handleResponse).on('error', err => {
             fileStream.close();
             fs.unlink(tmpDownloadPath, () => reject(err));
           });
@@ -57,7 +65,7 @@ async function run() {
         });
       };
 
-      const req = https.get(downloadUrl, handleResponse);
+      const req = httpModule.get(downloadUrl, handleResponse);
       req.on('error', err => {
         fileStream.close();
         fs.unlink(tmpDownloadPath, () => reject(err));

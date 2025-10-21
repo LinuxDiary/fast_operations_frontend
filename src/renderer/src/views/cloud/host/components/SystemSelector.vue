@@ -440,7 +440,7 @@ const syncLoading = ref(false);
 const syncImages = async () => {
   try {
     syncLoading.value = true;
-    await ec2instance.syncImage();
+    await ec2instance.syncImage({ region: props.region });
     ElMessage.success('镜像同步成功');
   } catch (error) {
     ElMessage.error('镜像同步失败');
@@ -491,6 +491,7 @@ const systemTypeList = [
 interface Props {
   modelValue?: any;
   disabled?: boolean;
+  region?: string;
 }
 
 interface Emits {
@@ -501,6 +502,7 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   modelValue: null,
   disabled: false,
+  region: '',
 });
 
 const emit = defineEmits<Emits>();
@@ -1099,6 +1101,11 @@ const buildQueryParams = () => {
   }
   if (filterForm.value.bootMode.length > 0) {
     find.push({ key: 'BootMode', value: filterForm.value.bootMode });
+  }
+  // 添加区域筛选条件
+  if (props.region) {
+    // find.push({ key: 'SourceImageRegion', value: props.region });
+    params.region = props.region;
   }
 
   // 添加find数组到参数中

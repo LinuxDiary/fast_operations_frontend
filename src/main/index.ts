@@ -59,6 +59,7 @@ import AutoUpdaterManager from './autoUpdater';
 import { HttpsProxyAgent } from 'https-proxy-agent';
 import { HttpProxyAgent } from 'http-proxy-agent';
 import https from 'https';
+import http from 'http';
 import fs from 'fs';
 import path from 'path';
 
@@ -1572,12 +1573,13 @@ ipcMain.handle('get-default-app-path', async () => {
 });
 
 // 下载并替换内置应用包（将 .tar.gz 重命名为 dist.zip 并覆盖本地 dist.zip）
-ipcMain.handle('download-app-package', async () => {
+ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
   try {
     const fs = await import('fs');
     const path = await import('path');
 
-    const downloadUrl = 'https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX';
+    // 使用自定义URL或默认URL
+    const downloadUrl = customUrl || 'https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX';
 
     // 目标路径改为用户数据目录，避免 Program Files 写入权限问题
     const targetPath: string = path.join(app.getPath('userData'), 'dist.zip');
@@ -1642,9 +1644,17 @@ ipcMain.handle('download-app-package', async () => {
 
             await new Promise<void>((resolveDl, rejectDl) => {
               const fileStream = fs.createWriteStream(tmpDownloadPath);
+              
+              // 根据 URL 协议选择合适的模块
+              const isHttps = downloadUrl.startsWith('https:');
+              const httpModule = isHttps ? https : http;
+              
               const handleResponse = (res: any) => {
                 if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-                  https.get(res.headers.location, handleResponse).on('error', (err: any) => {
+                  // 重定向时也要根据新 URL 的协议选择模块
+                  const redirectIsHttps = res.headers.location.startsWith('https:');
+                  const redirectModule = redirectIsHttps ? https : http;
+                  redirectModule.get(res.headers.location, handleResponse).on('error', (err: any) => {
                     fileStream.close();
                     fs.unlink(tmpDownloadPath, () => rejectDl(err));
                   });
@@ -1658,7 +1668,7 @@ ipcMain.handle('download-app-package', async () => {
                 res.pipe(fileStream);
                 fileStream.on('finish', () => fileStream.close(() => resolveDl()));
               };
-              const req = https.get(downloadUrl, handleResponse);
+              const req = httpModule.get(downloadUrl, handleResponse);
               req.on('error', (err: any) => {
                 fileStream.close();
                 fs.unlink(tmpDownloadPath, () => rejectDl(err));

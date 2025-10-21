@@ -84,7 +84,7 @@ try {
     loadUpdateScript: () => ipcRenderer.invoke('load-update-script'),
     getDefaultAppPath: () => ipcRenderer.invoke('get-default-app-path'),
     // 下载并替换内置应用包
-    downloadAppPackage: () => ipcRenderer.invoke('download-app-package'),
+    downloadAppPackage: (url?: string) => ipcRenderer.invoke('download-app-package', url),
 
     // 执行服务器初始化
     executeServerInitialization: config => ipcRenderer.invoke('execute-server-initialization', config),
