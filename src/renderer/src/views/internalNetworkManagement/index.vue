@@ -145,6 +145,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import AddView from './add.vue';
 import TagSelector from '@/components/TagSelector/index.vue';
 import { getRegionDisplayName } from '@/utils/aws-regions';
+import type { SubnetQueryParams } from '@/types/internal-network';
 
 const selectedAccount = ref('');
 const awsAccounts = ref<any[]>([]);
@@ -248,7 +249,7 @@ const getSubnetList = async (isResetting?: boolean | undefined) => {
   }
   try {
     loading.value = true;
-    const data: any = {
+    const data: SubnetQueryParams = {
       aws_account_id: selectedAccount.value,
       ...queryForm,
     };

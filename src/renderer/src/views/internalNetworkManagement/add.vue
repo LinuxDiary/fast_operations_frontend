@@ -113,13 +113,14 @@ import TagSelector from '@/components/TagSelector/index.vue';
 // import { createAwsAccount,  updateAwsAccount } from '@/api'
 import { internalNetwork } from '@/api/internal';
 import { recommendSubnets, recommendPrefix } from '@/utils/subnet';
+import type { SubnetData, VpcItem, AvailabilityZone, SubnetRecommendation } from '@/types/internal-network';
 
 const drawer = ref(false);
 const loading = ref(false);
 
 const title = ref('新建');
 
-const serverData = ref<any>({
+const serverData = ref<SubnetData>({
   name: '',
   vpcid: '',
   cidr_block: '',
@@ -137,7 +138,7 @@ const closeCallBack = () => {
 
 const currentAwsId = ref();
 // 开启弹框方法
-const open = async (row: any) => {
+const open = async (row: { aws_account_id: string }) => {
   drawer.value = true;
   currentAwsId.value = row.aws_account_id;
 };
@@ -190,7 +191,7 @@ const handleConfirm = async () => {
   }
 };
 // VPC列表数据
-const vpcList = ref<any[]>([]);
+const vpcList = ref<VpcItem[]>([]);
 // 获取VPC列表
 const getVpcList = async () => {
   try {
@@ -201,7 +202,7 @@ const getVpcList = async () => {
     ElMessage.error('获取VPC列表失败');
   }
 };
-const availableList = ref<any[]>([]);
+const availableList = ref<AvailabilityZone[]>([]);
 // 获取可用区列表
 const getAvailableList = async () => {
   try {
@@ -251,14 +252,14 @@ const removeTag = (index: number) => {
 
 // 获取ip名
 const currentIp = ref('');
-const getIpName = (item: any) => {
+const getIpName = (item: VpcItem) => {
   // console.log(item.cidr_block);
   currentIp.value = item.cidr_block;
 };
 // 期望可用ip数
 const ipCount = ref(0);
 // 子网网段列表
-const subnetList = ref<any[]>([]);
+const subnetList = ref<SubnetRecommendation[]>([]);
 
 const getSubnets = async () => {
   // console.log(currentIp.value, ipCount.value);

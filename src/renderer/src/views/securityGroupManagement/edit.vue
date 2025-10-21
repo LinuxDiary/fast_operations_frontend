@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus';
 import { account, project, security } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue';
 import { internalNetwork } from '@/api/internal';
+import type { SecurityGroupData, SecurityGroupRule, AwsAccount, VpcInfo, ProjectInfo } from '@/types/security-group';
 
 const drawer = ref(false);
 
@@ -11,7 +12,7 @@ const title = ref('修改');
 
 const isEdit = ref(false);
 // 开启弹框方法
-const open = async (row: any) => {
+const open = async (row?: SecurityGroupData) => {
   drawer.value = true;
   serverData.value = {
     aws_account_id: '',
@@ -24,13 +25,11 @@ const open = async (row: any) => {
   if (row) {
     loading.value = true;
     try {
-      const res = await security.detail(row.id);
-      let rules = [];
-      const isUserIdGroupPairs = res.group.IpPermissions.some(
-        (permission: any) => permission.UserIdGroupPairs?.length > 0
-      );
+      const res = await security.detail(row.id!);
+      let rules: SecurityGroupRule[] = [];
+      const isUserIdGroupPairs = res.group.IpPermissions.some(permission => permission.UserIdGroupPairs?.length > 0);
       if (res.group.IpPermissions && res.group.IpPermissions.length > 0) {
-        rules = res.group.IpPermissions.map((permission: any) => {
+        rules = res.group.IpPermissions.map(permission => {
           // 获取第一个IP范围的信息（如果存在）
           const firstIpRange = permission.IpRanges && permission.IpRanges.length > 0 ? permission.IpRanges[0] : {};
           const userIdGroupPairs = permission.UserIdGroupPairs?.length > 0;
@@ -64,7 +63,7 @@ const open = async (row: any) => {
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
 };
-const serverData = ref<any>({
+const serverData = ref<SecurityGroupData>({
   aws_account_id: '',
   vpc_id: '',
   name: '',
@@ -73,7 +72,7 @@ const serverData = ref<any>({
   type: 1,
 });
 
-const projectList = ref<any>([]);
+const projectList = ref<ProjectInfo[]>([]);
 const getProjectList = async () => {
   const res = await project.getList({ page: 1, size: 999 });
   projectList.value = res.data;
@@ -128,7 +127,7 @@ const handleConfirm = async () => {
     loading.value = true;
     const data = {
       ...serverData.value,
-      rules: serverData.value.rules.map((rule: any) => ({
+      rules: serverData.value.rules.map((rule: SecurityGroupRule) => ({
         ...rule,
         userIdGroupPairs: serverData.value.userIdGroupPairs,
       })),
@@ -149,13 +148,13 @@ const handleConfirm = async () => {
     loading.value = false;
   }
 };
-const awsAccountList = ref<any[]>([]);
+const awsAccountList = ref<AwsAccount[]>([]);
 const getAwsAccountListDate = async () => {
   const res = await account.getList({ page: 1, page_size: 999, type: 'aws' });
   awsAccountList.value = res.list;
 };
 
-const vpcList = ref<any[]>([]);
+const vpcList = ref<VpcInfo[]>([]);
 const getVpcListDate = async (id: string) => {
   const res = await internalNetwork.getVpcList(id);
   vpcList.value = res;

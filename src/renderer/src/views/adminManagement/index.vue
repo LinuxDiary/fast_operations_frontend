@@ -172,6 +172,7 @@ import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { administrator } from '@/api/internal';
 import editAccount from './edit.vue';
+import type { AdminInfo, AdminQueryParams } from '@/types/admin-management';
 const editAccountRef = ref();
 // 查询表单
 const queryForm = reactive({
@@ -182,13 +183,13 @@ const queryForm = reactive({
   pageSize: 10,
 });
 // 表格数据
-const tableData = ref([]);
+const tableData = ref<AdminInfo[]>([]);
 const total = ref(0);
 const loading = ref(false);
 
 // TOTP二次验证相关变量
 const showTotpDialog = ref(false);
-const currentUser = ref(null);
+const currentUser = ref<AdminInfo | null>(null);
 const totpCode = ref('');
 const qrCodeUrl = ref('');
 // 查询方法
@@ -200,7 +201,7 @@ const handleSearch = async (isResetting?: boolean | undefined) => {
   if (isResetting) {
     queryForm.page = 1;
   }
-  const querydata: any = {
+  const querydata: AdminQueryParams = {
     ...queryForm,
   };
   Object.keys(querydata).forEach(key => {
@@ -225,11 +226,11 @@ const handleAdd = () => {
   editAccountRef.value.open();
 };
 // 编辑用户
-const handleEdit = (row: any) => {
+const handleEdit = (row: AdminInfo) => {
   editAccountRef.value.open(row);
 };
 // 删除用户
-const handleDelete = async (row: any) => {
+const handleDelete = async (row: AdminInfo) => {
   const isdel = await ElMessageBox.confirm('确定要删除该管理员吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -265,7 +266,7 @@ const handleCurrentChange = (val: number) => {
   handleSearch();
 };
 const isCancel = () => {};
-const handleVerificationStatusChange = async (type: string, row: any) => {
+const handleVerificationStatusChange = async (type: string, row: AdminInfo) => {
   // console.log(row.fa2);
   if (type == 'switch') {
     // 如果是开启二次验证，显示TOTP设置弹窗
@@ -357,7 +358,7 @@ const handleVerificationStatusChange = async (type: string, row: any) => {
   }
 };
 // 启用禁用账户
-const handleAdminChangeswitch = async (type: string, row: any) => {
+const handleAdminChangeswitch = async (type: string, row: AdminInfo) => {
   try {
     const isCancel = type === 'cancel';
     const confirmResult = await ElMessageBox.confirm(`确定要${isCancel ? '禁用' : '启用'}账户吗？`, '提示', {
@@ -381,7 +382,7 @@ const handleAdminChangeswitch = async (type: string, row: any) => {
   }
 };
 // 设为超级管理员
-const handleAdminChange = async (type: string, row: any) => {
+const handleAdminChange = async (type: string, row: AdminInfo) => {
   try {
     const isCancel = type === 'cancel';
     const confirmResult = await ElMessageBox.confirm(`确定要${isCancel ? '取消' : '设为'}超级管理员吗？`, '提示', {
@@ -419,13 +420,13 @@ const handleConfirmTotp = async () => {
   try {
     // 先验证TOTP令牌
     await administrator.verifyTotpToken({
-      admin_id: currentUser.value.id,
+      admin_id: currentUser.value!.id,
       code: totpCode.value,
     });
 
     // 验证成功后开启二次验证
     const params = {
-      id: currentUser.value.id,
+      id: currentUser.value!.id,
       fa2: true,
     };
     await administrator.updateAdministrator(params);
