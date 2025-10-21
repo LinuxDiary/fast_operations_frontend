@@ -877,7 +877,7 @@ const openDialog = async () => {
       $table.connect($toolbar);
     }
     loadImages();
-    
+
     // 在对话框打开后初始化拖动功能
     await initDragWhenTableReady();
   }
@@ -1316,15 +1316,15 @@ let dragCleanup: (() => void) | undefined;
 const initDragWhenTableReady = async () => {
   // 等待表格渲染完成
   await nextTick();
-  
+
   // 多次尝试获取表格元素，确保表格已完全渲染
   let attempts = 0;
   const maxAttempts = 10;
-  
+
   const tryInitDrag = () => {
     const tableElement = tableRef.value?.$el;
     const tableBody = tableElement?.querySelector('.vxe-table--body-wrapper');
-    
+
     if (tableBody) {
       // 表格已渲染，初始化拖动功能
       if (dragCleanup) {
@@ -1357,7 +1357,7 @@ const initDragWhenTableReady = async () => {
       console.log('表格拖动功能已初始化');
       return;
     }
-    
+
     attempts++;
     if (attempts < maxAttempts) {
       // 表格还未渲染完成，100ms后重试
@@ -1367,7 +1367,7 @@ const initDragWhenTableReady = async () => {
       console.warn('表格拖动功能初始化失败：超过最大重试次数');
     }
   };
-  
+
   tryInitDrag();
 };
 
@@ -1573,7 +1573,7 @@ onUnmounted(() => {
   .dialog-content {
     flex: 1;
     .table-container {
-      height: calc(100vh - 370px);
+      height: calc(100vh - 420px);
     }
     .image-table {
       .image-group {

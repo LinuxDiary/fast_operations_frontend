@@ -696,6 +696,9 @@ export const ec2instance = {
       timeout: 10 * 60 * 1000,
     });
   },
+  regionList: (id: string): Promise<{ regions: string[] }> => {
+    return request.get(`/ec2instance/region/list/${id}`);
+  },
 };
 // 开机模板
 export const hostTemplate = {

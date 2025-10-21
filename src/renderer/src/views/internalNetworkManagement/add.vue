@@ -14,8 +14,26 @@
         </el-form-item>
       </div>
       <div class="form-warp">
-        <span class="form-title required">vpc</span>
+        <span class="form-title required">区域</span>
         <el-form-item>
+          <el-select
+            v-model="serverData.region"
+            placeholder="请选择区域"
+            style="width: 100%"
+            @change="handleRegionChange"
+          >
+            <el-option
+              v-for="region in regionList"
+              :key="region.value"
+              :label="`${region.value} ${region.label}`"
+              :value="region.value"
+            />
+          </el-select>
+        </el-form-item>
+      </div>
+      <div class="form-warp" v-if="serverData.region">
+        <span class="form-title required">vpc</span>
+        <el-form-item v-loading="vpcLoading">
           <el-select v-model="serverData.vpcid" placeholder="请选择vpc" filterable clearable>
             <template #header>
               <el-button type="primary" v-if="!isCreate" size="small" @click="isCreate = true">创建VPC</el-button>
@@ -69,9 +87,9 @@
           </el-select>
         </el-form-item>
       </div>
-      <div class="form-warp">
+      <div class="form-warp" v-if="serverData.region">
         <span class="form-title">可用区</span>
-        <el-form-item>
+        <el-form-item v-loading="availableLoading">
           <el-select v-model="serverData.availability_zone" placeholder="请选择可用区" filterable clearable>
             <el-option v-for="item in availableList" :key="item.id" :label="item.name || item.id" :value="item.name">
               <div class="vpc-option">
@@ -113,14 +131,15 @@ import TagSelector from '@/components/TagSelector/index.vue';
 // import { createAwsAccount,  updateAwsAccount } from '@/api'
 import { internalNetwork } from '@/api/internal';
 import { recommendSubnets, recommendPrefix } from '@/utils/subnet';
-import type { SubnetData, VpcItem, AvailabilityZone, SubnetRecommendation } from '@/types/internal-network';
+import { convertRegionsToOptions } from '@/utils/aws-regions';
+import { ec2instance } from '@renderer/api';
 
 const drawer = ref(false);
 const loading = ref(false);
 
 const title = ref('新建');
 
-const serverData = ref<SubnetData>({
+const serverData = ref<any>({
   name: '',
   vpcid: '',
   cidr_block: '',
@@ -141,8 +160,30 @@ const currentAwsId = ref();
 const open = async (row: { aws_account_id: string }) => {
   drawer.value = true;
   currentAwsId.value = row.aws_account_id;
+  getRegionList();
+};
+const regionList = ref<{ label: string; value: string }[]>([]);
+const getRegionList = async () => {
+  try {
+    const res = await ec2instance.regionList(currentAwsId.value);
+    console.log(res);
+    // 将字符串数组转换为包含 label 和 value 的选项格式
+    regionList.value = convertRegionsToOptions(res.regions);
+  } catch (error) {
+    console.error('获取可用区列表失败:', error);
+    ElMessage.error('获取可用区列表失败');
+  }
 };
 
+const handleRegionChange = (val: string) => {
+  if (val) {
+    serverData.value.vpcid = '';
+    serverData.value.availability_zone = '';
+    vpcList.value = [];
+    getVpcList();
+    getAvailableList();
+  }
+};
 /**
  * 检测数据完整性
  * @returns {boolean} 数据是否完整
@@ -150,6 +191,7 @@ const open = async (row: { aws_account_id: string }) => {
 const validateFormData = () => {
   const requiredFields = [
     { key: 'name', label: '名称' },
+    { key: 'region', label: '区域' },
     { key: 'vpcid', label: 'vpc' },
     { key: 'cidr_block', label: '子网网段' },
   ];
@@ -191,26 +233,37 @@ const handleConfirm = async () => {
   }
 };
 // VPC列表数据
-const vpcList = ref<VpcItem[]>([]);
+const vpcList = ref<any[]>([]);
+// VPC列表加载状态
+const vpcLoading = ref(false);
 // 获取VPC列表
 const getVpcList = async () => {
   try {
-    const res = await internalNetwork.getVpcList(currentAwsId.value);
+    vpcLoading.value = true;
+    const res = await internalNetwork.getVpcList(currentAwsId.value, serverData.value.region);
     vpcList.value = res;
   } catch (error) {
     console.error('获取VPC列表失败:', error);
     ElMessage.error('获取VPC列表失败');
+  } finally {
+    vpcLoading.value = false;
   }
 };
-const availableList = ref<AvailabilityZone[]>([]);
+// 可用区列表数据
+const availableList = ref<any[]>([]);
+// 可用区列表加载状态
+const availableLoading = ref(false);
 // 获取可用区列表
 const getAvailableList = async () => {
   try {
-    const res = await internalNetwork.getAvailableList(currentAwsId.value);
+    availableLoading.value = true;
+    const res = await internalNetwork.getAvailableList(currentAwsId.value, serverData.value.region);
     availableList.value = res;
   } catch (error) {
     console.error('获取可用区列表失败:', error);
     ElMessage.error('获取可用区列表失败');
+  } finally {
+    availableLoading.value = false;
   }
 };
 // 创建新VPC
@@ -252,14 +305,14 @@ const removeTag = (index: number) => {
 
 // 获取ip名
 const currentIp = ref('');
-const getIpName = (item: VpcItem) => {
+const getIpName = (item: any) => {
   // console.log(item.cidr_block);
   currentIp.value = item.cidr_block;
 };
 // 期望可用ip数
 const ipCount = ref(0);
 // 子网网段列表
-const subnetList = ref<SubnetRecommendation[]>([]);
+const subnetList = ref<any[]>([]);
 
 const getSubnets = async () => {
   // console.log(currentIp.value, ipCount.value);
@@ -278,16 +331,15 @@ const emit = defineEmits(['close']);
 defineExpose({
   open,
 });
-watch(
-  () => currentAwsId.value,
-  newVal => {
-    if (newVal) {
-      getVpcList();
-      getAvailableList();
-    }
-  },
-  { immediate: true }
-);
+// watch(
+//   () => currentAwsId.value,
+//   newVal => {
+//     if (newVal) {
+//       getAvailableList();
+//     }
+//   },
+//   { immediate: true }
+// );
 </script>
 
 <style lang="scss" scoped>

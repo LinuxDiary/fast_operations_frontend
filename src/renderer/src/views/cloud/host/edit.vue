@@ -12,6 +12,7 @@ import SelectStartupTask from '@/components/selectStartupTask/index.vue';
 import selectHostTemplate from '@/components/selectHostTemplate/index.vue';
 import { windowCommunication } from '@renderer/utils/windowCommunication';
 import AddView from '@/views/internalNetworkManagement/add.vue';
+import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
 
 onMounted(() => {
   getAwsAccountListDate();
@@ -62,6 +63,7 @@ const validateFormData = () => {
     { key: 'image_des', label: '系统' },
     { key: 'instance_type', label: '实例类型' },
     { key: 'max_count', label: '创建数量' },
+    { key: 'region', label: '地区' },
     // { key: 'security_group_ids', label: '策略安全组' },
     { key: 'subnet_id', label: '子网' },
   ];
@@ -191,7 +193,20 @@ const handleAccountChange = (val: any) => {
     console.log('find', find);
     // serverData.value.account_id = val;
     // serverData.value.key_id = null;
-    serverData.value.region = find?.extra_info?.region || '';
+    serverData.value.region = '';
+    getRegionList();
+    // serverData.value.region = find?.extra_info?.region || '';
+  }
+};
+const regionList = ref<{ label: string; value: string }[]>([]);
+const getRegionList = async () => {
+  try {
+    const res = await ec2instance.regionList(serverData.value.account_id);
+    // 将字符串数组转换为包含 label 和 value 的选项格式
+    regionList.value = convertRegionsToOptions(res.regions);
+  } catch (error) {
+    console.error('获取可用区列表失败:', error);
+    ElMessage.error('获取可用区列表失败');
   }
 };
 const emit = defineEmits(['close']);
@@ -231,7 +246,7 @@ defineExpose({
 
     <el-col :span="12">
       <el-row :gutter="20">
-        <el-col :span="12">
+        <el-col :span="8">
           <div class="form-warp">
             <span class="form-title required">用户</span>
             <el-form-item label="用户：">
@@ -245,11 +260,26 @@ defineExpose({
               </el-select>
             </el-form-item></div
         ></el-col>
-        <el-col :span="12">
+        <el-col :span="8">
           <div class="form-warp" v-if="serverData.account_id">
             <span class="form-title required">密钥</span>
             <el-form-item label="密钥：">
               <KeyPairSelector v-model="serverData.key_id" :aws_account_id="serverData.account_id" />
+            </el-form-item>
+          </div>
+        </el-col>
+        <el-col :span="8">
+          <div class="form-warp" v-if="serverData.account_id">
+            <span class="form-title required">地区</span>
+            <el-form-item label="地区：">
+              <el-select v-model="serverData.region" placeholder="请选择区域" style="width: 100%">
+                <el-option
+                  v-for="region in regionList"
+                  :key="region.value"
+                  :label="`${region.value} ${region.label}`"
+                  :value="region.value"
+                />
+              </el-select>
             </el-form-item>
           </div>
         </el-col>
@@ -321,7 +351,7 @@ defineExpose({
       </div>
     </el-col>
 
-    <el-col :span="12" v-if="serverData.account_id">
+    <el-col :span="12" v-if="serverData.region">
       <div class="form-warp">
         <span class="form-title">策略安全组</span>
         <el-form-item label="策略安全组：">
@@ -333,7 +363,7 @@ defineExpose({
         </el-form-item>
       </div>
     </el-col>
-    <el-col :span="12" v-if="serverData.account_id">
+    <el-col :span="12" v-if="serverData.region">
       <div class="form-warp">
         <span class="form-title required"
           >子网<el-button

@@ -280,11 +280,15 @@ function getWindowPosition() {
 
   // 获取基准窗口位置
   if (windowManager.windowOffset === 0) {
-    // 第一个子窗口：以主窗口为基准
-    if (windowManager.mainWindow) {
+    // 第一个子窗口：始终以主窗口当前位置为基准
+    if (windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()) {
       const mainBounds = windowManager.mainWindow.getBounds();
       baseX = mainBounds.x;
       baseY = mainBounds.y;
+    } else {
+      // 如果主窗口不存在或已销毁，使用屏幕中心作为基准
+      baseX = Math.max(0, (screenWidth - 800) / 2);
+      baseY = Math.max(0, (screenHeight - 600) / 2);
     }
   } else {
     // 后续窗口：以上一个窗口为基准
@@ -292,6 +296,13 @@ function getWindowPosition() {
     if (lastPosition) {
       baseX = lastPosition.x;
       baseY = lastPosition.y;
+    } else {
+      // 如果没有上一个窗口位置，重新获取主窗口位置
+      if (windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()) {
+        const mainBounds = windowManager.mainWindow.getBounds();
+        baseX = mainBounds.x;
+        baseY = mainBounds.y;
+      }
     }
   }
 
