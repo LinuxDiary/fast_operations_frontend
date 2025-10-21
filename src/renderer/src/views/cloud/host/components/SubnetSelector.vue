@@ -155,6 +155,17 @@ watch(
     }
   }
 );
+// 监听region变化
+watch(
+  () => props.region,
+  () => {
+    if (props.aws_account_id) {
+      getSubnetsList(true);
+    } else {
+      subnetsList.value = [];
+    }
+  }
+);
 
 /**
  * 获取子网列表

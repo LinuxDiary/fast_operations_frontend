@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
-import { account, project, security } from '@/api';
+import { account, ec2instance, project, security } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue';
 import { internalNetwork } from '@/api/internal';
+import { convertRegionsToOptions } from '@/utils/aws-regions';
 
 const drawer = ref(false);
 
@@ -64,6 +65,37 @@ const open = async (row: any) => {
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
 };
+const handleAwsAccountChange = (val: string) => {
+  if (val) {
+    serverData.value.region = '';
+    serverData.value.vpc_id = '';
+    vpcList.value = [];
+    regionList.value = [];
+    getRegionList();
+  }
+};
+const regionList = ref<{ label: string; value: string }[]>([]);
+const regionLoading = ref(false);
+const getRegionList = async () => {
+  try {
+    regionLoading.value = true;
+    const res = await ec2instance.regionList(serverData.value.aws_account_id);
+    // 将字符串数组转换为包含 label 和 value 的选项格式
+    regionList.value = convertRegionsToOptions(res.regions);
+  } catch (error) {
+    console.error('获取可用区列表失败:', error);
+  } finally {
+    regionLoading.value = false;
+  }
+};
+const handleRegionChange = (val: string) => {
+  if (val) {
+    serverData.value.vpc_id = '';
+    vpcList.value = [];
+    getVpcListDate(serverData.value.aws_account_id, val);
+    // getAvailableList();
+  }
+};
 const serverData = ref<any>({
   aws_account_id: '',
   vpc_id: '',
@@ -87,6 +119,7 @@ const validateFormData = () => {
   // 通用必填字段
   const commonFields = [
     { key: 'description', label: '输入描述' },
+    { key: 'region', label: '选择区域' },
     { key: 'type', label: '选择类型' },
     { key: 'aws_account_id', label: '选择用户' },
     { key: 'rules', label: '输入规则' },
@@ -154,11 +187,20 @@ const getAwsAccountListDate = async () => {
   const res = await account.getList({ page: 1, page_size: 999, type: 'aws' });
   awsAccountList.value = res.list;
 };
-
+// VPC列表加载状态
+const vpcLoading = ref(false);
 const vpcList = ref<any[]>([]);
-const getVpcListDate = async (id: string) => {
-  const res = await internalNetwork.getVpcList(id);
-  vpcList.value = res;
+const getVpcListDate = async (id: string, region: string) => {
+  try {
+    vpcLoading.value = true;
+    const res = await internalNetwork.getVpcList(id, region);
+    vpcList.value = res;
+  } catch (error) {
+    console.error('获取VPC列表失败:', error);
+    ElMessage.error('获取VPC列表失败');
+  } finally {
+    vpcLoading.value = false;
+  }
 };
 onMounted(() => {
   getAwsAccountListDate();
@@ -166,8 +208,11 @@ onMounted(() => {
 watch(
   () => serverData.value.aws_account_id,
   async id => {
-    if (id) {
-      await getVpcListDate(id);
+    if (serverData.value.aws_account_id) {
+      getRegionList();
+    }
+    if (id && serverData.value.region) {
+      await getVpcListDate(id, serverData.value.region);
     }
   }
 );
@@ -220,14 +265,32 @@ defineExpose({
         <div class="form-warp">
           <span class="form-title required">用户</span>
           <el-form-item>
-            <el-select v-model="serverData.aws_account_id" placeholder="请选择用户">
+            <el-select v-model="serverData.aws_account_id" placeholder="请选择用户" @change="handleAwsAccountChange">
               <el-option v-for="item in awsAccountList" :label="item.name" :value="item.id" :key="item.id"></el-option>
             </el-select>
           </el-form-item>
         </div>
         <div class="form-warp" v-if="serverData.aws_account_id">
+          <span class="form-title required">区域</span>
+          <el-form-item v-loading="regionLoading">
+            <el-select
+              v-model="serverData.region"
+              placeholder="请选择区域"
+              style="width: 100%"
+              @change="handleRegionChange"
+            >
+              <el-option
+                v-for="region in regionList"
+                :key="region.value"
+                :label="`${region.value} ${region.label}`"
+                :value="region.value"
+              />
+            </el-select>
+          </el-form-item>
+        </div>
+        <div class="form-warp" v-if="serverData.aws_account_id">
           <span class="form-title">VPC</span>
-          <el-form-item>
+          <el-form-item v-loading="vpcLoading">
             <el-select v-model="serverData.vpc_id" placeholder="请选择VPC">
               <el-option v-for="item in vpcList" :label="item.cidr_block" :value="item.id" :key="item.id"></el-option>
             </el-select>

@@ -4,7 +4,7 @@ import { ElMessage } from 'element-plus';
 import { account } from '@/api';
 import { deepClone } from '@/utils';
 import TagSelector from '@/components/TagSelector/index.vue';
-import { AWS_REGION_MAP } from '@/utils/aws-regions';
+// import { AWS_REGION_MAP } from '@/utils/aws-regions';
 
 const drawer = ref(false);
 
@@ -35,7 +35,7 @@ const validateFormData = () => {
 
   if (serverData.value.type === 'aws') {
     typeSpecificFields = [
-      { key: 'region', label: '区域', path: 'extra_info' },
+      // { key: 'region', label: '区域', path: 'extra_info' },
       { key: 'access_key_id', label: 'access_key_id', path: 'extra_info' },
       { key: 'secret_access_key', label: 'secret_access_key', path: 'extra_info' },
     ];
@@ -126,9 +126,9 @@ defineExpose({
         </el-form-item>
       </div>
       <template v-if="serverData.type === 'aws'">
-        <div class="form-warp">
+        <!--<div class="form-warp">
           <span class="form-title required">区域</span>
-          <el-form-item>
+           <el-form-item>
             <el-select v-model="serverData.extra_info.region" placeholder="请选择区域" style="width: 100%">
               <el-option
                 v-for="(label, value) in AWS_REGION_MAP"
@@ -138,7 +138,7 @@ defineExpose({
               />
             </el-select>
           </el-form-item>
-        </div>
+        </div> -->
         <div class="form-warp">
           <span class="form-title required">access_key_id</span>
           <el-form-item>
