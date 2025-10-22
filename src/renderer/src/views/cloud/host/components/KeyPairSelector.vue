@@ -33,6 +33,7 @@ import { createKeyPairs, getKeyPairs } from '@/api';
 interface Props {
   modelValue?: string;
   aws_account_id?: number;
+  region?: string;
 }
 
 interface Emits {
@@ -41,6 +42,7 @@ interface Emits {
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
+  region: '',
 });
 
 const emit = defineEmits<Emits>();
@@ -63,14 +65,14 @@ const selectedValue = computed({
  */
 const getKeyPairsList = async () => {
   try {
-    const res = await getKeyPairs({ account_id: props.aws_account_id!, page: 1, pageSize: 999 });
+    const res = await getKeyPairs({ account_id: props.aws_account_id!, page: 1, pageSize: 999, region: props.region });
     keyPairsList.value = res.list;
   } catch (error) {
     console.error('获取密钥列表失败:', error);
   }
 };
 watch(
-  () => props.aws_account_id,
+  () => props.region,
   () => {
     getKeyPairsList();
   }
@@ -92,7 +94,7 @@ const handleCreateKeyPair = async () => {
     if (!valid) return;
 
     createKeyPairLoading.value = true;
-    const res = await createKeyPairs({ name: keyPairForm.value.name, aws_account_id: props.aws_account_id });
+    const res = await createKeyPairs({ name: keyPairForm.value.name, aws_account_id: props.aws_account_id!, region: props.region });
     keyPairForm.value.name = res.name;
     ElMessage.success('密钥创建成功');
     createKeyPairDialog.value = false;

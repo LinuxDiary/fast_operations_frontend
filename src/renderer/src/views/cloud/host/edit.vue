@@ -191,6 +191,7 @@ const handleRegionChange = (val: any) => {
   if (val) {
     serverData.value.subnet_id = '';
     serverData.value.security_group_ids = [];
+    serverData.value.key_id = '';
   }
 };
 const handleAccountChange = (val: any) => {
@@ -268,17 +269,14 @@ defineExpose({
         ></el-col>
         <el-col :span="8">
           <div class="form-warp" v-if="serverData.account_id">
-            <span class="form-title required">密钥</span>
-            <el-form-item label="密钥：">
-              <KeyPairSelector v-model="serverData.key_id" :aws_account_id="serverData.account_id" />
-            </el-form-item>
-          </div>
-        </el-col>
-        <el-col :span="8">
-          <div class="form-warp" v-if="serverData.account_id">
             <span class="form-title required">地区</span>
             <el-form-item label="地区：">
-              <el-select v-model="serverData.region" placeholder="请选择区域" style="width: 100%" @change="handleRegionChange">
+              <el-select
+                v-model="serverData.region"
+                placeholder="请选择区域"
+                style="width: 100%"
+                @change="handleRegionChange"
+              >
                 <el-option
                   v-for="region in regionList"
                   :key="region.value"
@@ -286,6 +284,18 @@ defineExpose({
                   :value="region.value"
                 />
               </el-select>
+            </el-form-item>
+          </div>
+        </el-col>
+        <el-col :span="8">
+          <div class="form-warp" v-if="serverData.region">
+            <span class="form-title required">密钥</span>
+            <el-form-item label="密钥：">
+              <KeyPairSelector
+                v-model="serverData.key_id"
+                :aws_account_id="serverData.account_id"
+                :region="serverData.region"
+              />
             </el-form-item>
           </div>
         </el-col>

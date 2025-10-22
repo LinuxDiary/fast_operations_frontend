@@ -137,7 +137,11 @@ export const getKeyPairs = (data: Param.getKeyPairsRequest): Promise<any> => {
   return request.post('/key-pair/list', data);
 };
 // 创建密钥对
-export const createKeyPairs = (data: { name?: string; aws_account_id?: string | number }): Promise<any> => {
+export const createKeyPairs = (data: {
+  name?: string;
+  aws_account_id?: string | number;
+  region?: string;
+}): Promise<any> => {
   return request.post('/ec2instance/key-pairs/create', data);
 };
 
