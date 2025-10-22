@@ -958,6 +958,7 @@ function createInitializationWindow(): Electron.BrowserWindow | null {
   // 窗口准备好后显示
   initWindow.once('ready-to-show', () => {
     initWindow.show();
+    initWindow.setTitle('初始化窗口');
     initWindow.focus();
   });
 
@@ -1644,11 +1645,11 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
 
             await new Promise<void>((resolveDl, rejectDl) => {
               const fileStream = fs.createWriteStream(tmpDownloadPath);
-              
+
               // 根据 URL 协议选择合适的模块
               const isHttps = downloadUrl.startsWith('https:');
               const httpModule = isHttps ? https : http;
-              
+
               const handleResponse = (res: any) => {
                 if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
                   // 重定向时也要根据新 URL 的协议选择模块

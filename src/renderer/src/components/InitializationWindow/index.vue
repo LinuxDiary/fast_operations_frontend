@@ -2,7 +2,7 @@
   <div class="initialization-window">
     <!-- 窗口控制栏 -->
     <div class="window-controls">
-      <div class="window-title"></div>
+      <div class="window-title">初始化窗口</div>
       <WindowControls />
     </div>
 
@@ -73,7 +73,12 @@
           <div class="form-section">
             <h3>在线下载应用包</h3>
             <div class="download-input-group">
-              <el-input v-model="versionNumber" placeholder="请输入版本号（如：v1.0.0）" clearable class="download-url-input" />
+              <el-input
+                v-model="versionNumber"
+                placeholder="请输入版本号（如：1.0.0）"
+                clearable
+                class="download-url-input"
+              />
               <el-button
                 @click="downloadAppPackage"
                 type="primary"
@@ -168,7 +173,7 @@
               </div>
             </div>
           </template>
-          <div v-show="activeTab === 'terminal'">
+          <div v-show="activeTab === 'terminal'" class="terminal-tab">
             <div class="terminal-actions">
               <el-button
                 @click="connectTerminal"
@@ -222,7 +227,8 @@ const executionLogs = ref<Array<{ time: string; message: string; type: 'info' | 
 
 // 下载相关状态
 const versionNumber = ref('latest'); // 版本号输入
-const downloadUrlTemplate = 'https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX'; // 下载链接模板
+const downloadUrlTemplate =
+  'https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX'; // 下载链接模板
 const downloadUrl = ref(downloadUrlTemplate); // 实际下载链接
 const downloading = ref(false);
 
@@ -341,17 +347,17 @@ const downloadAppPackage = async () => {
     ElMessage.warning('请输入版本号');
     return;
   }
-  
+
   // 根据版本号生成下载链接，替换两处 latest 字段
   const version = versionNumber.value.trim();
   const generatedUrl = downloadUrlTemplate
-    .replace('/latest/', `/${version}/`)  // 替换路径中的 latest
-    .replace('-latest.tar.gz', `-${version}.tar.gz`);  // 替换文件名中的 latest
-  
+    .replace('/latest/', `/${version}/`) // 替换路径中的 latest
+    .replace('-latest.tar.gz', `-${version}.tar.gz`); // 替换文件名中的 latest
+
   downloadUrl.value = generatedUrl;
   activeTab.value = 'log';
   downloading.value = true;
-  addLog(`正在从 ${generatedUrl} 下载应用程序包...`, 'info');
+  addLog(`正在下载版本 ${version} 应用程序包...`, 'info');
 
   try {
     if (window.electronAPI && window.electronAPI.downloadAppPackage) {
@@ -858,14 +864,21 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   height: calc(100vh - 0px);
-  background: #f5f5f5;
+  // background: #f5f5f5;
 }
 .window-controls {
-  height: 34px;
+  height: 58px;
   display: flex;
   justify-content: end;
+  background-color: #fff;
+      border-bottom: 1px solid #e0e0e0;
   .window-title {
-    height: 34px;
+    line-height: 58px;
+    font-size: 14px;
+    padding-left: 20px;
+    color: #333;
+    font-weight: 500;
+    height: 58px;
     flex: 1;
     -webkit-app-region: drag;
   }
@@ -1103,7 +1116,11 @@ onUnmounted(() => {
     }
   }
 }
-
+.terminal-tab{
+  display: flex;
+  flex:1;
+  flex-direction: column;
+}
 .terminal-actions {
   display: flex;
   gap: 10px;
@@ -1114,7 +1131,7 @@ onUnmounted(() => {
 
 .terminal-container {
   flex: 1;
-  margin: 0 20px 20px 20px;
+  // margin: 0 20px 20px 20px;
   position: relative;
   overflow: hidden;
 }
