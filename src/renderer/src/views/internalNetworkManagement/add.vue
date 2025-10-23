@@ -133,13 +133,14 @@ import { internalNetwork } from '@/api/internal';
 import { recommendSubnets, recommendPrefix } from '@/utils/subnet';
 import { convertRegionsToOptions } from '@/utils/aws-regions';
 import { ec2instance } from '@renderer/api';
+import type { SubnetData, VpcItem } from '@/types/typeTeam/internal-network.d.ts';
 
 const drawer = ref(false);
 const loading = ref(false);
 
 const title = ref('新建');
 
-const serverData = ref<any>({
+const serverData = ref<SubnetData>({
   name: '',
   vpcid: '',
   cidr_block: '',
@@ -305,7 +306,7 @@ const removeTag = (index: number) => {
 
 // 获取ip名
 const currentIp = ref('');
-const getIpName = (item: any) => {
+const getIpName = (item: VpcItem) => {
   // console.log(item.cidr_block);
   currentIp.value = item.cidr_block;
 };

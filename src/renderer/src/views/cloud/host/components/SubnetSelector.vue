@@ -91,7 +91,7 @@ import { internalNetwork } from '@/api/internal';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
 import { getRegionDisplayName } from '@/utils/aws-regions';
-import type { SubnetQueryParams } from '@/types/internal-network';
+import type { SubnetQueryParams } from '@/types/typeTeam/internal-network';
 
 interface SubnetItem {
   id: string;

@@ -92,7 +92,7 @@ import { Folder, Document, Plus, ArrowDown } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import { resourceSpace } from '@/api/internal';
 import FileNameDisplay from '@/components/FileNameDisplay/index.vue';
-import type { ResourceConfigItem } from '@/types/resource-config';
+import type { ResourceConfigItem } from '@/types/typeTeam/resource-config';
 
 interface Props {
   modelValue: ResourceConfigItem[];
