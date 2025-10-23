@@ -44,7 +44,7 @@ import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { administrator } from '@/api/internal';
 import { deepClone } from '@/utils';
-import type { AdminFormData, CreateAdminParams, ChangeAdminPasswordParams } from '@/types/admin-management';
+import type { AdminFormData, CreateAdminParams, ChangeAdminPasswordParams } from '@/types/typeTeam/admin-management';
 
 const drawer = ref(false);
 

@@ -104,24 +104,24 @@ const handleSearch = async () => {
 
     // 模拟数据
     tableData.value = [
-      {
-        id: 1,
-        accountName: 'AWS Production',
-        accountId: '123456789012',
-        billMonth: '2024-01',
-        totalAmount: '1,234.56',
-        status: '1',
-        createTime: '2024-01-15 10:30:00',
-      },
-      {
-        id: 2,
-        accountName: 'AWS Development',
-        accountId: '123456789013',
-        billMonth: '2024-01',
-        totalAmount: '567.89',
-        status: '0',
-        createTime: '2024-01-15 11:00:00',
-      },
+      // {
+      //   id: 1,
+      //   accountName: 'AWS Production',
+      //   accountId: '123456789012',
+      //   billMonth: '2024-01',
+      //   totalAmount: '1,234.56',
+      //   status: '1',
+      //   createTime: '2024-01-15 10:30:00',
+      // },
+      // {
+      //   id: 2,
+      //   accountName: 'AWS Development',
+      //   accountId: '123456789013',
+      //   billMonth: '2024-01',
+      //   totalAmount: '567.89',
+      //   status: '0',
+      //   createTime: '2024-01-15 11:00:00',
+      // },
     ];
     total.value = 2;
   } catch (error) {

@@ -133,6 +133,7 @@ import comments from './comments.vue';
 import editAccount from './edit.vue';
 import { workOrder, administrator } from '@/api/internal';
 import { getStatusText, getOrderType, getOrderText } from './type';
+import type { WorkOrderItem } from '@/types/typeTeam/work-order';
 const editAccountRef = ref();
 const commentsRef = ref();
 // 查询表单
@@ -157,7 +158,7 @@ const handleSearch = async (isResetting?: boolean | undefined) => {
   if (isResetting) {
     queryForm.page = 1;
   }
-  const querydata: any = {
+  const querydata = {
     ...queryForm,
   };
   Object.keys(querydata).forEach(key => {
@@ -178,15 +179,15 @@ const handleReset = () => {
   handleSearch();
 };
 // 详情
-const handleAdd = (row: any) => {
+const handleAdd = (row: WorkOrderItem) => {
   editAccountRef.value.open('info', row);
 };
 // 编辑用户
-const handleEdit = (row: any) => {
+const handleEdit = (row: WorkOrderItem) => {
   editAccountRef.value.open('edit', row);
 };
 // 删除工单
-const handleDelete = async (row: any) => {
+const handleDelete = async (row: WorkOrderItem) => {
   const isdel = await ElMessageBox.confirm('确定要删除该工单吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',

@@ -114,7 +114,7 @@ import {
   transformStatementToBillItems,
 } from '@/utils/billAnalysis';
 import { Statement } from '@/api';
-import type { SimpleAwsUser, BillItem, UserRatio, EChartsConfig, StatementItem } from '@/types/aws-statement';
+import type { SimpleAwsUser, BillItem, UserRatio, EChartsConfig, StatementItem } from '@/types/typeTeam/aws-statement';
 
 // 计算默认日期范围（最近6个月）
 const getDefaultDateRange = (): [string, string] => {
