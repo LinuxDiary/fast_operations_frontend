@@ -16,7 +16,7 @@ export namespace Param {
     vpcid: string;
     cidr_block: string;
     availability_zone?: string;
-    tags?: string[];
+    tags?: string[] | { Key: string; Value: string }[];
   }
   interface getResourceListRequest {
     rs_name?: string;
@@ -110,5 +110,4 @@ export namespace Param {
     ao_assignee?: string;
     ao_collaborators?: string[];
   }
-
 }

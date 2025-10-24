@@ -172,7 +172,7 @@ import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { administrator } from '@/api/internal';
 import editAccount from './edit.vue';
-import type { AdminInfo, AdminQueryParams } from '@/types/admin-management';
+import type { AdminInfo, AdminQueryParams } from '@/types/typeTeam/admin-management';
 const editAccountRef = ref();
 // 查询表单
 const queryForm = reactive({

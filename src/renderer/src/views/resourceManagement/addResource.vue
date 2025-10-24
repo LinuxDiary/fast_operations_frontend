@@ -32,7 +32,7 @@ import { ElMessage } from 'element-plus';
 // import { createAwsAccount,  updateAwsAccount } from '@/api'
 import { deepClone } from '@/utils';
 import { resourceSpace } from '@/api/internal';
-import type { ResourceInfo, CreateResourceParams, UpdateResourceParams } from '@/types/resource-management';
+import type { ResourceInfo, CreateResourceParams, UpdateResourceParams } from '@/types/typeTeam/resource-management';
 
 const drawer = ref(false);
 
@@ -46,7 +46,7 @@ const open = async (type: string, row: ResourceInfo | string): Promise<void> => 
   drawer.value = true;
   if (type == 'add') {
     serverData.value = {
-      rs_path: typeof row === 'string' ? row : ''
+      rs_path: typeof row === 'string' ? row : '',
     };
 
     title.value = '创建';
