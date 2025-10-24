@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { ref, onMounted, useTemplateRef } from 'vue';
 import { ElMessage } from 'element-plus';
-import { account, createCloudHost, hostTemplate } from '@/api';
+import { ec2instance, hostTemplate } from '@/api';
 import { deepClone } from '@/utils';
 import SystemSelector from '@/views/cloud/host/components/SystemSelector.vue';
 import InstanceTypeSelector from '@/views/cloud/host/components/InstanceTypeSelector.vue';
 import { nextTick } from 'vue';
+import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
+import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
 
-onMounted(() => {
-  getAwsAccountListDate();
-});
+onMounted(() => {});
 
 const drawer = ref(false);
 
@@ -23,10 +23,12 @@ const open = async (row: any) => {
   serverData.value = row
     ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } }
     : { max_count: 1 };
-    console.log('serverData.value', serverData.value);
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
   await nextTick();
+  if (row?.account_id) {
+    getRegionList();
+  }
   if (row.image_des) {
     await systemSelectorRef.value?.fetchDecsImageInfo(row.image_des);
   } else if (row.image_id) {
@@ -54,6 +56,8 @@ const validateFormData = () => {
     { key: 'name', label: '名称' },
     { key: 'image_des', label: '系统' },
     { key: 'instance_type', label: '实例类型' },
+    { key: 'region', label: '地区' },
+    { key: 'account_id', label: '账户' },
     // { key: 'security_group_ids', label: '策略安全组' },
     { key: 'ssd_size', label: '磁盘大小' },
   ];
@@ -81,12 +85,52 @@ const handleSystemChange = (imageInfo: any) => {
   }
 };
 
-const awsAccountList = ref<any[]>([]);
-const getAwsAccountListDate = async () => {
-  const res = await account.getList({ page: 1, size: 999, type: 'aws' });
-  awsAccountList.value = res.list;
+// const awsAccountList = ref<any[]>([]);
+// const getAwsAccountListDate = async () => {
+//   try {
+//     accountLoading.value = true;
+//     const res = await account.getList({ page: 1, size: 999, type: 'aws' });
+//     awsAccountList.value = res.list;
+//   } catch (error) {
+//     console.error('获取 AWS 账号列表失败:', error);
+//   } finally {
+//     accountLoading.value = false;
+//   }
+// };
+const accountLoading = ref(false);
+const handleAccountChange = (val: any) => {
+  if (val) {
+    // const find = awsAccountList.value.find(item => item.id === val);
+    // console.log('find', find);
+    // serverData.value.account_id = val;
+    // serverData.value.key_id = null;
+    serverData.value.region = '';
+    getRegionList();
+    // serverData.value.region = find?.extra_info?.region || '';
+  }
 };
-
+const regionList = ref<{ label: string; value: string }[]>([]);
+const getRegionList = async () => {
+  try {
+    regionLoading.value = true;
+    const res = await ec2instance.regionList(serverData.value.account_id);
+    // 将字符串数组转换为包含 label 和 value 的选项格式
+    regionList.value = convertRegionsToOptions(res.regions);
+  } catch (error) {
+    console.error('获取可用区列表失败:', error);
+    ElMessage.error('获取可用区列表失败');
+  } finally {
+    regionLoading.value = false;
+  }
+};
+const regionLoading = ref(false);
+const handleRegionChange = (val: any) => {
+  if (val) {
+    serverData.value.subnet_id = '';
+    serverData.value.security_group_ids = [];
+    serverData.value.key_id = '';
+  }
+};
 const createLoading = ref(false);
 // 确认提交
 const handleConfirm = async () => {
@@ -134,14 +178,42 @@ defineExpose({
           <el-input v-model="serverData.name" placeholder="请输入名称" />
         </el-form-item>
       </div>
+
+      <div class="form-warp">
+        <span class="form-title required">用户</span>
+        <el-form-item label="用户：" v-loading="accountLoading">
+          <selectAwsAccount
+            v-model="serverData.account_id"
+            placeholder="请选择用户"
+            @change="handleAccountChange"
+            style="width: 100%"
+          ></selectAwsAccount>
+        </el-form-item>
+      </div>
+      <div class="form-warp">
+        <span class="form-title required">地区</span>
+        <el-form-item label="地区：" v-loading="regionLoading">
+          <el-select
+            :disabled="!serverData.account_id"
+            v-model="serverData.region"
+            placeholder="请选择区域"
+            style="width: 100%"
+            @change="handleRegionChange"
+          >
+            <el-option v-for="region in regionList" :key="region.value" :label="region.label" :value="region.value" />
+          </el-select>
+        </el-form-item>
+      </div>
       <div class="form-warp">
         <span class="form-title required">选择系统</span>
         <el-form-item label="系统：">
           <SystemSelector
-          ref="systemSelectorRef"
+            ref="systemSelectorRef"
             v-model="serverData.image_des"
             :aws_account_id="serverData.aws_account_id"
             @system-change="handleSystemChange"
+            :disabled="!serverData.region"
+            :region="serverData.region"
           />
         </el-form-item>
       </div>
@@ -149,7 +221,7 @@ defineExpose({
         <span class="form-title required">实例</span>
         <el-form-item label="实例：">
           <InstanceTypeSelector
-          ref="instanceTypeRef"
+            ref="instanceTypeRef"
             v-model="serverData.instance_type"
             :aws_account_id="serverData.aws_account_id"
             :architecture-filter="selectedImageArchitecture"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, useTemplateRef } from 'vue';
 import { ElMessage } from 'element-plus';
-import { account, ec2instance } from '@/api';
+import { ec2instance } from '@/api';
 import { deepClone } from '@/utils';
 import KeyPairSelector from './components/KeyPairSelector.vue';
 import SystemSelector from './components/SystemSelector.vue';
@@ -13,9 +13,10 @@ import selectHostTemplate from '@/components/selectHostTemplate/index.vue';
 import { windowCommunication } from '@renderer/utils/windowCommunication';
 import AddView from '@/views/internalNetworkManagement/add.vue';
 import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
+import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
 
 onMounted(() => {
-  getAwsAccountListDate();
+  // getAwsAccountListDate();
   open();
 });
 
@@ -94,11 +95,11 @@ const handleSystemChange = (imageInfo: any) => {
   }
 };
 
-const awsAccountList = ref<any[]>([]);
-const getAwsAccountListDate = async () => {
-  const res = await account.getList({ page: 1, size: 999, type: 'aws' });
-  awsAccountList.value = res.list;
-};
+// const awsAccountList = ref<any[]>([]);
+// const getAwsAccountListDate = async () => {
+//   const res = await account.getList({ page: 1, size: 999, type: 'aws' });
+//   awsAccountList.value = res.list;
+// };
 
 const createLoading = ref(false);
 // 确认提交
@@ -158,13 +159,20 @@ const handleConfirm = async () => {
 const systemSelectorRef = useTemplateRef('systemSelectorRef');
 const instanceTypeRef = useTemplateRef('instanceTypeRef');
 const handleTemplateChange = async (val: any) => {
+  console.log(val);
   // serverData.value.image_id = val.image_id || '';
   if (val) {
-    serverData.value.image_des = val.image_des;
-    serverData.value.instance_type = val.instance_type;
     serverData.value.name = val.name;
     serverData.value.size = val.ssd_size;
     serverData.value.tags = val.tags;
+    serverData.value.region = val.region;
+    serverData.value.account_id = val.account_id;
+
+    serverData.value.image_des = val.image_des;
+    serverData.value.instance_type = val.instance_type;
+    if (val.account_id) {
+      getRegionList();
+    }
     if (val.image_id) {
       // await systemSelectorRef.value?.fetchImageInfo(val.image_id);
     }
@@ -196,8 +204,8 @@ const handleRegionChange = (val: any) => {
 };
 const handleAccountChange = (val: any) => {
   if (val) {
-    const find = awsAccountList.value.find(item => item.id === val);
-    console.log('find', find);
+    // const find = awsAccountList.value.find(item => item.id === val);
+    // console.log('find', find);
     // serverData.value.account_id = val;
     // serverData.value.key_id = null;
     serverData.value.region = '';
@@ -257,14 +265,21 @@ defineExpose({
           <div class="form-warp">
             <span class="form-title required">用户</span>
             <el-form-item label="用户：">
-              <el-select v-model="serverData.account_id" placeholder="请选择用户" @change="handleAccountChange">
+              <!-- <el-select v-model="serverData.account_id" placeholder="请选择用户" @change="handleAccountChange">
                 <el-option
                   v-for="item in awsAccountList"
                   :label="item.name"
                   :value="item.id"
                   :key="item.id"
                 ></el-option>
-              </el-select>
+              </el-select> -->
+              <selectAwsAccount
+                :disabled="serverData.template_id"
+                v-model="serverData.account_id"
+                placeholder="请选择用户"
+                @change="handleAccountChange"
+                style="width: 100%"
+              ></selectAwsAccount>
             </el-form-item></div
         ></el-col>
         <el-col :span="8">
@@ -276,6 +291,7 @@ defineExpose({
                 placeholder="请选择区域"
                 style="width: 100%"
                 @change="handleRegionChange"
+                :disabled="serverData.template_id"
               >
                 <el-option
                   v-for="region in regionList"

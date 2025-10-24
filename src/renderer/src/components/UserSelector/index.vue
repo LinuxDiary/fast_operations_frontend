@@ -69,7 +69,11 @@ const selectedUsers = computed(() => {
 const fetchUsers = async () => {
   try {
     loading.value = true;
-    const response = await account.getList();
+    const response = await account.getList({
+      page: 1,
+      size: 1000,
+      type: 'aws',
+    });
 
     // 转换后端数据格式为组件所需格式
     users.value = response.list.map((item: AwsUser) => ({

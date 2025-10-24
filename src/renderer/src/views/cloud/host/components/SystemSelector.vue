@@ -581,7 +581,7 @@ const fetchImageInfo = async (imageId: string) => {
 const fetchDecsImageInfo = async (imageDesc: string) => {
   try {
     // 构建查询参数，根据ImageId查找镜像
-    const response = await ec2instance.imageDetail({ image_des: imageDesc });
+    const response = await ec2instance.imageDetail({ image_des: imageDesc});
 
     if (response) {
       selectedImage.value = response.image;
@@ -667,6 +667,7 @@ const bootModeOptions = computed(() => {
 
 // 处理后的镜像数据（按Description归类分组）
 const processedImages = computed(() => {
+  // return imageList.value;
   // 按Description分组
   const groupedByDescription = new Map<string, any[]>();
 
