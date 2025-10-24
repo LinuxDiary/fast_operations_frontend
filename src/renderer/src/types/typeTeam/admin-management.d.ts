@@ -51,8 +51,8 @@ export interface AdminQueryParams {
   page?: number;
   pageSize?: number;
   username?: string;
-  status?: number;
-  is_super?: boolean;
+  status?: number | null | undefined;
+  is_super?: boolean | null | undefined;
   order?: Record<string, 'ASC' | 'DESC'>;
 }
 

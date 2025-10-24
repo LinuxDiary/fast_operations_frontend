@@ -39,7 +39,7 @@ export namespace Param {
   }
   interface userCreate {
     username: string;
-    password: string;
+    password: string | undefined;
   }
   interface getUserListRequest {
     page?: number;
@@ -55,8 +55,8 @@ export namespace Param {
     pages?: string[]; //用户页面权限
   }
   interface changeUserPasswordRequest {
-    id: number;
-    password: string;
+    id: number | string;
+    password: string | undefined;
   }
   interface deleteUserRequest {
     id: number;
@@ -68,8 +68,8 @@ export namespace Param {
     page?: number;
     pageSize?: number;
     username?: string;
-    status?: number;
-    is_super?: boolean;
+    status?: number | null | undefined;
+    is_super?: boolean | null | undefined;
     order?: Record<string, 'ASC' | 'DESC'>;
   }
   interface updateAdministratorRequest {
