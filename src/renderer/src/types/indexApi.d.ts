@@ -716,4 +716,21 @@ export namespace Param {
     builder_id?: number;
     status?: number;
   }
+  // WAF规则集
+  interface cfRulesSetRuleSetReq {
+    zone_id?: string;
+    account_id?: number;
+    rule?: any;
+  }
+  // 获取规则集列表
+  interface cfRulesGetListReq {
+    zone_id?: string;
+    account_id?: number;
+  }
+  // 删除WAF规则集
+  interface cfRulesDeleteRuleSetReq {
+    zone_id?: string;
+    account_id?: number;
+    rulesetId?: string;
+  }
 }

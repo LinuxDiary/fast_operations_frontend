@@ -202,23 +202,45 @@
               {{ new Date(Number(row.update_time)).toLocaleString() }}
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="380" fixed="right">
+          <el-table-column prop="type" label="SSL模式" width="220">
             <template #default="{ row }">
-              <div class="dns-operation-buttons">
+              <div style="display: flex; align-items: center; gap: 8px">
+                <!-- <el-tag size="small">{{ getSslModeLabel(row.ssl_mode ?? row.type) }}</el-tag> -->
                 <el-select
                   v-model="sslModeMap[row.id]"
-                  placeholder="SSL模式"
+                  placeholder="选择模式"
                   size="small"
                   @change="val => setSslModeHandler(row, val)"
-                  style="width: 80px; margin-right: 8px"
+                  style="width: 120px"
                 >
                   <el-option label="灵活" value="flexible" />
                   <el-option label="完全" value="full" />
                   <el-option label="严格" value="strict" />
                   <el-option label="源拉取" value="origin_pull" />
                 </el-select>
-                <el-button type="primary" plain size="small" @click="toggleHttpsHandler(row, 'on')">HTTPS开</el-button>
-                <el-button type="warning" plain size="small" @click="toggleHttpsHandler(row, 'off')">HTTPS关</el-button>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="ssl_automatic_mode" label="HTTPS状态" width="220">
+            <template #default="{ row }">
+              <div style="display: flex; align-items: center; gap: 8px">
+                <!-- <el-tag :type="httpsSwitchMap[row.id] ? 'success' : 'info'" size="small">
+                  {{ httpsSwitchMap[row.id] ? '已开启' : '未开启' }}
+                </el-tag> -->
+                <el-switch
+                  v-model="httpsSwitchMap[row.id]"
+                  inline-prompt
+                  active-text="开启"
+                  inactive-text="关闭"
+                  @change="val => switchHttpsHandler(row, val)"
+                />
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="220" fixed="right">
+            <template #default="{ row }">
+              <div class="dns-operation-buttons">
+                <!-- <el-button type="primary" plain size="small">WAF规则集</el-button> -->
                 <el-button type="danger" plain size="small" @click="clearCacheHandler(row)">清缓存</el-button>
               </div>
             </template>
@@ -322,6 +344,16 @@ const getRecordTypeColor = (type: string) => {
   return colorMap[type] || 'info';
 };
 
+const getSslModeLabel = (mode?: string) => {
+  const map: Record<string, string> = {
+    flexible: '灵活',
+    full: '完全',
+    strict: '严格',
+    origin_pull: '源拉取',
+  };
+  return (mode && map[mode]) || mode || '-';
+};
+
 /**
  * 获取域名解析列表数据
  */
@@ -340,6 +372,18 @@ const getList = async () => {
     const response = await cloudflare.getList(params);
     listData.value = response.list || [];
     total.value = response.total;
+
+    // 初始化每个域的SSL模式选中值与HTTPS开关状态
+    sslModeMap.value = {};
+    httpsSwitchMap.value = {};
+    (listData.value || []).forEach((domain: any) => {
+      const mode = domain?.ssl_mode ?? domain?.type ?? '';
+      if (mode) {
+        sslModeMap.value[domain.id] = mode;
+      }
+      const httpsOn = domain?.ssl_automatic_mode === 'on' || domain?.ssl_automatic_mode === true;
+      httpsSwitchMap.value[domain.id] = !!httpsOn;
+    });
   } catch (error) {
     console.error('获取域名解析列表失败:', error);
   } finally {
@@ -622,6 +666,7 @@ const hasRecordWithPriority = (records: DnsRecord[]): boolean => {
 };
 
 const sslModeMap = ref<Record<string, string>>({});
+const httpsSwitchMap = ref<Record<string, boolean>>({});
 
 const setSslModeHandler = async (domain: any, mode: string) => {
   if (!domain?.account_id || !domain?.id) {
@@ -632,6 +677,7 @@ const setSslModeHandler = async (domain: any, mode: string) => {
     tableLoading.value = true;
     await cloudflare.setSslMode({ account_id: Number(domain.account_id), zone_id: domain.id, mode });
     ElMessage.success('SSL模式已更新');
+    getData();
   } catch (error) {
     console.error('更新SSL模式失败:', error);
     ElMessage.error('更新SSL模式失败');
@@ -649,6 +695,7 @@ const toggleHttpsHandler = async (domain: any, value: 'on' | 'off') => {
     tableLoading.value = true;
     await cloudflare.toggleHttps({ account_id: Number(domain.account_id), zone_id: domain.id, value });
     ElMessage.success(value === 'on' ? '已开启HTTPS' : '已关闭HTTPS');
+    getData();
   } catch (error) {
     console.error('切换HTTPS失败:', error);
     ElMessage.error('切换HTTPS失败');
@@ -672,6 +719,10 @@ const clearCacheHandler = async (domain: any) => {
   } finally {
     tableLoading.value = false;
   }
+};
+
+const switchHttpsHandler = async (domain: any, isOn: boolean) => {
+  await toggleHttpsHandler(domain, isOn ? 'on' : 'off');
 };
 
 onMounted(async () => {

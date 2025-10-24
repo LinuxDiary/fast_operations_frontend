@@ -836,3 +836,20 @@ export const cloudflare = {
     return request.post(`/cloudflare/cache/purge`, data);
   },
 };
+
+// CF规则集
+
+export const cfRules = {
+  // 设置WAF规则集
+  setRuleSet: (data: Param.cfRulesSetRuleSetReq): Promise<any> => {
+    return request.post('/cloudflare/waf/rule/set', data);
+  },
+  // 获取规则集列表
+  getList: (data: Param.cfRulesGetListReq): Promise<any> => {
+    return request.post('/cloudflare/waf/rule/list', data);
+  },
+  // 删除WAF规则集
+  deleteRuleSet: (data: Param.cfRulesDeleteRuleSetReq): Promise<any> => {
+    return request.post('/cloudflare/waf/rule/delete', data);
+  },
+};
