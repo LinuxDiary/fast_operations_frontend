@@ -202,15 +202,27 @@
               {{ new Date(Number(row.update_time)).toLocaleString() }}
             </template>
           </el-table-column>
-          <!-- <el-table-column label="操作" width="200" fixed="right">
+          <el-table-column label="操作" width="380" fixed="right">
             <template #default="{ row }">
               <div class="dns-operation-buttons">
-                <el-button type="primary" size="small" @click="handleDelete(row.id)">删除</el-button>
-                <el-button type="primary" plain size="small" @click="updateDnsHandler(row)">修改</el-button>
-                <el-button type="default" plain size="small" @click="handleDetail(row)">详情</el-button>
+                <el-select
+                  v-model="sslModeMap[row.id]"
+                  placeholder="SSL模式"
+                  size="small"
+                  @change="val => setSslModeHandler(row, val)"
+                  style="width: 80px; margin-right: 8px"
+                >
+                  <el-option label="灵活" value="flexible" />
+                  <el-option label="完全" value="full" />
+                  <el-option label="严格" value="strict" />
+                  <el-option label="源拉取" value="origin_pull" />
+                </el-select>
+                <el-button type="primary" plain size="small" @click="toggleHttpsHandler(row, 'on')">HTTPS开</el-button>
+                <el-button type="warning" plain size="small" @click="toggleHttpsHandler(row, 'off')">HTTPS关</el-button>
+                <el-button type="danger" plain size="small" @click="clearCacheHandler(row)">清缓存</el-button>
               </div>
             </template>
-          </el-table-column> -->
+          </el-table-column>
         </el-table>
       </div>
       <!-- 分页器 -->
@@ -607,6 +619,59 @@ const handleDeleteDnsRecord = async (domain: DnsDomain, record: DnsRecord) => {
  */
 const hasRecordWithPriority = (records: DnsRecord[]): boolean => {
   return records.some(record => record.priority !== undefined && record.priority !== null);
+};
+
+const sslModeMap = ref<Record<string, string>>({});
+
+const setSslModeHandler = async (domain: any, mode: string) => {
+  if (!domain?.account_id || !domain?.id) {
+    ElMessage.error('缺少必要的域名信息');
+    return;
+  }
+  try {
+    tableLoading.value = true;
+    await cloudflare.setSslMode({ account_id: Number(domain.account_id), zone_id: domain.id, mode });
+    ElMessage.success('SSL模式已更新');
+  } catch (error) {
+    console.error('更新SSL模式失败:', error);
+    ElMessage.error('更新SSL模式失败');
+  } finally {
+    tableLoading.value = false;
+  }
+};
+
+const toggleHttpsHandler = async (domain: any, value: 'on' | 'off') => {
+  if (!domain?.account_id || !domain?.id) {
+    ElMessage.error('缺少必要的域名信息');
+    return;
+  }
+  try {
+    tableLoading.value = true;
+    await cloudflare.toggleHttps({ account_id: Number(domain.account_id), zone_id: domain.id, value });
+    ElMessage.success(value === 'on' ? '已开启HTTPS' : '已关闭HTTPS');
+  } catch (error) {
+    console.error('切换HTTPS失败:', error);
+    ElMessage.error('切换HTTPS失败');
+  } finally {
+    tableLoading.value = false;
+  }
+};
+
+const clearCacheHandler = async (domain: any) => {
+  if (!domain?.account_id || !domain?.id) {
+    ElMessage.error('缺少必要的域名信息');
+    return;
+  }
+  try {
+    tableLoading.value = true;
+    await cloudflare.clearCache({ account_id: Number(domain.account_id), zone_id: domain.id });
+    ElMessage.success('缓存已清除');
+  } catch (error) {
+    console.error('清除缓存失败:', error);
+    ElMessage.error('清除缓存失败');
+  } finally {
+    tableLoading.value = false;
+  }
 };
 
 onMounted(async () => {

@@ -823,4 +823,16 @@ export const cloudflare = {
   getCloudflareDetail: (data: { cfid: string }): Promise<any> => {
     return request.post(`/cloudflare/account/detail`, data);
   },
+  // 设置SSL模式
+  setSslMode: (data: Param.cloudflareSetSslModeReq): Promise<any> => {
+    return request.post(`/cloudflare/ssl/mode`, data);
+  },
+  // 切换HTTPS
+  toggleHttps: (data: Param.cloudflareToggleHttpsReq): Promise<any> => {
+    return request.post(`/cloudflare/https/toggle`, data);
+  },
+  // 清除cloudflare缓存
+  clearCache: (data: Param.cloudflareClearCacheReq): Promise<any> => {
+    return request.post(`/cloudflare/cache/purge`, data);
+  },
 };

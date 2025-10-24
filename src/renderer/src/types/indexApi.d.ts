@@ -328,6 +328,7 @@ export namespace Param {
     size?: number;
   }
 
+  // 域名解析
   interface createDnsRecordReq {
     account_id: number;
     zone_id: string;
@@ -350,6 +351,21 @@ export namespace Param {
     size?: number;
     name?: string;
     remark?: string;
+  }
+
+  interface cloudflareSetSslModeReq {
+    account_id: number;
+    zone_id: string;
+    mode: string; //flexible, full, strict, origin_pull
+  }
+  interface cloudflareToggleHttpsReq {
+    account_id: number;
+    zone_id: string;
+    value: string; // on off
+  }
+  interface cloudflareClearCacheReq {
+    account_id: number;
+    zone_id: string;
   }
 
   interface cronJobGetListReq {
