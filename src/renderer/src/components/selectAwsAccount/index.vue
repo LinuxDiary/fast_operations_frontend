@@ -112,6 +112,7 @@ interface Props {
   placeholder?: string;
   disabled?: boolean;
   defaultFirst?: boolean;
+  type?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -149,6 +150,7 @@ const getAccountList = async (reset = false) => {
       page: pagination.value.page,
       size: pagination.value.size,
       tags: tags.value,
+      type: props.type,
     };
 
     // 如果有搜索关键词，添加到请求参数中
