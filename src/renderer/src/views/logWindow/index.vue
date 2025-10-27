@@ -1,97 +1,95 @@
 <template>
   <div class="log-window">
-
     <!-- 日志内容 -->
     <div class="log-content">
       <div class="log-container">
         <!-- 日志切换标签页 -->
         <div class="log-tabs" v-if="logIds.length > 0">
           <el-tabs v-model="currentLogId" type="card" closable @tab-remove="handleTabRemove">
-            <el-tab-pane v-for="logId in logIds" :key="logId" :label="getTabLabel(logId)" :name="logId">
-              <!-- 日志详情 -->
-              <div class="log-detail" v-if="getCurrentLog()">
-                <!-- 基本信息 -->
-                <el-card class="log-info-card" shadow="never">
-                  <template #header>
-                    <div class="log-header">
-                      <span class="log-title">日志信息</span>
-                      <el-tag :type="getStatusType(getCurrentLog()?.status)" size="small">
-                        {{ getStatusText(getCurrentLog()?.status) }}
-                      </el-tag>
-                    </div>
-                  </template>
-
-                  <el-descriptions :column="2" border label-width="130px">
-                    <el-descriptions-item label="日志ID" width="40%">
-                      <el-text type="primary">{{ getCurrentLog()?.log_id }}</el-text>
-                    </el-descriptions-item>
-                    <el-descriptions-item width="40%" label="按钮名称" v-if="getCurrentLog()?.button_name">
-                      <el-tag type="success">{{ getCurrentLog()?.button_name }}</el-tag>
-                    </el-descriptions-item>
-                    <el-descriptions-item width="40%" label="命令">
-                      <el-tooltip
-                        :content="getCurrentLog()?.cmd || '无'"
-                        placement="top"
-                        show-after="800"
-                        :disabled="!getCurrentLog()?.cmd || getCurrentLog()?.cmd.length <= 50"
-                      >
-                        <el-text class="command-text">{{ getCurrentLog()?.cmd || '无' }}</el-text>
-                      </el-tooltip>
-                    </el-descriptions-item>
-                    <el-descriptions-item width="40%" label="开始时间">
-                      {{ formatTime(getCurrentLog()?.start_time) }}
-                    </el-descriptions-item>
-                    <el-descriptions-item width="40%" label="结束时间">
-                      {{ formatTime(getCurrentLog()?.end_time) || '进行中...' }}
-                    </el-descriptions-item>
-                  </el-descriptions>
-                </el-card>
-
-                <!-- 输出内容 -->
-                <div class="log-output">
-                  <!-- 标准输出 -->
-                  <el-card class="output-card" shadow="never">
-                    <template #header>
-                      <div class="output-header">
-                        <el-icon>
-                          <Document />
-                        </el-icon>
-                        <span>标准输出 (stdout)</span>
-                      </div>
-                    </template>
-                    <div ref="stdoutContainer" class="output-content stdout">
-                      <div
-                        v-for="(line, index) in getStdoutLines()"
-                        :key="`stdout-${index}`"
-                        class="log-line"
-                        v-html="ansiToHtml(line)"
-                      ></div>
-                    </div>
-                  </el-card>
-
-                  <!-- 错误输出 -->
-                  <el-card class="output-card" shadow="never" v-if="getCurrentLog()?.stderr">
-                    <template #header>
-                      <div class="output-header error">
-                        <el-icon>
-                          <Warning />
-                        </el-icon>
-                        <span>错误输出 (stderr)</span>
-                      </div>
-                    </template>
-                    <div ref="stderrContainer" class="output-content stderr">
-                      <div
-                        v-for="(line, index) in getStderrLines()"
-                        :key="`stderr-${index}`"
-                        class="log-line"
-                        v-html="ansiToHtml(line)"
-                      ></div>
-                    </div>
-                  </el-card>
-                </div>
-              </div>
-            </el-tab-pane>
+            <el-tab-pane v-for="logId in logIds" :key="logId" :label="getTabLabel(logId)" :name="logId"> </el-tab-pane>
           </el-tabs>
+          <!-- 日志详情 -->
+          <div class="log-detail" v-if="getCurrentLog()">
+            <!-- 基本信息 -->
+            <el-card class="log-info-card" shadow="never">
+              <template #header>
+                <div class="log-header">
+                  <span class="log-title">日志信息</span>
+                  <el-tag :type="getStatusType(getCurrentLog()?.status)" size="small">
+                    {{ getStatusText(getCurrentLog()?.status) }}
+                  </el-tag>
+                </div>
+              </template>
+
+              <el-descriptions :column="2" border label-width="130px">
+                <el-descriptions-item label="日志ID" width="40%">
+                  <el-text type="primary">{{ getCurrentLog()?.log_id }}</el-text>
+                </el-descriptions-item>
+                <el-descriptions-item width="40%" label="按钮名称" v-if="getCurrentLog()?.button_name">
+                  <el-tag type="success">{{ getCurrentLog()?.button_name }}</el-tag>
+                </el-descriptions-item>
+                <el-descriptions-item width="40%" label="命令">
+                  <el-tooltip
+                    :content="getCurrentLog()?.cmd || '无'"
+                    placement="top"
+                    show-after="800"
+                    :disabled="!getCurrentLog()?.cmd || getCurrentLog()?.cmd.length <= 50"
+                  >
+                    <el-text class="command-text">{{ getCurrentLog()?.cmd || '无' }}</el-text>
+                  </el-tooltip>
+                </el-descriptions-item>
+                <el-descriptions-item width="40%" label="开始时间">
+                  {{ formatTime(getCurrentLog()?.start_time) }}
+                </el-descriptions-item>
+                <el-descriptions-item width="40%" label="结束时间">
+                  {{ formatTime(getCurrentLog()?.end_time) || '进行中...' }}
+                </el-descriptions-item>
+              </el-descriptions>
+            </el-card>
+
+            <!-- 输出内容 -->
+            <div class="log-output">
+              <!-- 标准输出 -->
+              <el-card class="output-card" shadow="never">
+                <template #header>
+                  <div class="output-header">
+                    <el-icon>
+                      <Document />
+                    </el-icon>
+                    <span>标准输出 (stdout)</span>
+                  </div>
+                </template>
+                <div ref="stdoutContainer" class="output-content stdout">
+                  <div
+                    v-for="(line, index) in getStdoutLines()"
+                    :key="`stdout-${index}`"
+                    class="log-line"
+                    v-html="ansiToHtml(line)"
+                  ></div>
+                </div>
+              </el-card>
+
+              <!-- 错误输出 -->
+              <el-card class="output-card" shadow="never" v-if="getCurrentLog()?.stderr">
+                <template #header>
+                  <div class="output-header error">
+                    <el-icon>
+                      <Warning />
+                    </el-icon>
+                    <span>错误输出 (stderr)</span>
+                  </div>
+                </template>
+                <div ref="stderrContainer" class="output-content stderr">
+                  <div
+                    v-for="(line, index) in getStderrLines()"
+                    :key="`stderr-${index}`"
+                    class="log-line"
+                    v-html="ansiToHtml(line)"
+                  ></div>
+                </div>
+              </el-card>
+            </div>
+          </div>
         </div>
 
         <!-- 无日志提示 -->
@@ -258,7 +256,10 @@ const ansiToHtml = (input: string): string => {
   input = input.replace(/\x1b\(B/g, '');
 
   const escapeHtml = (str: string) =>
-    str.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] as string));
+    str.replace(
+      /[&<>"']/g,
+      ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+    );
 
   // 标准 ANSI 16 色映射（更贴近终端默认配色）
   const fgMap: Record<number, string> = {
@@ -380,13 +381,24 @@ const scrollToBottom = (containerType: 'stdout' | 'stderr') => {
   nextTick(() => {
     // Element Plus tabs 生成的DOM结构中，活跃的tab面板有 el-tab-pane 类
     // 并且当前显示的tab面板不会有 display: none 样式
-    const activeTabPane = document.querySelector('.el-tab-pane:not([style*="display: none"])');
-    if (activeTabPane) {
-      const container = activeTabPane.querySelector(`.output-content.${containerType}`);
+    if (containerType === 'stdout') {
+      const container = stdoutContainer.value;
+      if (container) {
+        container.scrollTop = container.scrollHeight;
+      }
+    } else {
+      const container = stderrContainer.value;
       if (container) {
         container.scrollTop = container.scrollHeight;
       }
     }
+    // const activeTabPane = document.querySelector('.el-tab-pane:not([style*="display: none"])');
+    // if (activeTabPane) {
+    //   const container = activeTabPane.querySelector(`.output-content.${containerType}`);
+    //   if (container) {
+    //     container.scrollTop = container.scrollHeight;
+    //   }
+    // }
   });
 };
 
@@ -559,7 +571,6 @@ const loadHistoryLogs = async (targetLogId?: string) => {
       // 默认切换到最新的日志（第一个）
       currentLogId.value = logIds.value[0];
     }
-
   } catch (error) {
     console.error('加载历史日志失败:', error);
     ElMessage.error('加载历史日志失败');
@@ -577,8 +588,8 @@ const notifyMainWindowDeleteLog = (logId: string) => {
       targetWindowId: 'main',
       message: {
         type: 'DELETE_LOG',
-        data: { log_id: logId }
-      }
+        data: { log_id: logId },
+      },
     });
   }
 };
@@ -591,8 +602,8 @@ const notifyMainWindowClearAll = () => {
     window.electronAPI.sendDetailWindowMessage({
       targetWindowId: 'main',
       message: {
-        type: 'CLEAR_ALL_LOGS'
-      }
+        type: 'CLEAR_ALL_LOGS',
+      },
     });
   }
 };
