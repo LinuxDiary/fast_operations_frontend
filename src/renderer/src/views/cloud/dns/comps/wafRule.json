@@ -1,0 +1,16 @@
+[
+  {
+    "ruleKey": "ASN",
+    "ruleValueType": "number",
+    "placeholder": "输入一个数字",
+    "example": 13335,
+    "groupName": "请求"
+  },
+  {
+    "ruleKey": "Cooie",
+    "ruleValueType": "string",
+    "placeholder": "输入一个cookie",
+    "example": "name=val*",
+    "groupName": "请求"
+  }
+]

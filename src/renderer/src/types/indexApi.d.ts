@@ -370,14 +370,15 @@ export namespace Param {
   interface cloudflareCreateClientCertReq {
     account_id: number;
     zone_id: string;
-    subject: {
-      CN: string; // 域名
-      O: string; // 组织
-      OU: string; // 组织单位
-      C: string; // 国家
-      ST: string; // 省份
-      L: string; // 城市
-    };
+    // subject: {
+    //   CN: string; // 域名
+    //   O: string; // 组织
+    //   OU: string; // 组织单位
+    //   C: string; // 国家
+    //   ST: string; // 省份
+    //   L: string; // 城市
+    // };
+    csr: string;
     validity_days?: number; // 有效期
   }
 

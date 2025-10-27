@@ -42,6 +42,7 @@
         <div class="rules-container">
           <div class="rules-header">
             <el-button type="primary" size="small" @click="addRule">添加规则</el-button>
+            <!-- <el-button v-if="form.rules.length !== 0" type="primary" size="small">生成表达式</el-button> -->
           </div>
           <div v-if="form.rules.length === 0" class="empty-rules">暂无规则，点击上方按钮添加规则</div>
           <div v-else class="rules-list">
@@ -77,7 +78,7 @@
                   >
                     <div class="waf-components-container">
                       <div class="checkbox-item">
-                        <el-checkbox 
+                        <el-checkbox
                           :model-value="isComponentSelected(rule, 'http_ratelimit')"
                           @change="(val: boolean) => toggleComponent(rule, 'http_ratelimit', val)"
                         >
@@ -85,7 +86,7 @@
                         </el-checkbox>
                       </div>
                       <div class="checkbox-item">
-                        <el-checkbox 
+                        <el-checkbox
                           :model-value="isComponentSelected(rule, 'http_request_firewall_managed')"
                           @change="(val: boolean) => toggleComponent(rule, 'http_request_firewall_managed', val)"
                         >
@@ -93,7 +94,7 @@
                         </el-checkbox>
                       </div>
                       <div class="checkbox-item">
-                        <el-checkbox 
+                        <el-checkbox
                           :model-value="isComponentSelected(rule, 'http_request_sbfm')"
                           @change="(val: boolean) => toggleComponent(rule, 'http_request_sbfm', val)"
                         >
@@ -101,7 +102,7 @@
                         </el-checkbox>
                       </div>
                       <div class="checkbox-item">
-                        <el-checkbox 
+                        <el-checkbox
                           :model-value="isComponentSelected(rule, 'current')"
                           @change="(val: boolean) => toggleComponent(rule, 'current', val)"
                         >
@@ -237,15 +238,15 @@ const addRule = () => {
     description: '',
     enabled: true,
   };
-  
+
   // 如果是skip动作，初始化action_parameters
   if (newRule.action === 'skip') {
     newRule.action_parameters = {
       phases: [],
-      ruleset: 'current'
+      ruleset: 'current',
     };
   }
-  
+
   form.value.rules.push(newRule);
 };
 
@@ -258,11 +259,11 @@ const isComponentSelected = (rule: WafRule, component: string): boolean => {
   if (rule.action !== 'skip' || !rule.action_parameters) {
     return false;
   }
-  
+
   if (component === 'current') {
     return rule.action_parameters.ruleset === 'current';
   }
-  
+
   return rule.action_parameters.phases?.includes(component as any) || false;
 };
 
@@ -270,15 +271,15 @@ const toggleComponent = (rule: WafRule, component: string, selected: boolean) =>
   if (rule.action !== 'skip') {
     return;
   }
-  
+
   // 确保action_parameters存在
   if (!rule.action_parameters) {
     rule.action_parameters = {
       phases: [],
-      ruleset: 'current'
+      ruleset: 'current',
     };
   }
-  
+
   if (component === 'current') {
     // 处理current选项
     if (selected) {
@@ -291,10 +292,10 @@ const toggleComponent = (rule: WafRule, component: string, selected: boolean) =>
     if (!rule.action_parameters.phases) {
       rule.action_parameters.phases = [];
     }
-    
+
     const phaseComponent = component as 'http_request_sbfm' | 'http_request_firewall_managed' | 'http_ratelimit';
     const index = rule.action_parameters.phases.indexOf(phaseComponent);
-    
+
     if (selected && index === -1) {
       rule.action_parameters.phases.push(phaseComponent);
     } else if (!selected && index > -1) {
@@ -310,7 +311,7 @@ const handleActionChange = (rule: WafRule) => {
     if (!rule.action_parameters) {
       rule.action_parameters = {
         phases: [],
-        ruleset: 'current'
+        ruleset: 'current',
       };
     }
   } else {
@@ -329,18 +330,18 @@ const openForm = (mode: 'add' | 'edit', row?: any) => {
         description: rule.description,
         enabled: rule.enabled,
       };
-      
+
       // 如果是skip动作，确保action_parameters正确初始化
       if (rule.action === 'skip') {
         wafRule.action_parameters = rule.action_parameters || {
           phases: [],
-          ruleset: 'current'
+          ruleset: 'current',
         };
       }
-      
+
       return wafRule;
     });
-    
+
     form.value = {
       id: row.id,
       name: row.name,
