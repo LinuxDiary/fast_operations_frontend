@@ -835,6 +835,10 @@ export const cloudflare = {
   clearCache: (data: Param.cloudflareClearCacheReq): Promise<any> => {
     return request.post(`/cloudflare/cache/purge`, data);
   },
+  // 创建客户端证书
+  createClientCert: (data: Param.cloudflareCreateClientCertReq): Promise<any> => {
+    return request.post(`/cloudflare/certificate/client/create`, data);
+  },
 };
 
 // CF规则集

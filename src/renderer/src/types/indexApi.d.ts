@@ -367,6 +367,19 @@ export namespace Param {
     account_id: number;
     zone_id: string;
   }
+  interface cloudflareCreateClientCertReq {
+    account_id: number;
+    zone_id: string;
+    subject: {
+      CN: string; // 域名
+      O: string; // 组织
+      OU: string; // 组织单位
+      C: string; // 国家
+      ST: string; // 省份
+      L: string; // 城市
+    };
+    validity_days?: number; // 有效期
+  }
 
   interface cronJobGetListReq {
     task_name?: string;
@@ -716,11 +729,24 @@ export namespace Param {
     builder_id?: number;
     status?: number;
   }
+  interface Ruleset {
+    name?: string;
+    description?: string;
+    kind?: string;
+    phase?: string;
+    rules?: Array<{
+      action?: string;
+      expression?: string;
+      description?: string;
+      enabled?: boolean;
+      action_parameters?: CfRulesActionParameters;
+    }>;
+  }
   // WAF规则集
   interface cfRulesSetRuleSetReq {
     zone_id?: string;
     account_id?: number;
-    rule?: any;
+    rule?: Ruleset;
   }
   // 获取规则集列表
   interface cfRulesGetListReq {
@@ -733,4 +759,10 @@ export namespace Param {
     account_id?: number;
     rulesetId?: string;
   }
+}
+
+// Cloudflare WAF 动作参数类型（全部可选）
+export interface CfRulesActionParameters {
+  phases?: Array<'http_request_sbfm' | 'http_request_firewall_managed' | 'http_ratelimit'>;
+  ruleset?: string;
 }

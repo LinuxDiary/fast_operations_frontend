@@ -167,7 +167,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="name" label="名称"></el-table-column>
-          <el-table-column prop="status" label="是否可用">
+          <el-table-column prop="status" label="是否可用" width="80">
             <template #default="{ row }">
               <el-tag :type="row.status == 'active' ? 'success' : 'danger'">
                 {{ row.status ? '可用' : '不可用' }}
@@ -202,7 +202,7 @@
               {{ new Date(Number(row.update_time)).toLocaleString() }}
             </template>
           </el-table-column>
-          <el-table-column prop="type" label="SSL模式" width="220">
+          <el-table-column prop="type" label="SSL模式" width="120">
             <template #default="{ row }">
               <div style="display: flex; align-items: center; gap: 8px" @click.stop @mousedown.stop>
                 <!-- <el-tag size="small">{{ getSslModeLabel(row.ssl_mode ?? row.type) }}</el-tag> -->
@@ -222,7 +222,7 @@
                 </el-select>
               </div>
             </template> </el-table-column
-          ><el-table-column prop="ssl_automatic_mode" label="HTTPS状态" width="220">
+          ><el-table-column prop="ssl_automatic_mode" label="HTTPS状态" width="120">
             <template #default="{ row }">
               <div style="display: flex; align-items: center; gap: 8px" @click.stop @mousedown.stop>
                 <!-- <el-tag :type="httpsSwitchMap[row.id] ? 'success' : 'info'" size="small">
@@ -240,12 +240,13 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="220" fixed="right">
+          <el-table-column label="操作" width="320" fixed="right">
             <template #default="{ row }">
               <div class="dns-operation-buttons">
                 <el-button type="primary" plain size="small" @click.stop="openWafRuleSetDrawer(row)"
                   >WAF规则集</el-button
                 >
+                <el-button type="primary" plain size="small" @click.stop="openClientCertDialog(row)">创建客户端证书</el-button>
                 <el-button type="danger" plain size="small" @click.stop="clearCacheHandler(row)">清缓存</el-button>
               </div>
             </template>
@@ -277,6 +278,7 @@
 
   <!-- WAF规则集侧边弹窗组件 -->
   <WafRuleSetDrawer v-model:visible="wafRuleSetDrawerVisible" :domain="currentDomain" @changed="getData" />
+  <ClientCertDialog v-model:visible="clientCertDialogVisible" :domain="clientCertDomain" @created="onClientCertCreated" />
 
   <!-- WAF规则集配置弹窗由组件内部管理，这里移除内联弹窗 -->
 </template>
@@ -293,6 +295,7 @@ import { cloudflare, cfRules } from '@/api/index';
 import SelectAccount from '@/components/selectAccount/index.vue';
 import { searchParams } from '@/utils';
 import WafRuleSetDrawer from './comps/WafRuleSetDrawer.vue';
+import ClientCertDialog from './comps/ClientCertDialog.vue';
 import type { DnsDomain, DnsRecord, DnsRecordForm, DnsRecordDialogParams } from '@/types/dns';
 import type { Param } from '@/types/indexApi';
 
@@ -333,6 +336,9 @@ const wafRuleSetLoading = ref(false);
 const wafRuleSetList = ref<any[]>([]);
 const currentDomain = ref<DnsDomain | null>(null);
 
+// 客户端证书弹窗相关
+const clientCertDialogVisible = ref(false);
+const clientCertDomain = ref<DnsDomain | null>(null);
 // WAF规则集表单相关
 const wafRuleSetFormVisible = ref(false);
 const wafRuleSetFormMode = ref<'add' | 'edit'>('add');
@@ -756,6 +762,21 @@ const clearCacheHandler = async (domain: any) => {
   }
 };
 
+// 打开客户端证书创建弹窗
+const openClientCertDialog = (domain: DnsDomain) => {
+  clientCertDomain.value = domain;
+  clientCertDialogVisible.value = true;
+};
+
+// 客户端证书创建成功回调
+const onClientCertCreated = () => {
+  ElMessage.success('客户端证书创建成功');
+  clientCertDialogVisible.value = false;
+  clientCertDomain.value = null;
+  setTimeout(() => {
+    getData();
+  }, 1500);
+};
 const switchHttpsHandler = async (domain: any, isOn: boolean) => {
   await toggleHttpsHandler(domain, isOn ? 'on' : 'off');
 };
