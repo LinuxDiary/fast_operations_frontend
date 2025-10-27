@@ -204,13 +204,15 @@
           </el-table-column>
           <el-table-column prop="type" label="SSL模式" width="220">
             <template #default="{ row }">
-              <div style="display: flex; align-items: center; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 8px" @click.stop @mousedown.stop>
                 <!-- <el-tag size="small">{{ getSslModeLabel(row.ssl_mode ?? row.type) }}</el-tag> -->
                 <el-select
                   v-model="sslModeMap[row.id]"
                   placeholder="选择模式"
                   size="small"
                   @change="val => setSslModeHandler(row, val)"
+                  @click.stop
+                  @mousedown.stop
                   style="width: 120px"
                 >
                   <el-option label="灵活" value="flexible" />
@@ -219,11 +221,10 @@
                   <el-option label="源拉取" value="origin_pull" />
                 </el-select>
               </div>
-            </template>
-          </el-table-column>
-          <el-table-column prop="ssl_automatic_mode" label="HTTPS状态" width="220">
+            </template> </el-table-column
+          ><el-table-column prop="ssl_automatic_mode" label="HTTPS状态" width="220">
             <template #default="{ row }">
-              <div style="display: flex; align-items: center; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 8px" @click.stop @mousedown.stop>
                 <!-- <el-tag :type="httpsSwitchMap[row.id] ? 'success' : 'info'" size="small">
                   {{ httpsSwitchMap[row.id] ? '已开启' : '未开启' }}
                 </el-tag> -->
@@ -233,6 +234,8 @@
                   active-text="开启"
                   inactive-text="关闭"
                   @change="val => switchHttpsHandler(row, val)"
+                  @click.stop
+                  @mousedown.stop
                 />
               </div>
             </template>
@@ -241,7 +244,7 @@
             <template #default="{ row }">
               <div class="dns-operation-buttons">
                 <!-- <el-button type="primary" plain size="small">WAF规则集</el-button> -->
-                <el-button type="danger" plain size="small" @click="clearCacheHandler(row)">清缓存</el-button>
+                <el-button type="danger" plain size="small" @click.stop="clearCacheHandler(row)">清缓存</el-button>
               </div>
             </template>
           </el-table-column>
@@ -377,11 +380,11 @@ const getList = async () => {
     sslModeMap.value = {};
     httpsSwitchMap.value = {};
     (listData.value || []).forEach((domain: any) => {
-      const mode = domain?.ssl_mode ?? domain?.type ?? '';
+      const mode = domain?.ssl_automatic_mode ?? domain?.ssl_automatic_mode ?? '';
       if (mode) {
         sslModeMap.value[domain.id] = mode;
       }
-      const httpsOn = domain?.ssl_automatic_mode === 'on' || domain?.ssl_automatic_mode === true;
+      const httpsOn = domain?.always_use_https === 'on' || domain?.always_use_https === true;
       httpsSwitchMap.value[domain.id] = !!httpsOn;
     });
   } catch (error) {
