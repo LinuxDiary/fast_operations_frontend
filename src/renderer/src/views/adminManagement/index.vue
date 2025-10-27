@@ -177,8 +177,8 @@ const editAccountRef = ref();
 // 查询表单
 const queryForm = reactive({
   username: '',
-  status: '',
-  is_super: '',
+  status: undefined,
+  is_super: undefined,
   page: 1,
   pageSize: 10,
 });
@@ -217,8 +217,8 @@ const handleSearch = async (isResetting?: boolean | undefined) => {
 // 重置查询
 const handleReset = () => {
   queryForm.username = '';
-  queryForm.status = '';
-  queryForm.is_super = '';
+  queryForm.status = undefined;
+  queryForm.is_super = undefined;
   handleSearch(true);
 };
 // 新增用户
@@ -246,10 +246,7 @@ const handleDelete = async (row: AdminInfo) => {
     return;
   }
   try {
-    const data = {
-      id: row.id,
-    };
-    await administrator.deleteAdministrator(data);
+    await administrator.deleteAdministrator({ id: row.id! as number });
     ElMessage.success('删除成功');
     handleSearch();
   } catch (error) {
@@ -275,7 +272,7 @@ const handleVerificationStatusChange = async (type: string, row: AdminInfo) => {
       currentUser.value = row;
       // 调用接口获取TOTP二维码
       try {
-        const result = await administrator.getTotpQrcode({ admin_id: row.id });
+        const result = await administrator.getTotpQrcode({ admin_id: row.id! });
         if (result && result.qr) {
           qrCodeUrl.value = result.qr;
         }
@@ -302,8 +299,11 @@ const handleVerificationStatusChange = async (type: string, row: AdminInfo) => {
     }
     // 关闭二次验证的逻辑
     try {
-      const params = {
-        id: row.id,
+      const params: {
+        id: number;
+        fa2: false | undefined;
+      } = {
+        id: row.id! as number,
         fa2: row.fa2,
       };
       await administrator.updateAdministrator(params);
@@ -320,7 +320,7 @@ const handleVerificationStatusChange = async (type: string, row: AdminInfo) => {
     currentUser.value = row;
     // 调用接口获取TOTP二维码
     try {
-      const result = await administrator.getTotpQrcode({ admin_id: row.id });
+      const result = await administrator.getTotpQrcode({ admin_id: row.id! });
       if (result && result.qr) {
         qrCodeUrl.value = result.qr;
       }
@@ -345,7 +345,7 @@ const handleVerificationStatusChange = async (type: string, row: AdminInfo) => {
     }
     try {
       const params = {
-        id: row.id,
+        id: row.id! as number,
         fa2: false,
       };
       await administrator.updateAdministrator(params);
@@ -368,7 +368,7 @@ const handleAdminChangeswitch = async (type: string, row: AdminInfo) => {
     });
     if (!confirmResult) return;
     const params = {
-      id: row.id,
+      id: row.id! as number,
       status: isCancel ? 0 : 1,
     };
     await administrator.updateAdministrator(params);
@@ -392,7 +392,7 @@ const handleAdminChange = async (type: string, row: AdminInfo) => {
     });
     if (!confirmResult) return;
     const params = {
-      id: row.id,
+      id: row.id! as number,
       is_super: !isCancel,
     };
     await administrator.updateAdministrator(params);
@@ -420,13 +420,13 @@ const handleConfirmTotp = async () => {
   try {
     // 先验证TOTP令牌
     await administrator.verifyTotpToken({
-      admin_id: currentUser.value!.id,
+      admin_id: currentUser.value!.id!,
       code: totpCode.value,
     });
 
     // 验证成功后开启二次验证
     const params = {
-      id: currentUser.value!.id,
+      id: currentUser.value!.id! as number,
       fa2: true,
     };
     await administrator.updateAdministrator(params);

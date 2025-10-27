@@ -823,4 +823,37 @@ export const cloudflare = {
   getCloudflareDetail: (data: { cfid: string }): Promise<any> => {
     return request.post(`/cloudflare/account/detail`, data);
   },
+  // 设置SSL模式
+  setSslMode: (data: Param.cloudflareSetSslModeReq): Promise<any> => {
+    return request.post(`/cloudflare/ssl/mode`, data);
+  },
+  // 切换HTTPS
+  toggleHttps: (data: Param.cloudflareToggleHttpsReq): Promise<any> => {
+    return request.post(`/cloudflare/https/toggle`, data);
+  },
+  // 清除cloudflare缓存
+  clearCache: (data: Param.cloudflareClearCacheReq): Promise<any> => {
+    return request.post(`/cloudflare/cache/purge`, data);
+  },
+  // 创建客户端证书
+  createClientCert: (data: Param.cloudflareCreateClientCertReq): Promise<any> => {
+    return request.post(`/cloudflare/certificate/client/create`, data);
+  },
+};
+
+// CF规则集
+
+export const cfRules = {
+  // 设置WAF规则集
+  setRuleSet: (data: Param.cfRulesSetRuleSetReq): Promise<any> => {
+    return request.post('/cloudflare/waf/rule/set', data);
+  },
+  // 获取规则集列表
+  getList: (data: Param.cfRulesGetListReq): Promise<any> => {
+    return request.post('/cloudflare/waf/rule/list', data);
+  },
+  // 删除WAF规则集
+  deleteRuleSet: (data: Param.cfRulesDeleteRuleSetReq): Promise<any> => {
+    return request.post('/cloudflare/waf/rule/delete', data);
+  },
 };

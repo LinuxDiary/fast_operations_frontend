@@ -38,6 +38,7 @@ import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { userManage } from '@/api/internal';
 import { deepClone } from '@/utils';
+import type { UserEditData } from '@/types/typeTeam/user-management';
 
 const drawer = ref(false);
 
@@ -49,13 +50,13 @@ const isEdit = ref(false);
 // const newPasswordAgain = ref('');
 
 // 开启弹框方法
-const open = async (row: any) => {
+const open = async (row?: UserEditData) => {
   drawer.value = true;
   serverData.value = row ? { ...deepClone(row) } : {};
   isEdit.value = row ? true : false;
   title.value = row ? '修改密码' : '新建用户';
 };
-const serverData = ref<any>();
+const serverData = ref<UserEditData>({});
 
 /**
  * 检测数据完整性
@@ -107,7 +108,7 @@ const handleConfirm = async () => {
       await userManage.changeUserPassword(params);
       ElMessage.success('修改成功');
     } else {
-      await userManage.createUser(data);
+      await userManage.createUser({ username: data.username!, password: data.password! });
       ElMessage.success('创建成功');
     }
     emit('close');

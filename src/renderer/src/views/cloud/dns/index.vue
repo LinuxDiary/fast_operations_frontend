@@ -167,7 +167,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="name" label="名称"></el-table-column>
-          <el-table-column prop="status" label="是否可用">
+          <el-table-column prop="status" label="是否可用" width="80">
             <template #default="{ row }">
               <el-tag :type="row.status == 'active' ? 'success' : 'danger'">
                 {{ row.status ? '可用' : '不可用' }}
@@ -202,15 +202,55 @@
               {{ new Date(Number(row.update_time)).toLocaleString() }}
             </template>
           </el-table-column>
-          <!-- <el-table-column label="操作" width="200" fixed="right">
+          <el-table-column prop="type" label="SSL模式" width="120">
             <template #default="{ row }">
-              <div class="dns-operation-buttons">
-                <el-button type="primary" size="small" @click="handleDelete(row.id)">删除</el-button>
-                <el-button type="primary" plain size="small" @click="updateDnsHandler(row)">修改</el-button>
-                <el-button type="default" plain size="small" @click="handleDetail(row)">详情</el-button>
+              <div style="display: flex; align-items: center; gap: 8px" @click.stop @mousedown.stop>
+                <!-- <el-tag size="small">{{ getSslModeLabel(row.ssl_mode ?? row.type) }}</el-tag> -->
+                <el-select
+                  v-model="sslModeMap[row.id]"
+                  placeholder="选择模式"
+                  size="small"
+                  @change="val => setSslModeHandler(row, val)"
+                  @click.stop
+                  @mousedown.stop
+                  style="width: 120px"
+                >
+                  <el-option label="灵活" value="flexible" />
+                  <el-option label="完全" value="full" />
+                  <el-option label="严格" value="strict" />
+                  <el-option label="源拉取" value="origin_pull" />
+                </el-select>
+              </div>
+            </template> </el-table-column
+          ><el-table-column prop="ssl_automatic_mode" label="HTTPS状态" width="120">
+            <template #default="{ row }">
+              <div style="display: flex; align-items: center; gap: 8px" @click.stop @mousedown.stop>
+                <!-- <el-tag :type="httpsSwitchMap[row.id] ? 'success' : 'info'" size="small">
+                  {{ httpsSwitchMap[row.id] ? '已开启' : '未开启' }}
+                </el-tag> -->
+                <el-switch
+                  v-model="httpsSwitchMap[row.id]"
+                  inline-prompt
+                  active-text="开启"
+                  inactive-text="关闭"
+                  @change="val => switchHttpsHandler(row, val)"
+                  @click.stop
+                  @mousedown.stop
+                />
               </div>
             </template>
-          </el-table-column> -->
+          </el-table-column>
+          <el-table-column label="操作" width="320" fixed="right">
+            <template #default="{ row }">
+              <div class="dns-operation-buttons">
+                <el-button type="primary" plain size="small" @click.stop="openWafRuleSetDrawer(row)"
+                  >WAF规则集</el-button
+                >
+                <el-button type="primary" plain size="small" @click.stop="openClientCertDialog(row)">创建客户端证书</el-button>
+                <el-button type="danger" plain size="small" @click.stop="clearCacheHandler(row)">清缓存</el-button>
+              </div>
+            </template>
+          </el-table-column>
         </el-table>
       </div>
       <!-- 分页器 -->
@@ -235,6 +275,12 @@
     :edit-data="dnsRecordEditData"
     @submit="handleDnsRecordSubmit"
   />
+
+  <!-- WAF规则集侧边弹窗组件 -->
+  <WafRuleSetDrawer v-model:visible="wafRuleSetDrawerVisible" :domain="currentDomain" @changed="getData" />
+  <ClientCertDialog v-model:visible="clientCertDialogVisible" :domain="clientCertDomain" @created="onClientCertCreated" />
+
+  <!-- WAF规则集配置弹窗由组件内部管理，这里移除内联弹窗 -->
 </template>
 
 <script setup lang="ts">
@@ -245,10 +291,13 @@ import detailDns from './detail.vue';
 import DnsRecordDialog from './DnsRecordDialog.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 // import { getDnsList, deleteDns } from '@/api';
-import { cloudflare } from '@/api/index';
+import { cloudflare, cfRules } from '@/api/index';
 import SelectAccount from '@/components/selectAccount/index.vue';
 import { searchParams } from '@/utils';
+import WafRuleSetDrawer from './comps/WafRuleSetDrawer.vue';
+import ClientCertDialog from './comps/ClientCertDialog.vue';
 import type { DnsDomain, DnsRecord, DnsRecordForm, DnsRecordDialogParams } from '@/types/dns';
+import type { Param } from '@/types/indexApi';
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -280,6 +329,32 @@ interface NestedSearchFilter {
 const nestedSearchFilters = ref<Record<string, NestedSearchFilter>>({});
 // 每个域名的过滤后记录
 const filteredRecordsMap = ref<Record<string, DnsRecord[]>>({});
+
+// WAF规则集相关数据
+const wafRuleSetDrawerVisible = ref(false);
+const wafRuleSetLoading = ref(false);
+const wafRuleSetList = ref<any[]>([]);
+const currentDomain = ref<DnsDomain | null>(null);
+
+// 客户端证书弹窗相关
+const clientCertDialogVisible = ref(false);
+const clientCertDomain = ref<DnsDomain | null>(null);
+// WAF规则集表单相关
+const wafRuleSetFormVisible = ref(false);
+const wafRuleSetFormMode = ref<'add' | 'edit'>('add');
+const wafRuleSetFormRef = ref();
+const wafRuleSetForm = ref({
+  id: '',
+  name: '',
+  description: '',
+  status: 'active',
+});
+
+const wafRuleSetFormRules = {
+  name: [{ required: true, message: '请输入规则集名称', trigger: 'blur' }],
+  description: [{ required: true, message: '请输入规则集描述', trigger: 'blur' }],
+  status: [{ required: true, message: '请选择状态', trigger: 'change' }],
+};
 // 处理账号选择变化
 const handleAccountChange = (selectedAccount: Record<string, any>) => {
   if (selectedAccount) {
@@ -310,6 +385,16 @@ const getRecordTypeColor = (type: string) => {
   return colorMap[type] || 'info';
 };
 
+const getSslModeLabel = (mode?: string) => {
+  const map: Record<string, string> = {
+    flexible: '灵活',
+    full: '完全',
+    strict: '严格',
+    origin_pull: '源拉取',
+  };
+  return (mode && map[mode]) || mode || '-';
+};
+
 /**
  * 获取域名解析列表数据
  */
@@ -328,6 +413,18 @@ const getList = async () => {
     const response = await cloudflare.getList(params);
     listData.value = response.list || [];
     total.value = response.total;
+
+    // 初始化每个域的SSL模式选中值与HTTPS开关状态
+    sslModeMap.value = {};
+    httpsSwitchMap.value = {};
+    (listData.value || []).forEach((domain: any) => {
+      const mode = domain?.ssl_automatic_mode ?? domain?.ssl_automatic_mode ?? '';
+      if (mode) {
+        sslModeMap.value[domain.id] = mode;
+      }
+      const httpsOn = domain?.always_use_https === 'on' || domain?.always_use_https === true;
+      httpsSwitchMap.value[domain.id] = !!httpsOn;
+    });
   } catch (error) {
     console.error('获取域名解析列表失败:', error);
   } finally {
@@ -607,6 +704,193 @@ const handleDeleteDnsRecord = async (domain: DnsDomain, record: DnsRecord) => {
  */
 const hasRecordWithPriority = (records: DnsRecord[]): boolean => {
   return records.some(record => record.priority !== undefined && record.priority !== null);
+};
+
+const sslModeMap = ref<Record<string, string>>({});
+const httpsSwitchMap = ref<Record<string, boolean>>({});
+
+const setSslModeHandler = async (domain: any, mode: string) => {
+  if (!domain?.account_id || !domain?.id) {
+    ElMessage.error('缺少必要的域名信息');
+    return;
+  }
+  try {
+    tableLoading.value = true;
+    await cloudflare.setSslMode({ account_id: Number(domain.account_id), zone_id: domain.id, mode });
+    ElMessage.success('SSL模式已更新');
+    getData();
+  } catch (error) {
+    console.error('更新SSL模式失败:', error);
+    ElMessage.error('更新SSL模式失败');
+  } finally {
+    tableLoading.value = false;
+  }
+};
+
+const toggleHttpsHandler = async (domain: any, value: 'on' | 'off') => {
+  if (!domain?.account_id || !domain?.id) {
+    ElMessage.error('缺少必要的域名信息');
+    return;
+  }
+  try {
+    tableLoading.value = true;
+    await cloudflare.toggleHttps({ account_id: Number(domain.account_id), zone_id: domain.id, value });
+    ElMessage.success(value === 'on' ? '已开启HTTPS' : '已关闭HTTPS');
+    getData();
+  } catch (error) {
+    console.error('切换HTTPS失败:', error);
+    ElMessage.error('切换HTTPS失败');
+  } finally {
+    tableLoading.value = false;
+  }
+};
+
+const clearCacheHandler = async (domain: any) => {
+  if (!domain?.account_id || !domain?.id) {
+    ElMessage.error('缺少必要的域名信息');
+    return;
+  }
+  try {
+    tableLoading.value = true;
+    await cloudflare.clearCache({ account_id: Number(domain.account_id), zone_id: domain.id });
+    ElMessage.success('缓存已清除');
+  } catch (error) {
+    console.error('清除缓存失败:', error);
+    ElMessage.error('清除缓存失败');
+  } finally {
+    tableLoading.value = false;
+  }
+};
+
+// 打开客户端证书创建弹窗
+const openClientCertDialog = (domain: DnsDomain) => {
+  clientCertDomain.value = domain;
+  clientCertDialogVisible.value = true;
+};
+
+// 客户端证书创建成功回调
+const onClientCertCreated = () => {
+  ElMessage.success('客户端证书创建成功');
+  clientCertDialogVisible.value = false;
+  clientCertDomain.value = null;
+  setTimeout(() => {
+    getData();
+  }, 1500);
+};
+const switchHttpsHandler = async (domain: any, isOn: boolean) => {
+  await toggleHttpsHandler(domain, isOn ? 'on' : 'off');
+};
+
+// WAF规则集相关方法
+const openWafRuleSetDrawer = async (domain: DnsDomain) => {
+  currentDomain.value = domain;
+  wafRuleSetDrawerVisible.value = true;
+};
+
+const handleWafDrawerClose = () => {
+  wafRuleSetDrawerVisible.value = false;
+  currentDomain.value = null;
+  wafRuleSetList.value = [];
+};
+
+const getWafRuleSetList = async () => {
+  if (!currentDomain.value) return;
+
+  wafRuleSetLoading.value = true;
+  try {
+    const params: Param.cfRulesGetListReq = {
+      zone_id: currentDomain.value.id,
+      account_id: currentDomain.value.account_id,
+    };
+    const response = await cfRules.getList(params);
+    wafRuleSetList.value = response.data || [];
+  } catch (error) {
+    console.error('获取WAF规则集列表失败:', error);
+    ElMessage.error('获取WAF规则集列表失败');
+  } finally {
+    wafRuleSetLoading.value = false;
+  }
+};
+
+const refreshWafRuleSetList = () => {
+  getWafRuleSetList();
+};
+
+const openWafRuleSetForm = (mode: 'add' | 'edit', row?: any) => {
+  wafRuleSetFormMode.value = mode;
+  if (mode === 'edit' && row) {
+    wafRuleSetForm.value = {
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      status: row.status,
+    };
+  } else {
+    wafRuleSetForm.value = {
+      id: '',
+      name: '',
+      description: '',
+      status: 'active',
+    };
+  }
+  wafRuleSetFormVisible.value = true;
+};
+
+const handleWafFormClose = () => {
+  wafRuleSetFormVisible.value = false;
+  wafRuleSetFormRef.value?.resetFields();
+};
+
+const submitWafRuleSetForm = async () => {
+  if (!wafRuleSetFormRef.value) return;
+
+  try {
+    await wafRuleSetFormRef.value.validate();
+
+    const params: Param.cfRulesSetRuleSetReq = {
+      zone_id: currentDomain.value?.id,
+      account_id: currentDomain.value?.account_id,
+      rule: {
+        id: wafRuleSetForm.value.id,
+        name: wafRuleSetForm.value.name,
+        description: wafRuleSetForm.value.description,
+        status: wafRuleSetForm.value.status,
+      },
+    };
+
+    await cfRules.setRuleSet(params);
+    ElMessage.success(wafRuleSetFormMode.value === 'add' ? '添加成功' : '更新成功');
+    handleWafFormClose();
+    await refreshWafRuleSetList();
+  } catch (error) {
+    console.error('提交WAF规则集失败:', error);
+    ElMessage.error('提交失败');
+  }
+};
+
+const deleteWafRuleSet = async (row: any) => {
+  try {
+    await ElMessageBox.confirm('确定要删除这个WAF规则集吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+
+    const params: Param.cfRulesDeleteRuleSetReq = {
+      zone_id: currentDomain.value?.id,
+      account_id: currentDomain.value?.account_id,
+      rulesetId: row.id,
+    };
+
+    await cfRules.deleteRuleSet(params);
+    ElMessage.success('删除WAF规则集成功');
+    await getWafRuleSetList();
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('删除WAF规则集失败:', error);
+      ElMessage.error('删除WAF规则集失败');
+    }
+  }
 };
 
 onMounted(async () => {

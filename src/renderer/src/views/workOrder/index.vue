@@ -212,10 +212,10 @@ const handleDelete = async (row: WorkOrderItem) => {
 };
 const dialogVisible = ref(false);
 const currentAdmin = ref();
-const adminList = ref<any[]>([]);
+const adminList = ref([]);
 const currentRow = ref(); // 当前工单信息
 // 指派工单负责人
-const assignOwner = async (row: any) => {
+const assignOwner = async (row: WorkOrderItem) => {
   currentRow.value = row;
   currentAdmin.value = row.ao_assignee;
   dialogVisible.value = true;
@@ -246,7 +246,7 @@ const confirmeAdmin = async () => {
   }
 };
 // 工单评论
-const handleView = (row: any) => {
+const handleView = (row: WorkOrderItem) => {
   // TODO: 实现查看逻辑
   commentsRef.value.open(row);
 };
