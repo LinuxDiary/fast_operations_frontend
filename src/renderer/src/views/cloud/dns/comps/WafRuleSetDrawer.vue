@@ -7,13 +7,23 @@
       </div>
 
       <el-table v-loading="loading" :data="list" style="width: 100%" border>
-        <el-table-column prop="id" label="规则集ID" width="240" />
+        <el-table-column prop="id" label="规则集ID" width="240">
+          <template #default="{ row }">
+            <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
+              {{ row.id }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="name" label="规则集名称" width="240" />
         <el-table-column prop="description" label="描述" width="240" />
         <el-table-column prop="kind" label="类型" width="100" />
         <el-table-column prop="phase" label="阶段" width="220" />
         <el-table-column prop="version" label="版本" width="80" />
-        <el-table-column prop="last_updated" label="最后更新" width="220" />
+        <el-table-column prop="last_updated" label="最后更新" width="220">
+          <template #default="{ row }">
+            {{ formatDateTimeSlash(row.last_updated) }}
+          </template>
+        </el-table-column>
         <el-table-column prop="source" label="来源" width="140" />
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
@@ -140,6 +150,7 @@ import { cfRules } from '@/api/index';
 import type { Param } from '@/types/indexApi';
 import type { DnsDomain } from '@/types/dns';
 import type { CfRulesActionParameters } from '@/types/indexApi';
+import { formatDateTimeSlash } from '@/utils/date';
 
 // v-model:visible
 const props = defineProps<{
@@ -156,6 +167,31 @@ const localVisible = computed({
 const loading = ref(false);
 const list = ref<any[]>([]);
 
+/**
+ * 复制实例ID到剪贴板
+ * @param instanceId 实例ID
+ */
+const handleCopyInstanceId = async (instanceId: string) => {
+  try {
+    await navigator.clipboard.writeText(instanceId);
+    ElMessage.success('实例ID已复制到剪贴板');
+  } catch {
+    // 降级方案：使用传统的复制方法
+    const textArea = document.createElement('textarea');
+    textArea.value = instanceId;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      ElMessage.success('实例ID已复制到剪贴板');
+    } catch (fallbackError) {
+      ElMessage.error('复制失败，请手动复制');
+      console.error('复制失败:', fallbackError);
+    } finally {
+      document.body.removeChild(textArea);
+    }
+  }
+};
 // "action_parameters": {
 //         "phases": [
 //             "http_request_sbfm",
@@ -399,8 +435,12 @@ const submit = async () => {
         rules: form.value.rules,
       },
     };
+    if (formMode.value === 'add') {
+      await cfRules.setRuleSet(params);
+    } else {
+      await cfRules.updateRule(params);
+    }
 
-    await cfRules.setRuleSet(params);
     ElMessage.success(formMode.value === 'add' ? '添加成功' : '更新成功');
     handleFormClose();
     await fetchList();

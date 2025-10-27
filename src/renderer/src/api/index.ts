@@ -848,6 +848,10 @@ export const cfRules = {
   setRuleSet: (data: Param.cfRulesSetRuleSetReq): Promise<any> => {
     return request.post('/cloudflare/waf/rule/set', data);
   },
+  // 更新WAF规则集
+  updateRule: (data: Param.cfRulesSetRuleSetReq): Promise<any> => {
+    return request.post('/cloudflare/waf/rule/update', data);
+  },
   // 获取规则集列表
   getList: (data: Param.cfRulesGetListReq): Promise<any> => {
     return request.post('/cloudflare/waf/rule/list', data);
