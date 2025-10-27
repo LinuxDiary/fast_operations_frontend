@@ -1,0 +1,151 @@
+[
+  {
+    "ruleKey": "ip.src.asnum",
+    "keyName": "ASN",
+    "ruleValueType": "number",
+    "placeholder": "例如，13335",
+    "example": "输入一个数字",
+    "groupName": "请求"
+  },
+  {
+    "ruleKey": "http.cookie",
+    "keyName": "Cooie",
+    "ruleValueType": "string",
+    "placeholder": "例如，name=val*",
+    "example": "",
+    "groupName": "请求"
+  },
+  {
+    "ruleKey": "ip.src.country",
+    "keyName": "国家/地区",
+    "ruleValueType": "string",
+    "placeholder": "例如，CN",
+    "example": "",
+    "groupName": "请求",
+    "countries": [
+      { "code": "US", "name": "United States" },
+      { "code": "CN", "name": "China" },
+      { "code": "IN", "name": "India" },
+      { "code": "BR", "name": "Brazil" },
+      { "code": "RU", "name": "Russia" },
+      { "code": "SA", "name": "Saudi Arabia" },
+      { "code": "ZA", "name": "South Africa" }
+    ]
+  },
+  {
+    "ruleKey": "ip.src.continent",
+    "keyName": "州",
+    "ruleValueType": "string",
+    "placeholder": "例如，AF",
+    "example": "",
+    "groupName": "请求",
+    "countries": [
+      { "code": "AF", "name": "Africa" },
+      { "code": "AN", "name": "Antarctica" },
+      { "code": "AS", "name": "Asia" },
+      { "code": "EU", "name": "Europe" },
+      { "code": "NA", "name": "North America" },
+      { "code": "OC", "name": "Oceania" },
+      { "code": "SA", "name": "South America" },
+      { "code": "T1", "name": "Tor" }
+    ]
+  },
+  {
+    "ruleKey": "http.host",
+    "keyName": "主机名",
+    "ruleValueType": "string",
+    "placeholder": "例如，example.com*",
+    "example": "输入主机名",
+    "groupName": "请求"
+  },
+  {
+    "ruleKey": "ip.src",
+    "keyName": "IP 源地址",
+    "ruleValueType": "string",
+    "placeholder": "例如，192.0.2.0",
+    "example": "输入有效的 IP 地址",
+    "groupName": "请求"
+  },
+  {
+    "ruleKey": "http.referer",
+    "keyName": "引用方",
+    "ruleValueType": "string",
+    "placeholder": "例如，^http://test.com/page/*/(.*)",
+    "example": "",
+    "groupName": "请求"
+  },
+  {
+    "ruleKey": "http.request.method",
+    "keyName": "请求方法",
+    "ruleValueType": "string",
+    "placeholder": "例如，GET",
+    "example": "",
+    "groupName": "请求",
+    "countries": [
+      { "code": "GET", "name": "GET" },
+      { "code": "POST", "name": "POST" },
+      { "code": "PURGE", "name": "PURGE" },
+      { "code": "PUT", "name": "PUT" },
+      { "code": "HEAD", "name": "HEAD" },
+      { "code": "OPTIONS", "name": "OPTIONS" },
+      { "code": "DELETE", "name": "DELETE" },
+      { "code": "PATCH", "name": "PATCH" }
+    ]
+  },
+  {
+    "ruleKey": "ssl",
+    "keyName": "SSL/HTTPS",
+    "ruleValueType": "boolean",
+    "placeholder": "",
+    "example": "",
+    "groupName": "请求"
+  },
+  {
+    "ruleKey": "http.request.version",
+    "keyName": "HTTP 版本",
+    "ruleValueType": "string",
+    "placeholder": "",
+    "example": "",
+    "groupName": "请求",
+    "countries": [
+      { "code": "HTTP/1.0", "name": "HTTP/1.0" },
+      { "code": "HTTP/1.1", "name": "HTTP/1.1" },
+      { "code": "HTTP/1.2", "name": "HTTP/1.2" },
+      { "code": "HTTP/2", "name": "HTTP/2" },
+      { "code": "HTTP/3", "name": "HTTP/3" },
+      { "code": "SPDY/3.1", "name": "SPDY/3.1" }
+    ]
+  },
+  {
+    "ruleKey": "http.user_agent",
+    "keyName": "用户代理",
+    "ruleValueType": "string",
+    "placeholder": "例如，Mozilla/* (Macintosh; Intel Mac OS X 10_12_6)...",
+    "example": "",
+    "groupName": "请求"
+  },
+  {
+    "ruleKey": "http.x_forwarded_for",
+    "keyName": "X_Forwarded_For",
+    "ruleValueType": "string",
+    "placeholder": "例如，192.0.*, 192.0.4.*",
+    "example": "",
+    "groupName": "请求"
+  },
+  {
+    "ruleKey": "cf.tls_client_auth.cert_verified",
+    "keyName": "已验证客户端证书",
+    "ruleValueType": "boolean",
+    "placeholder": "",
+    "example": "",
+    "groupName": "请求"
+  },
+  {
+    "ruleKey": "http.request.body.mime",
+    "keyName": "MIME类型",
+    "ruleValueType": "string",
+    "placeholder": "例如，image/*",
+    "example": "",
+    "groupName": "请求"
+  }
+]

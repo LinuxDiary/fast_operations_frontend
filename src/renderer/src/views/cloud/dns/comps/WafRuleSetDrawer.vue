@@ -7,13 +7,23 @@
       </div>
 
       <el-table v-loading="loading" :data="list" style="width: 100%" border>
-        <el-table-column prop="id" label="规则集ID" width="240" />
+        <el-table-column prop="id" label="规则集ID" width="240">
+          <template #default="{ row }">
+            <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
+              {{ row.id }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="name" label="规则集名称" width="240" />
         <el-table-column prop="description" label="描述" width="240" />
         <el-table-column prop="kind" label="类型" width="100" />
         <el-table-column prop="phase" label="阶段" width="220" />
         <el-table-column prop="version" label="版本" width="80" />
-        <el-table-column prop="last_updated" label="最后更新" width="220" />
+        <el-table-column prop="last_updated" label="最后更新" width="220">
+          <template #default="{ row }">
+            {{ formatDateTimeSlash(row.last_updated) }}
+          </template>
+        </el-table-column>
         <el-table-column prop="source" label="来源" width="140" />
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
@@ -42,6 +52,7 @@
         <div class="rules-container">
           <div class="rules-header">
             <el-button type="primary" size="small" @click="addRule">添加规则</el-button>
+            <!-- <el-button v-if="form.rules.length !== 0" type="primary" size="small">生成表达式</el-button> -->
           </div>
           <div v-if="form.rules.length === 0" class="empty-rules">暂无规则，点击上方按钮添加规则</div>
           <div v-else class="rules-list">
@@ -77,7 +88,7 @@
                   >
                     <div class="waf-components-container">
                       <div class="checkbox-item">
-                        <el-checkbox 
+                        <el-checkbox
                           :model-value="isComponentSelected(rule, 'http_ratelimit')"
                           @change="(val: boolean) => toggleComponent(rule, 'http_ratelimit', val)"
                         >
@@ -85,7 +96,7 @@
                         </el-checkbox>
                       </div>
                       <div class="checkbox-item">
-                        <el-checkbox 
+                        <el-checkbox
                           :model-value="isComponentSelected(rule, 'http_request_firewall_managed')"
                           @change="(val: boolean) => toggleComponent(rule, 'http_request_firewall_managed', val)"
                         >
@@ -93,7 +104,7 @@
                         </el-checkbox>
                       </div>
                       <div class="checkbox-item">
-                        <el-checkbox 
+                        <el-checkbox
                           :model-value="isComponentSelected(rule, 'http_request_sbfm')"
                           @change="(val: boolean) => toggleComponent(rule, 'http_request_sbfm', val)"
                         >
@@ -101,7 +112,7 @@
                         </el-checkbox>
                       </div>
                       <div class="checkbox-item">
-                        <el-checkbox 
+                        <el-checkbox
                           :model-value="isComponentSelected(rule, 'current')"
                           @change="(val: boolean) => toggleComponent(rule, 'current', val)"
                         >
@@ -139,6 +150,7 @@ import { cfRules } from '@/api/index';
 import type { Param } from '@/types/indexApi';
 import type { DnsDomain } from '@/types/dns';
 import type { CfRulesActionParameters } from '@/types/indexApi';
+import { formatDateTimeSlash } from '@/utils/date';
 
 // v-model:visible
 const props = defineProps<{
@@ -155,6 +167,31 @@ const localVisible = computed({
 const loading = ref(false);
 const list = ref<any[]>([]);
 
+/**
+ * 复制实例ID到剪贴板
+ * @param instanceId 实例ID
+ */
+const handleCopyInstanceId = async (instanceId: string) => {
+  try {
+    await navigator.clipboard.writeText(instanceId);
+    ElMessage.success('实例ID已复制到剪贴板');
+  } catch {
+    // 降级方案：使用传统的复制方法
+    const textArea = document.createElement('textarea');
+    textArea.value = instanceId;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      ElMessage.success('实例ID已复制到剪贴板');
+    } catch (fallbackError) {
+      ElMessage.error('复制失败，请手动复制');
+      console.error('复制失败:', fallbackError);
+    } finally {
+      document.body.removeChild(textArea);
+    }
+  }
+};
 // "action_parameters": {
 //         "phases": [
 //             "http_request_sbfm",
@@ -237,15 +274,15 @@ const addRule = () => {
     description: '',
     enabled: true,
   };
-  
+
   // 如果是skip动作，初始化action_parameters
   if (newRule.action === 'skip') {
     newRule.action_parameters = {
       phases: [],
-      ruleset: 'current'
+      ruleset: 'current',
     };
   }
-  
+
   form.value.rules.push(newRule);
 };
 
@@ -258,11 +295,11 @@ const isComponentSelected = (rule: WafRule, component: string): boolean => {
   if (rule.action !== 'skip' || !rule.action_parameters) {
     return false;
   }
-  
+
   if (component === 'current') {
     return rule.action_parameters.ruleset === 'current';
   }
-  
+
   return rule.action_parameters.phases?.includes(component as any) || false;
 };
 
@@ -270,15 +307,15 @@ const toggleComponent = (rule: WafRule, component: string, selected: boolean) =>
   if (rule.action !== 'skip') {
     return;
   }
-  
+
   // 确保action_parameters存在
   if (!rule.action_parameters) {
     rule.action_parameters = {
       phases: [],
-      ruleset: 'current'
+      ruleset: 'current',
     };
   }
-  
+
   if (component === 'current') {
     // 处理current选项
     if (selected) {
@@ -291,10 +328,10 @@ const toggleComponent = (rule: WafRule, component: string, selected: boolean) =>
     if (!rule.action_parameters.phases) {
       rule.action_parameters.phases = [];
     }
-    
+
     const phaseComponent = component as 'http_request_sbfm' | 'http_request_firewall_managed' | 'http_ratelimit';
     const index = rule.action_parameters.phases.indexOf(phaseComponent);
-    
+
     if (selected && index === -1) {
       rule.action_parameters.phases.push(phaseComponent);
     } else if (!selected && index > -1) {
@@ -310,7 +347,7 @@ const handleActionChange = (rule: WafRule) => {
     if (!rule.action_parameters) {
       rule.action_parameters = {
         phases: [],
-        ruleset: 'current'
+        ruleset: 'current',
       };
     }
   } else {
@@ -329,18 +366,18 @@ const openForm = (mode: 'add' | 'edit', row?: any) => {
         description: rule.description,
         enabled: rule.enabled,
       };
-      
+
       // 如果是skip动作，确保action_parameters正确初始化
       if (rule.action === 'skip') {
         wafRule.action_parameters = rule.action_parameters || {
           phases: [],
-          ruleset: 'current'
+          ruleset: 'current',
         };
       }
-      
+
       return wafRule;
     });
-    
+
     form.value = {
       id: row.id,
       name: row.name,
@@ -398,8 +435,12 @@ const submit = async () => {
         rules: form.value.rules,
       },
     };
+    if (formMode.value === 'add') {
+      await cfRules.setRuleSet(params);
+    } else {
+      await cfRules.updateRule(params);
+    }
 
-    await cfRules.setRuleSet(params);
     ElMessage.success(formMode.value === 'add' ? '添加成功' : '更新成功');
     handleFormClose();
     await fetchList();

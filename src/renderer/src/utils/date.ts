@@ -107,4 +107,17 @@ export const formatDate = (date?: DateParamType) => {
   return dayjs(Number(date)).format('YYYY-MM-DD HH:mm');
 };
 
+// 通用：格式化为 YYYY/MM/DD HH:mm:ss（支持时间戳、Date、ISO字符串）
+export const formatDateTimeSlash = (date?: DateParamType): string => {
+  if (!date) return '';
+  if (typeof date === 'number') {
+    return dayjs(date).format('YYYY/MM/DD HH:mm:ss');
+  }
+  if (date instanceof Date) {
+    return dayjs(date.getTime()).format('YYYY/MM/DD HH:mm:ss');
+  }
+  // 其余情况按字符串解析（例如：2024-08-01T17:37:11.538019Z）
+  return dayjs(date).format('YYYY/MM/DD HH:mm:ss');
+};
+
 export default dateUtil;

@@ -1,7 +1,7 @@
 <template>
   <el-dialog v-model="localVisible" title="创建客户端证书" width="600px" append-to-body @close="handleClose">
     <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
-      <el-form-item label="域名 (CN)" prop="subject.CN">
+      <!-- <el-form-item label="域名 (CN)" prop="subject.CN">
         <el-input v-model="form.subject.CN" placeholder="例如：example.com" />
       </el-form-item>
       <el-form-item label="组织 (O)" prop="subject.O">
@@ -18,6 +18,9 @@
       </el-form-item>
       <el-form-item label="城市 (L)" prop="subject.L">
         <el-input v-model="form.subject.L" placeholder="城市" />
+      </el-form-item> -->
+      <el-form-item label="csr" prop="csr">
+        <el-input v-model="form.csr" type="textarea" :rows="3" placeholder="请输入CSR" />
       </el-form-item>
       <el-form-item label="有效期(天)">
         <el-input-number v-model="form.validity_days" :min="1" :max="3650" />
@@ -62,17 +65,19 @@ const submitting = ref(false);
 const form = ref<Param.cloudflareCreateClientCertReq>({
   account_id: 0,
   zone_id: '',
-  subject: { CN: '', O: '', OU: '', C: '', ST: '', L: '' },
+  // subject: { CN: '', O: '', OU: '', C: '', ST: '', L: '' },
+  csr: '',
   validity_days: 365,
 });
 
 const rules = {
-  'subject.CN': [{ required: true, message: '请输入域名(CN)', trigger: 'blur' }],
-  'subject.O': [{ required: true, message: '请输入组织(O)', trigger: 'blur' }],
-  'subject.OU': [{ required: true, message: '请输入组织单位(OU)', trigger: 'blur' }],
-  'subject.C': [{ required: true, message: '请输入国家代码(C)', trigger: 'blur' }],
-  'subject.ST': [{ required: true, message: '请输入省份(ST)', trigger: 'blur' }],
-  'subject.L': [{ required: true, message: '请输入城市(L)', trigger: 'blur' }],
+  // 'subject.CN': [{ required: true, message: '请输入域名(CN)', trigger: 'blur' }],
+  // 'subject.O': [{ required: true, message: '请输入组织(O)', trigger: 'blur' }],
+  // 'subject.OU': [{ required: true, message: '请输入组织单位(OU)', trigger: 'blur' }],
+  // 'subject.C': [{ required: true, message: '请输入国家代码(C)', trigger: 'blur' }],
+  // 'subject.ST': [{ required: true, message: '请输入省份(ST)', trigger: 'blur' }],
+  // 'subject.L': [{ required: true, message: '请输入城市(L)', trigger: 'blur' }],
+  csr: [{ required: true, message: '请输入CSR', trigger: 'blur' }],
 };
 
 watch(
@@ -81,7 +86,8 @@ watch(
     if (d) {
       form.value.account_id = Number((d as any).account_id);
       form.value.zone_id = d.id;
-      form.value.subject.CN = d.name || '';
+      // form.value.subject.CN = d.name || '';
+      form.value.csr = '';
     }
   },
   { immediate: true }
@@ -99,10 +105,11 @@ const handleSubmit = async () => {
   try {
     await formRef.value?.validate?.();
     submitting.value = true;
+    //  subject: { ...form.value.subject },
     await cloudflare.createClientCert({
       account_id: form.value.account_id,
       zone_id: form.value.zone_id,
-      subject: { ...form.value.subject },
+      csr: form.value.csr,
       validity_days: form.value.validity_days,
     });
     ElMessage.success('客户端证书创建成功');
