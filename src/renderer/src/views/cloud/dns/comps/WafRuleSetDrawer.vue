@@ -2,7 +2,7 @@
   <el-drawer v-model="localVisible" title="WAF规则集管理" direction="rtl" size="70%" :before-close="handleClose">
     <div class="waf-rule-set-container">
       <div class="waf-actions" style="margin-bottom: 20px">
-        <el-button type="primary" @click="openForm('add')">新增规则集</el-button>
+        <el-button type="primary" @click="onAddClick">新增规则集</el-button>
         <el-button @click="fetchList">刷新列表</el-button>
       </div>
 
@@ -46,7 +46,7 @@
         </el-table-column>
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" @click="openForm('edit', row)">编辑</el-button>
+            <el-button type="primary" size="small" @click="onEditClick(row)">编辑</el-button>
             <el-button type="danger" size="small" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -212,6 +212,7 @@ const localVisible = computed({
 const loading = ref(false);
 const list = ref<WafRuleItem[]>([]);
 const showExprBuilder = ref(false);
+const MAX_RULESETS = 6;
 
 /**
  * 复制实例ID到剪贴板
@@ -432,6 +433,22 @@ const openForm = async (mode: 'add' | 'edit', row?: WafRuleItem) => {
     showExprBuilder.value = false;
   }
   formVisible.value = true;
+};
+
+const onAddClick = () => {
+  if (list.value.length >= MAX_RULESETS) {
+    ElMessage.warning('已到达最大限制数，请删除冗余规则集后重试');
+    return;
+  }
+  openForm('add');
+};
+
+const onEditClick = (row: WafRuleItem) => {
+  if (list.value.length >= MAX_RULESETS) {
+    ElMessage.warning('已到达最大限制数，请删除一条后重试');
+    return;
+  }
+  openForm('edit', row);
 };
 
 const onBuildExpressionClick = () => {
