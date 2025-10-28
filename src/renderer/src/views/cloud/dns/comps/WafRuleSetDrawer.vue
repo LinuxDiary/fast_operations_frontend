@@ -6,25 +6,44 @@
         <el-button @click="fetchList">刷新列表</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="list" style="width: 100%" border>
-        <el-table-column prop="id" label="规则集ID" width="240">
+      <el-table v-loading="loading" :data="list" style="width: 100%">
+        <el-table-column prop="id" label="规则ID" width="200">
           <template #default="{ row }">
             <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
               {{ row.id }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="name" label="规则集名称" width="240" />
-        <el-table-column prop="description" label="描述" width="240" />
-        <el-table-column prop="kind" label="类型" width="100" />
-        <el-table-column prop="phase" label="阶段" width="220" />
-        <el-table-column prop="version" label="版本" width="80" />
-        <el-table-column prop="last_updated" label="最后更新" width="220">
+        <el-table-column prop="action" label="动作" width="100">
+          <template #default="{ row }">
+            {{ getActionLabel(row.action) }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="expression" label="表达式" min-width="240" />
+        <el-table-column prop="description" label="描述" min-width="100" />
+        <el-table-column prop="enabled" label="启用" width="80">
+          <template #default="{ row }">
+            <el-tag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '是' : '否' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="version" label="版本" width="60" />
+        <el-table-column prop="last_updated" label="最后更新" width="200">
           <template #default="{ row }">
             {{ formatDateTimeSlash(row.last_updated) }}
           </template>
         </el-table-column>
-        <el-table-column prop="source" label="来源" width="140" />
+        <el-table-column prop="rulesetId" label="规则集ID" width="240">
+          <template #default="{ row }">
+            <el-tag
+              style="cursor: pointer"
+              size="small"
+              @click="handleCopyInstanceId(row.rulesetId)"
+              title="点击复制实例ID"
+            >
+              {{ row.rulesetId }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" size="small" @click="openForm('edit', row)">编辑</el-button>
@@ -42,31 +61,34 @@
     :before-close="handleFormClose"
   >
     <el-form ref="formRef" :model="form" :rules="formRules" label-width="100px">
-      <el-form-item label="规则集名称" prop="name">
+      <!-- <el-form-item label="规则集名称" prop="name">
         <el-input v-model="form.name" placeholder="请输入规则集名称" />
-      </el-form-item>
-      <el-form-item label="描述" prop="description">
+      </el-form-item> -->
+      <!-- <el-form-item label="描述" prop="description">
         <el-input v-model="form.description" type="textarea" :rows="3" placeholder="请输入规则集描述" />
-      </el-form-item>
-      <el-form-item label="规则列表" prop="rules">
+      </el-form-item> -->
+      <el-form-item label="规则集" prop="rule">
         <div class="rules-container">
-          <div class="rules-header">
-            <el-button type="primary" size="small" @click="addRule">添加规则</el-button>
-            <!-- <el-button v-if="form.rules.length !== 0" type="primary" size="small">生成表达式</el-button> -->
-          </div>
-          <div v-if="form.rules.length === 0" class="empty-rules">暂无规则，点击上方按钮添加规则</div>
+          <!-- <div class="rules-header">
+            <el-button type="primary" size="small" @click="addRule" :disabled="!!form.rule">添加规则</el-button>
+          </div> -->
+          <div v-if="!form.rule" class="empty-rules">暂无规则，点击上方按钮添加规则</div>
           <div v-else class="rules-list">
-            <div v-for="(rule, index) in form.rules" :key="index" class="rule-item">
+            <div class="rule-item">
               <el-card shadow="never" class="rule-card">
                 <div class="rule-header">
-                  <span class="rule-title">规则 {{ index + 1 }}</span>
-                  <el-button type="danger" size="small" @click="removeRule(index)">删除</el-button>
+                  <span class="rule-title">规则</span>
+                  <!-- <el-button type="danger" size="small" @click="removeRule">删除</el-button> -->
                 </div>
-                <el-form :model="rule" label-width="80px" class="rule-form">
+                <el-form :model="form.rule" label-width="80px" class="rule-form">
                   <el-row :gutter="16">
                     <el-col :span="18">
                       <el-form-item label="动作">
-                        <el-select v-model="rule.action" placeholder="选择动作" @change="handleActionChange(rule)">
+                        <el-select
+                          v-model="form.rule!.action"
+                          placeholder="选择动作"
+                          @change="handleActionChange(form.rule!)"
+                        >
                           <el-option label="托管查询 (managed_challenge)" value="managed_challenge" />
                           <el-option label="阻止 (block)" value="block" />
                           <el-option label="js质询 (js_challenge)" value="js_challenge" />
@@ -77,44 +99,49 @@
                     </el-col>
                     <el-col :span="6">
                       <el-form-item label="启用">
-                        <el-switch v-model="rule.enabled" />
+                        <el-switch v-model="form.rule!.enabled" />
                       </el-form-item>
                     </el-col>
                   </el-row>
                   <el-form-item
                     label="要跳过的 WAF 组件"
-                    v-if="rule.action === 'skip'"
+                    v-if="form.rule && form.rule.action === 'skip'"
                     style="margin-top: 10px; margin-bottom: 30px"
                   >
                     <div class="waf-components-container">
                       <div class="checkbox-item">
                         <el-checkbox
-                          :model-value="isComponentSelected(rule, 'http_ratelimit')"
-                          @change="(val: boolean) => toggleComponent(rule, 'http_ratelimit', val)"
+                          :model-value="form.rule ? isComponentSelected(form.rule, 'http_ratelimit') : false"
+                          @change="(val: boolean) => form.rule && toggleComponent(form.rule, 'http_ratelimit', val)"
                         >
                           所有速率限制规则
                         </el-checkbox>
                       </div>
                       <div class="checkbox-item">
                         <el-checkbox
-                          :model-value="isComponentSelected(rule, 'http_request_firewall_managed')"
-                          @change="(val: boolean) => toggleComponent(rule, 'http_request_firewall_managed', val)"
+                          :model-value="
+                            form.rule ? isComponentSelected(form.rule, 'http_request_firewall_managed') : false
+                          "
+                          @change="
+                            (val: boolean) =>
+                              form.rule && toggleComponent(form.rule, 'http_request_firewall_managed', val)
+                          "
                         >
                           所有托管规则
                         </el-checkbox>
                       </div>
                       <div class="checkbox-item">
                         <el-checkbox
-                          :model-value="isComponentSelected(rule, 'http_request_sbfm')"
-                          @change="(val: boolean) => toggleComponent(rule, 'http_request_sbfm', val)"
+                          :model-value="form.rule ? isComponentSelected(form.rule, 'http_request_sbfm') : false"
+                          @change="(val: boolean) => form.rule && toggleComponent(form.rule, 'http_request_sbfm', val)"
                         >
                           所有超级自动程序攻击模式规则
                         </el-checkbox>
                       </div>
                       <div class="checkbox-item">
                         <el-checkbox
-                          :model-value="isComponentSelected(rule, 'current')"
-                          @change="(val: boolean) => toggleComponent(rule, 'current', val)"
+                          :model-value="form.rule ? isComponentSelected(form.rule, 'current') : false"
+                          @change="(val: boolean) => form.rule && toggleComponent(form.rule, 'current', val)"
                         >
                           所有其余自定义规则
                         </el-checkbox>
@@ -122,10 +149,10 @@
                     </div>
                   </el-form-item>
                   <el-form-item label="表达式" style="margin-top: 10px">
-                    <el-input v-model="rule.expression" placeholder="例如: (ip.src eq 192.0.2.1)" />
+                    <el-input v-model="form.rule!.expression" placeholder="例如: (ip.src eq 192.0.2.1)" />
                   </el-form-item>
                   <el-form-item label="描述">
-                    <el-input type="textarea" :rows="2" v-model="rule.description" placeholder="规则描述" />
+                    <el-input type="textarea" :rows="2" v-model="form.rule!.description" placeholder="规则描述" />
                   </el-form-item>
                 </el-form>
               </el-card>
@@ -147,10 +174,19 @@
 import { ref, watch, computed } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { cfRules } from '@/api/index';
-import type { Param } from '@/types/indexApi';
+import type { Param, CfRulesActionParameters } from '@/types/indexApi';
 import type { DnsDomain } from '@/types/dns';
-import type { CfRulesActionParameters } from '@/types/indexApi';
+import type { WafRule, CfRulesetListItem, WafRuleSetForm } from '@/types/typeTeam/waf';
+type WafRuleItem = WafRule & {
+  id: string;
+  last_updated?: string;
+  ref?: string;
+  version?: string;
+  rulesetId?: string;
+  logging?: { enabled: boolean };
+};
 import { formatDateTimeSlash } from '@/utils/date';
+import { getActionLabel } from '@/utils/waf';
 
 // v-model:visible
 const props = defineProps<{
@@ -165,7 +201,7 @@ const localVisible = computed({
 });
 
 const loading = ref(false);
-const list = ref<any[]>([]);
+const list = ref<WafRuleItem[]>([]);
 
 /**
  * 复制实例ID到剪贴板
@@ -200,35 +236,40 @@ const handleCopyInstanceId = async (instanceId: string) => {
 //         ],
 //         "ruleset": "current"
 //     }
-// 规则类型定义
-interface WafRule {
-  action: 'managed_challenge' | 'block' | 'js_challenge' | 'skip' | 'challenge';
-  expression: string;
-  description: string;
-  enabled: boolean;
-  action_parameters?: CfRulesActionParameters;
-}
-
-// 表单数据类型
-interface WafRuleSetForm {
-  id?: string;
-  name: string;
-  description: string;
-  rules: WafRule[];
-}
-
 const formVisible = ref(false);
 const formMode = ref<'add' | 'edit'>('add');
 const formRef = ref();
 const form = ref<WafRuleSetForm>({
   id: '',
-  name: '',
-  description: '',
-  rules: [],
+  // name: '',
+  // description: '',
+  rule: null,
 });
 const formRules = {
-  name: [{ required: true, message: '请输入规则集名称', trigger: 'blur' }],
-  description: [{ required: true, message: '请输入规则集描述', trigger: 'blur' }],
+  // name: [
+  //   {
+  //     trigger: 'blur',
+  //     validator: (_: unknown, value: string, cb: (err?: Error) => void) => {
+  //       if (formMode.value === 'add' && (!value || !value.trim())) {
+  //         cb(new Error('请输入规则集名称'));
+  //       } else {
+  //         cb();
+  //       }
+  //     },
+  //   },
+  // ],
+  // description: [
+  //   {
+  //     trigger: 'blur',
+  //     validator: (_: unknown, value: string, cb: (err?: Error) => void) => {
+  //       if (formMode.value === 'add' && (!value || !value.trim())) {
+  //         cb(new Error('请输入规则集描述'));
+  //       } else {
+  //         cb();
+  //       }
+  //     },
+  //   },
+  // ],
 };
 
 watch(
@@ -266,28 +307,20 @@ const fetchList = async () => {
   }
 };
 
-// 规则管理方法
+// 规则管理方法（单条规则）
 const addRule = () => {
+  if (form.value.rule) return;
   const newRule: WafRule = {
     action: 'block',
     expression: '',
     description: '',
     enabled: true,
   };
-
-  // 如果是skip动作，初始化action_parameters
-  if (newRule.action === 'skip') {
-    newRule.action_parameters = {
-      phases: [],
-      ruleset: 'current',
-    };
-  }
-
-  form.value.rules.push(newRule);
+  form.value.rule = newRule;
 };
 
-const removeRule = (index: number) => {
-  form.value.rules.splice(index, 1);
+const removeRule = () => {
+  form.value.rule = null;
 };
 
 // WAF组件多选框相关方法
@@ -356,41 +389,32 @@ const handleActionChange = (rule: WafRule) => {
   }
 };
 
-const openForm = (mode: 'add' | 'edit', row?: any) => {
+const openForm = (mode: 'add' | 'edit', row?: WafRuleItem) => {
   formMode.value = mode;
   if (mode === 'edit' && row) {
-    const rules = (row.rules || []).map((rule: any) => {
-      const wafRule: WafRule = {
-        action: rule.action,
-        expression: rule.expression,
-        description: rule.description,
-        enabled: rule.enabled,
-      };
-
-      // 如果是skip动作，确保action_parameters正确初始化
-      if (rule.action === 'skip') {
-        wafRule.action_parameters = rule.action_parameters || {
-          phases: [],
-          ruleset: 'current',
-        };
-      }
-
-      return wafRule;
-    });
-
-    form.value = {
-      id: row.id,
-      name: row.name,
+    const wafRule: WafRule = {
+      action: row.action,
+      expression: row.expression,
       description: row.description,
-      rules,
+      enabled: row.enabled,
+      action_parameters:
+        row.action === 'skip' ? row.action_parameters || { phases: [], ruleset: 'current' } : undefined,
+    };
+    form.value = {
+      ruleId: row.id || '',
+      rulesetId: row.rulesetId || '',
+      // name: '',
+      // description: row.description ?? '',
+      rule: wafRule,
     };
   } else {
     form.value = {
       id: '',
-      name: '',
-      description: '',
-      rules: [],
+      // name: '',
+      // description: '',
+      rule: null,
     };
+    addRule();
   }
   formVisible.value = true;
 };
@@ -405,39 +429,41 @@ const submit = async () => {
   try {
     await formRef.value.validate();
 
-    // 验证规则列表
-    if (form.value.rules.length === 0) {
-      ElMessage.warning('请至少添加一条规则');
+    // 验证单条规则
+    if (!form.value.rule) {
+      ElMessage.warning('请添加一条规则');
+      return;
+    }
+    const rule = form.value.rule;
+    if (!rule.expression.trim()) {
+      ElMessage.warning('规则的表达式不能为空');
+      return;
+    }
+    if (!rule.description.trim()) {
+      ElMessage.warning('规则的描述不能为空');
       return;
     }
 
-    // 验证每条规则的必填字段
-    for (let i = 0; i < form.value.rules.length; i++) {
-      const rule = form.value.rules[i];
-      if (!rule.expression.trim()) {
-        ElMessage.warning(`规则 ${i + 1} 的表达式不能为空`);
-        return;
-      }
-      if (!rule.description.trim()) {
-        ElMessage.warning(`规则 ${i + 1} 的描述不能为空`);
-        return;
-      }
-    }
+    const requestRule: WafRule = {
+      action: rule.action,
+      expression: rule.expression,
+      description: rule.description,
+      enabled: rule.enabled,
+      action_parameters: rule.action === 'skip' ? rule.action_parameters : undefined,
+    };
 
     const params: Param.cfRulesSetRuleSetReq = {
       zone_id: props.domain?.id,
       account_id: props.domain?.account_id,
-      rule: {
-        name: form.value.name,
-        description: form.value.description,
-        kind: 'zone',
-        phase: 'http_request_firewall_managed',
-        rules: form.value.rules,
-      },
+      rule: requestRule,
     };
     if (formMode.value === 'add') {
       await cfRules.setRuleSet(params);
     } else {
+      console.log(props.domain, form.value, 'sssss');
+
+      params.ruleId = form.value.ruleId;
+      params.rulesetId = form.value.rulesetId;
       await cfRules.updateRule(params);
     }
 
@@ -451,7 +477,7 @@ const submit = async () => {
   }
 };
 
-const handleDelete = async (row: any) => {
+const handleDelete = async (row: WafRuleItem) => {
   try {
     await ElMessageBox.confirm('确定要删除这个WAF规则集吗？', '提示', {
       confirmButtonText: '确定',
@@ -461,7 +487,8 @@ const handleDelete = async (row: any) => {
     const params: Param.cfRulesDeleteRuleSetReq = {
       zone_id: props.domain?.id,
       account_id: props.domain?.account_id,
-      rulesetId: row.id,
+      rulesetId: row.rulesetId,
+      ruleId: row.id,
     };
     await cfRules.deleteRuleSet(params);
     ElMessage.success('删除成功');
@@ -501,7 +528,7 @@ const handleDelete = async (row: any) => {
 }
 
 .rules-list {
-  max-height: 400px;
+  max-height: 450px;
   overflow-y: auto;
 }
 

@@ -731,23 +731,29 @@ export namespace Param {
     status?: number;
   }
   interface Ruleset {
-    name?: string;
+    // name?: string;
+    // description?: string;
+    // kind?: string;
+    // phase?: string;
+    // rules?: Array<{
+    //   action?: string;
+    //   expression?: string;
+    //   description?: string;
+    //   enabled?: boolean;
+    //   action_parameters?: CfRulesActionParameters;
+    // }>;
+    action?: string;
+    expression?: string;
     description?: string;
-    kind?: string;
-    phase?: string;
-    rules?: Array<{
-      action?: string;
-      expression?: string;
-      description?: string;
-      enabled?: boolean;
-      action_parameters?: CfRulesActionParameters;
-    }>;
+    enabled?: boolean;
+    action_parameters?: CfRulesActionParameters;
   }
   // WAF规则集
   interface cfRulesSetRuleSetReq {
     zone_id?: string;
     account_id?: number;
     rule?: Ruleset;
+    ruleId?: string;
   }
   // 获取规则集列表
   interface cfRulesGetListReq {
@@ -759,6 +765,7 @@ export namespace Param {
     zone_id?: string;
     account_id?: number;
     rulesetId?: string;
+    ruleId?: string;
   }
 }
 
