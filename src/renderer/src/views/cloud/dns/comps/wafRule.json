@@ -5,20 +5,34 @@
     "ruleValueType": "number",
     "placeholder": "例如，13335",
     "example": "输入一个数字",
-    "groupName": "请求"
+    "groupName": "请求",
+    "operators": [
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" },
+      { "operator": "gt", "name": "大于" },
+      { "operator": "lt", "name": "小于" },
+      { "operator": "ge", "name": "大于或等于" },
+      { "operator": "le", "name": "小于或等于" }
+    ]
   },
   {
     "ruleKey": "http.cookie",
-    "keyName": "Cooie",
+    "keyName": "Cookie",
     "ruleValueType": "string",
     "placeholder": "例如，name=val*",
     "example": "",
-    "groupName": "请求"
+    "groupName": "请求",
+    "operators": [
+      { "operator": "wildcard", "name": "通配符" },
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" },
+      { "operator": "contains", "name": "包含" }
+    ]
   },
   {
     "ruleKey": "ip.src.country",
     "keyName": "国家/地区",
-    "ruleValueType": "string",
+    "ruleValueType": "select",
     "placeholder": "例如，CN",
     "example": "",
     "groupName": "请求",
@@ -29,13 +43,62 @@
       { "code": "BR", "name": "Brazil" },
       { "code": "RU", "name": "Russia" },
       { "code": "SA", "name": "Saudi Arabia" },
-      { "code": "ZA", "name": "South Africa" }
+      { "code": "ZA", "name": "South Africa" },
+      { "code": "GB", "name": "United Kingdom" },
+      { "code": "DE", "name": "Germany" },
+      { "code": "FR", "name": "France" },
+      { "code": "JP", "name": "Japan" },
+      { "code": "KR", "name": "South Korea" },
+      { "code": "CA", "name": "Canada" },
+      { "code": "AU", "name": "Australia" },
+      { "code": "MX", "name": "Mexico" },
+      { "code": "ES", "name": "Spain" },
+      { "code": "IT", "name": "Italy" },
+      { "code": "NL", "name": "Netherlands" },
+      { "code": "SE", "name": "Sweden" },
+      { "code": "NO", "name": "Norway" },
+      { "code": "CH", "name": "Switzerland" },
+      { "code": "TR", "name": "Turkey" },
+      { "code": "AR", "name": "Argentina" },
+      { "code": "ID", "name": "Indonesia" },
+      { "code": "MY", "name": "Malaysia" },
+      { "code": "SG", "name": "Singapore" },
+      { "code": "PH", "name": "Philippines" },
+      { "code": "TH", "name": "Thailand" },
+      { "code": "VN", "name": "Vietnam" },
+      { "code": "AE", "name": "United Arab Emirates" },
+      { "code": "IL", "name": "Israel" },
+      { "code": "EG", "name": "Egypt" },
+      { "code": "PK", "name": "Pakistan" },
+      { "code": "BD", "name": "Bangladesh" },
+      { "code": "NG", "name": "Nigeria" },
+      { "code": "KE", "name": "Kenya" },
+      { "code": "CO", "name": "Colombia" },
+      { "code": "CL", "name": "Chile" },
+      { "code": "PE", "name": "Peru" },
+      { "code": "PL", "name": "Poland" },
+      { "code": "UA", "name": "Ukraine" },
+      { "code": "CZ", "name": "Czech Republic" },
+      { "code": "PT", "name": "Portugal" },
+      { "code": "BE", "name": "Belgium" },
+      { "code": "DK", "name": "Denmark" },
+      { "code": "FI", "name": "Finland" },
+      { "code": "GR", "name": "Greece" },
+      { "code": "HU", "name": "Hungary" },
+      { "code": "IE", "name": "Ireland" },
+      { "code": "NZ", "name": "New Zealand" },
+      { "code": "TW", "name": "Taiwan" },
+      { "code": "HK", "name": "Hong Kong" }
+    ],
+    "operators": [
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" }
     ]
   },
   {
     "ruleKey": "ip.src.continent",
     "keyName": "州",
-    "ruleValueType": "string",
+    "ruleValueType": "select",
     "placeholder": "例如，AF",
     "example": "",
     "groupName": "请求",
@@ -48,6 +111,10 @@
       { "code": "OC", "name": "Oceania" },
       { "code": "SA", "name": "South America" },
       { "code": "T1", "name": "Tor" }
+    ],
+    "operators": [
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" }
     ]
   },
   {
@@ -56,7 +123,13 @@
     "ruleValueType": "string",
     "placeholder": "例如，example.com*",
     "example": "输入主机名",
-    "groupName": "请求"
+    "groupName": "请求",
+    "operators": [
+      { "operator": "wildcard", "name": "通配符" },
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" },
+      { "operator": "contains", "name": "包含" }
+    ]
   },
   {
     "ruleKey": "ip.src",
@@ -64,7 +137,11 @@
     "ruleValueType": "string",
     "placeholder": "例如，192.0.2.0",
     "example": "输入有效的 IP 地址",
-    "groupName": "请求"
+    "groupName": "请求",
+    "operators": [
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" }
+    ]
   },
   {
     "ruleKey": "http.referer",
@@ -72,12 +149,18 @@
     "ruleValueType": "string",
     "placeholder": "例如，^http://test.com/page/*/(.*)",
     "example": "",
-    "groupName": "请求"
+    "groupName": "请求",
+    "operators": [
+      { "operator": "wildcard", "name": "通配符" },
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" },
+      { "operator": "contains", "name": "包含" }
+    ]
   },
   {
     "ruleKey": "http.request.method",
     "keyName": "请求方法",
-    "ruleValueType": "string",
+    "ruleValueType": "select",
     "placeholder": "例如，GET",
     "example": "",
     "groupName": "请求",
@@ -90,6 +173,10 @@
       { "code": "OPTIONS", "name": "OPTIONS" },
       { "code": "DELETE", "name": "DELETE" },
       { "code": "PATCH", "name": "PATCH" }
+    ],
+    "operators": [
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" }
     ]
   },
   {
@@ -103,7 +190,7 @@
   {
     "ruleKey": "http.request.version",
     "keyName": "HTTP 版本",
-    "ruleValueType": "string",
+    "ruleValueType": "select",
     "placeholder": "",
     "example": "",
     "groupName": "请求",
@@ -114,6 +201,10 @@
       { "code": "HTTP/2", "name": "HTTP/2" },
       { "code": "HTTP/3", "name": "HTTP/3" },
       { "code": "SPDY/3.1", "name": "SPDY/3.1" }
+    ],
+    "operators": [
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" }
     ]
   },
   {
@@ -122,7 +213,13 @@
     "ruleValueType": "string",
     "placeholder": "例如，Mozilla/* (Macintosh; Intel Mac OS X 10_12_6)...",
     "example": "",
-    "groupName": "请求"
+    "groupName": "请求",
+    "operators": [
+      { "operator": "wildcard", "name": "通配符" },
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" },
+      { "operator": "contains", "name": "包含" }
+    ]
   },
   {
     "ruleKey": "http.x_forwarded_for",
@@ -130,7 +227,13 @@
     "ruleValueType": "string",
     "placeholder": "例如，192.0.*, 192.0.4.*",
     "example": "",
-    "groupName": "请求"
+    "groupName": "请求",
+    "operators": [
+      { "operator": "wildcard", "name": "通配符" },
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" },
+      { "operator": "contains", "name": "包含" }
+    ]
   },
   {
     "ruleKey": "cf.tls_client_auth.cert_verified",
@@ -146,6 +249,141 @@
     "ruleValueType": "string",
     "placeholder": "例如，image/*",
     "example": "",
-    "groupName": "请求"
+    "groupName": "请求",
+    "operators": [
+      { "operator": "wildcard", "name": "通配符" },
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" },
+      { "operator": "contains", "name": "包含" }
+    ]
+  },
+  {
+    "ruleKey": "http.request.headers",
+    "keyName": "标头",
+    "ruleValueType": "string",
+    "placeholder_n": "例如，content-type",
+    "placeholder": "",
+    "example": "",
+    "groupName": "请求",
+    "operators": [
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" },
+      { "operator": "contains", "name": "包含" }
+    ]
+  },
+  {
+    "ruleKey": "http.request.cookies",
+    "keyName": "Cookie 值",
+    "ruleValueType": "string",
+    "placeholder": "",
+    "example": "",
+    "groupName": "请求",
+    "operators": [
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" },
+      { "operator": "contains", "name": "包含" }
+    ]
+  },
+  {
+    "ruleKey": "request.full_uri",
+    "keyName": "URI 完整",
+    "ruleValueType": "string",
+    "placeholder": "例如，https://*.example.com/files/*",
+    "example": "输入完整 URI",
+    "groupName": "原始字段",
+    "operators": [
+      { "operator": "wildcard", "name": "通配符" },
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" },
+      { "operator": "contains", "name": "包含" }
+    ]
+  },
+  {
+    "ruleKey": "request.uri.path",
+    "keyName": "URI 路径",
+    "ruleValueType": "string",
+    "placeholder": "例如，/content/*",
+    "example": "",
+    "groupName": "原始字段",
+    "operators": [
+      { "operator": "wildcard", "name": "通配符" },
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" },
+      { "operator": "contains", "name": "包含" }
+    ]
+  },
+  {
+    "ruleKey": "http.request.uri.query",
+    "keyName": "URI 查询字符串",
+    "ruleValueType": "string",
+    "placeholder": "例如，page=1234*",
+    "example": "",
+    "groupName": "原始字段",
+    "operators": [
+      { "operator": "wildcard", "name": "通配符" },
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" },
+      { "operator": "contains", "name": "包含" }
+    ]
+  },
+  {
+    "ruleKey": "cf.api_gateway.fallthrough_detected",
+    "keyName": "检测到失败",
+    "ruleValueType": "boolean",
+    "placeholder": "",
+    "example": "",
+    "groupName": "API滥用"
+  },
+  {
+    "ruleKey": "cf.client.bot",
+    "keyName": "已知自动程序",
+    "ruleValueType": "boolean",
+    "placeholder": "",
+    "example": "",
+    "groupName": "自动程序流量"
+  },
+  {
+    "ruleKey": "cf.verified_bot_category",
+    "keyName": "已通过自动程序类别",
+    "ruleValueType": "select",
+    "placeholder": "",
+    "example": "",
+    "groupName": "自动程序流量",
+    "countries": [
+      { "code": "Search Engine Crawler", "name": "搜索引擎爬网程序" },
+      { "code": "Search Engine Optimization", "name": "搜索引擎优化" },
+      { "code": "Monitoring & Analytics", "name": "监视与分析" },
+      { "code": "Advertising & Marketing", "name": "广告与营销" },
+      { "code": "Page Preview", "name": "页面预览" },
+      { "code": "Academic Research", "name": "学术研究" },
+      { "code": "Security", "name": "安全性" },
+      { "code": "Accessibility", "name": "辅助功能" },
+      { "code": "AI Crawler", "name": "AI爬网程序" },
+      { "code": "Aggregator", "name": "聚合器" },
+      { "code": "AI Assistant", "name": "AI助理" },
+      { "code": "AI Search", "name": "AI搜索" },
+      { "code": "Archiver", "name": "存档程序" },
+      { "code": "Other", "name": "其它" }
+    ],
+    "operators": [
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" }
+    ]
+  },
+  {
+    "ruleKey": "cf.fraud_detection.disposable_email",
+    "keyName": "一次性电子邮件检查",
+    "ruleValueType": "boolean",
+    "placeholder": "",
+    "example": "",
+    "groupName": "WEB 应用程序应用"
+  },
+  {
+    "ruleKey": "cf.waf.credential_check.password_leaked",
+    "keyName": "密码泄露",
+    "ruleValueType": "boolean",
+    "placeholder": "",
+    "example": "",
+    "groupName": "WEB 应用程序应用"
   }
 ]

@@ -754,6 +754,7 @@ export namespace Param {
     account_id?: number;
     rule?: Ruleset;
     ruleId?: string;
+    rulesetId?: string;
   }
   // 获取规则集列表
   interface cfRulesGetListReq {

@@ -2,7 +2,7 @@
   <el-drawer v-model="localVisible" title="WAF规则集管理" direction="rtl" size="70%" :before-close="handleClose">
     <div class="waf-rule-set-container">
       <div class="waf-actions" style="margin-bottom: 20px">
-        <el-button type="primary" @click="openForm('add')">新增规则集</el-button>
+        <el-button type="primary" @click="onAddClick">新增规则集</el-button>
         <el-button @click="fetchList">刷新列表</el-button>
       </div>
 
@@ -46,7 +46,7 @@
         </el-table-column>
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" @click="openForm('edit', row)">编辑</el-button>
+            <el-button type="primary" size="small" @click="onEditClick(row)">编辑</el-button>
             <el-button type="danger" size="small" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -72,6 +72,14 @@
           <!-- <div class="rules-header">
             <el-button type="primary" size="small" @click="addRule" :disabled="!!form.rule">添加规则</el-button>
           </div> -->
+          <div class="rules-header">
+            <el-button type="primary" size="small" @click="onBuildExpressionClick">构建表达式</el-button>
+          </div>
+          <WafExpressionBuilder
+            v-if="showExprBuilder"
+            v-model:expression="form.rule!.expression"
+            :visible="showExprBuilder"
+          />
           <div v-if="!form.rule" class="empty-rules">暂无规则，点击上方按钮添加规则</div>
           <div v-else class="rules-list">
             <div class="rule-item">
@@ -171,7 +179,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue';
+import { ref, watch, computed, nextTick } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { cfRules } from '@/api/index';
 import type { Param, CfRulesActionParameters } from '@/types/indexApi';
@@ -187,6 +195,7 @@ type WafRuleItem = WafRule & {
 };
 import { formatDateTimeSlash } from '@/utils/date';
 import { getActionLabel } from '@/utils/waf';
+import WafExpressionBuilder from './WafExpressionBuilder.vue';
 
 // v-model:visible
 const props = defineProps<{
@@ -202,6 +211,8 @@ const localVisible = computed({
 
 const loading = ref(false);
 const list = ref<WafRuleItem[]>([]);
+const showExprBuilder = ref(false);
+const MAX_RULESETS = 6;
 
 /**
  * 复制实例ID到剪贴板
@@ -389,7 +400,7 @@ const handleActionChange = (rule: WafRule) => {
   }
 };
 
-const openForm = (mode: 'add' | 'edit', row?: WafRuleItem) => {
+const openForm = async (mode: 'add' | 'edit', row?: WafRuleItem) => {
   formMode.value = mode;
   if (mode === 'edit' && row) {
     const wafRule: WafRule = {
@@ -407,6 +418,9 @@ const openForm = (mode: 'add' | 'edit', row?: WafRuleItem) => {
       // description: row.description ?? '',
       rule: wafRule,
     };
+    // 确保表达式已绑定后再显示构建器，避免初始化时props为空
+    await nextTick();
+    showExprBuilder.value = true;
   } else {
     form.value = {
       id: '',
@@ -415,13 +429,43 @@ const openForm = (mode: 'add' | 'edit', row?: WafRuleItem) => {
       rule: null,
     };
     addRule();
+    // 新增时构建器默认不显示，表达式为空，点击构建表达式后再显示并初始化一组
+    showExprBuilder.value = false;
   }
   formVisible.value = true;
+};
+
+const onAddClick = () => {
+  if (list.value.length >= MAX_RULESETS) {
+    ElMessage.warning('已到达最大限制数，请删除冗余规则集后重试');
+    return;
+  }
+  openForm('add');
+};
+
+const onEditClick = (row: WafRuleItem) => {
+  if (list.value.length >= MAX_RULESETS) {
+    ElMessage.warning('已到达最大限制数，请删除一条后重试');
+    return;
+  }
+  openForm('edit', row);
+};
+
+const onBuildExpressionClick = () => {
+  if (!form.value.rule) {
+    addRule();
+  }
+  showExprBuilder.value = true;
 };
 
 const handleFormClose = () => {
   formVisible.value = false;
   formRef.value?.resetFields?.();
+  // 关闭对话框时关闭并重置构建器，清空表达式
+  showExprBuilder.value = false;
+  if (form.value.rule) {
+    form.value.rule.expression = '';
+  }
 };
 
 const submit = async () => {
