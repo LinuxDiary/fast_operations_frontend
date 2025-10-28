@@ -17,7 +17,7 @@
   },
   {
     "ruleKey": "http.cookie",
-    "keyName": "Cooie",
+    "keyName": "Cookie",
     "ruleValueType": "string",
     "placeholder": "例如，name=val*",
     "example": "",
