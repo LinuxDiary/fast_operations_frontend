@@ -285,7 +285,7 @@
     ]
   },
   {
-    "ruleKey": "request.full_uri",
+    "ruleKey": "http.request.full_uri",
     "keyName": "URI 完整",
     "ruleValueType": "string",
     "placeholder": "例如，https://*.example.com/files/*",
@@ -299,7 +299,21 @@
     ]
   },
   {
-    "ruleKey": "request.uri.path",
+    "ruleKey": "http.request.uri",
+    "keyName": "URI",
+    "ruleValueType": "string",
+    "placeholder": "例如，/content/*?page=1234",
+    "example": "",
+    "groupName": "原始字段",
+    "operators": [
+      { "operator": "wildcard", "name": "通配符" },
+      { "operator": "eq", "name": "等于" },
+      { "operator": "ne", "name": "不等于" },
+      { "operator": "contains", "name": "包含" }
+    ]
+  },
+  {
+    "ruleKey": "http.request.uri.path",
     "keyName": "URI 路径",
     "ruleValueType": "string",
     "placeholder": "例如，/content/*",

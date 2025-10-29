@@ -38,6 +38,8 @@ export interface DnsRecord {
  * DNS域名接口
  */
 export interface DnsDomain {
+  /** 账户ID */
+  account_id: number;
   /** 域名ID */
   id: string;
   /** Cloudflare ID */
@@ -81,7 +83,7 @@ export interface DnsRecordForm {
  */
 export interface DnsRecordDialogParams {
   /** 账户ID */
-  account_id: string;
+  account_id: number;
   /** 区域ID */
   zone_id: string;
   /** 记录ID（编辑时使用） */

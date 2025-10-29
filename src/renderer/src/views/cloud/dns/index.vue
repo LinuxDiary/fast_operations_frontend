@@ -246,7 +246,9 @@
                 <el-button type="primary" plain size="small" @click.stop="openWafRuleSetDrawer(row)"
                   >WAF规则集</el-button
                 >
-                <el-button type="primary" plain size="small" @click.stop="openClientCertDialog(row)">创建客户端证书</el-button>
+                <el-button type="primary" plain size="small" @click.stop="openClientCertDialog(row)"
+                  >创建客户端证书</el-button
+                >
                 <el-button type="danger" plain size="small" @click.stop="clearCacheHandler(row)">清缓存</el-button>
               </div>
             </template>
@@ -278,14 +280,18 @@
 
   <!-- WAF规则集侧边弹窗组件 -->
   <WafRuleSetDrawer v-model:visible="wafRuleSetDrawerVisible" :domain="currentDomain" @changed="getData" />
-  <ClientCertDialog v-model:visible="clientCertDialogVisible" :domain="clientCertDomain" @created="onClientCertCreated" />
+  <ClientCertDialog
+    v-model:visible="clientCertDialogVisible"
+    :domain="clientCertDomain"
+    @created="onClientCertCreated"
+  />
 
   <!-- WAF规则集配置弹窗由组件内部管理，这里移除内联弹窗 -->
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue';
-import { formatTime } from '@/utils';
+// import { formatTime } from '@/utils';
 import editDns from './edit.vue';
 import detailDns from './detail.vue';
 import DnsRecordDialog from './DnsRecordDialog.vue';
@@ -297,7 +303,7 @@ import { searchParams } from '@/utils';
 import WafRuleSetDrawer from './comps/WafRuleSetDrawer.vue';
 import ClientCertDialog from './comps/ClientCertDialog.vue';
 import type { DnsDomain, DnsRecord, DnsRecordForm, DnsRecordDialogParams } from '@/types/dns';
-import type { Param } from '@/types/indexApi';
+// import type { Param } from '@/types/indexApi';
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -332,29 +338,29 @@ const filteredRecordsMap = ref<Record<string, DnsRecord[]>>({});
 
 // WAF规则集相关数据
 const wafRuleSetDrawerVisible = ref(false);
-const wafRuleSetLoading = ref(false);
-const wafRuleSetList = ref<any[]>([]);
+// const wafRuleSetLoading = ref(false);
+// const wafRuleSetList = ref<any[]>([]);
 const currentDomain = ref<DnsDomain | null>(null);
 
 // 客户端证书弹窗相关
 const clientCertDialogVisible = ref(false);
 const clientCertDomain = ref<DnsDomain | null>(null);
 // WAF规则集表单相关
-const wafRuleSetFormVisible = ref(false);
-const wafRuleSetFormMode = ref<'add' | 'edit'>('add');
-const wafRuleSetFormRef = ref();
-const wafRuleSetForm = ref({
-  id: '',
-  name: '',
-  description: '',
-  status: 'active',
-});
+// const wafRuleSetFormVisible = ref(false);
+// const wafRuleSetFormMode = ref<'add' | 'edit'>('add');
+// const wafRuleSetFormRef = ref();
+// const wafRuleSetForm = ref({
+//   id: '',
+//   name: '',
+//   description: '',
+//   status: 'active',
+// });
 
-const wafRuleSetFormRules = {
-  name: [{ required: true, message: '请输入规则集名称', trigger: 'blur' }],
-  description: [{ required: true, message: '请输入规则集描述', trigger: 'blur' }],
-  status: [{ required: true, message: '请选择状态', trigger: 'change' }],
-};
+// const wafRuleSetFormRules = {
+//   name: [{ required: true, message: '请输入规则集名称', trigger: 'blur' }],
+//   description: [{ required: true, message: '请输入规则集描述', trigger: 'blur' }],
+//   status: [{ required: true, message: '请选择状态', trigger: 'change' }],
+// };
 // 处理账号选择变化
 const handleAccountChange = (selectedAccount: Record<string, any>) => {
   if (selectedAccount) {
@@ -385,15 +391,15 @@ const getRecordTypeColor = (type: string) => {
   return colorMap[type] || 'info';
 };
 
-const getSslModeLabel = (mode?: string) => {
-  const map: Record<string, string> = {
-    flexible: '灵活',
-    full: '完全',
-    strict: '严格',
-    origin_pull: '源拉取',
-  };
-  return (mode && map[mode]) || mode || '-';
-};
+// const getSslModeLabel = (mode?: string) => {
+//   const map: Record<string, string> = {
+//     flexible: '灵活',
+//     full: '完全',
+//     strict: '严格',
+//     origin_pull: '源拉取',
+//   };
+//   return (mode && map[mode]) || mode || '-';
+// };
 
 /**
  * 获取域名解析列表数据
@@ -448,9 +454,9 @@ const createDnsHandler = () => {
  * 修改域名解析
  * @param row 域名解析记录
  */
-const updateDnsHandler = (row: DnsDomain) => {
-  editDnsRef.value.open(row);
-};
+// const updateDnsHandler = (row: DnsDomain) => {
+//   editDnsRef.value.open(row);
+// };
 
 /**
  * 删除域名解析记录
@@ -505,9 +511,9 @@ const handleCopyInstanceId = async (instanceId: string) => {
  * 查看域名详情
  * @param row 域名记录
  */
-const handleDetail = (row: DnsDomain) => {
-  detailDnsRef.value.open(row);
-};
+// const handleDetail = (row: DnsDomain) => {
+//   detailDnsRef.value.open(row);
+// };
 
 /**
  * 处理表格行点击事件
@@ -787,111 +793,111 @@ const openWafRuleSetDrawer = async (domain: DnsDomain) => {
   wafRuleSetDrawerVisible.value = true;
 };
 
-const handleWafDrawerClose = () => {
-  wafRuleSetDrawerVisible.value = false;
-  currentDomain.value = null;
-  wafRuleSetList.value = [];
-};
+// const handleWafDrawerClose = () => {
+//   wafRuleSetDrawerVisible.value = false;
+//   currentDomain.value = null;
+//   wafRuleSetList.value = [];
+// };
 
-const getWafRuleSetList = async () => {
-  if (!currentDomain.value) return;
+// const getWafRuleSetList = async () => {
+//   if (!currentDomain.value) return;
 
-  wafRuleSetLoading.value = true;
-  try {
-    const params: Param.cfRulesGetListReq = {
-      zone_id: currentDomain.value.id,
-      account_id: currentDomain.value.account_id,
-    };
-    const response = await cfRules.getList(params);
-    wafRuleSetList.value = response.data || [];
-  } catch (error) {
-    console.error('获取WAF规则集列表失败:', error);
-    ElMessage.error('获取WAF规则集列表失败');
-  } finally {
-    wafRuleSetLoading.value = false;
-  }
-};
+//   wafRuleSetLoading.value = true;
+//   try {
+//     const params: Param.cfRulesGetListReq = {
+//       zone_id: currentDomain.value.id,
+//       account_id: currentDomain.value.account_id,
+//     };
+//     const response = await cfRules.getList(params);
+//     wafRuleSetList.value = response.data || [];
+//   } catch (error) {
+//     console.error('获取WAF规则集列表失败:', error);
+//     ElMessage.error('获取WAF规则集列表失败');
+//   } finally {
+//     wafRuleSetLoading.value = false;
+//   }
+// };
 
-const refreshWafRuleSetList = () => {
-  getWafRuleSetList();
-};
+// const refreshWafRuleSetList = () => {
+//   getWafRuleSetList();
+// };
 
-const openWafRuleSetForm = (mode: 'add' | 'edit', row?: any) => {
-  wafRuleSetFormMode.value = mode;
-  if (mode === 'edit' && row) {
-    wafRuleSetForm.value = {
-      id: row.id,
-      name: row.name,
-      description: row.description,
-      status: row.status,
-    };
-  } else {
-    wafRuleSetForm.value = {
-      id: '',
-      name: '',
-      description: '',
-      status: 'active',
-    };
-  }
-  wafRuleSetFormVisible.value = true;
-};
+// const openWafRuleSetForm = (mode: 'add' | 'edit', row?: any) => {
+//   wafRuleSetFormMode.value = mode;
+//   if (mode === 'edit' && row) {
+//     wafRuleSetForm.value = {
+//       id: row.id,
+//       name: row.name,
+//       description: row.description,
+//       status: row.status,
+//     };
+//   } else {
+//     wafRuleSetForm.value = {
+//       id: '',
+//       name: '',
+//       description: '',
+//       status: 'active',
+//     };
+//   }
+//   wafRuleSetFormVisible.value = true;
+// };
 
-const handleWafFormClose = () => {
-  wafRuleSetFormVisible.value = false;
-  wafRuleSetFormRef.value?.resetFields();
-};
+// const handleWafFormClose = () => {
+//   wafRuleSetFormVisible.value = false;
+//   wafRuleSetFormRef.value?.resetFields();
+// };
 
-const submitWafRuleSetForm = async () => {
-  if (!wafRuleSetFormRef.value) return;
+// const submitWafRuleSetForm = async () => {
+//   if (!wafRuleSetFormRef.value) return;
 
-  try {
-    await wafRuleSetFormRef.value.validate();
+//   try {
+//     await wafRuleSetFormRef.value.validate();
 
-    const params: Param.cfRulesSetRuleSetReq = {
-      zone_id: currentDomain.value?.id,
-      account_id: currentDomain.value?.account_id,
-      rule: {
-        id: wafRuleSetForm.value.id,
-        name: wafRuleSetForm.value.name,
-        description: wafRuleSetForm.value.description,
-        status: wafRuleSetForm.value.status,
-      },
-    };
+//     const params: Param.cfRulesSetRuleSetReq = {
+//       zone_id: currentDomain.value?.id,
+//       account_id: currentDomain.value?.account_id,
+//       rule: {
+//         id: wafRuleSetForm.value.id,
+//         name: wafRuleSetForm.value.name,
+//         description: wafRuleSetForm.value.description,
+//         status: wafRuleSetForm.value.status,
+//       },
+//     };
 
-    await cfRules.setRuleSet(params);
-    ElMessage.success(wafRuleSetFormMode.value === 'add' ? '添加成功' : '更新成功');
-    handleWafFormClose();
-    await refreshWafRuleSetList();
-  } catch (error) {
-    console.error('提交WAF规则集失败:', error);
-    ElMessage.error('提交失败');
-  }
-};
+//     await cfRules.setRuleSet(params);
+//     ElMessage.success(wafRuleSetFormMode.value === 'add' ? '添加成功' : '更新成功');
+//     handleWafFormClose();
+//     await refreshWafRuleSetList();
+//   } catch (error) {
+//     console.error('提交WAF规则集失败:', error);
+//     ElMessage.error('提交失败');
+//   }
+// };
 
-const deleteWafRuleSet = async (row: any) => {
-  try {
-    await ElMessageBox.confirm('确定要删除这个WAF规则集吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    });
+// const deleteWafRuleSet = async (row: any) => {
+//   try {
+//     await ElMessageBox.confirm('确定要删除这个WAF规则集吗？', '提示', {
+//       confirmButtonText: '确定',
+//       cancelButtonText: '取消',
+//       type: 'warning',
+//     });
 
-    const params: Param.cfRulesDeleteRuleSetReq = {
-      zone_id: currentDomain.value?.id,
-      account_id: currentDomain.value?.account_id,
-      rulesetId: row.id,
-    };
+//     const params: Param.cfRulesDeleteRuleSetReq = {
+//       zone_id: currentDomain.value?.id,
+//       account_id: currentDomain.value?.account_id,
+//       rulesetId: row.id,
+//     };
 
-    await cfRules.deleteRuleSet(params);
-    ElMessage.success('删除WAF规则集成功');
-    await getWafRuleSetList();
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('删除WAF规则集失败:', error);
-      ElMessage.error('删除WAF规则集失败');
-    }
-  }
-};
+//     await cfRules.deleteRuleSet(params);
+//     ElMessage.success('删除WAF规则集成功');
+//     await getWafRuleSetList();
+//   } catch (error) {
+//     if (error !== 'cancel') {
+//       console.error('删除WAF规则集失败:', error);
+//       ElMessage.error('删除WAF规则集失败');
+//     }
+//   }
+// };
 
 onMounted(async () => {
   getData();

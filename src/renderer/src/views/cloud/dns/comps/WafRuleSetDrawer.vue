@@ -212,7 +212,7 @@ const localVisible = computed({
 const loading = ref(false);
 const list = ref<WafRuleItem[]>([]);
 const showExprBuilder = ref(false);
-const MAX_RULESETS = 6;
+// const MAX_RULESETS = 6;
 
 /**
  * 复制实例ID到剪贴板
@@ -436,18 +436,18 @@ const openForm = async (mode: 'add' | 'edit', row?: WafRuleItem) => {
 };
 
 const onAddClick = () => {
-  if (list.value.length >= MAX_RULESETS) {
-    ElMessage.warning('已到达最大限制数，请删除冗余规则集后重试');
-    return;
-  }
+  // if (list.value.length >= MAX_RULESETS) {
+  //   ElMessage.warning('已到达最大限制数，请删除冗余规则集后重试');
+  //   return;
+  // }
   openForm('add');
 };
 
 const onEditClick = (row: WafRuleItem) => {
-  if (list.value.length >= MAX_RULESETS) {
-    ElMessage.warning('已到达最大限制数，请删除一条后重试');
-    return;
-  }
+  // if (list.value.length >= MAX_RULESETS) {
+  //   ElMessage.warning('已到达最大限制数，请删除一条后重试');
+  //   return;
+  // }
   openForm('edit', row);
 };
 
