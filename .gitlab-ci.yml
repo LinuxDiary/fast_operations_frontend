@@ -104,10 +104,26 @@ build:
               echo "  -> 正在上传: $BASENAME"
               
               # 上传到带版本号路径
-              curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/${BASENAME}"
+              RESPONSE=$(curl -w "\n%{http_code}" --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/${BASENAME}")
+              HTTP_STATUS=$(echo "$RESPONSE" | tail -n1)
+              RESPONSE_BODY=$(echo "$RESPONSE" | sed '$d')
+              
+              if [ "$HTTP_STATUS" != "200" ] || ! echo "$RESPONSE_BODY" | jq -e 'select(.message == "201 Created")' >/dev/null; then
+                echo "❌ 错误: 版本文件 ${BASENAME} 上传失败"
+                echo "响应状态码: $HTTP_STATUS"
+                echo "响应内容: $RESPONSE_BODY"
+              fi
               
               # 上传到"latest"路径
-              curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${LATEST_REGISTRY_URL}/${BASENAME}"
+              RESPONSE=$(curl -w "\n%{http_code}" --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${LATEST_REGISTRY_URL}/${BASENAME}")
+              HTTP_STATUS=$(echo "$RESPONSE" | tail -n1)
+              RESPONSE_BODY=$(echo "$RESPONSE" | sed '$d')
+              
+              if [ "$HTTP_STATUS" != "200" ] || ! echo "$RESPONSE_BODY" | jq -e 'select(.message == "201 Created")' >/dev/null; then
+                echo "❌ 错误: latest文件 ${BASENAME} 上传失败"
+                echo "响应状态码: $HTTP_STATUS"
+                echo "响应内容: $RESPONSE_BODY"
+              fi
               
               # 记录下载地址
               VERSIONED_URL="${PACKAGE_REGISTRY_URL}/${BASENAME}"
