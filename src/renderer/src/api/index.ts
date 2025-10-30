@@ -839,6 +839,10 @@ export const cloudflare = {
   createClientCert: (data: Param.cloudflareCreateClientCertReq): Promise<any> => {
     return request.post(`/cloudflare/certificate/client/create`, data);
   },
+  // 删除域名
+  deleteDomain: (data: Param.cloudflareDeleteDomainReq): Promise<any> => {
+    return request.post(`/cloudflare/domain/delete`, data);
+  },
 };
 
 // CF规则集

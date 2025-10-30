@@ -33,7 +33,7 @@
         >
           <el-table-column type="expand">
             <template #default="{ row }">
-              <div class="nested-table-container" v-if="row.records && row.records.length > 0">
+              <div class="nested-table-container">
                 <div class="nested-search-container">
                   <el-form :inline="true" class="nested-search-form">
                     <el-form-item label="类型">
@@ -75,13 +75,18 @@
                       <el-button type="primary" size="small" @click="handleNestedSearch(row.id)">搜索</el-button>
                       <el-button size="small" @click="handleNestedReset(row.id)">重置</el-button>
                     </el-form-item>
-                    <el-form-item style="margin-left: auto">
+                    <el-form-item style="margin-left: auto; margin-right: 90px">
                       <el-button size="small" type="primary" @click="handleAddDnsRecord(row)">添加DNS记录</el-button>
                     </el-form-item>
                   </el-form>
                 </div>
-                <el-table :data="getFilteredRecords(row.id, row.records)" class="nested-table" size="small">
-                  <el-table-column prop="id" label="记录ID" width="280" show-overflow-tooltip>
+                <el-table
+                  v-if="row.records && row.records.length > 0"
+                  :data="getFilteredRecords(row.id, row.records)"
+                  class="nested-table"
+                  size="small"
+                >
+                  <el-table-column prop="id" label="记录ID" width="270" show-overflow-tooltip>
                     <template #default="{ row: record }">
                       <el-tag
                         size="small"
@@ -93,7 +98,7 @@
                       </el-tag>
                     </template>
                   </el-table-column>
-                  <el-table-column prop="name" label="名称" width="200" show-overflow-tooltip>
+                  <el-table-column prop="name" label="名称" min-width="200" max-width="240" show-overflow-tooltip>
                     <template #default="{ row: record }">
                       <el-tag
                         size="small"
@@ -105,14 +110,14 @@
                       </el-tag>
                     </template>
                   </el-table-column>
-                  <el-table-column prop="type" label="类型" width="100">
+                  <el-table-column prop="type" label="类型" min-width="100">
                     <template #default="{ row: record }">
                       <el-tag :type="getRecordTypeColor(record.type)" size="small">
                         {{ record.type }}
                       </el-tag>
                     </template>
                   </el-table-column>
-                  <el-table-column prop="content" label="IP" show-overflow-tooltip></el-table-column>
+                  <el-table-column prop="content" label="IP" min-width="100" show-overflow-tooltip></el-table-column>
                   <el-table-column prop="ttl" label="TTL" width="80"></el-table-column>
                   <el-table-column prop="proxied" label="代理状态" width="80">
                     <template #default="{ row: record }">
@@ -149,20 +154,20 @@
                     </template>
                   </el-table-column>
                 </el-table>
-              </div>
-              <div v-else class="no-records">
-                <el-empty description="暂无DNS记录" :image-size="60"></el-empty>
+                <div v-else class="no-records">
+                  <el-empty description="暂无DNS记录" :image-size="60"></el-empty>
+                </div>
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="id" label="id" width="120" show-overflow-tooltip>
+          <el-table-column prop="id" label="id" min-width="120" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
                 {{ row.id }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="cfid" label="cfid" width="120" show-overflow-tooltip>
+          <el-table-column prop="cfid" label="cfid" min-width="120" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag
                 style="cursor: pointer"
@@ -174,8 +179,19 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="account_name" label="账户名" width="150"></el-table-column>
-          <el-table-column prop="name" label="域名" width="160">
+          <el-table-column prop="account_name" label="账户名" width="120">
+            <template #default="{ row }">
+              <el-tag
+                style="cursor: pointer"
+                size="small"
+                @click="handleCopyInstanceId(row.account_name)"
+                title="点击复制实例ID"
+              >
+                {{ row.account_name }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="name" label="域名" width="140">
             <template #default="{ row }">
               <el-tag
                 style="cursor: pointer"
@@ -194,7 +210,7 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="name_servers" label="服务器名称" width="150">
+          <el-table-column prop="name_servers" label="服务器名称" min-width="130">
             <template #default="{ row }">
               <div style="display: flex; flex-wrap: wrap; gap: 5px">
                 <el-tag v-for="item in row.name_servers" :key="item" @click="handleCopyInstanceId(item)">
@@ -203,7 +219,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="original_name_servers" label="原始服务器名称" width="150">
+          <el-table-column prop="original_name_servers" label="原始服务器名称" min-width="140">
             <template #default="{ row }">
               <div style="display: flex; flex-wrap: wrap; gap: 5px">
                 <el-tag v-for="item in row.original_name_servers" :key="item" @click="handleCopyInstanceId(item)">
@@ -212,12 +228,12 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="create_time" label="注册时间">
+          <el-table-column prop="create_time" label="注册时间" min-width="110">
             <template #default="{ row }">
               {{ new Date(Number(row.create_time)).toLocaleString() }}
             </template>
           </el-table-column>
-          <el-table-column prop="update_time" label="更新时间">
+          <el-table-column prop="update_time" label="更新时间" min-width="110">
             <template #default="{ row }">
               {{ new Date(Number(row.update_time)).toLocaleString() }}
             </template>
@@ -261,7 +277,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="320" fixed="right">
+          <el-table-column label="操作" width="365" fixed="right">
             <template #default="{ row }">
               <div class="dns-operation-buttons">
                 <el-button type="primary" plain size="small" @click.stop="openWafRuleSetDrawer(row)"
@@ -271,6 +287,7 @@
                   >创建客户端证书</el-button
                 >
                 <el-button type="danger" plain size="small" @click.stop="clearCacheHandler(row)">清缓存</el-button>
+                <el-button type="danger" plain size="small" @click.stop="handleDeleteDomain(row)">删除</el-button>
               </div>
             </template>
           </el-table-column>
@@ -324,7 +341,7 @@ import { searchParams } from '@/utils';
 import WafRuleSetDrawer from './comps/WafRuleSetDrawer.vue';
 import ClientCertDialog from './comps/ClientCertDialog.vue';
 import type { DnsDomain, DnsRecord, DnsRecordForm, DnsRecordDialogParams } from '@/types/dns';
-// import type { Param } from '@/types/indexApi';
+import type { Param } from '@/types/indexApi';
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -689,6 +706,39 @@ const handleDnsRecordSubmit = (data: DnsRecordForm & DnsRecordDialogParams) => {
 };
 
 /**
+ * 删除域名
+ * @param row 域名信息
+ */
+const handleDeleteDomain = async (row: DnsDomain) => {
+  try {
+    await ElMessageBox.confirm(`确定要删除域 "${row.name}" 吗？此操作不可撤销。`, '删除确认', {
+      confirmButtonText: '确定删除',
+      cancelButtonText: '取消',
+      type: 'warning',
+      confirmButtonClass: 'el-button--danger',
+    });
+
+    const params: Param.cloudflareDeleteDomainReq = {
+      account_id: Number(row.account_id),
+      domain_id: row.id,
+    };
+
+    await cloudflare.deleteDomain(params);
+    ElMessage.success('域名删除成功');
+
+    // 等待一段时间后刷新数据，避免后端延迟导致列表未更新
+    setTimeout(() => {
+      getData();
+    }, 1000);
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('删除域名失败:', error);
+      ElMessage.error('删除域名失败');
+    }
+  }
+};
+
+/**
  * 处理DNS记录删除
  * @param domain 域名信息
  * @param record DNS记录信息
@@ -1010,11 +1060,11 @@ onMounted(async () => {
 }
 
 .no-records {
-  padding: 40px 20px;
   text-align: center;
   background-color: #f8f9fa;
   border-radius: 8px;
-  margin: 10px 0;
+  margin: -10px 0;
+  max-height: 200px;
 }
 
 // 主表格行点击样式
