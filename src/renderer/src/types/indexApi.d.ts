@@ -351,13 +351,14 @@ export namespace Param {
     page?: number;
     size?: number;
     name?: string;
+    account_id?: string | number;
     remark?: string;
   }
 
   interface cloudflareSetSslModeReq {
     account_id: number;
     zone_id: string;
-    mode: string; //flexible, full, strict, origin_pull
+    mode: string; //flexible, full, strict, origin_pull off
   }
   interface cloudflareToggleHttpsReq {
     account_id: number;
