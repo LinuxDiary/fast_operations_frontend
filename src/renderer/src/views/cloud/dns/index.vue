@@ -152,21 +152,21 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="id" label="id" width="270" show-overflow-tooltip>
+          <el-table-column prop="id" label="id" width="170" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
                 {{ row.id }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="cfid" label="cfid" width="280" show-overflow-tooltip>
+          <el-table-column prop="cfid" label="cfid" width="180" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
                 {{ row.cfid }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="name" label="名称"></el-table-column>
+          <el-table-column prop="name" label="名称" width="160"></el-table-column>
           <el-table-column prop="status" label="是否可用" width="80">
             <template #default="{ row }">
               <el-tag :type="row.status == 'active' ? 'success' : 'danger'">
@@ -174,7 +174,7 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="name_servers" label="服务器名称">
+          <el-table-column prop="name_servers" label="服务器名称" width="160">
             <template #default="{ row }">
               <div style="display: flex; flex-wrap: wrap; gap: 5px">
                 <el-tag v-for="item in row.name_servers" :key="item">
@@ -183,7 +183,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="original_name_servers" label="原始服务器名称" show-overflow-tooltip>
+          <el-table-column prop="original_name_servers" label="原始服务器名称" width="170">
             <template #default="{ row }">
               <div style="display: flex; flex-wrap: wrap; gap: 5px">
                 <el-tag v-for="item in row.original_name_servers" :key="item">
