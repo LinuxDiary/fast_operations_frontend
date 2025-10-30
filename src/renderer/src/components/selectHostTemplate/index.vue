@@ -150,7 +150,7 @@ const getTemplateList = async (reset = false) => {
 
     const params: any = {
       page: pagination.value.page,
-      size: pagination.value.size,
+      page_size: pagination.value.size,
       tags: tags.value,
     };
 

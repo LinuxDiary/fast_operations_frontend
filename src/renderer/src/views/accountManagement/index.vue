@@ -134,6 +134,7 @@ import { ref, onMounted, reactive } from 'vue';
 import { account, syncAwsAccount, updateCloudHost, cloudflare } from '@/api';
 import editAccount from './edit.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import type { Param } from '@/types/indexApi';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
@@ -149,8 +150,10 @@ const listData = ref<any>([]);
 //默认查询
 const getData = async () => {
   tableLoading.value = true;
-  const params: any = {
-    ...query.value,
+  const params: Param.accountGetListReq = {
+    // ...query.value,
+    page: query.value.page,
+    page_size: query.value.size,
     ...searchForm,
   };
   Object.keys(params).forEach(key => {

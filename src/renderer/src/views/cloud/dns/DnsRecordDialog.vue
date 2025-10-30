@@ -276,7 +276,7 @@ function handleSubmit() {
           proxied: formData.proxied,
         };
 
-        if (isEdit.value && props.params.record_id) {
+        if (isEdit.value && props.params?.record_id) {
           // 编辑模式 - 调用更新API
           const updateData = {
             account_id: Number(props.params.account_id),
@@ -290,8 +290,8 @@ function handleSubmit() {
         } else {
           // 创建模式 - 调用创建API
           const createData = {
-            account_id: Number(props.params.account_id),
-            zone_id: props.params.zone_id,
+            account_id: Number(props.params?.account_id),
+            zone_id: props.params?.zone_id as string,
             record: recordData,
           };
 
