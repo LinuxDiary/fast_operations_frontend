@@ -118,8 +118,8 @@ const handleVisibleChange = async (visible: boolean) => {
 // 处理选择变化
 const emit = defineEmits(['change']);
 const handleChange = (val: string) => {
-  const selectedAccount = accountList.value.find(item => item.name === val);
-  emit('change', selectedAccount);
+  const selectedAccount = accountList.value.find(item => item[props.type] === val);
+  emit('change', selectedAccount || null);
 };
 
 // 刷新数据

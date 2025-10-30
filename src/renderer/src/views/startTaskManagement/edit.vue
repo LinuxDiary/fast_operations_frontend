@@ -103,7 +103,7 @@ const open = async (row?: API.TaskInfo): Promise<void> => {
   if (row) {
     try {
       loading.value = true;
-      const res = await startUp.details(row);
+      const res = await startUp.details(row.id);
       scriptForm.value = {
         ...res,
       };
@@ -237,7 +237,7 @@ const handleAddScriptConfirm = async (): Promise<void> => {
     return;
   }
 
-  const config = scriptList.value.map((element: { script_id: string | number; parameters: string }) => {
+  const config = scriptList.value.map(element => {
     return {
       script_id: element.script_id,
       params: element.parameters === '' ? {} : element.parameters,
@@ -282,7 +282,7 @@ const handleScriptChange = (index: number, value: API.ScriptInfo): void => {
   const updatedScript = {
     ...scriptList.value[index],
     form_str: value.form_str,
-    parameters: TypeParser.typeChange(TypeParser.parseType(value.form_str)),
+    parameters: TypeParser.typeChange(TypeParser.parseType(value.form_str!)),
     script_name: value.name,
     script_id: value.id,
     script_type: value.script_type,

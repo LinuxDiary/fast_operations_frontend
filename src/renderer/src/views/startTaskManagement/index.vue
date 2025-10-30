@@ -109,11 +109,12 @@ import { startUp, task } from '@/api';
 import SelectScript from '@/components/selectScript/index.vue';
 import editScript from './edit.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { Param } from '@/types/indexApi';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
 
-const query = ref<TaskQueryParams>({
+const query = ref<Param.startUpGetListReq>({
   page: 1,
   pageSize: 10,
 });
@@ -123,7 +124,7 @@ const listData = ref<TaskInfo[]>([]);
 //默认查询
 const getData = async (): Promise<void> => {
   tableLoading.value = true;
-  const params: Record<string, any> = {
+  const params: Param.startUpGetListReq = {
     ...query.value,
     ...searchForm,
   };

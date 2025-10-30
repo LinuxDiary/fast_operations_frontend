@@ -4,7 +4,10 @@
       <div class="host-search">
         <el-form :inline="true" :model="query" class="demo-form-inline">
           <el-form-item label="账号">
-            <SelectAccount v-model="query.name" :accountType="'cloudflare'" @change="handleAccountChange" />
+            <SelectAccount v-model="query.id" :accountType="'cloudflare'" type="id" @change="handleAccountChange" />
+          </el-form-item>
+          <el-form-item label="域名" width="200">
+            <el-input style="width: 200px" v-model="query.name" placeholder="请输入域名" clearable />
           </el-form-item>
           <el-form-item>
             <el-button type="default" @click="handleResetClick">重置</el-button>
@@ -152,21 +155,38 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="id" label="id" width="270" show-overflow-tooltip>
+          <el-table-column prop="id" label="id" width="120" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
                 {{ row.id }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="cfid" label="cfid" width="280" show-overflow-tooltip>
+          <el-table-column prop="cfid" label="cfid" width="120" show-overflow-tooltip>
             <template #default="{ row }">
-              <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
+              <el-tag
+                style="cursor: pointer"
+                size="small"
+                @click="handleCopyInstanceId(row.cfid)"
+                title="点击复制实例ID"
+              >
                 {{ row.cfid }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="name" label="名称"></el-table-column>
+          <el-table-column prop="account_name" label="账户名" width="150"></el-table-column>
+          <el-table-column prop="name" label="域名" width="160">
+            <template #default="{ row }">
+              <el-tag
+                style="cursor: pointer"
+                size="small"
+                @click="handleCopyInstanceId(row.name)"
+                title="点击复制实例ID"
+              >
+                {{ row.name }}
+              </el-tag>
+            </template>
+          </el-table-column>
           <el-table-column prop="status" label="是否可用" width="80">
             <template #default="{ row }">
               <el-tag :type="row.status == 'active' ? 'success' : 'danger'">
@@ -174,19 +194,19 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="name_servers" label="服务器名称">
+          <el-table-column prop="name_servers" label="服务器名称" width="150">
             <template #default="{ row }">
               <div style="display: flex; flex-wrap: wrap; gap: 5px">
-                <el-tag v-for="item in row.name_servers" :key="item">
+                <el-tag v-for="item in row.name_servers" :key="item" @click="handleCopyInstanceId(item)">
                   {{ item }}
                 </el-tag>
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="original_name_servers" label="原始服务器名称" show-overflow-tooltip>
+          <el-table-column prop="original_name_servers" label="原始服务器名称" width="150">
             <template #default="{ row }">
               <div style="display: flex; flex-wrap: wrap; gap: 5px">
-                <el-tag v-for="item in row.original_name_servers" :key="item">
+                <el-tag v-for="item in row.original_name_servers" :key="item" @click="handleCopyInstanceId(item)">
                   {{ item }}
                 </el-tag>
               </div>
@@ -202,7 +222,7 @@
               {{ new Date(Number(row.update_time)).toLocaleString() }}
             </template>
           </el-table-column>
-          <el-table-column prop="type" label="SSL模式" width="120">
+          <el-table-column prop="type" label="SSL模式" width="100">
             <template #default="{ row }">
               <div style="display: flex; align-items: center; gap: 8px" @click.stop @mousedown.stop>
                 <!-- <el-tag size="small">{{ getSslModeLabel(row.ssl_mode ?? row.type) }}</el-tag> -->
@@ -219,10 +239,11 @@
                   <el-option label="完全" value="full" />
                   <el-option label="严格" value="strict" />
                   <el-option label="源拉取" value="origin_pull" />
+                  <el-option label="关闭" value="off" />
                 </el-select>
               </div>
             </template> </el-table-column
-          ><el-table-column prop="ssl_automatic_mode" label="HTTPS状态" width="120">
+          ><el-table-column prop="ssl_automatic_mode" label="HTTPS" width="80">
             <template #default="{ row }">
               <div style="display: flex; align-items: center; gap: 8px" @click.stop @mousedown.stop>
                 <!-- <el-tag :type="httpsSwitchMap[row.id] ? 'success' : 'info'" size="small">
@@ -313,6 +334,7 @@ const query = ref({
   page: 1,
   size: 10,
   name: '',
+  id: '',
 });
 const editDnsRef = ref();
 const detailDnsRef = ref();
@@ -415,8 +437,11 @@ const getList = async () => {
   tableLoading.value = true;
   try {
     const params = searchParams({ ...query.value });
+    const updatedParams = Object.fromEntries(
+      Object.entries(params).map(([key, value]) => (key === 'id' ? ['account_id', value] : [key, value]))
+    );
     // const response = await getDnsList({ params });
-    const response = await cloudflare.getList(params);
+    const response = await cloudflare.getList(updatedParams);
     listData.value = response.list || [];
     total.value = response.total;
 
@@ -440,6 +465,7 @@ const getList = async () => {
 const handleResetClick = () => {
   query.value.page = 1;
   query.value.name = '';
+  query.value.id = '';
   getData();
 };
 /**
@@ -917,7 +943,7 @@ onMounted(async () => {
 
 // 嵌套表格样式
 .nested-table-container {
-  // padding: 20px;
+  padding: 10px;
   background-color: #f8f9fa;
   border-radius: 8px;
   margin-top: -7px;
@@ -932,7 +958,7 @@ onMounted(async () => {
   .nested-search-container {
     // margin-bottom: 15px;
     padding: 5px;
-    background-color: #ffffff;
+    // background-color: #ffffff;
     // border-radius: 6px;
     // border: 1px solid #e4e7ed;
 
@@ -962,7 +988,7 @@ onMounted(async () => {
     border-radius: 6px;
     overflow: hidden;
     height: auto;
-    min-height: 300px;
+    // min-height: 300px;
 
     :deep(.el-table__header) {
       background-color: #fff;
