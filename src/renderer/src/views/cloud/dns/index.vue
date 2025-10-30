@@ -197,7 +197,7 @@
           <el-table-column prop="name_servers" label="服务器名称" width="150">
             <template #default="{ row }">
               <div style="display: flex; flex-wrap: wrap; gap: 5px">
-                <el-tag v-for="item in row.name_servers" :key="item">
+                <el-tag v-for="item in row.name_servers" :key="item" @click="handleCopyInstanceId(item)">
                   {{ item }}
                 </el-tag>
               </div>
@@ -206,7 +206,7 @@
           <el-table-column prop="original_name_servers" label="原始服务器名称" width="150">
             <template #default="{ row }">
               <div style="display: flex; flex-wrap: wrap; gap: 5px">
-                <el-tag v-for="item in row.original_name_servers" :key="item">
+                <el-tag v-for="item in row.original_name_servers" :key="item" @click="handleCopyInstanceId(item)">
                   {{ item }}
                 </el-tag>
               </div>
