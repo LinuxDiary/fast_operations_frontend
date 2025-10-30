@@ -383,6 +383,11 @@ export namespace Param {
     csr: string;
     validity_days?: number; // 有效期
   }
+  // 删除域名
+  interface cloudflareDeleteDomainReq {
+    account_id: number;
+    domain_id: string;
+  }
 
   interface cronJobGetListReq {
     task_name?: string;
