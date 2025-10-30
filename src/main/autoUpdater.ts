@@ -67,7 +67,7 @@ class AutoUpdaterManager {
       provider: 'generic',
       url: `http://192.168.3.37/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-N6Jcw3t9er86BsxfQwBN`,
     });
-
+    //`https://team.superbullb.com/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-dXwsKG4BpNHGgDWEg4Bb
     // 配置 autoUpdater 选项
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true; // 应用退出时自动安装
