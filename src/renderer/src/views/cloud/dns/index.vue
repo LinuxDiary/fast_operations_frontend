@@ -33,7 +33,7 @@
         >
           <el-table-column type="expand">
             <template #default="{ row }">
-              <div class="nested-table-container" v-if="row.records && row.records.length > 0">
+              <div class="nested-table-container">
                 <div class="nested-search-container">
                   <el-form :inline="true" class="nested-search-form">
                     <el-form-item label="类型">
@@ -80,7 +80,12 @@
                     </el-form-item>
                   </el-form>
                 </div>
-                <el-table :data="getFilteredRecords(row.id, row.records)" class="nested-table" size="small">
+                <el-table
+                  v-if="row.records && row.records.length > 0"
+                  :data="getFilteredRecords(row.id, row.records)"
+                  class="nested-table"
+                  size="small"
+                >
                   <el-table-column prop="id" label="记录ID" width="280" show-overflow-tooltip>
                     <template #default="{ row: record }">
                       <el-tag
@@ -149,9 +154,9 @@
                     </template>
                   </el-table-column>
                 </el-table>
-              </div>
-              <div v-else class="no-records">
-                <el-empty description="暂无DNS记录" :image-size="60"></el-empty>
+                <div v-else class="no-records">
+                  <el-empty description="暂无DNS记录" :image-size="60"></el-empty>
+                </div>
               </div>
             </template>
           </el-table-column>
@@ -1010,11 +1015,11 @@ onMounted(async () => {
 }
 
 .no-records {
-  padding: 40px 20px;
   text-align: center;
   background-color: #f8f9fa;
   border-radius: 8px;
-  margin: 10px 0;
+  margin: -10px 0;
+  max-height: 200px;
 }
 
 // 主表格行点击样式
