@@ -502,7 +502,10 @@ const total = ref(0);
 const query = ref({
   page: 1,
   size: 10,
-  sort: [] as any,
+  sort: [] as {
+    key?: string;
+    sort?: 'ASC' | 'DESC';
+  }[],
 });
 const shellRef = ref<any>(null);
 const listData = ref<any>([]);

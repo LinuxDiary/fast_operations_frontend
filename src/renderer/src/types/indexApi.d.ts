@@ -248,6 +248,7 @@ export namespace Param {
 
   interface startServerRequest {
     instanceIds: string[];
+    aws_account_id?: number;
   }
 
   interface Rule {
@@ -538,8 +539,8 @@ export namespace Param {
     scripts?: {
       _uuid?: string;
       task_id?: string;
-      script_id?: number;
-      params?: Record<string, string>;
+      script_id?: number | string;
+      params?: string | Record<string, unknown>;
       hosts?: number[];
       cloud_hosts?: number[];
       index?: number;
@@ -547,14 +548,14 @@ export namespace Param {
       name?: string;
     }[];
     config?: {
-      script_id?: number;
+      script_id?: number | string;
       uuid?: string;
-      params?: Record<string, string>;
+      params?: string | Record<string, unknown>;
     }[];
   }
 
   interface startUpUpdateReq extends startUpCreateReq {
-    id: string | number;
+    id?: string | number | undefined;
   }
 
   interface ec2instanceCreateReq {
@@ -601,7 +602,7 @@ export namespace Param {
   }
 
   interface ec2instanceListFilesReq {
-    instanceId?: string;
+    instanceId?: string | number;
     path?: string;
     recursive?: boolean;
   }

@@ -97,6 +97,7 @@ import { Refresh, Upload, Folder, Document } from '@element-plus/icons-vue';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import { ec2instance } from '@/api';
 import { SourceType, useDownloadStore } from '@renderer/stores/download';
+import type { Param } from '@/types/indexApi.d.ts';
 const downloadStore = useDownloadStore(); // 下载管理
 interface FileItem {
   name: string;
@@ -265,7 +266,7 @@ const getFileList = async () => {
   hasError.value = false;
 
   try {
-    let requestParams: any;
+    let requestParams: Param.ec2instanceGetFileListReq | Param.ec2instanceListFilesReq;
     let response: any;
 
     if (isServer) {
