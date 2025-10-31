@@ -339,7 +339,23 @@ watch(
 watch(
   () => props.visible,
   visible => {
-    if (!visible) {
+    if (visible) {
+      // 打开弹窗时，如果有编辑数据，优先回填
+      if (props.editData) {
+        Object.assign(formData, {
+          type: props.editData.type,
+          name: props.editData.name,
+          content: props.editData.content,
+          proxied: props.editData.proxied,
+          ttl: props.editData.ttl ?? 300,
+          priority: props.editData.priority ?? 10,
+        });
+      } else {
+        // 创建模式确保使用默认值
+        resetForm();
+      }
+    } else {
+      // 关闭时重置
       resetForm();
     }
   }
