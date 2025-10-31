@@ -23,6 +23,36 @@
 
       <!-- 文件上传 -->
       <div class="upload-section">
+        <el-form-item label="文件创建">
+          <template v-if="createMode === 'none'">
+            <el-button
+              type="primary"
+              @click="startCreateDir"
+              :disabled="!props.serverData || !props.serverData.id?.includes('server_')"
+            >
+              创建目录
+            </el-button>
+            <el-button
+              type="primary"
+              @click="startCreateFile"
+              :disabled="!props.serverData || !props.serverData.id?.includes('server_')"
+              style="margin-left: 8px"
+            >
+              创建文件
+            </el-button>
+          </template>
+          <template v-else>
+            <el-input
+              v-model="newEntryName"
+              :placeholder="createMode === 'dir' ? '请输入目录名称' : '请输入文件名称'"
+              style="width: 260px"
+            />
+            <el-button @click="cancelCreate" style="margin-left: 8px">取消</el-button>
+            <el-button type="primary" :loading="createLoading" @click="confirmCreate" style="margin-left: 8px"
+              >确定</el-button
+            >
+          </template>
+        </el-form-item>
         <el-form-item label="文件上传">
           <el-button type="primary" @click="handleUpload" :disabled="!props.serverData">
             <el-icon><Upload /></el-icon>
@@ -87,17 +117,28 @@
 
     <!-- 文件上传对话框 -->
     <importCodeDialog ref="uploadDialogRef" @submit="handleFileUpload" />
+
+    <!-- 文件编辑对话框（服务器文件） -->
+    <el-dialog v-model="editorVisible" :title="editorDialogTitle" width="80%">
+      <codeEdit ref="codeEditRef" v-model="editorContent" :codeHeight="'600px'" />
+      <template #footer>
+        <el-button @click="editorVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleSaveFile" :loading="saveLoading">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Refresh, Upload, Folder, Document } from '@element-plus/icons-vue';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
-import { ec2instance } from '@/api';
+import codeEdit from '@/components/codeEdit/index.vue';
+import { ec2instance, host } from '@/api';
 import { SourceType, useDownloadStore } from '@renderer/stores/download';
 import type { Param } from '@/types/indexApi.d.ts';
+import type { FileManagerTypes } from '@/types/typeTeam/file-manager.d.ts';
 const downloadStore = useDownloadStore(); // 下载管理
 interface FileItem {
   name: string;
@@ -175,6 +216,112 @@ const pathLoading = ref(false);
 const fileListLoading = ref(false);
 const uploadDialogRef = ref();
 const hasError = ref(false);
+
+// 编辑器状态（服务器文件）
+const editorVisible = ref(false);
+const editorContent = ref<string>('');
+const editorDialogTitle = ref<string>('编辑文件');
+const editorFilePath = ref<string>('');
+const editorHostId = ref<FileManagerTypes.HostId>('');
+const saveLoading = ref(false);
+const codeEditRef = ref<{ setEditValue: (value: string) => void } | null>(null);
+
+// 创建目录/文件的交互状态
+const createMode = ref<'none' | 'dir' | 'file'>('none');
+const newEntryName = ref<string>('');
+const createLoading = ref<boolean>(false);
+
+// 开始创建目录
+const startCreateDir = (): void => {
+  const isServer = props.serverData?.id?.includes('server_');
+  if (!isServer) {
+    // 非服务器页面暂不处理
+    return;
+  }
+  createMode.value = 'dir';
+  newEntryName.value = '';
+};
+
+// 开始创建文件
+const startCreateFile = (): void => {
+  const isServer = props.serverData?.id?.includes('server_');
+  if (!isServer) {
+    // 非服务器页面暂不处理
+    return;
+  }
+  createMode.value = 'file';
+  newEntryName.value = '';
+};
+
+// 取消创建
+const cancelCreate = (): void => {
+  createMode.value = 'none';
+  newEntryName.value = '';
+};
+
+// 确认创建（服务器页面触发 mkPaths）
+const confirmCreate = async (): Promise<void> => {
+  const isServer = props.serverData?.id?.includes('server_');
+  if (!isServer) {
+    // 非服务器页面暂不处理
+    return;
+  }
+
+  const name = newEntryName.value.trim();
+  if (!name) {
+    ElMessage.error('请输入名称');
+    return;
+  }
+
+  // 计算 host_id 和完整路径
+  const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
+  const basePath = currentPath.value.endsWith('/') ? currentPath.value : `${currentPath.value}/`;
+  const targetPath = `${basePath}${name}`;
+
+  const payload: FileManagerTypes.MkPathsRequest = {
+    host_id: hostId,
+    remotePath: targetPath,
+    dir: createMode.value === 'dir',
+  };
+
+  try {
+    createLoading.value = true;
+    await host.mkPaths(payload);
+    ElMessage.success(createMode.value === 'dir' ? '目录创建成功' : '文件创建成功');
+    cancelCreate();
+    // 刷新当前目录列表
+    handlePathChange();
+  } catch (error) {
+    console.error('创建失败:', error);
+    ElMessage.error('创建失败');
+  } finally {
+    createLoading.value = false;
+  }
+};
+
+// 保存文件到服务器
+const handleSaveFile = async () => {
+  if (!editorFilePath.value || !editorHostId.value) return;
+  try {
+    saveLoading.value = true;
+    const payload: FileManagerTypes.WriteFileRequest = {
+      host_id: editorHostId.value,
+      filePath: editorFilePath.value,
+      content: editorContent.value,
+      overwrite: true,
+    };
+    await host.writeFile(payload);
+    ElMessage.success('保存成功');
+    editorVisible.value = false;
+    // 保存后刷新列表以更新文件信息
+    handlePathChange();
+  } catch (error) {
+    console.error('保存文件失败:', error);
+    ElMessage.error('保存失败');
+  } finally {
+    saveLoading.value = false;
+  }
+};
 
 // 处理路径变化
 const handlePathChange = () => {
@@ -374,7 +521,7 @@ const getFileList = async () => {
 };
 
 // 处理文件点击
-const handleFileClick = (file: FileItem) => {
+const handleFileClick = async (file: FileItem) => {
   // 只有点击目录类型的文件才处理路径变化
   if (file.type === 'd') {
     if (file.name === '..') {
@@ -402,6 +549,38 @@ const handleFileClick = (file: FileItem) => {
     }
     // 路径变化后重新获取文件列表
     handlePathChange();
+  } else {
+    // 非目录类型：服务器页面点击时读取并编辑文件
+    const isServer = props.serverData?.id?.includes('server_');
+    if (!isServer) {
+      // 非服务器页面，暂不处理
+      return;
+    }
+
+    try {
+      const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
+      // 计算完整文件路径
+      const basePath = currentPath.value.endsWith('/') ? currentPath.value : `${currentPath.value}/`;
+      const filePath = `${basePath}${file.name}`;
+
+      const payload: FileManagerTypes.ReadFileRequest = { host_id: hostId, filePath };
+      const res = await host.readFile(payload);
+
+      const bytes: FileManagerTypes.ByteArray = Array.isArray(res) ? res : (res as { data: number[] }).data;
+      const decoder = new TextDecoder('utf-8');
+      const content = decoder.decode(new Uint8Array(bytes));
+
+      editorFilePath.value = filePath;
+      editorHostId.value = hostId;
+      editorContent.value = content;
+      editorDialogTitle.value = `编辑文件 - ${file.name}`;
+      editorVisible.value = true;
+      await nextTick();
+      codeEditRef.value?.setEditValue(content);
+    } catch (error) {
+      ElMessage.error('读取文件失败');
+      console.error('读取服务器文件失败:', error);
+    }
   }
 };
 
@@ -692,7 +871,7 @@ defineExpose({
   }
 
   .file-list-section {
-    height: calc(100% - 140px);
+    height: calc(100% - 160px);
     .file-table {
       max-height: 100%;
       // height: 300px;
@@ -906,4 +1085,7 @@ defineExpose({
     background-color: #f5f7fa !important;
   }
 }
+// .upload-section {
+//   display: flex;
+// }
 </style>

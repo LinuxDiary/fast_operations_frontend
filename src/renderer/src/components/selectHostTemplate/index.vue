@@ -99,6 +99,7 @@ import { hostTemplate } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
 import TagSelector from '@/components/TagSelector/index.vue';
+import type { Param } from '@/types/indexApi';
 
 interface TemplateItem {
   id: string;
@@ -148,7 +149,7 @@ const getTemplateList = async (reset = false) => {
       pagination.value.page = 1;
     }
 
-    const params: any = {
+    const params: Param.hostTemplateGetListReq = {
       page: pagination.value.page,
       page_size: pagination.value.size,
       tags: tags.value,

@@ -111,8 +111,16 @@ export namespace Param {
     local?: boolean;
     config_file_name?: string;
   }
+  // 密钥列表
+  interface GetkeyPageParams {
+    page?: number;
+    pageSize?: number;
+    aws_account_id?: number;
+    account_id?: number | string;
+  }
   interface scriptGetListReq {
     name?: string;
+    remark?: string;
     script_type?: string;
     tags?: string[];
     page?: number;
@@ -169,7 +177,9 @@ export namespace Param {
   }
   interface searchAmiListRequest {
     name?: string;
+    page?: number;
     pageSize?: number;
+    region?: string;
     sort?: Record<string, 'ASC' | 'DESC'>;
     find?: Record<string, 'ASC' | 'DESC'>;
   }
@@ -327,6 +337,7 @@ export namespace Param {
     tags?: string[];
     page?: number;
     size?: number;
+    name?: string;
   }
 
   // 域名解析
@@ -431,14 +442,14 @@ export namespace Param {
   }
 
   interface securityGetListReq {
-    aws_account_id?: number;
+    aws_account_id?: number | string;
     name?: string;
-    type?: number;
+    type?: number | string;
     project_id?: number[];
     tags?: string[];
     page?: number;
     pageSize?: number;
-    active?: boolean;
+    active?: boolean | string;
     vpc_id?: string;
     keyword?: string;
     description?: string;
@@ -651,6 +662,7 @@ export namespace Param {
     instance_type?: string;
     page?: number;
     page_size?: number;
+    tags?: string[];
     order?: Record<string, 'ASC' | 'DESC'>;
   }
   interface hostTemplateCreateReq {

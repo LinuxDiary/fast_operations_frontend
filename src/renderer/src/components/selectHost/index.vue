@@ -111,6 +111,7 @@ import { Loading } from '@element-plus/icons-vue';
 import { host } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
+import type { Param } from '@/types/indexApi';
 
 interface HostItem {
   id: string;
@@ -188,7 +189,7 @@ const getHostList = async (reset = false) => {
       pagination.value.page = 1;
     }
 
-    const params: any = {
+    const params: Param.getServerListRequest = {
       page: pagination.value.page,
       size: pagination.value.size,
       all: false,
