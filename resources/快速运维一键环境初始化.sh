@@ -22,6 +22,9 @@ FRONTEND_DIR="/home/ubuntu/fast_operations_frontend"
 FRONTEND_DIST="$BACKEND_DIR/static"
 CURRENT_USER=$(whoami)
 SUDO_PASSWORD="123456"  # 内置的sudo密码
+# rainbond获取必要参数
+EIP=$(ip -4 a | egrep -v "docker0|flannel|cni|calico|kube|127.0.0.1" | grep inet | awk '{print $2}' | awk -F '/' '{print $1}' | tr '\n' ' ' | awk '{print $1}')
+UUID=$(echo $(uname -a) | md5sum | cut -b 1-32)
 
 # sudo免密标志
 SUDO_NOPASSWD_SET=false
@@ -180,7 +183,7 @@ update_system() {
     sudo apt-get update -y
 
     log_info "安装基础工具..."
-    sudo apt-get install -y curl wget git vim net-tools gnupg2 software-properties-common ansible golang-go unzip
+    sudo apt-get install -y curl wget git vim net-tools gnupg2 software-properties-common ansible golang-go unzip sshpass
 }
 
 # 安装 Docker Compose
@@ -357,6 +360,25 @@ services:
     networks:
       - app-network
 
+  rainbond:
+    image: registry.cn-hangzhou.aliyuncs.com/goodrain/rainbond:v6.3.4-release-k3s
+    container_name: rainbond
+    restart: always
+    privileged: true
+    ports:
+      - "7070:7070"
+      - "80:80"
+      - "443:443"
+      - "6060:6060"
+      - "30000-30010:30000-30010"
+    volumes:
+      - rainbond_data:/opt/rainbond
+    environment:
+      EIP: "${EIP}"
+      UUID: "${UUID}"
+    networks:
+      - app-network
+
 networks:
   app-network:
     driver: bridge
@@ -369,6 +391,8 @@ volumes:
   rustfs_data:
     driver: local
   openobserve_data:
+    driver: local
+  rainbond_data:
     driver: local
 EOF
 
@@ -474,6 +498,12 @@ check_docker_services() {
     else
         log_error "OpenObserve 服务未正常运行"
     fi
+
+    if echo "$services_status" | grep -q "rainbond.*Up"; then
+        log_info "rainbond 服务运行正常"
+    else
+        log_error "rainbond 服务未正常运行"
+    fi
 }
 
 # 安装 Node.js 和相关工具
@@ -522,7 +552,7 @@ start_backend() {
 
     if [ -d "$extract_dir" ]; then
         echo "目录已经在，删除'$extract_dir' "
-        pm2 delete all
+        pm2 delete all || true
         find . -mindepth 1 -maxdepth 1 \( ! -name 'dist.zip' -a ! -name 'docker-apps' -a ! -name '.*' \) -exec sudo rm -rf {} +
     fi
 
@@ -541,11 +571,6 @@ start_backend() {
         return 1
     fi
 
-    # cd "$extract_dir"
-
-    # if [ -f "../package.json" ]; then
-    #     cp  ../package.json ./
-    # fi
 
     log_info "安装 yarn 依赖..."
     corepack enable
@@ -559,20 +584,8 @@ start_backend() {
     log_info "安装依赖..."
     yarn install
     yarn start
-    # log_info "启动后端服务..."
-    # NODE_ENV=production npx pm2 start -i max ./main.js --name ansible-ctl
 
-    # log_info "保存 PM2 配置-------------------------------"
-    # pm2 save
 
-    # log_info "pm2 startup---------------------------------"
-    # startup_cmd=$(pm2 startup 2>/dev/null | grep -oP 'sudo \K.*' || true)
-    # if [ -n "$startup_cmd" ]; then
-    #     log_info "执行 PM2 开机自启配置命令: $startup_cmd"
-    #     sudo $startup_cmd
-    # else
-    #     log_error "未能获取 PM2 开机自启配置命令，可能导致服务无法开机启动"
-    # fi
 
     log_info "查看启动日志---------------------------------"
     tail -n 2  ~/.pm2/logs/*-out.log
