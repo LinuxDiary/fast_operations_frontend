@@ -33,6 +33,7 @@
         >
           <el-table-column type="expand">
             <template #default="{ row }">
+              <!-- :style="{ width: parentTableViewportWidth + 'px' }" -->
               <div class="nested-table-container">
                 <div class="nested-search-container">
                   <el-form :inline="true" class="nested-search-form">
@@ -75,11 +76,12 @@
                       <el-button type="primary" size="small" @click="handleNestedSearch(row.id)">搜索</el-button>
                       <el-button size="small" @click="handleNestedReset(row.id)">重置</el-button>
                     </el-form-item>
-                    <el-form-item style="margin-left: auto; margin-right: 90px">
+                    <el-form-item style="margin-left: 20px">
                       <el-button size="small" type="primary" @click="handleAddDnsRecord(row)">添加DNS记录</el-button>
                     </el-form-item>
                   </el-form>
                 </div>
+                <!-- :style="{ width: parentTableViewportWidth + 'px' }" -->
                 <el-table
                   v-if="row.records && row.records.length > 0"
                   :data="getFilteredRecords(row.id, row.records)"
@@ -160,14 +162,14 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="id" label="id" min-width="120" show-overflow-tooltip>
+          <el-table-column prop="id" label="id" min-width="260" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
                 {{ row.id }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="cfid" label="cfid" min-width="120" show-overflow-tooltip>
+          <el-table-column prop="cfid" label="cfid" min-width="260" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag
                 style="cursor: pointer"
@@ -210,7 +212,7 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="name_servers" label="服务器名称" min-width="130">
+          <el-table-column prop="name_servers" label="服务器名称" min-width="170">
             <template #default="{ row }">
               <div style="display: flex; flex-wrap: wrap; gap: 5px">
                 <el-tag v-for="item in row.name_servers" :key="item" @click="handleCopyInstanceId(item)">
@@ -219,7 +221,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="original_name_servers" label="原始服务器名称" min-width="140">
+          <el-table-column prop="original_name_servers" label="原始服务器名称" min-width="200">
             <template #default="{ row }">
               <div style="display: flex; flex-wrap: wrap; gap: 5px">
                 <el-tag v-for="item in row.original_name_servers" :key="item" @click="handleCopyInstanceId(item)">
@@ -328,7 +330,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, watch } from 'vue';
+import { ref, reactive, onMounted, onUnmounted, watch, nextTick } from 'vue';
+// import { useElementWidth } from '@/utils/useElementWidth';
 // import { formatTime } from '@/utils';
 import editDns from './edit.vue';
 import detailDns from './detail.vue';
@@ -342,8 +345,14 @@ import WafRuleSetDrawer from './comps/WafRuleSetDrawer.vue';
 import ClientCertDialog from './comps/ClientCertDialog.vue';
 import type { DnsDomain, DnsRecord, DnsRecordForm, DnsRecordDialogParams } from '@/types/dns';
 import type { Param } from '@/types/indexApi';
+import { bindElTableDragScroll } from '@/utils/dragScroll';
+import type { DragCleanupFunction } from '@/types/typeTeam/table-drag';
 
 const tableRef = ref();
+let tableDragCleanup: DragCleanupFunction | undefined;
+// // 监听父表视口（滚动容器）宽度，并实时应用给子表
+// const parentViewportEl = ref<HTMLElement | null>(null);
+// const { width: parentTableViewportWidth } = useElementWidth(parentViewportEl);
 const tableLoading = ref(false);
 const total = ref(0);
 // const searchName = ref('');
@@ -977,6 +986,40 @@ const openWafRuleSetDrawer = async (domain: DnsDomain) => {
 
 onMounted(async () => {
   getData();
+  // // 绑定父表滚动容器（Element Plus: .el-table__body-wrapper）
+  // const tableEl = (tableRef.value && (tableRef.value.$el as HTMLElement)) || null;
+  // const bodyWrapper = tableEl ? (tableEl.querySelector('.el-table__body-wrapper') as HTMLElement | null) : null;
+  // parentViewportEl.value = bodyWrapper;
+  await nextTick();
+  const tableEl = (tableRef.value && (tableRef.value.$el as HTMLElement)) || null;
+  if (tableEl) {
+    tableDragCleanup =
+      bindElTableDragScroll(tableEl, {
+        longPressDelay: 200,
+        dragSpeed: 1,
+        excludeSelectors: [
+          'button',
+          'input',
+          'select',
+          'textarea',
+          'a',
+          '.el-button',
+          '.el-input',
+          '.el-select',
+          '.el-switch',
+          '.el-tag',
+          '.nested-table-container',
+          '.nested-search-container',
+          '.nested-table',
+        ],
+      }) || undefined;
+  }
+});
+
+onUnmounted(() => {
+  if (tableDragCleanup) {
+    tableDragCleanup();
+  }
 });
 </script>
 
@@ -1036,6 +1079,7 @@ onMounted(async () => {
     width: 100%;
     border: 1px solid #e4e7ed;
     border-radius: 6px;
+    // 避免固定列因外层裁剪失效，保留内部滚动容器控制滚动
     overflow: hidden;
     height: auto;
     // min-height: 300px;
@@ -1055,6 +1099,7 @@ onMounted(async () => {
     :deep(.el-table__body-wrapper) {
       max-height: 410px;
       overflow-y: auto;
+      // 横向滚动由 Element Plus 控制，此处不强制隐藏
     }
   }
 }
@@ -1079,6 +1124,18 @@ onMounted(async () => {
 
   :deep(.el-table__expand-icon) {
     color: #409eff;
+  }
+
+  // 主表body拖拽样式
+  :deep(.el-table__body-wrapper),
+  :deep(.el-table__inner-wrapper),
+  :deep(.dns-table) {
+    cursor: grab;
+
+    &.dragging {
+      cursor: grabbing;
+      user-select: none;
+    }
   }
 }
 </style>

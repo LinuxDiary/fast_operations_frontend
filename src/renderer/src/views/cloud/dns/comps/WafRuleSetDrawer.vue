@@ -7,7 +7,7 @@
       </div>
 
       <el-table v-loading="loading" :data="list" style="width: 100%">
-        <el-table-column prop="id" label="规则ID" width="200">
+        <el-table-column prop="id" label="规则ID" width="270">
           <template #default="{ row }">
             <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
               {{ row.id }}
@@ -32,7 +32,7 @@
             {{ formatDateTimeSlash(row.last_updated) }}
           </template>
         </el-table-column>
-        <el-table-column prop="rulesetId" label="规则集ID" width="240">
+        <el-table-column prop="rulesetId" label="规则集ID" width="260">
           <template #default="{ row }">
             <el-tag
               style="cursor: pointer"
@@ -182,9 +182,9 @@
 import { ref, watch, computed, nextTick } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { cfRules } from '@/api/index';
-import type { Param, CfRulesActionParameters } from '@/types/indexApi';
+import type { Param } from '@/types/indexApi';
 import type { DnsDomain } from '@/types/dns';
-import type { WafRule, CfRulesetListItem, WafRuleSetForm } from '@/types/typeTeam/waf';
+import type { WafRule, WafRuleSetForm } from '@/types/typeTeam/waf';
 type WafRuleItem = WafRule & {
   id: string;
   last_updated?: string;
