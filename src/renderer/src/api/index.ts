@@ -365,18 +365,12 @@ export const getCloudFuncs = (): Promise<any> => {
   return request.get('/action-script/cloud-funcs');
 };
 
-interface GetkeyPageParams {
-  page?: number;
-  pageSize?: number;
-  aws_account_id?: number;
-  account_id?: number;
-}
 // 获取密钥列表
 // export const getkeyList = (params: GetkeyPageParams): Promise<any> => {
 //   const queryString = new URLSearchParams(params as any).toString();
 //   return request.get(`/key-pair/list?${queryString}`);
 // };
-export const getkeyList = (params: GetkeyPageParams): Promise<any> => {
+export const getkeyList = (params: Param.GetkeyPageParams): Promise<any> => {
   // const queryString = new URLSearchParams(params as any).toString();
   return request.post(`/key-pair/list`, params);
 };

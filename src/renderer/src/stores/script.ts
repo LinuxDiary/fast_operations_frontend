@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { script } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
+import { Param } from '@/types/indexApi';
 
 interface ScriptItem {
   id: string;
@@ -75,7 +76,7 @@ export const useScriptStore = defineStore('script', () => {
         pagination.value.page = 1;
       }
 
-      const params: any = {
+      const params: Param.scriptGetListReq = {
         page: pagination.value.page,
         size: pagination.value.size,
       };
@@ -153,7 +154,7 @@ export const useScriptStore = defineStore('script', () => {
   const moveSelectedToTop = (id: string) => {
     // 记录最近选中的脚本ID
     lastSelectedScriptId.value = id;
-    
+
     const index = scriptList.value.findIndex(item => item.id === id);
     if (index > 0) {
       const selectedScript = scriptList.value.splice(index, 1)[0];

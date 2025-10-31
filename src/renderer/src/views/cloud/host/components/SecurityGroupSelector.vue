@@ -108,6 +108,7 @@ import { security } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
 import { getRegionDisplayName } from '@/utils/aws-regions';
+import type { Param } from '@/types/indexApi';
 
 // {
 //     "PlatformDetails": "Ubuntu Pro Linux",
@@ -232,7 +233,7 @@ const getSecurityGroupsList = async (reset = false) => {
       pagination.value.page = 1;
     }
 
-    const params: any = {
+    const params: Param.securityGetListReq = {
       aws_account_id: props.aws_account_id,
       region: props.region,
       page: pagination.value.page,

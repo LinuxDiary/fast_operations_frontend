@@ -104,6 +104,7 @@ import { security } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
 import { getRegionDisplayName } from '@/utils/aws-regions';
+import type { Param } from '@/types/indexApi';
 
 interface SecurityGroupItem {
   id: string;
@@ -178,7 +179,7 @@ const getSecurityGroupList = async (reset = false) => {
       pagination.value.page = 1;
     }
 
-    const params: any = {
+    const params: Param.securityGetListReq = {
       page: pagination.value.page,
       pageSize: pagination.value.size,
       aws_account_id: props.accountId,

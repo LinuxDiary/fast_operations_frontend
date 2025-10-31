@@ -392,7 +392,7 @@ const handleSwitchChange = async (record: any) => {
 
 const awsAccountList = ref<any[]>([]);
 const getAwsAccountListDate = async () => {
-  const res = await account.getList({ page: 1, size: 999, type: 'cloudflare' });
+  const res = await account.getList({ page: 1, page_size: 999, type: 'cloudflare' });
   awsAccountList.value = res.list;
 };
 onMounted(() => {

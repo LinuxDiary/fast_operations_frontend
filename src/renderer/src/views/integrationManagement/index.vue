@@ -14,6 +14,7 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="handleSearchClick">搜索</el-button>
+            <el-button size="small" @click="handleNestedReset()">重置</el-button>
           </el-form-item>
         </el-form>
       </div>
@@ -80,6 +81,7 @@ import { integration } from '@/api';
 import editIntegration from './edit.vue';
 import { Edit } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
+import type { Param } from '@/types/indexApi';
 const tableLoading = ref(false);
 const total = ref(0);
 const query = ref({
@@ -107,8 +109,9 @@ const editIntegrationHandler = (item: any) => {
 //默认查询
 const getData = async () => {
   tableLoading.value = true;
-  const params: any = {
-    ...searchForm,
+  const params: Param.integrationGetListReq = {
+    // ...searchForm,
+    keyword: searchForm.name,
   };
   Object.keys(params).forEach(key => {
     if (params[key] === '' || params[key]?.length === 0) {
@@ -139,6 +142,15 @@ const searchForm = reactive({
 });
 const handleSearchClick = () => {
   query.value.page = 1;
+  getData();
+};
+
+const handleNestedReset = () => {
+  searchForm.name = '';
+  // searchForm.email = '';
+  // searchForm.key = '';
+  // searchForm.tags = [];
+  // searchForm.type = '';
   getData();
 };
 </script>

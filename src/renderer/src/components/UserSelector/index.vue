@@ -71,7 +71,7 @@ const fetchUsers = async () => {
     loading.value = true;
     const response = await account.getList({
       page: 1,
-      size: 1000,
+      page_size: 1000,
       type: 'aws',
     });
 

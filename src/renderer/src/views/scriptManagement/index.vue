@@ -121,6 +121,8 @@ import TagSelector from '@/components/TagSelector/index.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { windowCommunication } from '@/utils/windowCommunication';
 import { useWindowManagerStore } from '@/stores/windowManager';
+import type { Param } from '@/types/indexApi';
+
 const windowManagerStore = useWindowManagerStore();
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -162,7 +164,7 @@ const isIndeterminate = computed(() => {
 //默认查询
 const getData = async () => {
   tableLoading.value = true;
-  const params: any = {
+  const params: Param.scriptGetListReq = {
     ...query.value,
     ...searchForm,
   };

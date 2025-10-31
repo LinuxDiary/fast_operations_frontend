@@ -97,6 +97,7 @@ import { Loading } from '@element-plus/icons-vue';
 import { task } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
+import type { Param } from '@/types/indexApi';
 
 interface TaskItem {
   id: string;
@@ -145,9 +146,9 @@ const getTaskList = async (reset = false) => {
       pagination.value.page = 1;
     }
 
-    const params: any = {
+    const params: Param.taskGetListReq = {
       page: pagination.value.page,
-      size: pagination.value.size,
+      pageSize: pagination.value.size,
     };
 
     // 如果有搜索关键词，添加到请求参数中
