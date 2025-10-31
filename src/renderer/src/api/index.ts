@@ -531,7 +531,7 @@ export const host = {
   // 创建运程路径或文件
   mkPaths: (data: {
     host_id: number | string;
-    filePath: string;
+    remotePath: string;
     dir: boolean; // 是否为目录
   }): Promise<any> => {
     return request.post('/host/mkPaths', data);
@@ -539,7 +539,7 @@ export const host = {
   // 删除运程文件或者目录
   deletePaths: (data: {
     host_id: number | string;
-    filePath: string[];
+    paths: string[];
     recursive?: boolean; // 是否递归删除 默认false
   }): Promise<any> => {
     return request.post('/host/deletePaths', data);

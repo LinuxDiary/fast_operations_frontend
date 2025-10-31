@@ -36,6 +36,14 @@ declare namespace FileManagerTypes {
     overwrite?: boolean;
   }
 
+  /** Create path or file request payload */
+  interface MkPathsRequest {
+    host_id: HostId;
+    remotePath: string;
+    /** true for directory, false for file */
+    dir: boolean;
+  }
+
   /** Byte array payload returned by readFile */
   type ByteArray = number[];
 }

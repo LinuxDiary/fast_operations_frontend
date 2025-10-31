@@ -23,6 +23,36 @@
 
       <!-- 文件上传 -->
       <div class="upload-section">
+        <el-form-item label="文件创建">
+          <template v-if="createMode === 'none'">
+            <el-button
+              type="primary"
+              @click="startCreateDir"
+              :disabled="!props.serverData || !props.serverData.id?.includes('server_')"
+            >
+              创建目录
+            </el-button>
+            <el-button
+              type="primary"
+              @click="startCreateFile"
+              :disabled="!props.serverData || !props.serverData.id?.includes('server_')"
+              style="margin-left: 8px"
+            >
+              创建文件
+            </el-button>
+          </template>
+          <template v-else>
+            <el-input
+              v-model="newEntryName"
+              :placeholder="createMode === 'dir' ? '请输入目录名称' : '请输入文件名称'"
+              style="width: 260px"
+            />
+            <el-button @click="cancelCreate" style="margin-left: 8px">取消</el-button>
+            <el-button type="primary" :loading="createLoading" @click="confirmCreate" style="margin-left: 8px"
+              >确定</el-button
+            >
+          </template>
+        </el-form-item>
         <el-form-item label="文件上传">
           <el-button type="primary" @click="handleUpload" :disabled="!props.serverData">
             <el-icon><Upload /></el-icon>
@@ -195,6 +225,79 @@ const editorFilePath = ref<string>('');
 const editorHostId = ref<FileManagerTypes.HostId>('');
 const saveLoading = ref(false);
 const codeEditRef = ref<{ setEditValue: (value: string) => void } | null>(null);
+
+// 创建目录/文件的交互状态
+const createMode = ref<'none' | 'dir' | 'file'>('none');
+const newEntryName = ref<string>('');
+const createLoading = ref<boolean>(false);
+
+// 开始创建目录
+const startCreateDir = (): void => {
+  const isServer = props.serverData?.id?.includes('server_');
+  if (!isServer) {
+    // 非服务器页面暂不处理
+    return;
+  }
+  createMode.value = 'dir';
+  newEntryName.value = '';
+};
+
+// 开始创建文件
+const startCreateFile = (): void => {
+  const isServer = props.serverData?.id?.includes('server_');
+  if (!isServer) {
+    // 非服务器页面暂不处理
+    return;
+  }
+  createMode.value = 'file';
+  newEntryName.value = '';
+};
+
+// 取消创建
+const cancelCreate = (): void => {
+  createMode.value = 'none';
+  newEntryName.value = '';
+};
+
+// 确认创建（服务器页面触发 mkPaths）
+const confirmCreate = async (): Promise<void> => {
+  const isServer = props.serverData?.id?.includes('server_');
+  if (!isServer) {
+    // 非服务器页面暂不处理
+    return;
+  }
+
+  const name = newEntryName.value.trim();
+  if (!name) {
+    ElMessage.error('请输入名称');
+    return;
+  }
+
+  // 计算 host_id 和完整路径
+  const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
+  const basePath = currentPath.value.endsWith('/') ? currentPath.value : `${currentPath.value}/`;
+  const targetPath = `${basePath}${name}`;
+
+  const payload: FileManagerTypes.MkPathsRequest = {
+    host_id: hostId,
+    remotePath: targetPath,
+    dir: createMode.value === 'dir',
+  };
+
+  try {
+    createLoading.value = true;
+    await host.mkPaths(payload);
+    ElMessage.success(createMode.value === 'dir' ? '目录创建成功' : '文件创建成功');
+    cancelCreate();
+    // 刷新当前目录列表
+    handlePathChange();
+  } catch (error) {
+    console.error('创建失败:', error);
+    ElMessage.error('创建失败');
+  } finally {
+    createLoading.value = false;
+  }
+};
 
 // 保存文件到服务器
 const handleSaveFile = async () => {
@@ -768,7 +871,7 @@ defineExpose({
   }
 
   .file-list-section {
-    height: calc(100% - 140px);
+    height: calc(100% - 160px);
     .file-table {
       max-height: 100%;
       // height: 300px;
@@ -982,4 +1085,7 @@ defineExpose({
     background-color: #f5f7fa !important;
   }
 }
+// .upload-section {
+//   display: flex;
+// }
 </style>
