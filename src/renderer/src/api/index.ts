@@ -515,6 +515,39 @@ export const host = {
   runTask: (data: { taskId: string; hostIds: number[] }): Promise<any> => {
     return request.post('/host/run-task', data);
   },
+  // 云主机读取远程文件内容
+  readFile: (data: { host_id: number | string; filePath: string }): Promise<any> => {
+    return request.post('/host/readFile', data);
+  },
+  // 写入远程文件内容
+  writeFile: (data: {
+    host_id: number | string;
+    filePath: string;
+    content: string;
+    overwrite?: boolean; // 是否覆盖文件，默认 true
+  }): Promise<any> => {
+    return request.post('/host/writeFile', data);
+  },
+  // 创建运程路径或文件
+  mkPaths: (data: {
+    host_id: number | string;
+    filePath: string;
+    dir: boolean; // 是否为目录
+  }): Promise<any> => {
+    return request.post('/host/mkPaths', data);
+  },
+  // 删除运程文件或者目录
+  deletePaths: (data: {
+    host_id: number | string;
+    filePath: string[];
+    recursive?: boolean; // 是否递归删除 默认false
+  }): Promise<any> => {
+    return request.post('/host/deletePaths', data);
+  },
+  // 重命名远程文件或目录
+  rename: (data: { host_id: number | string; oldPath: string; newPath: string }): Promise<any> => {
+    return request.post('/host/rename', data);
+  },
 };
 // 项目
 export const project = {
