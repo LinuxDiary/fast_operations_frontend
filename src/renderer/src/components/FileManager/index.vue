@@ -25,19 +25,8 @@
       <div class="upload-section">
         <el-form-item label="文件创建">
           <template v-if="createMode === 'none'">
-            <el-button
-              type="primary"
-              @click="startCreateDir"
-              :disabled="!props.serverData || !props.serverData.id?.includes('server_')"
-            >
-              创建目录
-            </el-button>
-            <el-button
-              type="primary"
-              @click="startCreateFile"
-              :disabled="!props.serverData || !props.serverData.id?.includes('server_')"
-              style="margin-left: 8px"
-            >
+            <el-button type="primary" @click="startCreateDir" :disabled="!props.serverData"> 创建目录 </el-button>
+            <el-button type="primary" @click="startCreateFile" :disabled="!props.serverData" style="margin-left: 8px">
               创建文件
             </el-button>
           </template>
@@ -58,6 +47,14 @@
             <el-icon><Upload /></el-icon>
             上传文件
           </el-button>
+          <el-button
+            class="batch-delete-btn"
+            :class="hasSelection ? 'active' : 'inactive'"
+            :disabled="!hasSelection"
+            @click="handleBatchDelete"
+          >
+            批量删除
+          </el-button>
         </el-form-item>
       </div>
 
@@ -65,24 +62,43 @@
       <div class="file-list-section" v-if="props.serverData && fileList.length > 0">
         <el-divider>文件列表</el-divider>
         <div class="file-table" v-loading="fileListLoading">
-          <el-table :data="fileList" style="width: 100%" @row-dblclick="handleFileClick">
+          <el-table
+            ref="fileTableRef"
+            :data="fileList"
+            style="width: 100%"
+            @row-dblclick="handleFileClick"
+            @selection-change="handleSelectionChange"
+          >
+            <el-table-column type="selection" width="48" :selectable="selectableRow" />
             <el-table-column prop="name" label="名称" min-width="120">
               <template #default="scope">
-                <div class="file-name-cell">
+                <div class="file-name-cell" @contextmenu.prevent="onNameContextMenu(scope.row, scope.$index)">
                   <el-icon class="file-icon">
                     <Folder v-if="scope.row.type === 'd'" />
                     <Document v-else />
                   </el-icon>
-                  <span class="file-name">{{ scope.row.name }}</span>
+                  <template v-if="editingIndex === scope.$index">
+                    <el-input
+                      class="rename-input"
+                      v-model="editingName"
+                      size="small"
+                      :disabled="renameLoading"
+                      @keyup.enter="confirmRename(scope.row)"
+                      @blur="confirmRename(scope.row)"
+                    />
+                  </template>
+                  <template v-else>
+                    <span class="file-name">{{ scope.row.name }}</span>
+                  </template>
                 </div>
               </template>
             </el-table-column>
-            <el-table-column prop="type" label="类型" width="80">
+            <el-table-column prop="type" label="类型" width="70">
               <template #default="scope">
                 <span>{{ scope.row.type === 'd' ? '目录' : '文件' }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="modifyTime" label="修改时间" width="120">
+            <el-table-column prop="modifyTime" label="修改时间" width="90">
               <template #default="scope">
                 <span>{{ formatTime(scope.row.modifyTime) }}</span>
               </template>
@@ -131,7 +147,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, nextTick } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { Refresh, Upload, Folder, Document } from '@element-plus/icons-vue';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import codeEdit from '@/components/codeEdit/index.vue';
@@ -140,21 +156,7 @@ import { SourceType, useDownloadStore } from '@renderer/stores/download';
 import type { Param } from '@/types/indexApi.d.ts';
 import type { FileManagerTypes } from '@/types/typeTeam/file-manager.d.ts';
 const downloadStore = useDownloadStore(); // 下载管理
-interface FileItem {
-  name: string;
-  type: string; // 'd' for directory, '-' for file
-  size: number;
-  modifyTime: number;
-  accessTime: number;
-  rights: {
-    user: string;
-    group: string;
-    other: string;
-  };
-  owner: number;
-  group: number;
-  longname: string;
-}
+type FileItem = FileManagerTypes.FileItem;
 
 interface Props {
   terminalRef?: any; // 终端组件引用，用于发送命令
@@ -212,6 +214,9 @@ const handleDownload = (file: FileItem) => {
 // 响应式数据
 const currentPath = ref<string>('/home');
 const fileList = ref<FileItem[]>([]);
+const selectedItems = ref<FileItem[]>([]);
+const hasSelection = computed(() => selectedItems.value.length > 0);
+const fileTableRef = ref<{ clearSelection: () => void } | null>(null);
 const pathLoading = ref(false);
 const fileListLoading = ref(false);
 const uploadDialogRef = ref();
@@ -223,6 +228,8 @@ const editorContent = ref<string>('');
 const editorDialogTitle = ref<string>('编辑文件');
 const editorFilePath = ref<string>('');
 const editorHostId = ref<FileManagerTypes.HostId>('');
+const editorInstanceId = ref<FileManagerTypes.InstanceId>('');
+const editorIsServer = ref<boolean>(false);
 const saveLoading = ref(false);
 const codeEditRef = ref<{ setEditValue: (value: string) => void } | null>(null);
 
@@ -231,24 +238,82 @@ const createMode = ref<'none' | 'dir' | 'file'>('none');
 const newEntryName = ref<string>('');
 const createLoading = ref<boolean>(false);
 
-// 开始创建目录
-const startCreateDir = (): void => {
-  const isServer = props.serverData?.id?.includes('server_');
-  if (!isServer) {
-    // 非服务器页面暂不处理
+// 重命名交互状态
+const editingIndex = ref<number | null>(null);
+const editingName = ref<string>('');
+const renameLoading = ref<boolean>(false);
+
+// 右键开始重命名
+const onNameContextMenu = (row: FileItem, index: number): void => {
+  if (row.name === '..') return;
+  editingIndex.value = index;
+  editingName.value = row.name;
+  nextTick(() => {
+    // 可在此聚焦输入框（Element Plus 自动聚焦行为依赖版本）
+  });
+};
+
+// 取消重命名
+const cancelRename = (): void => {
+  editingIndex.value = null;
+  editingName.value = '';
+};
+
+// 确认重命名
+const confirmRename = async (row: FileItem): Promise<void> => {
+  if (editingIndex.value === null) return;
+  const newName = editingName.value.trim();
+  if (!newName || newName === row.name) {
+    cancelRename();
     return;
   }
+
+  const basePath = currentPath.value.endsWith('/') ? currentPath.value : `${currentPath.value}/`;
+  const oldPath = `${basePath}${row.name}`;
+  const newPath = `${basePath}${newName}`;
+
+  const isServer = props.serverData?.id?.includes('server_');
+
+  try {
+    renameLoading.value = true;
+    if (isServer) {
+      const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
+      const payload: FileManagerTypes.RenameRequest = {
+        host_id: hostId,
+        oldPath,
+        newPath,
+      };
+      await host.rename(payload);
+    } else {
+      const instanceId: FileManagerTypes.InstanceId = props.serverData.instance_id;
+      const payload: FileManagerTypes.Ec2RenameRequest = {
+        instanceId,
+        oldPath,
+        newPath,
+      };
+      await ec2instance.renameFileOrDir(payload);
+    }
+
+    ElMessage.success('重命名成功');
+    cancelRename();
+    // 刷新当前目录列表
+    getFileList();
+  } catch (error) {
+    console.error('重命名失败:', error);
+    ElMessage.error('重命名失败');
+  } finally {
+    renameLoading.value = false;
+  }
+};
+
+// 开始创建目录
+const startCreateDir = (): void => {
   createMode.value = 'dir';
   newEntryName.value = '';
 };
 
 // 开始创建文件
 const startCreateFile = (): void => {
-  const isServer = props.serverData?.id?.includes('server_');
-  if (!isServer) {
-    // 非服务器页面暂不处理
-    return;
-  }
   createMode.value = 'file';
   newEntryName.value = '';
 };
@@ -259,34 +324,41 @@ const cancelCreate = (): void => {
   newEntryName.value = '';
 };
 
-// 确认创建（服务器页面触发 mkPaths）
+// 确认创建（服务器页面触发 mkPaths，云主机页面触发 createFileOrDir）
 const confirmCreate = async (): Promise<void> => {
-  const isServer = props.serverData?.id?.includes('server_');
-  if (!isServer) {
-    // 非服务器页面暂不处理
-    return;
-  }
-
   const name = newEntryName.value.trim();
   if (!name) {
     ElMessage.error('请输入名称');
     return;
   }
 
-  // 计算 host_id 和完整路径
-  const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
+  const isServer = props.serverData?.id?.includes('server_');
   const basePath = currentPath.value.endsWith('/') ? currentPath.value : `${currentPath.value}/`;
   const targetPath = `${basePath}${name}`;
 
-  const payload: FileManagerTypes.MkPathsRequest = {
-    host_id: hostId,
-    remotePath: targetPath,
-    dir: createMode.value === 'dir',
-  };
-
   try {
     createLoading.value = true;
-    await host.mkPaths(payload);
+
+    if (isServer) {
+      // 服务器页面：使用 host.mkPaths
+      const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
+      const payload: FileManagerTypes.MkPathsRequest = {
+        host_id: hostId,
+        remotePath: targetPath,
+        dir: createMode.value === 'dir',
+      };
+      await host.mkPaths(payload);
+    } else {
+      // 云主机页面：使用 ec2instance.createFileOrDir
+      const instanceId: FileManagerTypes.InstanceId = props.serverData.instance_id;
+      const payload: FileManagerTypes.Ec2MkPathsRequest = {
+        instanceId,
+        remotePath: targetPath,
+        dir: createMode.value === 'dir',
+      };
+      await ec2instance.createFileOrDir(payload);
+    }
+
     ElMessage.success(createMode.value === 'dir' ? '目录创建成功' : '文件创建成功');
     cancelCreate();
     // 刷新当前目录列表
@@ -299,18 +371,101 @@ const confirmCreate = async (): Promise<void> => {
   }
 };
 
-// 保存文件到服务器
+// 选择列：控制可选行（不可选择 .. 返回项）
+const selectableRow = (row: FileItem) => row.name !== '..';
+
+// 表格选择变化
+const handleSelectionChange = (selection: FileItem[]) => {
+  selectedItems.value = selection;
+};
+
+// 批量删除选中项
+const handleBatchDelete = async () => {
+  if (!hasSelection.value) return;
+
+  const isCloudHost = props.serverData?.id?.includes('host_');
+  const isServer = props.serverData?.id?.includes('server_');
+
+  // 计算路径前缀
+  const basePath = currentPath.value.endsWith('/') ? currentPath.value : `${currentPath.value}/`;
+  const paths = selectedItems.value.filter(item => item.name !== '..').map(item => `${basePath}${item.name}`);
+
+  if (paths.length === 0) return;
+
+  const hasDir = selectedItems.value.some(item => item.type === 'd');
+
+  try {
+    await ElMessageBox.confirm('确定删除选中的文件/目录？此操作不可撤销。', '批量删除', {
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+
+    if (isServer) {
+      const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
+      const payload: FileManagerTypes.DeletePathsRequest = {
+        host_id: hostId,
+        paths,
+        recursive: hasDir,
+      };
+      await host.deletePaths(payload);
+    } else if (isCloudHost) {
+      const instanceId: FileManagerTypes.InstanceId = props.serverData?.instance_id;
+      const payload: FileManagerTypes.Ec2DeletePathsRequest = {
+        instanceId,
+        paths,
+        recursive: hasDir,
+      };
+      await ec2instance.deleteFileOrDir(payload);
+    } else {
+      ElMessage.warning('不支持的服务器类型，无法删除');
+      return;
+    }
+
+    ElMessage.success('删除成功');
+    // 刷新文件列表并清理选择
+    getFileList();
+    fileTableRef.value?.clearSelection();
+    selectedItems.value = [];
+  } catch (error) {
+    // 用户取消或删除失败
+    if ((error as { message?: string }).message) {
+      console.error('删除失败:', error);
+      ElMessage.error('删除失败');
+    }
+  }
+};
+
+// 保存文件（服务器与云主机）
 const handleSaveFile = async () => {
-  if (!editorFilePath.value || !editorHostId.value) return;
+  if (!editorFilePath.value) return;
   try {
     saveLoading.value = true;
-    const payload: FileManagerTypes.WriteFileRequest = {
-      host_id: editorHostId.value,
-      filePath: editorFilePath.value,
-      content: editorContent.value,
-      overwrite: true,
-    };
-    await host.writeFile(payload);
+    if (editorIsServer.value) {
+      if (!editorHostId.value) {
+        ElMessage.error('服务器ID不可用');
+        return;
+      }
+      const payload: FileManagerTypes.WriteFileRequest = {
+        host_id: editorHostId.value,
+        filePath: editorFilePath.value,
+        content: editorContent.value,
+        overwrite: true,
+      };
+      await host.writeFile(payload);
+    } else {
+      if (!editorInstanceId.value) {
+        ElMessage.error('实例ID不可用');
+        return;
+      }
+      const payload: FileManagerTypes.Ec2WriteFileRequest = {
+        instanceId: editorInstanceId.value,
+        filePath: editorFilePath.value,
+        content: editorContent.value,
+        overwrite: true,
+      };
+      await ec2instance.writeFile(payload);
+    }
     ElMessage.success('保存成功');
     editorVisible.value = false;
     // 保存后刷新列表以更新文件信息
@@ -552,34 +707,57 @@ const handleFileClick = async (file: FileItem) => {
   } else {
     // 非目录类型：服务器页面点击时读取并编辑文件
     const isServer = props.serverData?.id?.includes('server_');
-    if (!isServer) {
-      // 非服务器页面，暂不处理
-      return;
-    }
-
     try {
-      const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
       // 计算完整文件路径
       const basePath = currentPath.value.endsWith('/') ? currentPath.value : `${currentPath.value}/`;
       const filePath = `${basePath}${file.name}`;
 
-      const payload: FileManagerTypes.ReadFileRequest = { host_id: hostId, filePath };
-      const res = await host.readFile(payload);
+      if (isServer) {
+        // 服务器：使用host接口
+        const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
+        const payload: FileManagerTypes.ReadFileRequest = { host_id: hostId, filePath };
+        const res = await host.readFile(payload);
 
-      const bytes: FileManagerTypes.ByteArray = Array.isArray(res) ? res : (res as { data: number[] }).data;
-      const decoder = new TextDecoder('utf-8');
-      const content = decoder.decode(new Uint8Array(bytes));
+        const bytes: FileManagerTypes.ByteArray = Array.isArray(res) ? res : (res as { data: number[] }).data;
+        const decoder = new TextDecoder('utf-8');
+        const content = decoder.decode(new Uint8Array(bytes));
 
-      editorFilePath.value = filePath;
-      editorHostId.value = hostId;
-      editorContent.value = content;
-      editorDialogTitle.value = `编辑文件 - ${file.name}`;
-      editorVisible.value = true;
-      await nextTick();
-      codeEditRef.value?.setEditValue(content);
+        editorIsServer.value = true;
+        editorHostId.value = hostId;
+        editorInstanceId.value = '';
+        editorFilePath.value = filePath;
+        editorContent.value = content;
+        editorDialogTitle.value = `编辑文件 - ${file.name}`;
+        editorVisible.value = true;
+        await nextTick();
+        codeEditRef.value?.setEditValue(content);
+      } else {
+        // 云主机：使用ec2接口
+        const instanceId: FileManagerTypes.InstanceId = props.serverData?.instance_id;
+        if (!instanceId) {
+          ElMessage.error('实例ID不可用');
+          return;
+        }
+        const payload: FileManagerTypes.Ec2ReadFileRequest = { instanceId, filePath };
+        const res = await ec2instance.readFile(payload);
+
+        const bytes: FileManagerTypes.ByteArray = Array.isArray(res) ? res : (res as { data: number[] }).data;
+        const decoder = new TextDecoder('utf-8');
+        const content = decoder.decode(new Uint8Array(bytes));
+
+        editorIsServer.value = false;
+        editorHostId.value = '';
+        editorInstanceId.value = instanceId;
+        editorFilePath.value = filePath;
+        editorContent.value = content;
+        editorDialogTitle.value = `编辑文件 - ${file.name}`;
+        editorVisible.value = true;
+        await nextTick();
+        codeEditRef.value?.setEditValue(content);
+      }
     } catch (error) {
       ElMessage.error('读取文件失败');
-      console.error('读取服务器文件失败:', error);
+      console.error('读取文件失败:', error);
     }
   }
 };
@@ -870,7 +1048,7 @@ defineExpose({
     }
   }
 
-  .file-list-section {
+.file-list-section {
     height: calc(100% - 160px);
     .file-table {
       max-height: 100%;
@@ -923,6 +1101,21 @@ defineExpose({
       color: #999;
     }
   }
+}
+
+/* 批量删除按钮状态样式：未选择浅色，有选择深色 */
+.batch-delete-btn {
+  margin-left: auto;
+}
+.batch-delete-btn.inactive {
+  background-color: #fbc4c4 !important; /* 浅色红 */
+  border-color: #fbc4c4 !important;
+  color: #ffffff !important;
+}
+.batch-delete-btn.active {
+  background-color: #f56c6c !important; /* 深色红 */
+  border-color: #f56c6c !important;
+  color: #ffffff !important;
 }
 
 // 深色主题下的Element Plus组件样式覆盖
