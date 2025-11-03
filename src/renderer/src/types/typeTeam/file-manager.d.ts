@@ -22,6 +22,9 @@ declare namespace FileManagerTypes {
   /** Host identifier used by server-side file operations */
   type HostId = number | string;
 
+  /** Cloud host instance identifier used by EC2 operations */
+  type InstanceId = number | string;
+
   /** Read file request payload */
   interface ReadFileRequest {
     host_id: HostId;
@@ -36,12 +39,32 @@ declare namespace FileManagerTypes {
     overwrite?: boolean;
   }
 
-  /** Create path or file request payload */
+  /** EC2 read file request payload */
+  interface Ec2ReadFileRequest {
+    instanceId: InstanceId;
+    filePath: string;
+  }
+
+  /** EC2 write file request payload */
+  interface Ec2WriteFileRequest {
+    instanceId: InstanceId;
+    filePath: string;
+    content: string;
+    overwrite?: boolean;
+  }
+
+  /** Make paths request payload (create file or directory on server) */
   interface MkPathsRequest {
     host_id: HostId;
     remotePath: string;
-    /** true for directory, false for file */
     dir: boolean;
+  }
+
+  /** EC2 make paths request payload (create file or directory on cloud host) */
+  interface Ec2MkPathsRequest {
+    instanceId: InstanceId;
+    remotePath: string;
+    dir?: boolean;
   }
 
   /** Byte array payload returned by readFile */

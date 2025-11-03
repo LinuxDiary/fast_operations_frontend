@@ -731,6 +731,39 @@ export const ec2instance = {
   regionList: (id: string): Promise<{ regions: string[] }> => {
     return request.get(`/ec2instance/region/list/${id}`);
   },
+  // ec2读取远程文件内容
+  readFile: (data: { instanceId: number | string; filePath: string }): Promise<any> => {
+    return request.post('/ec2instance/ec2instance/readFile', data);
+  },
+  // ec2写入远程文件内容
+  writeFile: (data: {
+    instanceId: number | string;
+    filePath: string;
+    content: string;
+    overwrite?: boolean; // 是否覆盖文件，默认 true
+  }): Promise<any> => {
+    return request.post('/ec2instance/ec2instance/writeFile', data);
+  },
+  // ec2创建远程文件或目录
+  createFileOrDir: (data: {
+    instanceId: number | string;
+    remotePath: string;
+    dir?: boolean; // 是否为目录
+  }): Promise<any> => {
+    return request.post('/ec2instance/ec2instance/mkPaths', data);
+  },
+  // ec2删除远程文件或目录
+  deleteFileOrDir: (data: {
+    instanceId: number | string;
+    paths: string[];
+    recursive?: boolean; // 是否递归删除 默认false
+  }): Promise<any> => {
+    return request.post('/ec2instance/ec2instance/deletePaths', data);
+  },
+  // ec2重命名远程文件或目录
+  renameFileOrDir: (data: { instanceId: number | string; oldPath: string; newPath: string }): Promise<any> => {
+    return request.post('/ec2instance/ec2instance/rename', data);
+  },
 };
 // 开机模板
 export const hostTemplate = {

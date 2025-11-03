@@ -25,19 +25,8 @@
       <div class="upload-section">
         <el-form-item label="文件创建">
           <template v-if="createMode === 'none'">
-            <el-button
-              type="primary"
-              @click="startCreateDir"
-              :disabled="!props.serverData || !props.serverData.id?.includes('server_')"
-            >
-              创建目录
-            </el-button>
-            <el-button
-              type="primary"
-              @click="startCreateFile"
-              :disabled="!props.serverData || !props.serverData.id?.includes('server_')"
-              style="margin-left: 8px"
-            >
+            <el-button type="primary" @click="startCreateDir" :disabled="!props.serverData"> 创建目录 </el-button>
+            <el-button type="primary" @click="startCreateFile" :disabled="!props.serverData" style="margin-left: 8px">
               创建文件
             </el-button>
           </template>
@@ -223,6 +212,8 @@ const editorContent = ref<string>('');
 const editorDialogTitle = ref<string>('编辑文件');
 const editorFilePath = ref<string>('');
 const editorHostId = ref<FileManagerTypes.HostId>('');
+const editorInstanceId = ref<FileManagerTypes.InstanceId>('');
+const editorIsServer = ref<boolean>(false);
 const saveLoading = ref(false);
 const codeEditRef = ref<{ setEditValue: (value: string) => void } | null>(null);
 
@@ -233,22 +224,12 @@ const createLoading = ref<boolean>(false);
 
 // 开始创建目录
 const startCreateDir = (): void => {
-  const isServer = props.serverData?.id?.includes('server_');
-  if (!isServer) {
-    // 非服务器页面暂不处理
-    return;
-  }
   createMode.value = 'dir';
   newEntryName.value = '';
 };
 
 // 开始创建文件
 const startCreateFile = (): void => {
-  const isServer = props.serverData?.id?.includes('server_');
-  if (!isServer) {
-    // 非服务器页面暂不处理
-    return;
-  }
   createMode.value = 'file';
   newEntryName.value = '';
 };
@@ -259,34 +240,41 @@ const cancelCreate = (): void => {
   newEntryName.value = '';
 };
 
-// 确认创建（服务器页面触发 mkPaths）
+// 确认创建（服务器页面触发 mkPaths，云主机页面触发 createFileOrDir）
 const confirmCreate = async (): Promise<void> => {
-  const isServer = props.serverData?.id?.includes('server_');
-  if (!isServer) {
-    // 非服务器页面暂不处理
-    return;
-  }
-
   const name = newEntryName.value.trim();
   if (!name) {
     ElMessage.error('请输入名称');
     return;
   }
 
-  // 计算 host_id 和完整路径
-  const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
+  const isServer = props.serverData?.id?.includes('server_');
   const basePath = currentPath.value.endsWith('/') ? currentPath.value : `${currentPath.value}/`;
   const targetPath = `${basePath}${name}`;
 
-  const payload: FileManagerTypes.MkPathsRequest = {
-    host_id: hostId,
-    remotePath: targetPath,
-    dir: createMode.value === 'dir',
-  };
-
   try {
     createLoading.value = true;
-    await host.mkPaths(payload);
+
+    if (isServer) {
+      // 服务器页面：使用 host.mkPaths
+      const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
+      const payload: FileManagerTypes.MkPathsRequest = {
+        host_id: hostId,
+        remotePath: targetPath,
+        dir: createMode.value === 'dir',
+      };
+      await host.mkPaths(payload);
+    } else {
+      // 云主机页面：使用 ec2instance.createFileOrDir
+      const instanceId: FileManagerTypes.InstanceId = props.serverData.instance_id;
+      const payload: FileManagerTypes.Ec2MkPathsRequest = {
+        instanceId,
+        remotePath: targetPath,
+        dir: createMode.value === 'dir',
+      };
+      await ec2instance.createFileOrDir(payload);
+    }
+
     ElMessage.success(createMode.value === 'dir' ? '目录创建成功' : '文件创建成功');
     cancelCreate();
     // 刷新当前目录列表
@@ -299,18 +287,36 @@ const confirmCreate = async (): Promise<void> => {
   }
 };
 
-// 保存文件到服务器
+// 保存文件（服务器与云主机）
 const handleSaveFile = async () => {
-  if (!editorFilePath.value || !editorHostId.value) return;
+  if (!editorFilePath.value) return;
   try {
     saveLoading.value = true;
-    const payload: FileManagerTypes.WriteFileRequest = {
-      host_id: editorHostId.value,
-      filePath: editorFilePath.value,
-      content: editorContent.value,
-      overwrite: true,
-    };
-    await host.writeFile(payload);
+    if (editorIsServer.value) {
+      if (!editorHostId.value) {
+        ElMessage.error('服务器ID不可用');
+        return;
+      }
+      const payload: FileManagerTypes.WriteFileRequest = {
+        host_id: editorHostId.value,
+        filePath: editorFilePath.value,
+        content: editorContent.value,
+        overwrite: true,
+      };
+      await host.writeFile(payload);
+    } else {
+      if (!editorInstanceId.value) {
+        ElMessage.error('实例ID不可用');
+        return;
+      }
+      const payload: FileManagerTypes.Ec2WriteFileRequest = {
+        instanceId: editorInstanceId.value,
+        filePath: editorFilePath.value,
+        content: editorContent.value,
+        overwrite: true,
+      };
+      await ec2instance.writeFile(payload);
+    }
     ElMessage.success('保存成功');
     editorVisible.value = false;
     // 保存后刷新列表以更新文件信息
@@ -552,34 +558,57 @@ const handleFileClick = async (file: FileItem) => {
   } else {
     // 非目录类型：服务器页面点击时读取并编辑文件
     const isServer = props.serverData?.id?.includes('server_');
-    if (!isServer) {
-      // 非服务器页面，暂不处理
-      return;
-    }
-
     try {
-      const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
       // 计算完整文件路径
       const basePath = currentPath.value.endsWith('/') ? currentPath.value : `${currentPath.value}/`;
       const filePath = `${basePath}${file.name}`;
 
-      const payload: FileManagerTypes.ReadFileRequest = { host_id: hostId, filePath };
-      const res = await host.readFile(payload);
+      if (isServer) {
+        // 服务器：使用host接口
+        const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
+        const payload: FileManagerTypes.ReadFileRequest = { host_id: hostId, filePath };
+        const res = await host.readFile(payload);
 
-      const bytes: FileManagerTypes.ByteArray = Array.isArray(res) ? res : (res as { data: number[] }).data;
-      const decoder = new TextDecoder('utf-8');
-      const content = decoder.decode(new Uint8Array(bytes));
+        const bytes: FileManagerTypes.ByteArray = Array.isArray(res) ? res : (res as { data: number[] }).data;
+        const decoder = new TextDecoder('utf-8');
+        const content = decoder.decode(new Uint8Array(bytes));
 
-      editorFilePath.value = filePath;
-      editorHostId.value = hostId;
-      editorContent.value = content;
-      editorDialogTitle.value = `编辑文件 - ${file.name}`;
-      editorVisible.value = true;
-      await nextTick();
-      codeEditRef.value?.setEditValue(content);
+        editorIsServer.value = true;
+        editorHostId.value = hostId;
+        editorInstanceId.value = '';
+        editorFilePath.value = filePath;
+        editorContent.value = content;
+        editorDialogTitle.value = `编辑文件 - ${file.name}`;
+        editorVisible.value = true;
+        await nextTick();
+        codeEditRef.value?.setEditValue(content);
+      } else {
+        // 云主机：使用ec2接口
+        const instanceId: FileManagerTypes.InstanceId = props.serverData?.instance_id;
+        if (!instanceId) {
+          ElMessage.error('实例ID不可用');
+          return;
+        }
+        const payload: FileManagerTypes.Ec2ReadFileRequest = { instanceId, filePath };
+        const res = await ec2instance.readFile(payload);
+
+        const bytes: FileManagerTypes.ByteArray = Array.isArray(res) ? res : (res as { data: number[] }).data;
+        const decoder = new TextDecoder('utf-8');
+        const content = decoder.decode(new Uint8Array(bytes));
+
+        editorIsServer.value = false;
+        editorHostId.value = '';
+        editorInstanceId.value = instanceId;
+        editorFilePath.value = filePath;
+        editorContent.value = content;
+        editorDialogTitle.value = `编辑文件 - ${file.name}`;
+        editorVisible.value = true;
+        await nextTick();
+        codeEditRef.value?.setEditValue(content);
+      }
     } catch (error) {
       ElMessage.error('读取文件失败');
-      console.error('读取服务器文件失败:', error);
+      console.error('读取文件失败:', error);
     }
   }
 };
