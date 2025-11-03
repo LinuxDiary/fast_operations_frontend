@@ -365,18 +365,12 @@ export const getCloudFuncs = (): Promise<any> => {
   return request.get('/action-script/cloud-funcs');
 };
 
-interface GetkeyPageParams {
-  page?: number;
-  pageSize?: number;
-  aws_account_id?: number;
-  account_id?: number;
-}
 // 获取密钥列表
 // export const getkeyList = (params: GetkeyPageParams): Promise<any> => {
 //   const queryString = new URLSearchParams(params as any).toString();
 //   return request.get(`/key-pair/list?${queryString}`);
 // };
-export const getkeyList = (params: GetkeyPageParams): Promise<any> => {
+export const getkeyList = (params: Param.GetkeyPageParams): Promise<any> => {
   // const queryString = new URLSearchParams(params as any).toString();
   return request.post(`/key-pair/list`, params);
 };
@@ -520,6 +514,39 @@ export const host = {
   },
   runTask: (data: { taskId: string; hostIds: number[] }): Promise<any> => {
     return request.post('/host/run-task', data);
+  },
+  // 云主机读取远程文件内容
+  readFile: (data: { host_id: number | string; filePath: string }): Promise<any> => {
+    return request.post('/host/readFile', data);
+  },
+  // 写入远程文件内容
+  writeFile: (data: {
+    host_id: number | string;
+    filePath: string;
+    content: string;
+    overwrite?: boolean; // 是否覆盖文件，默认 true
+  }): Promise<any> => {
+    return request.post('/host/writeFile', data);
+  },
+  // 创建运程路径或文件
+  mkPaths: (data: {
+    host_id: number | string;
+    remotePath: string;
+    dir: boolean; // 是否为目录
+  }): Promise<any> => {
+    return request.post('/host/mkPaths', data);
+  },
+  // 删除运程文件或者目录
+  deletePaths: (data: {
+    host_id: number | string;
+    paths: string[];
+    recursive?: boolean; // 是否递归删除 默认false
+  }): Promise<any> => {
+    return request.post('/host/deletePaths', data);
+  },
+  // 重命名远程文件或目录
+  rename: (data: { host_id: number | string; oldPath: string; newPath: string }): Promise<any> => {
+    return request.post('/host/rename', data);
   },
 };
 // 项目
@@ -703,6 +730,39 @@ export const ec2instance = {
   },
   regionList: (id: string): Promise<{ regions: string[] }> => {
     return request.get(`/ec2instance/region/list/${id}`);
+  },
+  // ec2读取远程文件内容
+  readFile: (data: { instanceId: number | string; filePath: string }): Promise<any> => {
+    return request.post('/ec2instance/ec2instance/readFile', data);
+  },
+  // ec2写入远程文件内容
+  writeFile: (data: {
+    instanceId: number | string;
+    filePath: string;
+    content: string;
+    overwrite?: boolean; // 是否覆盖文件，默认 true
+  }): Promise<any> => {
+    return request.post('/ec2instance/ec2instance/writeFile', data);
+  },
+  // ec2创建远程文件或目录
+  createFileOrDir: (data: {
+    instanceId: number | string;
+    remotePath: string;
+    dir?: boolean; // 是否为目录
+  }): Promise<any> => {
+    return request.post('/ec2instance/ec2instance/mkPaths', data);
+  },
+  // ec2删除远程文件或目录
+  deleteFileOrDir: (data: {
+    instanceId: number | string;
+    paths: string[];
+    recursive?: boolean; // 是否递归删除 默认false
+  }): Promise<any> => {
+    return request.post('/ec2instance/ec2instance/deletePaths', data);
+  },
+  // ec2重命名远程文件或目录
+  renameFileOrDir: (data: { instanceId: number | string; oldPath: string; newPath: string }): Promise<any> => {
+    return request.post('/ec2instance/ec2instance/rename', data);
   },
 };
 // 开机模板

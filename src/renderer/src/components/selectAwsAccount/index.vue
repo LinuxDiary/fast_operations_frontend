@@ -97,6 +97,7 @@ import { account } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
 import TagSelector from '@/components/TagSelector/index.vue';
+import type { Param } from '@/types/indexApi';
 
 interface AccountItem {
   id: string;
@@ -146,9 +147,9 @@ const getAccountList = async (reset = false) => {
       pagination.value.page = 1;
     }
 
-    const params: any = {
+    const params: Param.accountGetListReq = {
       page: pagination.value.page,
-      size: pagination.value.size,
+      page_size: pagination.value.size,
       tags: tags.value,
       type: props.type,
     };

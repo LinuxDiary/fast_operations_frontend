@@ -132,6 +132,8 @@ import SelectAccount from '@/components/selectAccount/index.vue';
 
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { getRegionDisplayName } from '@/utils/aws-regions';
+import type { Param } from '@/types/indexApi';
+
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
@@ -147,7 +149,7 @@ const listData = ref<any>([]);
 //默认查询
 const getData = async () => {
   tableLoading.value = true;
-  const params: any = {
+  const params: Param.securityGetListReq = {
     ...query.value,
     ...searchForm,
   };

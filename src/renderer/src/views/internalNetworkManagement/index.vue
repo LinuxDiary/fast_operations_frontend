@@ -161,7 +161,7 @@ const queryForm = reactive({
 // 获取AWS账号列表
 const getAwsAccounts = async () => {
   try {
-    const res = await account.getList({ page: 1, size: 999, type: 'aws' });
+    const res = await account.getList({ page: 1, page_size: 999, type: 'aws' });
     awsAccounts.value = res.list;
     // selectedAccount.value = res?.list[0].id ?? '';
   } catch (error) {

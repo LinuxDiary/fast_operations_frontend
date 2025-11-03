@@ -85,6 +85,7 @@ import { Loading } from '@element-plus/icons-vue';
 import { template } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
+import type { Param } from '@/types/indexApi';
 
 interface TemplateItem {
   id: string;
@@ -133,7 +134,7 @@ const getTemplateList = async (reset = false) => {
       pagination.value.page = 1;
     }
 
-    const params: any = {
+    const params: Param.templateGetListRequest = {
       page: pagination.value.page,
       size: pagination.value.size,
     };

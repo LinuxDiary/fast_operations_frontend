@@ -32,7 +32,7 @@ import { createKeyPairs, getKeyPairs } from '@/api';
 // 定义props和emits
 interface Props {
   modelValue?: string;
-  aws_account_id?: number;
+  aws_account_id?: number | string;
   region?: string;
 }
 
@@ -94,7 +94,11 @@ const handleCreateKeyPair = async () => {
     if (!valid) return;
 
     createKeyPairLoading.value = true;
-    const res = await createKeyPairs({ name: keyPairForm.value.name, aws_account_id: props.aws_account_id!, region: props.region });
+    const res = await createKeyPairs({
+      name: keyPairForm.value.name,
+      aws_account_id: props.aws_account_id!,
+      region: props.region,
+    });
     keyPairForm.value.name = res.name;
     ElMessage.success('密钥创建成功');
     createKeyPairDialog.value = false;

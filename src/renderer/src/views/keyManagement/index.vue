@@ -101,6 +101,7 @@ import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import { downloadBinaryFile } from '@/utils';
 import { getRegionDisplayName } from '@/utils/aws-regions';
+import type { Param } from '@/types/indexApi';
 const total = ref(0);
 const query = ref({
   page: 1,
@@ -122,7 +123,7 @@ const getList = async () => {
     // ElMessage.error('请选择AWS账户');
     return;
   }
-  const params: any = {
+  const params: Param.GetkeyPageParams = {
     // aws_account_id: aws_account_id.value,
     page: query.value.page,
     pageSize: query.value.size,
