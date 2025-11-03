@@ -72,12 +72,24 @@
             <el-table-column type="selection" width="48" :selectable="selectableRow" />
             <el-table-column prop="name" label="名称" min-width="120">
               <template #default="scope">
-                <div class="file-name-cell">
+                <div class="file-name-cell" @contextmenu.prevent="onNameContextMenu(scope.row, scope.$index)">
                   <el-icon class="file-icon">
                     <Folder v-if="scope.row.type === 'd'" />
                     <Document v-else />
                   </el-icon>
-                  <span class="file-name">{{ scope.row.name }}</span>
+                  <template v-if="editingIndex === scope.$index">
+                    <el-input
+                      class="rename-input"
+                      v-model="editingName"
+                      size="small"
+                      :disabled="renameLoading"
+                      @keyup.enter="confirmRename(scope.row)"
+                      @blur="confirmRename(scope.row)"
+                    />
+                  </template>
+                  <template v-else>
+                    <span class="file-name">{{ scope.row.name }}</span>
+                  </template>
                 </div>
               </template>
             </el-table-column>
@@ -225,6 +237,74 @@ const codeEditRef = ref<{ setEditValue: (value: string) => void } | null>(null);
 const createMode = ref<'none' | 'dir' | 'file'>('none');
 const newEntryName = ref<string>('');
 const createLoading = ref<boolean>(false);
+
+// 重命名交互状态
+const editingIndex = ref<number | null>(null);
+const editingName = ref<string>('');
+const renameLoading = ref<boolean>(false);
+
+// 右键开始重命名
+const onNameContextMenu = (row: FileItem, index: number): void => {
+  if (row.name === '..') return;
+  editingIndex.value = index;
+  editingName.value = row.name;
+  nextTick(() => {
+    // 可在此聚焦输入框（Element Plus 自动聚焦行为依赖版本）
+  });
+};
+
+// 取消重命名
+const cancelRename = (): void => {
+  editingIndex.value = null;
+  editingName.value = '';
+};
+
+// 确认重命名
+const confirmRename = async (row: FileItem): Promise<void> => {
+  if (editingIndex.value === null) return;
+  const newName = editingName.value.trim();
+  if (!newName || newName === row.name) {
+    cancelRename();
+    return;
+  }
+
+  const basePath = currentPath.value.endsWith('/') ? currentPath.value : `${currentPath.value}/`;
+  const oldPath = `${basePath}${row.name}`;
+  const newPath = `${basePath}${newName}`;
+
+  const isServer = props.serverData?.id?.includes('server_');
+
+  try {
+    renameLoading.value = true;
+    if (isServer) {
+      const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
+      const payload: FileManagerTypes.RenameRequest = {
+        host_id: hostId,
+        oldPath,
+        newPath,
+      };
+      await host.rename(payload);
+    } else {
+      const instanceId: FileManagerTypes.InstanceId = props.serverData.instance_id;
+      const payload: FileManagerTypes.Ec2RenameRequest = {
+        instanceId,
+        oldPath,
+        newPath,
+      };
+      await ec2instance.renameFileOrDir(payload);
+    }
+
+    ElMessage.success('重命名成功');
+    cancelRename();
+    // 刷新当前目录列表
+    getFileList();
+  } catch (error) {
+    console.error('重命名失败:', error);
+    ElMessage.error('重命名失败');
+  } finally {
+    renameLoading.value = false;
+  }
+};
 
 // 开始创建目录
 const startCreateDir = (): void => {

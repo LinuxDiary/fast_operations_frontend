@@ -81,6 +81,20 @@ declare namespace FileManagerTypes {
     dir?: boolean;
   }
 
+  /** Rename file or directory request payload (server) */
+  interface RenameRequest {
+    host_id: HostId;
+    oldPath: string;
+    newPath: string;
+  }
+
+  /** Rename file or directory request payload (cloud host) */
+  interface Ec2RenameRequest {
+    instanceId: InstanceId;
+    oldPath: string;
+    newPath: string;
+  }
+
   /** Byte array payload returned by readFile */
   type ByteArray = number[];
 }
