@@ -53,6 +53,20 @@ declare namespace FileManagerTypes {
     overwrite?: boolean;
   }
 
+  /** Delete paths request payload for server */
+  interface DeletePathsRequest {
+    host_id: HostId;
+    paths: string[];
+    recursive?: boolean;
+  }
+
+  /** Delete paths request payload for cloud host */
+  interface Ec2DeletePathsRequest {
+    instanceId: InstanceId;
+    paths: string[];
+    recursive?: boolean;
+  }
+
   /** Make paths request payload (create file or directory on server) */
   interface MkPathsRequest {
     host_id: HostId;

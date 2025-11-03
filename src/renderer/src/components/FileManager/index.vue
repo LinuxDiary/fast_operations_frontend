@@ -47,6 +47,14 @@
             <el-icon><Upload /></el-icon>
             上传文件
           </el-button>
+          <el-button
+            class="batch-delete-btn"
+            :class="hasSelection ? 'active' : 'inactive'"
+            :disabled="!hasSelection"
+            @click="handleBatchDelete"
+          >
+            批量删除
+          </el-button>
         </el-form-item>
       </div>
 
@@ -54,7 +62,14 @@
       <div class="file-list-section" v-if="props.serverData && fileList.length > 0">
         <el-divider>文件列表</el-divider>
         <div class="file-table" v-loading="fileListLoading">
-          <el-table :data="fileList" style="width: 100%" @row-dblclick="handleFileClick">
+          <el-table
+            ref="fileTableRef"
+            :data="fileList"
+            style="width: 100%"
+            @row-dblclick="handleFileClick"
+            @selection-change="handleSelectionChange"
+          >
+            <el-table-column type="selection" width="48" :selectable="selectableRow" />
             <el-table-column prop="name" label="名称" min-width="120">
               <template #default="scope">
                 <div class="file-name-cell">
@@ -66,12 +81,12 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column prop="type" label="类型" width="80">
+            <el-table-column prop="type" label="类型" width="70">
               <template #default="scope">
                 <span>{{ scope.row.type === 'd' ? '目录' : '文件' }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="modifyTime" label="修改时间" width="120">
+            <el-table-column prop="modifyTime" label="修改时间" width="90">
               <template #default="scope">
                 <span>{{ formatTime(scope.row.modifyTime) }}</span>
               </template>
@@ -120,7 +135,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, nextTick } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { Refresh, Upload, Folder, Document } from '@element-plus/icons-vue';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import codeEdit from '@/components/codeEdit/index.vue';
@@ -129,21 +144,7 @@ import { SourceType, useDownloadStore } from '@renderer/stores/download';
 import type { Param } from '@/types/indexApi.d.ts';
 import type { FileManagerTypes } from '@/types/typeTeam/file-manager.d.ts';
 const downloadStore = useDownloadStore(); // 下载管理
-interface FileItem {
-  name: string;
-  type: string; // 'd' for directory, '-' for file
-  size: number;
-  modifyTime: number;
-  accessTime: number;
-  rights: {
-    user: string;
-    group: string;
-    other: string;
-  };
-  owner: number;
-  group: number;
-  longname: string;
-}
+type FileItem = FileManagerTypes.FileItem;
 
 interface Props {
   terminalRef?: any; // 终端组件引用，用于发送命令
@@ -201,6 +202,9 @@ const handleDownload = (file: FileItem) => {
 // 响应式数据
 const currentPath = ref<string>('/home');
 const fileList = ref<FileItem[]>([]);
+const selectedItems = ref<FileItem[]>([]);
+const hasSelection = computed(() => selectedItems.value.length > 0);
+const fileTableRef = ref<{ clearSelection: () => void } | null>(null);
 const pathLoading = ref(false);
 const fileListLoading = ref(false);
 const uploadDialogRef = ref();
@@ -284,6 +288,71 @@ const confirmCreate = async (): Promise<void> => {
     ElMessage.error('创建失败');
   } finally {
     createLoading.value = false;
+  }
+};
+
+// 选择列：控制可选行（不可选择 .. 返回项）
+const selectableRow = (row: FileItem) => row.name !== '..';
+
+// 表格选择变化
+const handleSelectionChange = (selection: FileItem[]) => {
+  selectedItems.value = selection;
+};
+
+// 批量删除选中项
+const handleBatchDelete = async () => {
+  if (!hasSelection.value) return;
+
+  const isCloudHost = props.serverData?.id?.includes('host_');
+  const isServer = props.serverData?.id?.includes('server_');
+
+  // 计算路径前缀
+  const basePath = currentPath.value.endsWith('/') ? currentPath.value : `${currentPath.value}/`;
+  const paths = selectedItems.value.filter(item => item.name !== '..').map(item => `${basePath}${item.name}`);
+
+  if (paths.length === 0) return;
+
+  const hasDir = selectedItems.value.some(item => item.type === 'd');
+
+  try {
+    await ElMessageBox.confirm('确定删除选中的文件/目录？此操作不可撤销。', '批量删除', {
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+
+    if (isServer) {
+      const hostId: FileManagerTypes.HostId = String(props.serverData.id).replace('server_', '');
+      const payload: FileManagerTypes.DeletePathsRequest = {
+        host_id: hostId,
+        paths,
+        recursive: hasDir,
+      };
+      await host.deletePaths(payload);
+    } else if (isCloudHost) {
+      const instanceId: FileManagerTypes.InstanceId = props.serverData?.instance_id;
+      const payload: FileManagerTypes.Ec2DeletePathsRequest = {
+        instanceId,
+        paths,
+        recursive: hasDir,
+      };
+      await ec2instance.deleteFileOrDir(payload);
+    } else {
+      ElMessage.warning('不支持的服务器类型，无法删除');
+      return;
+    }
+
+    ElMessage.success('删除成功');
+    // 刷新文件列表并清理选择
+    getFileList();
+    fileTableRef.value?.clearSelection();
+    selectedItems.value = [];
+  } catch (error) {
+    // 用户取消或删除失败
+    if ((error as { message?: string }).message) {
+      console.error('删除失败:', error);
+      ElMessage.error('删除失败');
+    }
   }
 };
 
@@ -899,7 +968,7 @@ defineExpose({
     }
   }
 
-  .file-list-section {
+.file-list-section {
     height: calc(100% - 160px);
     .file-table {
       max-height: 100%;
@@ -952,6 +1021,21 @@ defineExpose({
       color: #999;
     }
   }
+}
+
+/* 批量删除按钮状态样式：未选择浅色，有选择深色 */
+.batch-delete-btn {
+  margin-left: auto;
+}
+.batch-delete-btn.inactive {
+  background-color: #fbc4c4 !important; /* 浅色红 */
+  border-color: #fbc4c4 !important;
+  color: #ffffff !important;
+}
+.batch-delete-btn.active {
+  background-color: #f56c6c !important; /* 深色红 */
+  border-color: #f56c6c !important;
+  color: #ffffff !important;
 }
 
 // 深色主题下的Element Plus组件样式覆盖
