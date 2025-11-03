@@ -76,6 +76,14 @@ app.commandLine.appendSwitch('--ignore-ssl-errors');
 app.commandLine.appendSwitch('--ignore-certificate-errors-spki-list');
 app.commandLine.appendSwitch('--disable-web-security');
 
+// GPU渲染配置 - 启用D3D11 WARP
+app.commandLine.appendSwitch('--use-angle', 'd3d11');
+app.commandLine.appendSwitch('--use-gl', 'angle');
+app.commandLine.appendSwitch('--disable-gpu-sandbox');
+app.commandLine.appendSwitch('--enable-gpu-rasterization');
+app.commandLine.appendSwitch('--disable-gpu-process-crash-limit');
+app.commandLine.appendSwitch('--disable-disk-cache');
+
 // 处理证书错误事件
 app.on('certificate-error', (event, webContents, url, error, certificate, callback) => {
   // 在生产环境中，你可能想要更严格的证书验证

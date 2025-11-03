@@ -186,6 +186,12 @@ defineExpose({
           <el-input v-model="serverData.email" placeholder="请输入邮箱" />
         </el-form-item>
       </div>
+      <div class="form-warp">
+        <span class="form-title">备注</span>
+        <el-form-item>
+          <el-input v-model="serverData.remark" placeholder="请输入备注" />
+        </el-form-item>
+      </div>
       <template #footer>
         <el-button @click="drawer = false">取消</el-button>
         <el-button type="primary" @click="handleConfirm">确定</el-button>

@@ -295,12 +295,12 @@ create_docker_compose() {
     sudo chown $CURRENT_USER:$CURRENT_USER "$COMPOSE_DIR"
     cd "$COMPOSE_DIR"
 
-    local IMAGE_PREFIX="${IMAGE_PREFIX:-docker.1ms.run/}"
+    #local IMAGE_PREFIX="${IMAGE_PREFIX:-docker.1ms.run/}"
 
     cat > docker-compose.yml << EOF
 services:
   postgres:
-    image: ${IMAGE_PREFIX}postgres:15
+    image: postgres:15
     container_name: postgres_db
     restart: unless-stopped
     environment:
@@ -316,7 +316,7 @@ services:
       - app-network
 
   redis:
-    image: ${IMAGE_PREFIX}redis:7-alpine
+    image: redis:7-alpine
     container_name: redis_cache
     restart: unless-stopped
     command: redis-server --requirepass $PASSWORD --appendonly yes
@@ -328,7 +328,7 @@ services:
       - app-network
 
   rustfs:
-    image: ${IMAGE_PREFIX}rustfs/rustfs:latest
+    image:  rustfs/rustfs:latest
     container_name: rustfs
     restart: unless-stopped
     ports:
@@ -468,43 +468,49 @@ check_docker_services() {
         return 1
     fi
 
-    log_info "检查 Docker 服务状态..."
-    cd "$COMPOSE_DIR"
+    log_info "检查 Docker 服务状态...是否启动"
+    cd "$COMPOSE_DIR" || { log_error "无法进入目录 $COMPOSE_DIR"; return 1; }
 
     sleep 5
 
-    local services_status=$(sudo docker-compose ps 2>/dev/null)
+    local services_status
+    services_status=$(sudo docker-compose ps 2>/dev/null)
 
-    if echo "$services_status" | grep -q "postgres.*Up"; then
-        log_info "PostgreSQL 服务运行正常"
-    else
-        log_error "PostgreSQL 服务未正常运行"
+    if ! echo "$services_status" | grep -q "postgres.*Up"; then
+        log_error "PostgreSQL 服务未正常运行，请检查镜像是否下载以及容器启动日志"
+        return 1
     fi
+    log_info "PostgreSQL 服务运行正常"
 
-    if echo "$services_status" | grep -q "redis.*Up"; then
-        log_info "Redis 服务运行正常"
-    else
-        log_error "Redis 服务未正常运行"
+    if ! echo "$services_status" | grep -q "redis.*Up"; then
+        log_error "Redis 服务未正常运行，请检查镜像是否下载以及容器启动日志"
+        return 1
     fi
+    log_info "Redis 服务运行正常"
 
-    if echo "$services_status" | grep -q "rustfs.*Up"; then
-        log_info "RustFS 服务运行正常"
-    else
-        log_error "RustFS 服务未正常运行"
+    if ! echo "$services_status" | grep -q "rustfs.*Up"; then
+        log_error "RustFS 服务未正常运行，请检查镜像是否下载以及容器启动日志"
+        return 1
     fi
+    log_info "RustFS 服务运行正常"
 
-    if echo "$services_status" | grep -q "openobserve.*Up"; then
-        log_info "OpenObserve 服务运行正常"
-    else
-        log_error "OpenObserve 服务未正常运行"
+    if ! echo "$services_status" | grep -q "openobserve.*Up"; then
+        log_error "OpenObserve 服务未正常运行，请检查镜像是否下载以及容器启动日志"
+        return 1
     fi
+    log_info "OpenObserve 服务运行正常"
 
-    if echo "$services_status" | grep -q "rainbond.*Up"; then
-        log_info "rainbond 服务运行正常"
-    else
-        log_error "rainbond 服务未正常运行"
+    if ! echo "$services_status" | grep -q "rainbond.*Up"; then
+        log_error "rainbond 服务未正常运行，请检查镜像是否下载以及容器启动日志"
+        return 1
     fi
+    log_info "rainbond 服务运行正常"
+
+    log_info "所有 Docker 服务均已启动"
+    return 0
 }
+
+
 
 # 安装 Node.js 和相关工具
 install_nodejs() {
@@ -599,28 +605,6 @@ show_deployment_info() {
     echo "================================================"
     echo "           部署完成！服务信息如下："
     echo "================================================"
-    echo "PostgreSQL:"
-    echo "  Host: localhost:5432"
-    echo "  Database: fast_op"
-    echo "  Username: postgres"
-    echo "  Password: $PASSWORD"
-    echo ""
-    echo "Redis:"
-    echo "  Host: localhost:6379"
-    echo "  Password: $PASSWORD"
-    echo ""
-    echo "RustFS:"
-    echo "  Host: localhost:9000"
-    echo "  Access Key: admin"
-    echo "  Secret Key: $PASSWORD"
-    echo ""
-    echo "OpenObserve:"
-    echo "  Host: localhost:5080"
-    echo "  Email: root@example.com"
-    echo "  Password: $PASSWORD"
-    echo ""
-    echo "数据存储:"
-    echo "  Docker 数据卷位置: $COMPOSE_DIR"
     echo ""
     echo "当前用户: $CURRENT_USER"
     echo "Docker 状态: $(command -v docker >/dev/null 2>&1 && echo '已安装' || echo '未安装')"
@@ -648,8 +632,7 @@ main() {
     #show_deployment_info
 
     log_info "所有部署操作完成！"
-    log_info "OpenObserve 访问地址: http://localhost:5080"
-    log_info "RustFS 访问地址: http://localhost:9000"
+    log_info "访问地址: https://localhost:40003"
 
     if command -v docker >/dev/null 2>&1; then
         log_warning "请执行以下命令使 docker 组权限生效:"
@@ -660,5 +643,4 @@ main() {
 }
 
 main "$@"
-
 

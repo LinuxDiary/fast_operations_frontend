@@ -125,7 +125,7 @@
         </div>
 
         <div class="panel-content">
-          <el-tabs v-model="activeTab" class="script-log-tabs">
+          <el-tabs v-model="activeTab" class="script-log-tabs" @tab-change="handleTabsChange">
             <el-tab-pane label="初始化脚本" name="script"> </el-tab-pane>
             <el-tab-pane label="更新脚本" name="update"> </el-tab-pane>
             <!-- 执行日志Tab -->
@@ -180,6 +180,7 @@
                 type="primary"
                 size="small"
                 :disabled="!canConnect || terminalConnected"
+                :loading="linkLoading"
               >
                 {{ terminalConnected ? '已连接' : '连接终端' }}
               </el-button>
@@ -204,7 +205,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick, onUnmounted, watch, reactive } from 'vue';
+import { ref, computed, onMounted, nextTick, onUnmounted, watch, useTemplateRef } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import codeEdit from '@/components/codeEdit/index.vue';
 import WindowControls from '@/components/WindowControls/index.vue';
@@ -245,8 +246,17 @@ const resizeHandler = ref<(() => void) | null>(null);
 // 引用
 const codeEditRef = ref();
 const logContainer = ref();
-const terminalElement = ref<HTMLElement | null>(null);
-
+const terminalElement = useTemplateRef<HTMLDivElement>('terminalElement');
+const handleTabsChange = e => {
+  if (e === 'terminal' && !terminal.value) {
+    // if(terminalConnected.value){
+    //   disconnectTerminal();
+    // }
+    nextTick(() => {
+      initTerminal();
+    });
+  }
+};
 // 计算属性
 const canExecute = computed(() => {
   return (
@@ -662,7 +672,7 @@ const initTerminal = () => {
   // 监听窗口大小变化
   window.addEventListener('resize', resizeHandler.value);
 };
-
+const linkLoading = ref(false);
 // 连接终端
 const connectTerminal = async () => {
   if (!canConnect.value) {
@@ -676,60 +686,46 @@ const connectTerminal = async () => {
       window.electronAPI.removeTerminalListeners();
     }
 
-    // 终端应该已经在组件挂载时初始化了
-    if (!terminal.value) {
-      console.warn('终端未初始化，这不应该发生');
-      return;
-    }
-
-    if (window.electronAPI) {
-      // 创建SSH连接配置
-      const plainServerConfig = {
-        host: serverConfig.value.host,
-        port: serverConfig.value.port,
-        username: serverConfig.value.username,
-        authType: serverConfig.value.authType,
-        password: serverConfig.value.password,
-        keyFile: serverConfig.value.keyFile,
-      };
-
-      const result = await window.electronAPI.connectTerminal(plainServerConfig);
-
-      if (result.success) {
-        terminalConnected.value = true;
-        terminal.value?.writeln('\r\n\x1b[32m已连接到服务器\x1b[0m');
-        terminal.value?.writeln(`\x1b[36m${serverConfig.value.username}@${serverConfig.value.host}\x1b[0m`);
-
-        // 只在第一次连接时绑定数据处理器
-        if (!terminalDataHandler.value) {
-          terminalDataHandler.value = (data: string) => {
-            if (window.electronAPI && terminalConnected.value) {
-              window.electronAPI.sendTerminalData(data);
-            }
-          };
-
-          // 监听终端输入
-          terminal.value?.onData(terminalDataHandler.value);
-        }
-
-        // 监听服务器输出
-        if (window.electronAPI.onTerminalData) {
-          window.electronAPI.onTerminalData((data: string) => {
-            terminal.value?.write(data);
-          });
-        }
-
-        ElMessage.success('终端连接成功');
-      } else {
-        ElMessage.error(`连接失败: ${result.error}`);
-      }
-    } else {
-      // 浏览器环境模拟
+    // 创建SSH连接配置
+    const plainServerConfig = {
+      host: serverConfig.value.host,
+      port: serverConfig.value.port,
+      username: serverConfig.value.username,
+      authType: serverConfig.value.authType,
+      password: serverConfig.value.password,
+      keyFile: serverConfig.value.keyFile,
+    };
+    linkLoading.value = true;
+    const result = await window.electronAPI.connectTerminal(plainServerConfig);
+    if (result.success) {
       terminalConnected.value = true;
-      terminal.value?.writeln('\r\n\x1b[33m模拟终端连接（浏览器环境）\x1b[0m');
+      terminal.value?.writeln('\r\n\x1b[32m已连接到服务器\x1b[0m');
       terminal.value?.writeln(`\x1b[36m${serverConfig.value.username}@${serverConfig.value.host}\x1b[0m`);
-      ElMessage.success('模拟终端连接成功');
+
+      // 只在第一次连接时绑定数据处理器
+      if (!terminalDataHandler.value) {
+        terminalDataHandler.value = (data: string) => {
+          if (window.electronAPI && terminalConnected.value) {
+            window.electronAPI.sendTerminalData(data);
+          }
+        };
+
+        // 监听终端输入
+        terminal.value?.onData(terminalDataHandler.value);
+      }
+
+      // 监听服务器输出
+      if (window.electronAPI.onTerminalData) {
+        window.electronAPI.onTerminalData((data: string) => {
+          terminal.value?.write(data);
+        });
+      }
+
+      ElMessage.success('终端连接成功');
+    } else {
+      ElMessage.error(`连接失败: ${result.error}`);
     }
+    linkLoading.value = false;
   } catch (error) {
     console.error('连接终端失败:', error);
     ElMessage.error('连接终端失败');
@@ -784,8 +780,6 @@ const resetServerConfig = async () => {
 
 // 组件挂载时初始化
 onMounted(async () => {
-  // 初始化终端（只初始化一次）
-  initTerminal();
   loadDefaultScript();
 
   // 设置默认应用文件路径（如果store中没有配置）
@@ -809,9 +803,11 @@ onMounted(async () => {
       if (res?.success) {
         addLog('应用程序包下载完成，已替换默认包', 'success');
         const latestPath = await window.electronAPI.getDefaultAppPath();
-        setTimeout(() => {
-          activeTab.value = 'script';
-        }, 1000);
+        if (activeTab.value === 'log') {
+          setTimeout(() => {
+            activeTab.value = 'script';
+          }, 1000);
+        }
         if (latestPath) {
           serverConfigStore.updateConfig({ appFile: latestPath });
         }
@@ -824,15 +820,15 @@ onMounted(async () => {
     addLog('下载应用程序包失败', 'error');
   }
 
-  // 监听配置变化并自动保存（排除密码字段）
-  watch(
-    () => serverConfig,
-    () => {
-      serverConfigStore.saveConfig();
-    },
-    { deep: true }
-  );
 });
+// 监听配置变化并自动保存（排除密码字段）
+watch(
+  () => serverConfig,
+  () => {
+    serverConfigStore.saveConfig();
+  },
+  { deep: true }
+);
 
 // 组件卸载时清理
 onUnmounted(() => {
@@ -871,7 +867,7 @@ onUnmounted(() => {
   display: flex;
   justify-content: end;
   background-color: #fff;
-      border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid #e0e0e0;
   .window-title {
     line-height: 58px;
     font-size: 14px;
@@ -1116,9 +1112,9 @@ onUnmounted(() => {
     }
   }
 }
-.terminal-tab{
+.terminal-tab {
   display: flex;
-  flex:1;
+  flex: 1;
   flex-direction: column;
 }
 .terminal-actions {
