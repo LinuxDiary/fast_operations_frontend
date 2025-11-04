@@ -5,4 +5,4 @@ interface DeepLinkPayload {
   query: Record<string, string>;
 }
 
-export {};
+export { DeepLinkPayload };

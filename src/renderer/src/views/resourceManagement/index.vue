@@ -370,6 +370,10 @@ import img_txt from '@/assets/img/resource/txt.svg';
 import img_yaml from '@/assets/img/resource/yaml.svg';
 import { routeInterceptor } from '@/utils/routeInterceptor';
 import { isValidHttpUrl } from '@/utils/url';
+import type { DeepLinkPayload } from '@/types/deeplink';
+import request from '@/api/request';
+import { toFormUrlEncoded } from '@/utils/form';
+import type { OAuthTokenRequestParams, OAuthTokenResponse } from '@/types/oauth';
 const getFileTypeIcon = (fileType: string): string => {
   const typeMap: { [key: string]: string } = {
     ini: img_ini,
@@ -1108,6 +1112,40 @@ function handleDeepLink(payload: DeepLinkPayload): void {
     const code = payload.query?.code || '';
     if (code) {
       console.log('[GitLab OAuth] code:', code);
+
+      // 仅考虑 Electron 环境：组装参数并请求令牌
+      const APP_ID = projectLinkForm.clientId.trim();
+      const REDIRECT_URI = 'fastops://oauth/gitlab';
+      const CODE_VERIFIER = 'CODE_VERIFIER';
+
+      const paramsObj: OAuthTokenRequestParams = {
+        client_id: APP_ID,
+        code,
+        grant_type: 'authorization_code',
+        redirect_uri: REDIRECT_URI,
+        code_verifier: CODE_VERIFIER,
+        client_secret: 'gloas-47601f51dfc0c4a9defad0d4006c9351bbf0a159b068b8542d9c7212eae3fd61',
+      };
+
+      const parameters = toFormUrlEncoded(paramsObj);
+
+      // 使用通用请求客户端发起 POST 请求，并打印结果
+      // 动态使用用户输入的 GitLab 地址
+      const base = projectLinkForm.gitlabUrl.trim().replace(/\/+$/, '');
+      const tokenUrl = `${base}/oauth/token`;
+      request
+        .post(tokenUrl, parameters, {
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            token: '',
+          },
+        })
+        .then((data: OAuthTokenResponse) => {
+          console.log('[GitLab OAuth] token response:', data);
+        })
+        .catch((err: unknown) => {
+          console.warn('[GitLab OAuth] token request failed:', err);
+        });
     }
   }
 }
