@@ -1,10 +1,63 @@
-import { app, BrowserWindow, Menu, ipcMain, shell, dialog, screen } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, shell, dialog, screen, protocol, net } from 'electron';
+// 移除重复导入，已在文件顶部导入 path 与 pathToFileURL
 
 // 判断是否为开发环境
 const isDev = process.env.NODE_ENV === 'development';
 
 // 开发服务器端口配置
 const DEV_SERVER_PORT = process.env.VITE_DEV_SERVER_PORT || 8089;
+
+// 在开发环境中统一 userData 路径和 AppUserModelId，确保不同启动方式共享同一锁
+const APP_USER_MODEL_ID = 'com.fastops.desktop';
+try {
+  // 统一 Windows AppUserModelId（仅影响通知和任务栏分组，不改变生产配置）
+  if (process.platform === 'win32') {
+    app.setAppUserModelId(APP_USER_MODEL_ID);
+  }
+  // 强制统一 userData 路径（所有环境），确保所有启动方式共享同一单实例锁
+  const installedProductNameDir = '快速运维';
+  app.setPath('userData', require('path').join(app.getPath('appData'), installedProductNameDir));
+  // 记录关键路径与锁信息，便于排查双实例问题
+  const userDataPath = app.getPath('userData');
+  const exePath = process.execPath;
+  console.log('[single-instance] userData:', userDataPath);
+  console.log('[single-instance] execPath:', exePath);
+} catch (e) {
+  console.warn('未能统一 userData 或 AppUserModelId:', (e as Error).message);
+}
+
+// 单实例锁：必须尽早设置，防止第二实例创建窗口
+let mainWindow: BrowserWindow | null;
+const gotEarlyLock = app.requestSingleInstanceLock();
+if (!gotEarlyLock) {
+  app.quit();
+  // 确保第二实例立刻退出，不再注册任何事件或创建窗口
+  process.exit(0);
+} else {
+  app.on('second-instance', (event, argv) => {
+    // 若存在主窗口，聚焦主窗口；否则尝试聚焦任意已存在窗口
+    const allWindows = BrowserWindow.getAllWindows();
+    const targetWin = mainWindow ?? (allWindows.length > 0 ? allWindows[0] : null);
+    if (targetWin) {
+      if (targetWin.isMinimized()) targetWin.restore();
+      targetWin.focus();
+
+      try {
+        // 提取并派发深链接（fastops://...）
+        const linkArg = argv.find(a => typeof a === 'string' && a.startsWith('fastops://')) || null;
+        if (linkArg) {
+          const u = new URL(linkArg);
+          const query: Record<string, string> = {};
+          for (const [k, v] of u.searchParams.entries()) query[k] = v;
+          const payload = { url: linkArg, path: `${u.hostname}${u.pathname}`, query };
+          targetWin.webContents.send('deep-link', payload);
+        }
+      } catch (e) {
+        console.warn('处理第二实例深链接失败:', e);
+      }
+    }
+  });
+}
 
 // 主进程热重载功能
 if (isDev) {
@@ -55,21 +108,22 @@ if (isDev) {
 }
 import AutoUpdaterManager from './autoUpdater';
 
-
 import { HttpsProxyAgent } from 'https-proxy-agent';
 import { HttpProxyAgent } from 'http-proxy-agent';
 import https from 'https';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { pathToFileURL } from 'url';
 
 import { Client, ClientChannel } from 'ssh2';
 import SftpClient from 'ssh2-sftp-client';
 import os from 'os';
 import { Worker } from 'node:worker_threads';
+import { ensureDevProtocolRegistration } from './utils/protocol';
 // 创建自动更新管理器实例
 const autoUpdaterManager = new AutoUpdaterManager();
-autoUpdaterManager.checkForUpdates()
+autoUpdaterManager.checkForUpdates();
 // 忽略证书错误（用于开发和测试环境）
 app.commandLine.appendSwitch('--ignore-certificate-errors');
 app.commandLine.appendSwitch('--ignore-ssl-errors');
@@ -91,9 +145,7 @@ app.on('certificate-error', (event, webContents, url, error, certificate, callba
   event.preventDefault();
   callback(true);
 });
-// 保持对窗口对象的全局引用，如果不这么做的话，当JavaScript对象被
-// 垃圾回收的时候，窗口会被自动地关闭
-let mainWindow;
+// 保持对窗口对象的全局引用（已在文件顶部进行了类型声明）
 
 // 屏幕尺寸和窗口尺寸配置
 interface WindowSizeConfig {
@@ -558,7 +610,7 @@ function createWindow(): void {
   windowManager.mainWindow = mainWindow;
 
   // 当主窗口即将关闭时，先关闭所有子窗口
-  mainWindow.on('close', (event) => {
+  mainWindow.on('close', event => {
     console.log('主窗口即将关闭，开始关闭所有子窗口...');
 
     // 关闭所有子窗口
@@ -584,6 +636,18 @@ function createWindow(): void {
 // Electron 会在初始化后并准备创建浏览器窗口时，调用这个函数
 app.whenReady().then(async () => {
   // 检查并处理更新
+  // 注册系统层协议处理程序
+  try {
+    if (process.defaultApp) {
+      ensureDevProtocolRegistration();
+    } else {
+      app.setAsDefaultProtocolClient('fastops');
+      console.log('[fastops] 安装版注册结果:', app.isDefaultProtocolClient('fastops'));
+    }
+  } catch (e) {
+    console.error('注册 fastops 协议处理程序失败:', e);
+  }
+
   createWindow();
 
   // 在 macOS 上，当点击 dock 图标并且没有其他窗口打开的时候，
@@ -612,6 +676,14 @@ app.on('window-all-closed', async () => {
 
 // 设置应用菜单
 app.whenReady().then(() => {
+  // 注册自定义协议 fastops://
+  protocol.handle('fastops', request => {
+    const filePath = request.url.slice('fastops://'.length);
+    const fileUrl = pathToFileURL(path.join(__dirname, filePath)).toString();
+    console.log(fileUrl, 'fileUrl');
+
+    return net.fetch(fileUrl);
+  });
   // 创建菜单模板
   const template = [
     {
@@ -676,20 +748,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(menu);
 });
 
-// 防止应用被多次启动
-const gotTheLock = app.requestSingleInstanceLock();
-
-if (!gotTheLock) {
-  app.quit();
-} else {
-  app.on('second-instance', () => {
-    // 当运行第二个实例时，将会聚焦到 mainWindow 这个窗口
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
-    }
-  });
-}
+// 单实例锁已在文件头部设置并处理，此处移除重复逻辑
 
 // 设置应用名称
 app.setName('快速运维');
@@ -833,7 +892,7 @@ ipcMain.handle('close-all-child-windows', async () => {
 });
 
 // 处理登录过期事件
-ipcMain.on('login-expired', (event) => {
+ipcMain.on('login-expired', event => {
   console.log('收到登录过期通知，开始处理...');
 
   try {
@@ -1449,11 +1508,26 @@ ipcMain.handle('open-file-folder', async (event, data) => {
 // 重启应用
 ipcMain.handle('restart-app', async () => {
   try {
-      app.relaunch();
-      app.quit();
-      return { success: true };
+    app.relaunch();
+    app.quit();
+    return { success: true };
   } catch (error: unknown) {
     console.error('重启应用失败:', error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
+// 打开外部链接
+ipcMain.handle('open-external', async (_event: Electron.IpcMainInvokeEvent, url: string) => {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { success: false, error: '仅允许 http/https 协议的外部链接' };
+    }
+    await shell.openExternal(url);
+    return { success: true };
+  } catch (error: unknown) {
+    console.error('打开外部链接失败:', error);
     return { success: false, error: (error as Error).message };
   }
 });
@@ -1588,7 +1662,9 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
     const path = await import('path');
 
     // 使用自定义URL或默认URL
-    const downloadUrl = customUrl || 'https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX';
+    const downloadUrl =
+      customUrl ||
+      'https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX';
 
     // 目标路径改为用户数据目录，避免 Program Files 写入权限问题
     const targetPath: string = path.join(app.getPath('userData'), 'dist.zip');
@@ -1596,7 +1672,7 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
     // 优先尝试使用打包后的 worker 文件；若不存在，则使用内联 eval Worker，避免路径问题
     const workerScript = path.join(__dirname, 'workers', 'downloadAppWorker.js');
 
-    const result = await new Promise<{ success: boolean; path?: string; error?: string }>(async (resolve) => {
+    const result = await new Promise<{ success: boolean; path?: string; error?: string }>(async resolve => {
       const fs = await import('fs');
       if (fs.existsSync(workerScript)) {
         const worker = new Worker(workerScript, { workerData: { downloadUrl, targetPath } });
@@ -1607,8 +1683,8 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
             resolve({ success: false, error: msg.error });
           }
         });
-        worker.on('error', (err) => resolve({ success: false, error: err.message }));
-        worker.on('exit', (code) => {
+        worker.on('error', err => resolve({ success: false, error: err.message }));
+        worker.on('exit', code => {
           if (code !== 0) resolve({ success: false, error: `Worker exited with code ${code}` });
         });
       } else {
@@ -1637,7 +1713,9 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
                 if (code === 'EXDEV' || code === 'EPERM' || code === 'EACCES') {
                   // 跨设备或权限不足时，回退为复制+删除
                   fs.copyFileSync(src, dest);
-                  try { fs.unlinkSync(src); } catch {}
+                  try {
+                    fs.unlinkSync(src);
+                  } catch {}
                 } else {
                   throw err;
                 }
@@ -1690,12 +1768,18 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
             zip.addLocalFolder(tmpExtractDir);
             zip.writeZip(tmpZipPath);
 
-            try { if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath); } catch {}
+            try {
+              if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath);
+            } catch {}
             ensureDir(targetPath);
             moveFileSafe(tmpZipPath, targetPath);
 
-            try { fs.unlinkSync(tmpDownloadPath); } catch {}
-            try { fs.rmSync(tmpExtractDir, { recursive: true, force: true }); } catch {}
+            try {
+              fs.unlinkSync(tmpDownloadPath);
+            } catch {}
+            try {
+              fs.rmSync(tmpExtractDir, { recursive: true, force: true });
+            } catch {}
 
             resolve({ success: true, path: targetPath });
           } catch (err: any) {
@@ -2273,3 +2357,15 @@ app.commandLine.appendSwitch('--allow-running-insecure-content');
 if (isDev) {
   app.commandLine.appendSwitch('--disable-features=VizDisplayCompositor');
 }
+// 使 fastops:// 成为受信任的标准协议，允许 renderer 使用 fetch 等 API
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'fastops',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+    },
+  },
+]);

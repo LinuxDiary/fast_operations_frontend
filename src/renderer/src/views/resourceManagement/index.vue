@@ -38,6 +38,7 @@
             <el-button type="warning" v-else @click="isSelect = false">取消</el-button>
             <el-button type="danger" v-if="isSelect" @click="delobj">删除</el-button>
             <el-button type="primary" v-if="!isSelect" @click="handleKey">上传文件</el-button>
+            <el-button type="primary" @click="openProjectLinkDialog">项目链接</el-button>
           </div>
         </el-col>
         <el-col style="text-align: right" v-if="isSelect">
@@ -327,9 +328,27 @@
   />
 
   <AddResource ref="editAccountRef" @close="getCloseCallBack"></AddResource>
+
+  <!-- 项目链接弹窗 -->
+  <el-dialog v-model="projectLinkDialogVisible" title="项目链接" width="500px">
+    <el-form label-width="120px">
+      <el-form-item label="gitlab仓库地址">
+        <el-input v-model="projectLinkForm.gitlabUrl" placeholder="请输入 GitLab 仓库地址" clearable />
+      </el-form-item>
+      <el-form-item label="client_id">
+        <el-input v-model="projectLinkForm.clientId" placeholder="请输入 client_id" clearable />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="projectLinkDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitProjectLink">确定</el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 <script lang="ts" setup>
-import { ref, reactive, onMounted, computed, watch, nextTick } from 'vue';
+import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } from 'vue';
 import Masonry from 'masonry-layout';
 import { Select } from '@element-plus/icons-vue';
 import { ElMessageBox, ElMessage, ElTooltip } from 'element-plus';
@@ -350,6 +369,7 @@ import img_shell from '@/assets/img/resource/shell.svg';
 import img_txt from '@/assets/img/resource/txt.svg';
 import img_yaml from '@/assets/img/resource/yaml.svg';
 import { routeInterceptor } from '@/utils/routeInterceptor';
+import { isValidHttpUrl } from '@/utils/url';
 const getFileTypeIcon = (fileType: string): string => {
   const typeMap: { [key: string]: string } = {
     ini: img_ini,
@@ -390,6 +410,58 @@ const query = reactive({
   // key: '',
   // total: 0,
 });
+
+// 项目链接弹窗状态与表单
+const projectLinkDialogVisible = ref<boolean>(false);
+const projectLinkForm = reactive<ProjectLinkForm>({ gitlabUrl: '', clientId: '' });
+const openProjectLinkDialog = (): void => {
+  projectLinkDialogVisible.value = true;
+};
+const submitProjectLink = (): void => {
+  const gitlabUrl = projectLinkForm.gitlabUrl.trim();
+  const clientId = projectLinkForm.clientId.trim();
+
+  if (!gitlabUrl) {
+    ElMessage.warning('请输入gitlab仓库地址');
+    return;
+  }
+  if (!isValidHttpUrl(gitlabUrl)) {
+    ElMessage.warning('请输入合法的HTTP/HTTPS地址');
+    return;
+  }
+  if (!clientId) {
+    ElMessage.warning('请输入client_id');
+    return;
+  }
+
+  try {
+    // 在基础地址后追加 /oauth/authorize
+    const base = gitlabUrl.replace(/\/+$/, '');
+    const authBase = `${base}/oauth/authorize`;
+    const authUrl = new URL(authBase);
+    const state = Math.random().toString(36).substring(2);
+    authUrl.searchParams.set('client_id', clientId);
+    authUrl.searchParams.set('redirect_uri', 'fastops://oauth/gitlab');
+    authUrl.searchParams.set('response_type', 'code');
+    authUrl.searchParams.set('state', state);
+    authUrl.searchParams.set('scope', 'read_api');
+    authUrl.searchParams.set('code_challenge', 'CODE_CHALLENGE');
+    authUrl.searchParams.set('code_challenge_method', 'S256');
+
+    // 仅考虑Electron环境，使用preload暴露的安全API
+    if (window.electronAPI && window.electronAPI.openExternal) {
+      console.log(authUrl.toString());
+
+      window.electronAPI.openExternal(authUrl.toString());
+      projectLinkDialogVisible.value = false;
+    } else {
+      ElMessage.error('Electron环境未检测到，无法打开外部链接');
+    }
+  } catch (error) {
+    console.error('构造跳转链接失败:', error);
+    ElMessage.error('构造跳转链接失败，请检查输入');
+  }
+};
 
 // 下载进度相关状态 - 改为基于文件ID的映射
 const downloadProgress = ref<
@@ -1029,6 +1101,32 @@ watch(
     }
   }
 );
+
+// Deep Link 监听：打印 GitLab OAuth code
+function handleDeepLink(payload: DeepLinkPayload): void {
+  if (payload.path === 'oauth/gitlab') {
+    const code = payload.query?.code || '';
+    if (code) {
+      console.log('[GitLab OAuth] code:', code);
+    }
+  }
+}
+
+onMounted(() => {
+  if (window.electronAPI && window.electronAPI.onDeepLink) {
+    window.electronAPI.onDeepLink(handleDeepLink);
+  }
+  if (window.__DEEPLINK_LAST__) {
+    handleDeepLink(window.__DEEPLINK_LAST__);
+    window.__DEEPLINK_LAST__ = undefined;
+  }
+});
+
+onUnmounted(() => {
+  if (window.electronAPI && window.electronAPI.removeDeepLinkListener) {
+    window.electronAPI.removeDeepLinkListener();
+  }
+});
 </script>
 <style lang="scss" scoped>
 .resource_header {

@@ -130,13 +130,13 @@ try {
     },
 
     // 详情窗口相关API
-    openDetailWindow: (options) => ipcRenderer.invoke('open-detail-window', options),
+    openDetailWindow: options => ipcRenderer.invoke('open-detail-window', options),
 
     // 详情窗口间通信
-    sendDetailWindowMessage: (data) => ipcRenderer.send('detail-window-message', data),
+    sendDetailWindowMessage: data => ipcRenderer.send('detail-window-message', data),
 
     // 监听详情窗口消息
-    onDetailWindowMessage: (callback) => {
+    onDetailWindowMessage: callback => {
       ipcRenderer.on('detail-window-message', (event, data) => callback(data));
     },
 
@@ -179,13 +179,21 @@ try {
     notifyLoginExpired: () => ipcRenderer.send('login-expired'),
 
     // 监听主窗口导航到登录页的事件
-    onNavigateToLogin: (callback) => {
+    onNavigateToLogin: callback => {
       ipcRenderer.on('navigate-to-login', callback);
     },
 
     // 移除登录导航监听
     removeNavigateToLoginListener: () => {
       ipcRenderer.removeAllListeners('navigate-to-login');
+    },
+
+    // Deep Link 相关API：监听与移除
+    onDeepLink: (callback: (payload: DeepLinkPayload) => void) => {
+      ipcRenderer.on('deep-link', (_event, data: DeepLinkPayload) => callback(data));
+    },
+    removeDeepLinkListener: () => {
+      ipcRenderer.removeAllListeners('deep-link');
     },
   });
   console.log('electronAPI exposed successfully');
