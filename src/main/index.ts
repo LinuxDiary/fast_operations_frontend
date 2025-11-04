@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, ipcMain, shell, dialog, screen } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, shell, dialog, screen, protocol, net } from 'electron';
 
 // 判断是否为开发环境
 const isDev = process.env.NODE_ENV === 'development';
@@ -55,13 +55,13 @@ if (isDev) {
 }
 import AutoUpdaterManager from './autoUpdater';
 
-
 import { HttpsProxyAgent } from 'https-proxy-agent';
 import { HttpProxyAgent } from 'http-proxy-agent';
 import https from 'https';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { pathToFileURL } from 'url';
 
 import { Client, ClientChannel } from 'ssh2';
 import SftpClient from 'ssh2-sftp-client';
@@ -69,7 +69,7 @@ import os from 'os';
 import { Worker } from 'node:worker_threads';
 // 创建自动更新管理器实例
 const autoUpdaterManager = new AutoUpdaterManager();
-autoUpdaterManager.checkForUpdates()
+autoUpdaterManager.checkForUpdates();
 // 忽略证书错误（用于开发和测试环境）
 app.commandLine.appendSwitch('--ignore-certificate-errors');
 app.commandLine.appendSwitch('--ignore-ssl-errors');
@@ -550,7 +550,7 @@ function createWindow(): void {
   windowManager.mainWindow = mainWindow;
 
   // 当主窗口即将关闭时，先关闭所有子窗口
-  mainWindow.on('close', (event) => {
+  mainWindow.on('close', event => {
     console.log('主窗口即将关闭，开始关闭所有子窗口...');
 
     // 关闭所有子窗口
@@ -604,6 +604,14 @@ app.on('window-all-closed', async () => {
 
 // 设置应用菜单
 app.whenReady().then(() => {
+  // 注册自定义协议 fastops://
+  protocol.handle('fastops', request => {
+    const filePath = request.url.slice('fastops://'.length);
+    const fileUrl = pathToFileURL(path.join(__dirname, filePath)).toString();
+    console.log(fileUrl, 'fileUrl');
+
+    return net.fetch(fileUrl);
+  });
   // 创建菜单模板
   const template = [
     {
@@ -825,7 +833,7 @@ ipcMain.handle('close-all-child-windows', async () => {
 });
 
 // 处理登录过期事件
-ipcMain.on('login-expired', (event) => {
+ipcMain.on('login-expired', event => {
   console.log('收到登录过期通知，开始处理...');
 
   try {
@@ -1441,11 +1449,26 @@ ipcMain.handle('open-file-folder', async (event, data) => {
 // 重启应用
 ipcMain.handle('restart-app', async () => {
   try {
-      app.relaunch();
-      app.quit();
-      return { success: true };
+    app.relaunch();
+    app.quit();
+    return { success: true };
   } catch (error: unknown) {
     console.error('重启应用失败:', error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
+// 打开外部链接
+ipcMain.handle('open-external', async (_event: Electron.IpcMainInvokeEvent, url: string) => {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { success: false, error: '仅允许 http/https 协议的外部链接' };
+    }
+    await shell.openExternal(url);
+    return { success: true };
+  } catch (error: unknown) {
+    console.error('打开外部链接失败:', error);
     return { success: false, error: (error as Error).message };
   }
 });
@@ -1580,7 +1603,9 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
     const path = await import('path');
 
     // 使用自定义URL或默认URL
-    const downloadUrl = customUrl || 'https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX';
+    const downloadUrl =
+      customUrl ||
+      'https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX';
 
     // 目标路径改为用户数据目录，避免 Program Files 写入权限问题
     const targetPath: string = path.join(app.getPath('userData'), 'dist.zip');
@@ -1588,7 +1613,7 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
     // 优先尝试使用打包后的 worker 文件；若不存在，则使用内联 eval Worker，避免路径问题
     const workerScript = path.join(__dirname, 'workers', 'downloadAppWorker.js');
 
-    const result = await new Promise<{ success: boolean; path?: string; error?: string }>(async (resolve) => {
+    const result = await new Promise<{ success: boolean; path?: string; error?: string }>(async resolve => {
       const fs = await import('fs');
       if (fs.existsSync(workerScript)) {
         const worker = new Worker(workerScript, { workerData: { downloadUrl, targetPath } });
@@ -1599,8 +1624,8 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
             resolve({ success: false, error: msg.error });
           }
         });
-        worker.on('error', (err) => resolve({ success: false, error: err.message }));
-        worker.on('exit', (code) => {
+        worker.on('error', err => resolve({ success: false, error: err.message }));
+        worker.on('exit', code => {
           if (code !== 0) resolve({ success: false, error: `Worker exited with code ${code}` });
         });
       } else {
@@ -1629,7 +1654,9 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
                 if (code === 'EXDEV' || code === 'EPERM' || code === 'EACCES') {
                   // 跨设备或权限不足时，回退为复制+删除
                   fs.copyFileSync(src, dest);
-                  try { fs.unlinkSync(src); } catch {}
+                  try {
+                    fs.unlinkSync(src);
+                  } catch {}
                 } else {
                   throw err;
                 }
@@ -1682,12 +1709,18 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
             zip.addLocalFolder(tmpExtractDir);
             zip.writeZip(tmpZipPath);
 
-            try { if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath); } catch {}
+            try {
+              if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath);
+            } catch {}
             ensureDir(targetPath);
             moveFileSafe(tmpZipPath, targetPath);
 
-            try { fs.unlinkSync(tmpDownloadPath); } catch {}
-            try { fs.rmSync(tmpExtractDir, { recursive: true, force: true }); } catch {}
+            try {
+              fs.unlinkSync(tmpDownloadPath);
+            } catch {}
+            try {
+              fs.rmSync(tmpExtractDir, { recursive: true, force: true });
+            } catch {}
 
             resolve({ success: true, path: targetPath });
           } catch (err: any) {

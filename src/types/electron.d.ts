@@ -143,4 +143,14 @@ interface ElectronAPI {
     onUpdateError: (callback: (event: any, error: any) => void) => void;
     onDownloadProgress: (callback: (event: any, progress: any) => void) => void;
     onUpdateReadyDialog?: (callback: (event: any, data: { version: string; message: string }) => void) => void;
+
+    // 打开外部链接
+    openExternal: (url: string) => Promise<void>;
+}
+
+declare global {
+  interface Window {
+    // 通过preload暴露的API
+    electronAPI: ElectronAPI;
+  }
 }
