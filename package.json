@@ -103,6 +103,12 @@
     "directories": {
       "output": "dist-electron-new"
     },
+    "protocols": [
+      {
+        "name": "fastops",
+        "schemes": ["fastops"]
+      }
+    ],
     "files": [
       "dist/**/*",
       "out/**/*",

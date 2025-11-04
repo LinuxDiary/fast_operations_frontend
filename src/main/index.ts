@@ -67,6 +67,7 @@ import { Client, ClientChannel } from 'ssh2';
 import SftpClient from 'ssh2-sftp-client';
 import os from 'os';
 import { Worker } from 'node:worker_threads';
+import { ensureDevProtocolRegistration } from './utils/protocol';
 // 创建自动更新管理器实例
 const autoUpdaterManager = new AutoUpdaterManager();
 autoUpdaterManager.checkForUpdates();
@@ -576,6 +577,18 @@ function createWindow(): void {
 // Electron 会在初始化后并准备创建浏览器窗口时，调用这个函数
 app.whenReady().then(async () => {
   // 检查并处理更新
+  // 注册系统层协议处理程序
+  try {
+    if (process.defaultApp) {
+      ensureDevProtocolRegistration();
+    } else {
+      app.setAsDefaultProtocolClient('fastops');
+      console.log('[fastops] 安装版注册结果:', app.isDefaultProtocolClient('fastops'));
+    }
+  } catch (e) {
+    console.error('注册 fastops 协议处理程序失败:', e);
+  }
+
   createWindow();
 
   // 在 macOS 上，当点击 dock 图标并且没有其他窗口打开的时候，
@@ -2298,3 +2311,15 @@ app.commandLine.appendSwitch('--allow-running-insecure-content');
 if (isDev) {
   app.commandLine.appendSwitch('--disable-features=VizDisplayCompositor');
 }
+// 使 fastops:// 成为受信任的标准协议，允许 renderer 使用 fetch 等 API
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'fastops',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+    },
+  },
+]);

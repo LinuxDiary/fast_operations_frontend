@@ -130,13 +130,13 @@ try {
     },
 
     // 详情窗口相关API
-    openDetailWindow: (options) => ipcRenderer.invoke('open-detail-window', options),
+    openDetailWindow: options => ipcRenderer.invoke('open-detail-window', options),
 
     // 详情窗口间通信
-    sendDetailWindowMessage: (data) => ipcRenderer.send('detail-window-message', data),
+    sendDetailWindowMessage: data => ipcRenderer.send('detail-window-message', data),
 
     // 监听详情窗口消息
-    onDetailWindowMessage: (callback) => {
+    onDetailWindowMessage: callback => {
       ipcRenderer.on('detail-window-message', (event, data) => callback(data));
     },
 
@@ -179,7 +179,7 @@ try {
     notifyLoginExpired: () => ipcRenderer.send('login-expired'),
 
     // 监听主窗口导航到登录页的事件
-    onNavigateToLogin: (callback) => {
+    onNavigateToLogin: callback => {
       ipcRenderer.on('navigate-to-login', callback);
     },
 
