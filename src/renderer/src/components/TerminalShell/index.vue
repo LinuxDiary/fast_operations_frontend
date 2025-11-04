@@ -29,6 +29,14 @@ import { useUserStore } from '@/stores/user';
 import { getApiBaseUrl } from '@/utils/envManager';
 import FileManager from '@/components/FileManager/index.vue';
 import { ElMessage } from 'element-plus';
+import type {
+  TerminalSize,
+  HTMLElementWithResizeObserver,
+  ServerData,
+  SSHReadyData,
+  SSHErrorData,
+  FileUploadData,
+} from '@/types/typeTeam/sshTermain';
 import 'xterm/css/xterm.css';
 
 interface ServerInfo {
@@ -40,7 +48,7 @@ interface ServerInfo {
 
 interface Props {
   standalone?: boolean; // 是否为独立模式（用于shell页面）
-  serverData?: any; // 服务器完整数据（包含ssh_user等信息）
+  serverData?: ServerData; // 服务器完整数据（包含ssh_user等信息）
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -65,7 +73,7 @@ let isSocketConnected = false; // Socket连接状态
 let isSSHReady = false; // SSH连接就绪状态
 let hasReceivedOutput = false; // SSH输出状态标记
 let lastOutputTime = 0; // 最后输出时间
-let stabilityTimer: NodeJS.Timeout | null = null; // 稳定性定时器
+let stabilityTimer: number | null = null; // 稳定性定时器
 let isTerminalReady = false; // 终端准备状态
 
 /**
@@ -101,7 +109,7 @@ const handlePathChange = (path: string) => {
 /**
  * 处理文件上传
  */
-const handleFileUpload = async (fileData: any) => {
+const handleFileUpload = async (fileData: FileUploadData) => {
   try {
     ElMessage.info('开始上传文件...');
     // 这里可以实现文件上传逻辑
@@ -118,7 +126,7 @@ const handleFileUpload = async (fileData: any) => {
  * 打开SSH终端
  * @param serverInfo 服务器信息或完整的row数据
  */
-const open = async (serverInfo: ServerInfo | any) => {
+const open = async (serverInfo: ServerInfo) => {
   currentServer = serverInfo;
   // 检测Electron环境
   initTerminal();
@@ -480,7 +488,7 @@ const initSocket = async () => {
     // 创建独立的socket连接
 
     socket = io(`${getApiBaseUrl()}/host`, {
-      query: query as any,
+      query: query,
       autoConnect: true,
       reconnection: true,
       reconnectionAttempts: 3,
@@ -519,11 +527,19 @@ const registerSocketEvents = () => {
   });
 
   // SSH准备就绪
-  socket.on('ssh_ready', (data: any) => {
+  socket.on('ssh_ready', (data: SSHReadyData) => {
     isSSHReady = true;
     terminal!.writeln('\x1b[32m✓ SSH连接已建立\x1b[0m');
     terminal!.writeln(`\x1b[36m服务器: ${currentServer!.name || currentServer!.id}\x1b[0m`);
     terminal!.writeln('\x1b[90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\x1b[0m');
+
+    // 发送初始终端尺寸信息
+    nextTick(() => {
+      const terminalSize = getTerminalSize();
+      if (terminalSize) {
+        sendTerminalSize(terminalSize);
+      }
+    });
 
     if (data.message) {
       terminal!.write(data.message);
@@ -533,29 +549,31 @@ const registerSocketEvents = () => {
   });
 
   // SSH输出
-  socket.on('ssh_output', (data: any) => {
+  socket.on('ssh_output', (data: string) => {
     if (terminal && data) {
       terminal.write(data);
-      
+
       // 检测是否包含新的提示符，如果是则重置整行颜色
       const lines = data.split('\n');
       const lastLine = lines[lines.length - 1] || lines[lines.length - 2] || '';
-      const hasPrompt = /[\w\-\/]*[$#>]\s*$/.test(lastLine.trim()) || 
-                       /\w+@\w+.*[$#>]\s*$/.test(lastLine.trim()) ||
-                       lastLine.includes('$ ') || lastLine.includes('# ');
-      
+      const hasPrompt =
+        /[\w\-/]*[$#>]\s*$/.test(lastLine.trim()) ||
+        /\w+@\w+.*[$#>]\s*$/.test(lastLine.trim()) ||
+        lastLine.includes('$ ') ||
+        lastLine.includes('# ');
+
       // 如果检测到新的提示符，重置整行的颜色状态
-       if (hasPrompt) {
-         // 保存当前光标位置
-         terminal.write('\x1b[s');
-         // 移动到行首并重置颜色
-         terminal.write('\r\x1b[0m');
-         // 重新写入最后一行内容（已重置颜色）
-         terminal.write(lastLine);
-         // 恢复到行尾位置并确保后续输入区域颜色也被重置
-         terminal.write('\x1b[u\x1b[0m');
-       }
-      
+      if (hasPrompt) {
+        // 保存当前光标位置
+        terminal.write('\x1b[s');
+        // 移动到行首并重置颜色
+        terminal.write('\r\x1b[0m');
+        // 重新写入最后一行内容（已重置颜色）
+        terminal.write(lastLine);
+        // 恢复到行尾位置并确保后续输入区域颜色也被重置
+        terminal.write('\x1b[u\x1b[0m');
+      }
+
       if (!hasReceivedOutput) {
         hasReceivedOutput = true;
         isSSHReady = true;
@@ -566,13 +584,13 @@ const registerSocketEvents = () => {
   });
 
   // SSH错误
-  socket.on('ssh_error', (data: any) => {
+  socket.on('ssh_error', (data: SSHErrorData) => {
     terminal!.writeln(`\x1b[31m✗ SSH错误: ${data.msg}\x1b[0m`);
   });
 
   // 连接错误
-  socket.on('connect_error', (error: any) => {
-    terminal!.writeln(`\x1b[31m✗ 连接失败: ${error.message || error}\x1b[0m`);
+  socket.on('connect_error', (data: SSHErrorData) => {
+    terminal!.writeln(`\x1b[31m✗ 连接失败: ${data.msg || data}\x1b[0m`);
   });
 
   // 断开连接
@@ -955,38 +973,28 @@ const markTerminalReady = () => {
 };
 
 /**
- * 检查并执行待发送的命令（Web环境）
+ * 获取终端尺寸信息
  */
-const checkAndExecutePendingCommand = () => {
-  if (!currentServer) return;
+const getTerminalSize = (): TerminalSize | null => {
+  if (!terminal || !terminalContainer.value) return null;
 
-  // 从sessionStorage获取待发送的命令
-  const pendingCommandKey = `pending_command_${currentServer.id}`;
-  const pendingCommand = sessionStorage.getItem(pendingCommandKey);
+  const containerRect = terminalContainer.value.getBoundingClientRect();
 
-  if (pendingCommand) {
-    console.log(`发现待发送命令: ${pendingCommand}`);
+  return {
+    rows: terminal.rows,
+    cols: terminal.cols,
+    height: Math.floor(containerRect.height),
+    width: Math.floor(containerRect.width),
+  };
+};
 
-    // 延迟500ms后发送命令，确保终端完全稳定
-    setTimeout(() => {
-      const success = sendCommand(pendingCommand);
-
-      // 通知父窗口命令执行结果
-      if (window.opener) {
-        window.opener.postMessage(
-          {
-            type: 'COMMAND_EXECUTION_RESULT',
-            serverId: currentServer!.id,
-            success,
-            error: success ? undefined : '命令发送失败',
-          },
-          '*'
-        );
-      }
-
-      // 清除已发送的命令
-      sessionStorage.removeItem(pendingCommandKey);
-    }, 500);
+/**
+ * 发送终端尺寸信息到后端
+ */
+const sendTerminalSize = (size: TerminalSize) => {
+  if (socket && isSocketConnected) {
+    socket.emit('size', size);
+    console.log('发送终端尺寸:', size);
   }
 };
 
@@ -997,6 +1005,12 @@ const handleResize = () => {
     nextTick(() => {
       try {
         fitAddon.fit();
+
+        // 获取调整后的终端尺寸并发送给后端
+        const terminalSize = getTerminalSize();
+        if (terminalSize) {
+          sendTerminalSize(terminalSize);
+        }
       } catch (error) {
         console.warn('Terminal resize failed:', error);
       }
@@ -1017,7 +1031,7 @@ onMounted(() => {
     resizeObserver.observe(terminalContainer.value);
 
     // 保存 observer 引用以便清理
-    (terminalContainer.value as any)._resizeObserver = resizeObserver;
+    (terminalContainer.value as HTMLElementWithResizeObserver)._resizeObserver = resizeObserver;
   }
 });
 
@@ -1027,8 +1041,8 @@ onUnmounted(() => {
   window.removeEventListener('resize', handleResize);
 
   // 清理 ResizeObserver
-  if (terminalContainer.value && (terminalContainer.value as any)._resizeObserver) {
-    (terminalContainer.value as any)._resizeObserver.disconnect();
+  if (terminalContainer.value && (terminalContainer.value as HTMLElementWithResizeObserver)._resizeObserver) {
+    (terminalContainer.value as HTMLElementWithResizeObserver)._resizeObserver.disconnect();
   }
 
   close();
