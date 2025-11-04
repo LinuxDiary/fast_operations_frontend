@@ -280,6 +280,10 @@ interface ElectronAPI {
   // 窗口管理相关API
   closeAllChildWindows: () => Promise<CloseWindowsResult>;
   toInstall:()=>void
+
+  // Deep Link 监听
+  onDeepLink: (callback: (payload: DeepLinkPayload) => void) => void;
+  removeDeepLinkListener: () => void;
 }
 // 详情窗口配置类型
 interface DetailWindowOptions {
@@ -314,6 +318,7 @@ declare global {
   interface Window {
     electronAPI: ElectronAPI;
     __IS_ELECTRON__?: boolean;
+    __DEEPLINK_LAST__?: DeepLinkPayload;
   }
 
   // Vite环境变量

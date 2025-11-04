@@ -187,6 +187,14 @@ try {
     removeNavigateToLoginListener: () => {
       ipcRenderer.removeAllListeners('navigate-to-login');
     },
+
+    // Deep Link 相关API：监听与移除
+    onDeepLink: (callback: (payload: DeepLinkPayload) => void) => {
+      ipcRenderer.on('deep-link', (_event, data: DeepLinkPayload) => callback(data));
+    },
+    removeDeepLinkListener: () => {
+      ipcRenderer.removeAllListeners('deep-link');
+    },
   });
   console.log('electronAPI exposed successfully');
 } catch (error) {

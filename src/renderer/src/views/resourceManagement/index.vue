@@ -348,7 +348,7 @@
   </el-dialog>
 </template>
 <script lang="ts" setup>
-import { ref, reactive, onMounted, computed, watch, nextTick } from 'vue';
+import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } from 'vue';
 import Masonry from 'masonry-layout';
 import { Select } from '@element-plus/icons-vue';
 import { ElMessageBox, ElMessage, ElTooltip } from 'element-plus';
@@ -1101,6 +1101,32 @@ watch(
     }
   }
 );
+
+// Deep Link 监听：打印 GitLab OAuth code
+function handleDeepLink(payload: DeepLinkPayload): void {
+  if (payload.path === 'oauth/gitlab') {
+    const code = payload.query?.code || '';
+    if (code) {
+      console.log('[GitLab OAuth] code:', code);
+    }
+  }
+}
+
+onMounted(() => {
+  if (window.electronAPI && window.electronAPI.onDeepLink) {
+    window.electronAPI.onDeepLink(handleDeepLink);
+  }
+  if (window.__DEEPLINK_LAST__) {
+    handleDeepLink(window.__DEEPLINK_LAST__);
+    window.__DEEPLINK_LAST__ = undefined;
+  }
+});
+
+onUnmounted(() => {
+  if (window.electronAPI && window.electronAPI.removeDeepLinkListener) {
+    window.electronAPI.removeDeepLinkListener();
+  }
+});
 </script>
 <style lang="scss" scoped>
 .resource_header {

@@ -105,6 +105,23 @@ if (typeof window !== 'undefined') {
         console.log('收到主进程登录过期通知，跳转到登录页');
         router.push('/login');
       });
+
+      // 全局 Deep Link 监听：收到 OAuth 回调时跳转到资源管理页
+      if (window.electronAPI.onDeepLink) {
+        window.electronAPI.onDeepLink((payload: DeepLinkPayload) => {
+          try {
+            // 仅处理 fastops://oauth/gitlab 回调
+            if (payload.path === 'oauth/gitlab') {
+              // 保存最近一次 deep-link 负载，供页面挂载后读取
+              window.__DEEPLINK_LAST__ = payload;
+              // 聚焦并跳转到资源管理页
+              router.push('/resource');
+            }
+          } catch (e) {
+            console.warn('处理 deep-link 跳转失败:', e);
+          }
+        });
+      }
     }
 
 

@@ -1,10 +1,63 @@
 import { app, BrowserWindow, Menu, ipcMain, shell, dialog, screen, protocol, net } from 'electron';
+// 移除重复导入，已在文件顶部导入 path 与 pathToFileURL
 
 // 判断是否为开发环境
 const isDev = process.env.NODE_ENV === 'development';
 
 // 开发服务器端口配置
 const DEV_SERVER_PORT = process.env.VITE_DEV_SERVER_PORT || 8089;
+
+// 在开发环境中统一 userData 路径和 AppUserModelId，确保不同启动方式共享同一锁
+const APP_USER_MODEL_ID = 'com.fastops.desktop';
+try {
+  // 统一 Windows AppUserModelId（仅影响通知和任务栏分组，不改变生产配置）
+  if (process.platform === 'win32') {
+    app.setAppUserModelId(APP_USER_MODEL_ID);
+  }
+  // 强制统一 userData 路径（所有环境），确保所有启动方式共享同一单实例锁
+  const installedProductNameDir = '快速运维';
+  app.setPath('userData', require('path').join(app.getPath('appData'), installedProductNameDir));
+  // 记录关键路径与锁信息，便于排查双实例问题
+  const userDataPath = app.getPath('userData');
+  const exePath = process.execPath;
+  console.log('[single-instance] userData:', userDataPath);
+  console.log('[single-instance] execPath:', exePath);
+} catch (e) {
+  console.warn('未能统一 userData 或 AppUserModelId:', (e as Error).message);
+}
+
+// 单实例锁：必须尽早设置，防止第二实例创建窗口
+let mainWindow: BrowserWindow | null;
+const gotEarlyLock = app.requestSingleInstanceLock();
+if (!gotEarlyLock) {
+  app.quit();
+  // 确保第二实例立刻退出，不再注册任何事件或创建窗口
+  process.exit(0);
+} else {
+  app.on('second-instance', (event, argv) => {
+    // 若存在主窗口，聚焦主窗口；否则尝试聚焦任意已存在窗口
+    const allWindows = BrowserWindow.getAllWindows();
+    const targetWin = mainWindow ?? (allWindows.length > 0 ? allWindows[0] : null);
+    if (targetWin) {
+      if (targetWin.isMinimized()) targetWin.restore();
+      targetWin.focus();
+
+      try {
+        // 提取并派发深链接（fastops://...）
+        const linkArg = argv.find(a => typeof a === 'string' && a.startsWith('fastops://')) || null;
+        if (linkArg) {
+          const u = new URL(linkArg);
+          const query: Record<string, string> = {};
+          for (const [k, v] of u.searchParams.entries()) query[k] = v;
+          const payload = { url: linkArg, path: `${u.hostname}${u.pathname}`, query };
+          targetWin.webContents.send('deep-link', payload);
+        }
+      } catch (e) {
+        console.warn('处理第二实例深链接失败:', e);
+      }
+    }
+  });
+}
 
 // 主进程热重载功能
 if (isDev) {
@@ -84,9 +137,7 @@ app.on('certificate-error', (event, webContents, url, error, certificate, callba
   event.preventDefault();
   callback(true);
 });
-// 保持对窗口对象的全局引用，如果不这么做的话，当JavaScript对象被
-// 垃圾回收的时候，窗口会被自动地关闭
-let mainWindow;
+// 保持对窗口对象的全局引用（已在文件顶部进行了类型声明）
 
 // 屏幕尺寸和窗口尺寸配置
 interface WindowSizeConfig {
@@ -689,20 +740,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(menu);
 });
 
-// 防止应用被多次启动
-const gotTheLock = app.requestSingleInstanceLock();
-
-if (!gotTheLock) {
-  app.quit();
-} else {
-  app.on('second-instance', () => {
-    // 当运行第二个实例时，将会聚焦到 mainWindow 这个窗口
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
-    }
-  });
-}
+// 单实例锁已在文件头部设置并处理，此处移除重复逻辑
 
 // 设置应用名称
 app.setName('快速运维');
