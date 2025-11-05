@@ -5,8 +5,8 @@ export interface OAuthTokenRequestParams {
   code: string;
   grant_type: 'authorization_code';
   redirect_uri: string;
-  code_verifier: string;
-  client_secret: string;
+  code_verifier?: string;
+  client_secret?: string;
 }
 
 export interface OAuthTokenResponse {

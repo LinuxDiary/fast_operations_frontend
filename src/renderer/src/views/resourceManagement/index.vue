@@ -346,9 +346,18 @@
       </div>
     </template>
   </el-dialog>
+  <!-- GitLab 项目选择弹窗 -->
+  <ProjectPickerModal
+    v-if="showProjectPicker"
+    :visible="showProjectPicker"
+    :base-url="gitlabBaseUrl"
+    :access-token="oauthAccessToken"
+    @close="showProjectPicker = false"
+  />
 </template>
 <script lang="ts" setup>
 import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } from 'vue';
+import ProjectPickerModal from './comps/ProjectPickerModal.vue';
 import Masonry from 'masonry-layout';
 import { Select } from '@element-plus/icons-vue';
 import { ElMessageBox, ElMessage, ElTooltip } from 'element-plus';
@@ -418,6 +427,10 @@ const query = reactive({
 // 项目链接弹窗状态与表单
 const projectLinkDialogVisible = ref<boolean>(false);
 const projectLinkForm = reactive<ProjectLinkForm>({ gitlabUrl: '', clientId: '' });
+// GitLab 项目选择弹窗状态（令牌成功后打开）
+const showProjectPicker = ref<boolean>(false);
+const gitlabBaseUrl = ref<string>('');
+const oauthAccessToken = ref<string>('');
 const openProjectLinkDialog = (): void => {
   projectLinkDialogVisible.value = true;
 };
@@ -449,8 +462,8 @@ const submitProjectLink = (): void => {
     authUrl.searchParams.set('response_type', 'code');
     authUrl.searchParams.set('state', state);
     authUrl.searchParams.set('scope', 'read_api');
-    authUrl.searchParams.set('code_challenge', 'CODE_CHALLENGE');
-    authUrl.searchParams.set('code_challenge_method', 'S256');
+    // authUrl.searchParams.set('code_challenge', 'CODE_CHALLENGE');
+    // authUrl.searchParams.set('code_challenge_method', 'S256');
 
     // 仅考虑Electron环境，使用preload暴露的安全API
     if (window.electronAPI && window.electronAPI.openExternal) {
@@ -1116,15 +1129,15 @@ function handleDeepLink(payload: DeepLinkPayload): void {
       // 仅考虑 Electron 环境：组装参数并请求令牌
       const APP_ID = projectLinkForm.clientId.trim();
       const REDIRECT_URI = 'fastops://oauth/gitlab';
-      const CODE_VERIFIER = 'CODE_VERIFIER';
+      // const CODE_VERIFIER = 'CODE_VERIFIER';
 
       const paramsObj: OAuthTokenRequestParams = {
         client_id: APP_ID,
         code,
         grant_type: 'authorization_code',
         redirect_uri: REDIRECT_URI,
-        code_verifier: CODE_VERIFIER,
-        client_secret: 'gloas-47601f51dfc0c4a9defad0d4006c9351bbf0a159b068b8542d9c7212eae3fd61',
+        // code_verifier: CODE_VERIFIER,
+        // client_secret: 'gloas-47601f51dfc0c4a9defad0d4006c9351bbf0a159b068b8542d9c7212eae3fd61',
       };
 
       const parameters = toFormUrlEncoded(paramsObj);
@@ -1139,9 +1152,24 @@ function handleDeepLink(payload: DeepLinkPayload): void {
             'Content-Type': 'application/x-www-form-urlencoded',
             token: '',
           },
+          // 包装外部OAuth响应为通用格式，避免全局拦截器误判失败
+          transformResponse: [
+            data => {
+              try {
+                const parsed = typeof data === 'string' ? JSON.parse(data) : data;
+                return { code: 200, data: parsed };
+              } catch {
+                return { code: 200, data } as { code: number; data: unknown };
+              }
+            },
+          ],
         })
         .then((data: OAuthTokenResponse) => {
           console.log('[GitLab OAuth] token response:', data);
+          // 打开项目选择弹窗，并传入 baseUrl 与 accessToken
+          oauthAccessToken.value = data.access_token;
+          gitlabBaseUrl.value = projectLinkForm.gitlabUrl.trim();
+          showProjectPicker.value = true;
         })
         .catch((err: unknown) => {
           console.warn('[GitLab OAuth] token request failed:', err);
