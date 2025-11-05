@@ -353,6 +353,7 @@
     :base-url="gitlabBaseUrl"
     :access-token="oauthAccessToken"
     @close="showProjectPicker = false"
+    @synced="handleSyncFromPicker"
   />
 </template>
 <script lang="ts" setup>
@@ -1194,6 +1195,12 @@ onUnmounted(() => {
     window.electronAPI.removeDeepLinkListener();
   }
 });
+
+// 接收项目选择弹窗同步完成事件，仅关闭弹窗并刷新当前页面
+const handleSyncFromPicker = (_path: string): void => {
+  showProjectPicker.value = false;
+  getMaterialList(true);
+};
 </script>
 <style lang="scss" scoped>
 .resource_header {

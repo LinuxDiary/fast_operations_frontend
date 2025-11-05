@@ -41,3 +41,20 @@ export interface GitLabReleaseAssetLink {
 export interface GitLabReleaseAssets {
   links: GitLabReleaseAssetLink[];
 }
+
+// GitLab 资源同步进度（下载与上传）
+export interface LinkSyncProgress {
+  // 下载进度
+  downloadProgress: number;
+  downloadLoaded: number;
+  downloadTotal: number;
+  downloadSpeed: number;
+  // 上传进度
+  uploadProgress: number;
+  uploadLoaded: number;
+  uploadTotal: number;
+  uploadSpeed: number;
+  // 状态
+  status: 'idle' | 'downloading' | 'uploading' | 'done' | 'error';
+  errorMessage?: string;
+}
