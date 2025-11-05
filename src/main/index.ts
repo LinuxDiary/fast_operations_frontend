@@ -123,7 +123,7 @@ import { Worker } from 'node:worker_threads';
 import { ensureDevProtocolRegistration } from './utils/protocol';
 // 创建自动更新管理器实例
 const autoUpdaterManager = new AutoUpdaterManager();
-autoUpdaterManager.checkForUpdates();
+if(!isDev) {autoUpdaterManager.checkForUpdates()}
 // 忽略证书错误（用于开发和测试环境）
 app.commandLine.appendSwitch('--ignore-certificate-errors');
 app.commandLine.appendSwitch('--ignore-ssl-errors');
@@ -1964,11 +1964,10 @@ ipcMain.handle('execute-server-initialization', async (event, config) => {
             return;
           }
 
-          let hasError = false;
           globStream = stream;
           stream.on('close', code => {
             console.log('脚本执行完成，退出码:', code);
-            if (code === 0 && !hasError) {
+            if (code == 0) {
               event.sender.send('initialization-log', {
                 type: 'success',
                 message: '初始化脚本执行完成',
@@ -2000,7 +1999,6 @@ ipcMain.handle('execute-server-initialization', async (event, config) => {
               console.error('脚本错误:', error);
               // 不是所有stderr输出都是错误，有些只是警告
               if (error.toLowerCase().includes('error') || error.toLowerCase().includes('failed')) {
-                hasError = true;
                 event.sender.send('initialization-log', {
                   type: 'error',
                   message: error,

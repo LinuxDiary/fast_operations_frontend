@@ -5,6 +5,7 @@
 
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { autoUpdater } from 'electron-updater';
+import { is } from '@electron-toolkit/utils'
 
 class AutoUpdaterManager {
   private mainWindow: BrowserWindow | null = null;
@@ -35,6 +36,7 @@ class AutoUpdaterManager {
    * 启动定时检测更新
    */
   private startPeriodicUpdateCheck(): void {
+    if(is.dev) return;
     // 立即执行一次检测
     this.silentCheckForUpdates();
 
