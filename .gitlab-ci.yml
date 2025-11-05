@@ -54,6 +54,8 @@ default:
 
 # 阶段 1: 安装依赖并打包应用
 build:
+  tags:
+    - docker_runner
   stage: build
   image: electronuserland/builder:wine
   # 缓存 Yarn 的下载内容和 node_modules
@@ -167,6 +169,8 @@ build:
 
 # 阶段 2: 创建 Release
 release:
+  tags:
+    - docker_runner
   stage: release
   image: alpine:3.18 # 使用明确的版本以保证稳定性
   needs:
