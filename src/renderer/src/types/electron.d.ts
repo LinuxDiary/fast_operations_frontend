@@ -1,3 +1,4 @@
+import type { DeepLinkPayload } from '@/types/deeplink';
 // 初始化配置类型
 interface ServerConfig {
   host: string;
@@ -279,7 +280,7 @@ interface ElectronAPI {
 
   // 窗口管理相关API
   closeAllChildWindows: () => Promise<CloseWindowsResult>;
-  toInstall:()=>void
+  toInstall: () => void;
 
   // Deep Link 监听
   onDeepLink: (callback: (payload: DeepLinkPayload) => void) => void;

@@ -22,6 +22,7 @@ import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
 import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
 import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 import { VxeUI } from 'vxe-table';
+import type { DeepLinkPayload } from '@/types/deeplink';
 VxeUI.setConfig({
   zIndex: 3000,
 });
@@ -123,8 +124,6 @@ if (typeof window !== 'undefined') {
         });
       }
     }
-
-
   } else {
     console.log('🌐 运行在Web浏览器环境');
   }
