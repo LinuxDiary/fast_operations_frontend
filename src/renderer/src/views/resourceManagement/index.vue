@@ -461,7 +461,8 @@ const submitProjectLink = (): void => {
     authUrl.searchParams.set('redirect_uri', 'fastops://oauth/gitlab');
     authUrl.searchParams.set('response_type', 'code');
     authUrl.searchParams.set('state', state);
-    authUrl.searchParams.set('scope', 'read_api');
+    // authUrl.searchParams.set('scope', 'read_api');
+    authUrl.searchParams.set('scope', 'api');
     // authUrl.searchParams.set('code_challenge', 'CODE_CHALLENGE');
     // authUrl.searchParams.set('code_challenge_method', 'S256');
 
