@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="internalVisible" title="选择项目" width="1000px" @close="emit('close')">
+  <el-dialog v-model="internalVisible" title="选择项目" width="1200px" @close="emit('close')">
     <el-form label-width="100px">
       <el-form-item label="选择项目">
         <el-select v-model="selectedProjectId" placeholder="请选择项目" style="width: 100%">
@@ -17,17 +17,22 @@
         <el-table :data="releases" :max-height="600" style="width: 100%" class="released-table">
           <el-table-column type="expand">
             <template #default="{ row }">
-              <el-table :data="row.assets?.links ?? []" style="width: 100%">
-                <el-table-column prop="id" label="ID" width="90" />
-                <el-table-column prop="name" label="名称" />
+              <div class="links-toolbar">
+                <el-button type="success" size="small" @click="syncSelected(row)"
+                  >同步（{{ getSelectedCount(row) }}）</el-button
+                >
+              </div>
+              <el-table
+                :data="row.assets?.links ?? []"
+                style="width: 100%"
+                @selection-change="sel => onLinkSelectionChange(row, sel)"
+              >
+                <el-table-column type="selection" width="48" />
+                <!-- <el-table-column prop="id" label="ID" width="90" /> -->
+                <el-table-column prop="name" label="名称" width="290" />
                 <el-table-column label="URL">
                   <template #default="{ row: linkRow }">
                     <el-link :href="linkRow.url" target="_blank" type="primary">{{ linkRow.url }}</el-link>
-                  </template>
-                </el-table-column>
-                <el-table-column label="操作" width="120">
-                  <template #default>
-                    <el-button type="success" size="small">同步</el-button>
                   </template>
                 </el-table-column>
               </el-table>
@@ -52,7 +57,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue';
 import { rawRequest } from '@/api/raw';
-import type { GitLabProject, GitLabRelease } from '@/types/gitlab';
+import type { GitLabProject, GitLabRelease, GitLabReleaseAssetLink } from '@/types/gitlab';
 
 interface Props {
   visible: boolean;
@@ -67,6 +72,21 @@ const internalVisible = ref<boolean>(props.visible);
 const projects = ref<GitLabProject[]>([]);
 const selectedProjectId = ref<number | null>(null);
 const releases = ref<GitLabRelease[]>([]);
+const selectedProjectName = ref<string>('');
+const selectedLinksByRelease = ref<Map<string, Map<number, GitLabReleaseAssetLink>>>(new Map());
+const releaseKey = (r: GitLabRelease): string => r.tag_name || r.name;
+const getSelectedCount = (r: GitLabRelease): number => {
+  const m = selectedLinksByRelease.value.get(releaseKey(r));
+
+  return m ? m.size : 0;
+};
+const syncSelected = (r: GitLabRelease): void => {
+  const m = selectedLinksByRelease.value.get(releaseKey(r));
+  console.log('[GitLab] sync selected:', selectedLinksByRelease.value);
+  if (!m) return;
+  const selected = Array.from(m.values());
+  console.log('[GitLab] sync selected:', selected);
+};
 watch(
   () => props.visible,
   v => {
@@ -126,10 +146,23 @@ watch(internalVisible, v => {
 watch(selectedProjectId, v => {
   if (v) {
     fetchReleases();
+    const p = projects.value.find(item => item.id === v);
+    selectedProjectName.value = p ? p.name : '';
+    selectedLinksByRelease.value.clear();
   } else {
     releases.value = [];
+    selectedProjectName.value = '';
+    selectedLinksByRelease.value.clear();
   }
 });
+
+const onLinkSelectionChange = (release: GitLabRelease, selected: GitLabReleaseAssetLink[]): void => {
+  const map = new Map<number, GitLabReleaseAssetLink>();
+  for (const l of selected) {
+    map.set(l.id, l);
+  }
+  selectedLinksByRelease.value.set(releaseKey(release), map);
+};
 </script>
 <style scoped lang="scss">
 .released-table {
@@ -137,5 +170,10 @@ watch(selectedProjectId, v => {
     max-height: 600px;
     overflow: auto;
   }
+}
+.links-toolbar {
+  text-align: right;
+  margin-bottom: 8px;
+  margin-right: 20px;
 }
 </style>

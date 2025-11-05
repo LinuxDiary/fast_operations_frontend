@@ -19,6 +19,7 @@ export interface GitLabReleaseAuthor {
 }
 
 export interface GitLabRelease {
+  id: number;
   name: string;
   tag_name: string;
   description?: string;
@@ -26,4 +27,17 @@ export interface GitLabRelease {
   released_at?: string;
   upcoming_release?: boolean;
   author?: GitLabReleaseAuthor;
+  assets?: GitLabReleaseAssets;
+}
+
+export interface GitLabReleaseAssetLink {
+  id: number;
+  name: string;
+  url: string;
+  direct_asset_url?: string;
+  link_type?: string;
+}
+
+export interface GitLabReleaseAssets {
+  links: GitLabReleaseAssetLink[];
 }
