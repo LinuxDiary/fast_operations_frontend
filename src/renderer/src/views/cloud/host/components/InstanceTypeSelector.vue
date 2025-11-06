@@ -913,7 +913,7 @@ const removeFilter = (key: string) => {
 // 监听modelValue变化，同步选中状态
 watch(
   () => props.modelValue,
-  (newValue) => {
+  newValue => {
     if (newValue) {
       selectedInstanceType.value = newValue;
       // 如果对话框是打开状态，需要同步表格选中状态
@@ -934,7 +934,7 @@ watch(
 // 表格横向拖动功能
 const initTableDrag = (config: DragConfig = {}) => {
   const {
-    longPressDelay = 500,
+    longPressDelay = 100,
     dragSpeed = 1,
     excludeSelectors = [
       'button',
@@ -1071,15 +1071,15 @@ let dragCleanup: (() => void) | undefined;
 const initDragWhenTableReady = async () => {
   // 等待表格渲染完成
   await nextTick();
-  
+
   // 多次尝试获取表格元素，确保表格已完全渲染
   let attempts = 0;
   const maxAttempts = 10;
-  
+
   const tryInitDrag = () => {
     const tableElement = tableRef.value?.$el;
     const tableBody = tableElement?.querySelector('.vxe-table--body-wrapper');
-    
+
     if (tableBody) {
       // 表格已渲染，初始化拖动功能
       if (dragCleanup) {
@@ -1112,7 +1112,7 @@ const initDragWhenTableReady = async () => {
       console.log('实例类型表格拖动功能已初始化');
       return;
     }
-    
+
     attempts++;
     if (attempts < maxAttempts) {
       // 表格还未渲染完成，100ms后重试
@@ -1122,7 +1122,7 @@ const initDragWhenTableReady = async () => {
       console.warn('实例类型表格拖动功能初始化失败：超过最大重试次数');
     }
   };
-  
+
   tryInitDrag();
 };
 

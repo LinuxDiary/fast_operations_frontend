@@ -62,7 +62,8 @@
         <div class="dialog-header">
           <!-- 系统类型选择 -->
           <div class="system-type-section">
-            <div class="section-title">系统类型
+            <div class="section-title">
+              系统类型
               <el-button type="primary" size="small" :loading="syncLoading" @click="syncImages">同步镜像</el-button>
             </div>
             <div class="system-type-list">
@@ -581,7 +582,7 @@ const fetchImageInfo = async (imageId: string) => {
 const fetchDecsImageInfo = async (imageDesc: string) => {
   try {
     // 构建查询参数，根据ImageId查找镜像
-    const response = await ec2instance.imageDetail({ image_des: imageDesc});
+    const response = await ec2instance.imageDetail({ image_des: imageDesc });
 
     if (response) {
       selectedImage.value = response.image;
@@ -1187,7 +1188,7 @@ watch(
 // 表格横向拖动功能
 const initTableDrag = (config: DragConfig = {}) => {
   const {
-    longPressDelay = 200,
+    longPressDelay = 100,
     dragSpeed = 1,
     excludeSelectors = [
       'button',
