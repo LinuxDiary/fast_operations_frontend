@@ -54,6 +54,8 @@ default:
 
 # 阶段 1: 安装依赖并打包应用
 build:
+  tags:
+    - docker_runner
   stage: build
   image: electronuserland/builder:wine
   # 缓存 Yarn 的下载内容和 node_modules
@@ -96,6 +98,9 @@ build:
       fi
       
       # 上传文件并记录下载地址
+      # 可接受的 HTTP 状态码列表（空格分隔）
+      ACCEPTABLE_CODES="200 201"
+
       for file in dist-electron-new/*; do
         BASENAME=$(basename "$file")
         case "$BASENAME" in
@@ -104,10 +109,30 @@ build:
               echo "  -> 正在上传: $BASENAME"
               
               # 上传到带版本号路径
-              curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/${BASENAME}"
-              
+              RESPONSE=$(curl -w "\n%{http_code}" --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/${BASENAME}")
+              HTTP_STATUS=$(echo "$RESPONSE" | tail -n1)
+              RESPONSE_BODY=$(echo "$RESPONSE" | sed '$d')
+
+              if ! echo "$ACCEPTABLE_CODES" | grep -wq "$HTTP_STATUS"; then
+                echo "❌ 错误: 版本文件 ${BASENAME} 上传失败"
+                echo "响应状态码: $HTTP_STATUS"
+                echo "可接受状态码: $ACCEPTABLE_CODES"
+                echo "响应内容: $RESPONSE_BODY"
+                exit 1
+              fi
+
               # 上传到"latest"路径
-              curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${LATEST_REGISTRY_URL}/${BASENAME}"
+              RESPONSE=$(curl -w "\n%{http_code}" --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${LATEST_REGISTRY_URL}/${BASENAME}")
+              HTTP_STATUS=$(echo "$RESPONSE" | tail -n1)
+              RESPONSE_BODY=$(echo "$RESPONSE" | sed '$d')
+
+              if ! echo "$ACCEPTABLE_CODES" | grep -wq "$HTTP_STATUS"; then
+                echo "❌ 错误: latest文件 ${BASENAME} 上传失败"
+                echo "响应状态码: $HTTP_STATUS"
+                echo "可接受状态码: $ACCEPTABLE_CODES"
+                echo "响应内容: $RESPONSE_BODY"
+                exit 1
+              fi
               
               # 记录下载地址
               VERSIONED_URL="${PACKAGE_REGISTRY_URL}/${BASENAME}"
@@ -144,6 +169,8 @@ build:
 
 # 阶段 2: 创建 Release
 release:
+  tags:
+    - docker_runner
   stage: release
   image: alpine:3.18 # 使用明确的版本以保证稳定性
   needs:

@@ -123,12 +123,20 @@ import { Worker } from 'node:worker_threads';
 import { ensureDevProtocolRegistration } from './utils/protocol';
 // 创建自动更新管理器实例
 const autoUpdaterManager = new AutoUpdaterManager();
-autoUpdaterManager.checkForUpdates();
+if(!isDev) {autoUpdaterManager.checkForUpdates()}
 // 忽略证书错误（用于开发和测试环境）
 app.commandLine.appendSwitch('--ignore-certificate-errors');
 app.commandLine.appendSwitch('--ignore-ssl-errors');
 app.commandLine.appendSwitch('--ignore-certificate-errors-spki-list');
 app.commandLine.appendSwitch('--disable-web-security');
+
+// GPU渲染配置 - 启用D3D11 WARP
+app.commandLine.appendSwitch('--use-angle', 'd3d11');
+app.commandLine.appendSwitch('--use-gl', 'angle');
+app.commandLine.appendSwitch('--disable-gpu-sandbox');
+app.commandLine.appendSwitch('--enable-gpu-rasterization');
+app.commandLine.appendSwitch('--disable-gpu-process-crash-limit');
+app.commandLine.appendSwitch('--disable-disk-cache');
 
 // 处理证书错误事件
 app.on('certificate-error', (event, webContents, url, error, certificate, callback) => {
@@ -1956,11 +1964,10 @@ ipcMain.handle('execute-server-initialization', async (event, config) => {
             return;
           }
 
-          let hasError = false;
           globStream = stream;
           stream.on('close', code => {
             console.log('脚本执行完成，退出码:', code);
-            if (code === 0 && !hasError) {
+            if (code == 0) {
               event.sender.send('initialization-log', {
                 type: 'success',
                 message: '初始化脚本执行完成',
@@ -1992,7 +1999,6 @@ ipcMain.handle('execute-server-initialization', async (event, config) => {
               console.error('脚本错误:', error);
               // 不是所有stderr输出都是错误，有些只是警告
               if (error.toLowerCase().includes('error') || error.toLowerCase().includes('failed')) {
-                hasError = true;
                 event.sender.send('initialization-log', {
                   type: 'error',
                   message: error,

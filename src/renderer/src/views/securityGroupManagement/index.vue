@@ -57,7 +57,7 @@
           class="host-table"
           @cell-dblclick="updateClientConfigHandler"
         >
-          <!-- <el-table-column prop="name" label="名称"></el-table-column> -->
+          <el-table-column prop="group_id" label="ID" width="200" show-overflow-tooltip></el-table-column>
           <el-table-column prop="description" label="描述" show-overflow-tooltip></el-table-column>
           <el-table-column prop="name" label="创建时间">
             <template #default="{ row }">

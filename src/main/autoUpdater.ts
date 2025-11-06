@@ -5,6 +5,7 @@
 
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { autoUpdater } from 'electron-updater';
+import { is } from '@electron-toolkit/utils'
 
 class AutoUpdaterManager {
   private mainWindow: BrowserWindow | null = null;
@@ -35,6 +36,7 @@ class AutoUpdaterManager {
    * 启动定时检测更新
    */
   private startPeriodicUpdateCheck(): void {
+    if(is.dev) return;
     // 立即执行一次检测
     this.silentCheckForUpdates();
 
@@ -65,9 +67,11 @@ class AutoUpdaterManager {
     // 配置更新服务器URL
     autoUpdater.setFeedURL({
       provider: 'generic',
-      url: `http://192.168.3.37/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-N6Jcw3t9er86BsxfQwBN`,
+      // url: `http://192.168.3.37/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-N6Jcw3t9er86BsxfQwBN`,
+      url: 'https://team.superbullb.com/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-dXwsKG4BpNHGgDWEg4Bb',
     });
-
+    // https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX
+    //`https://team.superbullb.com/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-dXwsKG4BpNHGgDWEg4Bb
     // 配置 autoUpdater 选项
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true; // 应用退出时自动安装

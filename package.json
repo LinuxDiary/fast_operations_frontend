@@ -1,6 +1,6 @@
 {
   "name": "fast-operations-frontend",
-  "version": "1.0.50",
+  "version": "1.0.56",
   "description": "快速运维桌面应用",
   "main": "./out/main/index.js",
   "license": "MIT",
@@ -12,7 +12,7 @@
     "typecheck:web": "vue-tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "start": "electron-vite preview",
-    "dev": " chcp 65001 && electron-vite dev --watch",
+    "dev": "electron-vite dev --watch",
     "build": " electron-vite build",
     "postinstall-disabled": "electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",

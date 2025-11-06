@@ -33,7 +33,7 @@
       <div class="create_btn host-actions">
         <div class="action-flex">
           <el-button id="create-host-btn" type="primary" @click="createClientHandler" style="text-align: right"
-            >创建账号</el-button
+            >添加账号</el-button
           >
           <el-radio-group v-model="searchForm.type" style="margin-left: 30px" @change="handleSearchClick">
             <el-radio label="">全部</el-radio>
@@ -56,6 +56,7 @@
           <el-table-column prop="type" label="账号类型"></el-table-column>
           <!-- <el-table-column prop="access_key_id" label="access_key_id"></el-table-column>-->
           <el-table-column prop="email" label="邮箱"></el-table-column>
+          <el-table-column prop="remark" label="备注"></el-table-column>
           <el-table-column prop="tags" label="标签">
             <template #default="{ row }">
               <el-tag style="margin: 5px" v-for="tag in row.tags" :key="tag">{{ tag }}</el-tag>

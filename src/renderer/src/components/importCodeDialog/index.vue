@@ -21,7 +21,7 @@
     </div>
     <template #footer>
       <el-button type="primary" @click="dialogVisible = false"> 取消 </el-button>
-      <el-button type="primary" @click="importCodeSubmit" :loading="loading"> 导入 </el-button>
+      <el-button type="primary" @click="importCodeSubmit" :loading="loading"> 开始上传 </el-button>
     </template>
   </el-dialog>
 </template>
