@@ -1360,7 +1360,7 @@ const handleSyncFromPicker = (_path: string): void => {
 
   .path-text {
     font-size: 13px;
-    line-height: 13px;
+    line-height: 14px;
     transform: translateY(1.5px);
     display: inline-block;
     max-width: 7ch;
