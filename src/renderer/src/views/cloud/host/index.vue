@@ -849,7 +849,7 @@ onUnmounted(() => {
 // 表格横向拖动功能
 const initTableDrag = (config: DragConfig = {}) => {
   const {
-    longPressDelay = 200,
+    longPressDelay = 100,
     dragSpeed = 2,
     excludeSelectors = [
       '.el-button',
@@ -871,6 +871,17 @@ const initTableDrag = (config: DragConfig = {}) => {
   let startX = 0;
   let scrollLeft = 0;
   let dragTimer: NodeJS.Timeout | null = null;
+  // 拖拽期间阻止文本选中与元素拖拽
+  const handleSelectStart = (e: Event) => {
+    if (isDragging) {
+      e.preventDefault();
+    }
+  };
+  const handleDragStart = (e: DragEvent) => {
+    if (isDragging) {
+      e.preventDefault();
+    }
+  };
 
   const handleMouseDown = (e: MouseEvent) => {
     // 只响应左键
@@ -946,11 +957,15 @@ const initTableDrag = (config: DragConfig = {}) => {
   // 绑定事件
   tableBody.addEventListener('mousedown', handleMouseDown);
   tableBody.addEventListener('mouseleave', handleMouseLeave);
+  tableBody.addEventListener('selectstart', handleSelectStart);
+  tableBody.addEventListener('dragstart', handleDragStart);
 
   // 清理函数
   const cleanup = () => {
     tableBody.removeEventListener('mousedown', handleMouseDown);
     tableBody.removeEventListener('mouseleave', handleMouseLeave);
+    tableBody.removeEventListener('selectstart', handleSelectStart);
+    tableBody.removeEventListener('dragstart', handleDragStart);
     document.removeEventListener('mousemove', handleMouseMove);
     document.removeEventListener('mouseup', handleMouseUp);
     document.removeEventListener('mouseup', handleEarlyMouseUp);
@@ -1517,6 +1532,10 @@ const getCloseCallBack = () => {
       &.dragging {
         user-select: none;
         cursor: grabbing;
+        // 禁用子元素事件，避免产生选中文本或触发复制
+        * {
+          pointer-events: none;
+        }
       }
     }
 

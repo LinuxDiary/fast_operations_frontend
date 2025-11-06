@@ -2,7 +2,7 @@
   <el-dialog v-model="internalVisible" title="选择项目" width="1200px" @close="emit('close')">
     <el-form label-width="100px">
       <el-form-item label="选择项目">
-        <el-select v-model="selectedProjectId" placeholder="请选择项目" style="width: 100%">
+        <el-select v-model="selectedProjectId" placeholder="请选择项目" style="width: 100%" filterable clearable>
           <el-option
             v-for="p in projects"
             :key="p.id"
@@ -302,8 +302,8 @@ const syncSelected = async (r: GitLabRelease): Promise<void> => {
   const relKey = releaseKey(r);
   syncingReleases.set(relKey, true);
 
-  const parentProjectPath = `/${selectedProjectName.value}/`;
-  const targetFolderPath = `/${selectedProjectName.value}/${r.name}/`;
+  const parentProjectPath = `/gitlab发布仓库/${selectedProjectName.value}/`;
+  const targetFolderPath = `/gitlab发布仓库/${selectedProjectName.value}/${r.name}/`;
 
   // 先确保父级与当前发布目录存在（存在则不创建）
   await ensureFolderExists(selectedProjectName.value, '/');
