@@ -100,7 +100,7 @@
                     </el-button> -->
                     <template #dropdown>
                       <el-dropdown-menu>
-                        <!-- <el-dropdown-item command="detail">详情</el-dropdown-item> -->
+                        <el-dropdown-item @click="handleCopyInstanceId(item.rs_path)">复制路径</el-dropdown-item>
                         <el-dropdown-item @click="handleDown(item)">下载</el-dropdown-item>
                         <el-dropdown-item @click="handleUpdate(item)">重命名</el-dropdown-item>
                       </el-dropdown-menu>
@@ -1096,6 +1096,31 @@ const handleUploadProgress = (loaded: number, total: number, speed: number): voi
   // 将进度信息传递给上传对话框组件
   if (streamUploadDialogRef.value) {
     streamUploadDialogRef.value.updateProgress(loaded, total, speed);
+  }
+};
+/**
+ * 复制实例ID到剪贴板
+ * @param instanceId 实例ID
+ */
+const handleCopyInstanceId = async (instanceId: string) => {
+  try {
+    await navigator.clipboard.writeText(instanceId);
+    ElMessage.success('已复制到剪贴板');
+  } catch {
+    // 降级方案：使用传统的复制方法
+    const textArea = document.createElement('textarea');
+    textArea.value = instanceId;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      ElMessage.success('已复制到剪贴板');
+    } catch (fallbackError) {
+      ElMessage.error('复制失败，请手动复制');
+      console.error('复制失败:', fallbackError);
+    } finally {
+      document.body.removeChild(textArea);
+    }
   }
 };
 

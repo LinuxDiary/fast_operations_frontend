@@ -31,7 +31,7 @@
     </div>
 
     <!-- 资源展示区域 -->
-    <div v-if="currentTagResources.length > 0" class="resources-display-area">
+    <div v-if="resourceTree.length > 0" class="resources-display-area">
       <div class="resources-header">
         <!-- <h4>{{ currentClickedTag?.label }} 下的资源</h4> -->
         <!-- <el-button size="small" text @click="clearResourcesDisplay">
@@ -39,25 +39,7 @@
         </el-button> -->
       </div>
       <div v-loading="resourcesLoading" class="resources-list">
-        <div v-for="resource in currentTagResources" :key="resource.rs_id" class="resource-item resource-item-readonly">
-          <el-icon class="resource-item-icon">
-            <Folder v-if="resource.rs_type === 'directory'" />
-            <Document v-else />
-          </el-icon>
-          <el-tag
-            size="small"
-            :class="resource.rs_type === 'directory' ? 'tag-directory' : 'tag-file'"
-            class="resource-type-tag"
-            style="transform: translateY(3px)"
-          >
-            {{ resource.rs_type === 'directory' ? '文件夹' : '文件' }}
-          </el-tag>
-          <FileNameDisplay
-            :path="resource.rs_path"
-            :maxWidth="'300px'"
-            :type="resource.rs_type === 'directory' ? 'directory' : 'file'"
-          />
-        </div>
+        <NestedNode v-for="node in resourceTree" :key="node.id" :node="node" :level="0" />
       </div>
     </div>
   </el-card>
@@ -69,7 +51,10 @@ import { Folder, Document, Close } from '@element-plus/icons-vue';
 import { resourceSpace } from '@/api/internal';
 import { ElMessage } from 'element-plus';
 import FileNameDisplay from '@/components/FileNameDisplay/index.vue';
+import NestedNode from './NestedNode.vue';
+import { joinPath } from '@/utils/path';
 import type { ResourceConfigItem } from '@/types/typeTeam/resource-config';
+import type { ResourceNode } from '@/types/typeTeam/select-resource';
 
 interface ResourceItem {
   rs_id: string;
@@ -124,7 +109,7 @@ const selectedTags = ref<TreeNode[]>([]);
 const selectedValue = ref<string>('');
 const resourceOptions = ref<ResourceItem[]>([]);
 const loading = ref(false);
-const currentTagResources = ref<ResourceItem[]>([]);
+const resourceTree = ref<ResourceNode[]>([]);
 const currentClickedTag = ref<TreeNode | null>(null);
 const resourcesLoading = ref(false);
 const selectedTagForHighlight = ref<string | null>(null);
@@ -234,7 +219,7 @@ const handleTagClick = async (tag: TreeNode) => {
 
   // 如果点击的是同一个tag，则切换展开/折叠状态
   if (currentClickedTag.value && currentClickedTag.value.value === tag.value) {
-    if (currentTagResources.value.length > 0) {
+    if (resourceTree.value.length > 0) {
       // 当前是展开状态，点击折叠
       clearResourcesDisplay();
     } else {
@@ -262,11 +247,28 @@ const loadTagResources = async (path: string) => {
     };
 
     const res = await resourceSpace.getResourceList(queryData);
-    currentTagResources.value = res.list || [];
+    const list: ResourceItem[] = res.list || [];
+    // 将返回的资源转换为树节点，父路径为当前点击的标签路径
+    resourceTree.value = list.map((item: ResourceItem) => {
+      const isDir = item.rs_type === 'directory';
+      const childPath = joinPath(path, item.rs_name, { ensureTrailingSlash: isDir });
+      const displayPath = isDir ? childPath : childPath.replace(/\/+$/, '');
+      const node: ResourceNode = {
+        id: String(item.rs_id),
+        name: item.rs_name,
+        type: isDir ? 'directory' : (item.rs_type || 'file'),
+        path: displayPath,
+        parentPath: path,
+        expanded: false,
+        loading: false,
+        children: isDir ? [] : undefined,
+      };
+      return node;
+    });
   } catch (error) {
     console.error('加载资源失败:', error);
     ElMessage.error('加载资源失败');
-    currentTagResources.value = [];
+    resourceTree.value = [];
   } finally {
     resourcesLoading.value = false;
   }
@@ -274,7 +276,7 @@ const loadTagResources = async (path: string) => {
 
 // 清除资源展示
 const clearResourcesDisplay = () => {
-  currentTagResources.value = [];
+  resourceTree.value = [];
   currentClickedTag.value = null;
 };
 
@@ -512,7 +514,9 @@ defineExpose({
           background: #a8a8a8;
         }
       }
-
+      .resource-item-box {
+        margin-bottom: 6px;
+      }
       .resource-item {
         display: flex;
         align-items: center;

@@ -848,7 +848,12 @@ const convertToPageFormat = (backendConfig: any) => {
               <!-- v-if="selectedResources.length > 0" -->
               <el-col :span="24" v-if="isProject">
                 <el-form-item label="资源配置">
-                  <ResourceConfig v-model="selectedResources" @change="handleResourceConfigChange" />
+                  <ResourceConfig
+                    v-model="selectedResources"
+                    :host-ids="formData.hosts || []"
+                    :cloud-host-ids="formData.cloudHosts || []"
+                    @change="handleResourceConfigChange"
+                  />
                 </el-form-item>
               </el-col>
               <el-col :span="24" v-if="selectedResources.length > 0">

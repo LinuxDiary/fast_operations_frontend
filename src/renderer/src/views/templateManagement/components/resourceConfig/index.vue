@@ -49,12 +49,15 @@
               @input="handleMappingTargetChange(resource)"
             />
             <div class="bind-change-switch-container">
-              <span class="switch-label">是否同步：</span>
+              <span class="switch-label">自动同步</span>
               <el-switch
                 v-model="resource.auto_sync"
                 class="bind-change-switch"
                 @change="handleAutoSyncChange(resource)"
               />
+            </div>
+            <div class="sync-button">
+              <el-button type="primary" size="small" @click="handleManualSync(resource)">主动同步</el-button>
             </div>
           </div>
         </div>
@@ -89,22 +92,13 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { Folder, Document, Plus, ArrowDown } from '@element-plus/icons-vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { resourceSpace } from '@/api/internal';
 import FileNameDisplay from '@/components/FileNameDisplay/index.vue';
-import type { ResourceConfigItem } from '@/types/typeTeam/resource-config';
+import type { ResourceConfigItem, ResourceConfigProps, ResourceConfigEmits } from '@/types/typeTeam/resource-config';
 
-interface Props {
-  modelValue: ResourceConfigItem[];
-}
-
-interface Emits {
-  (e: 'update:modelValue', value: ResourceConfigItem[]): void;
-  (e: 'change', value: ResourceConfigItem[]): void;
-}
-
-const props = defineProps<Props>();
-const emit = defineEmits<Emits>();
+const props = defineProps<ResourceConfigProps>();
+const emit = defineEmits<ResourceConfigEmits>();
 
 const resources = ref<ResourceConfigItem[]>([]);
 
@@ -273,6 +267,52 @@ const emitChange = () => {
   emit('update:modelValue', resources.value);
   emit('change', resources.value);
 };
+
+// 主动同步处理
+const handleManualSync = async (resource: ResourceConfigItem) => {
+  const hostIds = props.hostIds ?? [];
+  const cloudHostIds = props.cloudHostIds ?? [];
+
+  const isEmptyArray = (arr: unknown): arr is unknown[] => Array.isArray(arr) && arr.length === 0;
+
+  if (isEmptyArray(hostIds) && isEmptyArray(cloudHostIds)) {
+    ElMessage.warning('请选择服务器或云主机');
+    return;
+  }
+
+  if (!resource.inputValue || !resource.mapping_target) {
+    ElMessage.warning('请输入映射路径和远程路径');
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      `确定要将资源 ${resource.inputValue} 同步到远程路径 ${resource.mapping_target} 吗？`,
+      '确认同步',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      }
+    );
+
+    const payload = {
+      resourceSpacePath: resource.inputValue,
+      remotePath: resource.mapping_target,
+      hostIds,
+      cloudHostIds,
+      bindChange: false,
+    };
+
+    await resourceSpace.syncResourceSpace(payload);
+    ElMessage.success('资源已开始同步');
+  } catch (err) {
+    // 用户取消不视为错误
+    if (String(err).includes('cancel')) return;
+    console.error('同步资源失败:', err);
+    ElMessage.error('同步失败，请稍后重试');
+  }
+};
 </script>
 
 <style scoped lang="scss">
@@ -390,6 +430,7 @@ const emitChange = () => {
 
   .bind-change-switch-container {
     margin-left: 10px;
+    margin-bottom: 5px;
     display: flex;
     align-items: center;
     justify-content: space-around;
@@ -404,6 +445,10 @@ const emitChange = () => {
     .bind-change-switch {
       margin-left: 0;
     }
+  }
+  .sync-button {
+    margin-left: 10px;
+    margin-top: 2px;
   }
 }
 

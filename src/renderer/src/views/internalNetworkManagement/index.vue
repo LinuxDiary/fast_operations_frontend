@@ -48,14 +48,14 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="name" label="名称" width="180" />
+      <el-table-column prop="name" label="名称" width="140" />
       <el-table-column prop="region" label="地区" width="140">
         <template #default="{ row }">
           {{ getRegionDisplayName(row.region) }}
         </template>
       </el-table-column>
       <el-table-column prop="instance_count" label="使用数" />
-      <el-table-column prop="subnet_id" width="300" label="subnet_id">
+      <el-table-column prop="subnet_id" width="240" label="subnet_id">
         <template #default="{ row }">
           <el-tag
             style="cursor: pointer"
@@ -67,15 +67,15 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="account_name" label="account_name" width="180" />
-      <el-table-column prop="vpc_id" label="vpc_id" width="300">
+      <el-table-column prop="account_name" label="账户" width="120" />
+      <el-table-column prop="vpc_id" label="vpc_id" width="200">
         <template #default="{ row }">
           <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.vpc_id)" title="点击复制实例ID">
             {{ row.vpc_id }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="subnet.CidrBlock" label="子网网段" width="170">
+      <el-table-column prop="subnet.CidrBlock" label="子网网段" width="160">
         <template #default="{ row }">
           <el-tag
             style="cursor: pointer"
@@ -94,7 +94,7 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="tags" label="标签" width="200">
+      <el-table-column prop="tags" label="标签" width="160">
         <template #default="{ row }">
           <div style="display: flex; flex-wrap: wrap; gap: 5px">
             <el-tag v-for="item in row.tags" :key="item">
@@ -103,17 +103,17 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="create_time" label="创建时间" width="200">
+      <el-table-column prop="create_time" label="创建时间" width="180">
         <template #default="{ row }">
           {{ new Date(Number(row.create_time)).toLocaleString() }}
         </template>
       </el-table-column>
-      <el-table-column prop="update_time" label="更新时间" width="200">
+      <el-table-column prop="update_time" label="更新时间" width="180">
         <template #default="{ row }">
           {{ new Date(Number(row.update_time)).toLocaleString() }}
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="200" fixed="right">
+      <el-table-column label="操作" width="100" fixed="right">
         <template #default="{ row }">
           <!-- <el-button type="primary" link @click="handleEdit(row)">新建vpc</el-button> -->
           <el-button type="danger" link @click="handleDelete(row)" class="but-operation" style="border-color: #f5414f"

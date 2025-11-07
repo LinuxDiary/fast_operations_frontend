@@ -110,4 +110,11 @@ export namespace Param {
     ao_assignee?: string;
     ao_collaborators?: string[];
   }
+  interface syncResourceSpaceRequest {
+    resourceSpacePath: string;
+    hostIds?: number[] | string[];
+    cloudHostIds?: number[] | string[];
+    remotePath: string;
+    bindChange?: boolean;
+  }
 }
