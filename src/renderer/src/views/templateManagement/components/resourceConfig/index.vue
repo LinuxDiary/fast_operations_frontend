@@ -49,7 +49,7 @@
               @input="handleMappingTargetChange(resource)"
             />
             <div class="bind-change-switch-container">
-              <span class="switch-label">是否同步：</span>
+              <span class="switch-label">自动同步</span>
               <el-switch
                 v-model="resource.auto_sync"
                 class="bind-change-switch"
