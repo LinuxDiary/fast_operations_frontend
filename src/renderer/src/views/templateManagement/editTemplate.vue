@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, nextTick } from 'vue';
-import { getCloudFuncs, project, template, resourceSpace } from '@/api';
+import { ref, onMounted, nextTick } from 'vue';
+import { getCloudFuncs, project, template } from '@/api';
 import DataEditor from '@/components/DataEditor/index.vue';
 import ScriptDetail from '@/views/templateManagement/components/scriptDetail/index.vue';
 import GroupList from '@/views/templateManagement/components/groupList/index.vue';
 import selectHost from '@/components/selectHost/index.vue';
-import selectTemplate from '@/components/selectTemplate/index.vue';
 import selectCloudHost from '@/components/selectCloudHost/index.vue';
 import { Edit, ArrowDown, ArrowRight } from '@element-plus/icons-vue';
 import { VueDraggable } from 'vue-draggable-plus';
@@ -181,12 +180,24 @@ const getProjectDetail = async (id: number) => {
   });
   //这里返回的res.files有id,path,remote_path三个字段，
 
-  console.log(groupList.value);
   if (groupList.value.length > 0) {
     currentGroupIndex.value = 0;
-    rightScript.value = groupList.value[0];
-
-    scriptList.value = groupList.value[0].scripts;
+    if (groupId.value && groupId.value !== '') {
+      currentGroupIndex.value = groupList.value.findIndex((item: any) => item._uuid === groupId.value);
+      if (currentGroupIndex.value > -1) {
+        rightScript.value = groupList.value[currentGroupIndex.value];
+        scriptList.value = groupList.value[currentGroupIndex.value].scripts;
+        if (scriptId.value && scriptId.value !== '') {
+          const _index = scriptList.value.findIndex((item: any) => item.script_id == scriptId.value);
+          selectedIndex.value = _index;
+          await nextTick();
+          scriptDetailRef.value.scrollToScript(_index);
+        }
+      }
+    } else {
+      rightScript.value = groupList.value[0];
+      scriptList.value = groupList.value[0].scripts;
+    }
   }
 };
 const open = async (row?: any) => {
@@ -214,10 +225,14 @@ const open = async (row?: any) => {
     } catch {}
   }
 };
+const groupId = ref('');
+const scriptId = ref('');
 const route = useRoute();
 const initData = () => {
   isProject.value = route.query.isProject == 'true';
   const id = route.query.id;
+  groupId.value = route.query.groupId as string;
+  scriptId.value = route.query.scriptId as string;
   if (id) {
     open({ id });
   } else {
@@ -310,6 +325,7 @@ const handleConfirm = async () => {
       windowCommunication.sendOperationComplete('project-manage', 'project-save', true, {
         operation: isEdit.value ? 'update' : 'create',
       });
+      windowCommunication.sendOperationComplete(`project-detail-${formData.value.id}`, 'project-save', true, {});
       setTimeout(() => {
         if (window.electronAPI) {
           window.electronAPI.closeCurrentWindow();
@@ -619,15 +635,18 @@ const handleGroupNameChange = (index: number) => {
 const handleGroupDragUpdate = async (newValue: any[]) => {
   // 确保数据同步更新
   await nextTick();
-  
+
   // 更新原始分组名映射，保持索引与分组的对应关系
   const newMap = new Map<number, string>();
   newValue.forEach((group, index) => {
     newMap.set(index, group.name);
   });
   originalGroupNames.value = newMap;
-  
-  console.log('分组拖拽排序完成:', newValue.map(g => g.name));
+
+  console.log(
+    '分组拖拽排序完成:',
+    newValue.map(g => g.name)
+  );
 };
 
 // 初始化字段分组
@@ -1271,14 +1290,14 @@ const convertToPageFormat = (backendConfig: any) => {
   .field-group-item {
     transition: all 0.2s ease;
     cursor: move;
-    
+
     &:hover {
       background: rgba(0, 0, 0, 0.02);
     }
-    
+
     .field-group-header {
       position: relative;
-      
+
       &::before {
         content: '⋮⋮';
         position: absolute;
@@ -1292,13 +1311,13 @@ const convertToPageFormat = (backendConfig: any) => {
         opacity: 0;
         transition: opacity 0.2s ease;
       }
-      
+
       &:hover::before {
         opacity: 1;
       }
     }
   }
-  
+
   .ghost {
     opacity: 0.5;
     background: rgba(3, 191, 138, 0.1);

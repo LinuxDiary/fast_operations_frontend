@@ -1,22 +1,10 @@
+/// <reference path='../../../types/electron.d.ts' />
 /**
  * 日志数据库管理器
  * 使用IndexedDB存储日志数据，支持跨窗口数据共享
  */
 
-// 日志数据接口
-interface LogData {
-  cmd: string;
-  start_time: string;
-  stdout: string;
-  stderr: string;
-  log_id: string;
-  end_time?: string;
-  status?: 'running' | 'completed' | 'failed';
-  button_name?: string;
-  button_id?: string;
-  created_at: number; // 创建时间戳
-  updated_at: number; // 更新时间戳
-}
+// 使用全局类型声明的 LogData（见 src/types/electron.d.ts）
 
 // 数据库配置
 const DB_NAME = 'FastOperationsLogDB';
@@ -111,8 +99,8 @@ export class LogDatabase {
           dataToSave = {
             ...existingData,
             ...logData,
-            stdout: (existingData.stdout || '') + (logData.stdout || ''),
-            stderr: (existingData.stderr || '') + (logData.stderr || ''),
+            stdout: logData.stdout || '',
+            stderr: logData.stderr || '',
             updated_at: now,
             // 保持原有的创建时间和按钮信息
             created_at: existingData.created_at,
@@ -315,6 +303,3 @@ export class LogDatabase {
 
 // 导出单例实例
 export const logDatabase = new LogDatabase();
-
-// 导出类型
-export type { LogData };

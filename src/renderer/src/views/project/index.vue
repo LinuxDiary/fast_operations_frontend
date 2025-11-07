@@ -373,14 +373,18 @@ const handleImport = () => {
   importCodeDialogRef.value.open();
 };
 const handleCloneClick = (row: any) => {
-  ElMessageBox.confirm('确认克隆该项目吗？', '克隆项目', {
+  ElMessageBox.prompt('请输入名称', '克隆项目', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
+    inputValue: row.name + '_副本',
     type: 'warning',
+    inputPattern: /^\S.*$/,
+    inputErrorMessage:'请输入名称'
   })
-    .then(async () => {
+    .then(async (item) => {
+      console.log(item.value);
       // 克隆逻辑
-      const res = await cloneProject(row.id);
+      const res = await cloneProject(row.id,{name:item.value});
       if (res) {
         ElMessage.success('项目克隆成功');
         getData();

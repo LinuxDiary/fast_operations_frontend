@@ -23,7 +23,7 @@
             </el-menu-item>
           </el-menu>
         </el-aside>
-        <el-main style="padding: 16px; border-left: 1px solid #eee">
+        <el-main style="padding: 16px; border-left: 1px solid #eee" @click="poppverId = ''">
           <template v-if="rightGroup">
             <p>
               指令<el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('group')"
@@ -31,7 +31,7 @@
               >
             </p>
             <template v-for="item in buttonList" :key="item.id">
-              <el-tooltip :content="item.remark" placement="top" v-if="item.remark">
+              <!-- <el-tooltip :content="item.remark" placement="top" v-if="item.remark">
                 <el-button
                   :loading="loadingButtion === item.id"
                   size="large"
@@ -41,17 +41,100 @@
                 >
                   {{ item.name || item.remark || item.script_entity.name }}
                 </el-button>
-              </el-tooltip>
-              <el-button
-                v-else
-                :loading="loadingButtion === item.id"
-                size="large"
-                style="margin-bottom: 8px"
-                plain
-                @click="handleButtonClick('script', item)"
-              >
+              </el-tooltip> -->
+              <el-popover width="500" :visible="poppverId === item.script_id">
+                <template #default>
+                  <el-form label-width="90px" class="item-form">
+                    <el-form-item label="脚本">
+                      <SelectScript style="width: 100%" v-model="item.script_id" placeholder="选择脚本" disabled />
+                    </el-form-item>
+                    <el-form-item label="名称">
+                      <!-- <el-input v-model="item.name" clearable /> -->
+                      {{ item.name || '-' }}
+                    </el-form-item>
+                    <el-form-item label="备注">
+                      <!-- <el-input v-model="item.remark" clearable /> -->
+                      {{ item.remark || '-' }}
+                    </el-form-item>
+                    <el-form-item label="运行环境" prop="run_env">
+                      <template #label>
+                        <div class="label-box">
+                          运行环境
+                          <el-tooltip
+                            content="如果选择本地执行，如果该分组选择了线上执行，则以分组的配置为准"
+                            placement="top"
+                          >
+                            <el-icon>
+                              <Warning />
+                            </el-icon>
+                          </el-tooltip>
+                        </div>
+                      </template>
+                      {{ item.run_env == 1 ? '本地执行/继承分组配置' : '线上执行' }}
+                    </el-form-item>
+                    <hostCheckBox
+                      :hosts="formData.hosts"
+                      v-if="item.run_env === 2"
+                      :cloudHosts="formData.cloud_hosts"
+                      v-model:checkedHosts="item.hosts"
+                      v-model:checkedCloudHosts="item.cloud_hosts"
+                      disabled
+                    />
+                    <el-form-item label="脚本类型" v-if="item.script_type">
+                      {{ item.script_type }}
+                    </el-form-item>
+                    <el-form-item label="标签" v-if="item.tags && item.tags.length > 0">
+                      <el-tag v-for="tag in item.tags" :key="tag" style="margin-right: 8px">{{ tag }}</el-tag>
+                    </el-form-item>
+
+                    <el-form-item label="描述" v-if="item.description">
+                      <div class="description-text">{{ item.description }}</div>
+                    </el-form-item>
+                    <el-form-item
+                      label="参数"
+                      v-if="item.script_entity.form_str && item.script_entity.form_str !== '{}'"
+                    >
+                      <!-- {{ item.parameters }} -->
+                      <!-- {{ updateParameters(item.parameters, item.form_str) }} -->
+
+                      <anylysisScript
+                        :typeObj="TypeParser.parseType(item.script_entity.form_str)"
+                        v-model="item.params"
+                        style="width: 100%"
+                        disabled
+                      />
+                      <!-- <div>
+                  <el-button type="primary">保存并执行</el-button>
+                </div> -->
+                    </el-form-item>
+                  </el-form>
+                </template>
+                <template #reference>
+                  <el-button-group style="margin-bottom: 8px; margin-left: 10px">
+                    <el-button
+                      :loading="loadingButtion === item.id"
+                      size="large"
+                      plain
+                      @click="handleButtonClick('script', item)"
+                    >
+                      {{ item.name || item.remark || item.script_entity.name }}
+                      <hostCheckBox
+                        displayMode
+                        :hosts="formData.hosts"
+                        :cloudHosts="formData.cloud_hosts"
+                        v-model:checkedHosts="item.hosts"
+                        v-model:checkedCloudHosts="item.cloud_hosts"
+                      />
+                    </el-button>
+
+                    <el-button icon="edit" size="large" @click="handleEditClick(item)"></el-button>
+                    <el-button icon="view" size="large" @click.stop="handleViewClick(item)"></el-button>
+                  </el-button-group>
+                </template>
+              </el-popover>
+              <!-- <div class="script-item">
                 {{ item.name || item.remark || item.script_entity.name }}
-              </el-button>
+              </div> -->
             </template>
           </template>
           <el-empty v-else description="请选择分组"></el-empty>
@@ -172,7 +255,11 @@ import { useRoute } from 'vue-router';
 // import LogDrawer from '@/components/logDrawer/index.vue'
 import { useLogStore } from '@/stores/log';
 import { useWindowManagerStore } from '@/stores/windowManager';
-
+import TypeParser from '@/components/fast-form/utils/analysis';
+import SelectScript from '@/components/selectScript/index.vue';
+import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue';
+import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
+import { windowCommunication } from '@/utils/windowCommunication';
 // 定义Props
 interface Props {
   projectId?: string;
@@ -183,7 +270,33 @@ const props = withDefaults(defineProps<Props>(), {
   projectId: '',
   windowId: '',
 });
-
+const handleViewClick = item => {
+  if (poppverId.value === item.script_id) {
+    poppverId.value = '';
+  } else {
+    poppverId.value = item.script_id;
+  }
+};
+const handleEditClick = item => {
+  console.log(rightGroup.value, item);
+  try {
+    windowManagerStore.openDetailWindow({
+      windowId: `project-create-${formData.value.id}`,
+      title: `${formData.value.name}-修改项目`,
+      component: 'project-create',
+      params: {
+        id: formData.value.id,
+        isProject: true,
+        groupId: rightGroup.value._uuid,
+        scriptId: item.script_id,
+      },
+    });
+  } catch (error) {
+    console.error('打开详情窗口异常:', error);
+    ElMessage.error('打开详情窗口异常');
+  }
+};
+const poppverId = ref('');
 // 定义Emits
 interface Emits {
   (e: 'send-message', message: any): void;
@@ -315,9 +428,21 @@ const handleLogHistoryRequest = async (data: { logId: string }) => {
     }
   }
 };
-
+let unsubscribeOperationComplete: (() => void) | null = null;
+const getCloseCallBack = () => {
+  // 监听脚本操作完成事件
+  unsubscribeOperationComplete = windowCommunication.onOperationComplete((operation, success, data) => {
+    console.log('收到消息', operation, success, data);
+    if (operation === 'project-save' && success) {
+      ElMessage.success('项目已更新');
+      initProjectDetail();
+      // getData(); // 刷新项目列表
+    }
+  });
+};
 // 在独立窗口模式下，组件挂载时自动初始化
 onMounted(() => {
+  getCloseCallBack();
   // 如果是在独立窗口中（有projectId或URL参数），则自动初始化
   if (props.projectId || route.query.id) {
     drawer.value = true;
@@ -342,6 +467,10 @@ onMounted(() => {
 onUnmounted(() => {
   console.log('项目详情组件卸载');
 
+  if (unsubscribeOperationComplete) {
+    unsubscribeOperationComplete();
+  }
+
   // 移除窗口间通信监听
   if (window.electronAPI) {
     window.electronAPI.removeDetailWindowMessageListener();
@@ -354,9 +483,13 @@ onUnmounted(() => {
 });
 const buttonList = computed(() => {
   if (rightGroup.value) {
-    return rightGroup.value.scripts;
+    return rightGroup.value.scripts?.map((script: any) => ({
+      ...script,
+      run_env: script.hosts?.length === 0 && script.cloud_hosts?.length === 0 ? 1 : 2,
+    }));
+  } else {
+    return [];
   }
-  return [];
 });
 
 const hostId = ref<any>([]);

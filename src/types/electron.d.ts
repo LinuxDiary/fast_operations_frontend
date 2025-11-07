@@ -7,9 +7,12 @@ interface LogData {
   stderr: string;
   log_id: string;
   end_time?: string;
-  status?: 'running' | 'completed' | 'failed';
+  status?: 'running' | 'completed' | 'failed' | 'timeout';
   button_name?: string;
   button_id?: string;
+  // 以下为IndexedDB使用的时间戳（渲染进程可选）
+  created_at?: number;
+  updated_at?: number;
 }
 
 // 下载数据类型
@@ -132,17 +135,17 @@ interface ElectronAPI {
     removeNavigateToLoginListener: () => void;
 
     // 应用更新相关API
-    checkForUpdates: () => Promise<{ success: boolean; updateInfo?: any }>;
+    checkForUpdates: () => Promise<{ success: boolean; updateInfo?: unknown }>;
     restartApp: () => Promise<void>;
     getVersion: () => Promise<string>;
-    checkUpdateStatus: () => Promise<any>;
+    checkUpdateStatus: () => Promise<unknown>;
     toInstall: () => Promise<void>;
-    onUpdateAvailable: (callback: (event: any, info: any) => void) => void;
-    onUpdateNotAvailable: (callback: (event: any, info: any) => void) => void;
-    onUpdateDownloaded: (callback: (event: any, info: any) => void) => void;
-    onUpdateError: (callback: (event: any, error: any) => void) => void;
-    onDownloadProgress: (callback: (event: any, progress: any) => void) => void;
-    onUpdateReadyDialog?: (callback: (event: any, data: { version: string; message: string }) => void) => void;
+    onUpdateAvailable: (callback: (event: unknown, info: unknown) => void) => void;
+    onUpdateNotAvailable: (callback: (event: unknown, info: unknown) => void) => void;
+    onUpdateDownloaded: (callback: (event: unknown, info: unknown) => void) => void;
+    onUpdateError: (callback: (event: unknown, error: unknown) => void) => void;
+    onDownloadProgress: (callback: (event: unknown, progress: unknown) => void) => void;
+    onUpdateReadyDialog?: (callback: (event: unknown, data: { version: string; message: string }) => void) => void;
 
     // 打开外部链接
     openExternal: (url: string) => Promise<void>;

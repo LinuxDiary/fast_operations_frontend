@@ -1,7 +1,9 @@
+/// <reference path='../../../types/electron.d.ts' />
 import { defineStore } from 'pinia';
 import { ref, reactive } from 'vue';
 import { socketManager } from '@/utils/socketManager';
-import { logDatabase, type LogData as DatabaseLogData } from '@/utils/logDatabase';
+import { logDatabase } from '@/utils/logDatabase';
+import { applyTimeoutIfNeeded, checkAndUpdateTimeoutForAll } from '@/utils/logTimeout';
 import { useWindowManagerStore } from './windowManager';
 
 // 滚动事件类型
@@ -43,20 +45,7 @@ class ScrollEventManager {
 // 全局滚动事件管理器
 const scrollEventManager = new ScrollEventManager();
 
-/**
- * 日志数据接口定义
- */
-interface LogData {
-  cmd: string;
-  start_time: string;
-  stdout: string;
-  stderr: string;
-  log_id: string;
-  end_time?: string;
-  status?: 'running' | 'completed' | 'failed';
-  button_name?: string;
-  button_id?: string;
-}
+// 使用全局类型声明的 LogData（见 src/types/electron.d.ts）
 
 /**
  * 窗口间通信消息类型
@@ -76,6 +65,7 @@ export const useLogStore = defineStore('log', () => {
   const logs = reactive<Map<string, LogData>>(new Map());
   const logIds = ref<string[]>([]);
   const isSocketInitialized = ref(false);
+  let timeoutCheckTimer: ReturnType<typeof setInterval> | null = null;
 
   const NAMESPACE = '/command';
   const HANDLER_ID = 'log';
@@ -137,17 +127,34 @@ export const useLogStore = defineStore('log', () => {
   const loadHistoryFromDatabase = async (): Promise<LogData[]> => {
     try {
       const dbLogs = await logDatabase.getAllLogs();
-      return dbLogs.map(dbLog => ({
-        cmd: dbLog.cmd,
-        start_time: dbLog.start_time,
-        stdout: dbLog.stdout,
-        stderr: dbLog.stderr,
-        log_id: dbLog.log_id,
-        end_time: dbLog.end_time,
-        status: dbLog.status,
-        button_name: dbLog.button_name,
-        button_id: dbLog.button_id
-      }));
+      const now = Date.now();
+      const results: LogData[] = [];
+
+      for (const dbLog of dbLogs) {
+        const applied = applyTimeoutIfNeeded(dbLog, now);
+        results.push({
+          cmd: applied.cmd,
+          start_time: applied.start_time,
+          stdout: applied.stdout,
+          stderr: applied.stderr,
+          log_id: applied.log_id,
+          end_time: applied.end_time,
+          status: applied.status,
+          button_name: applied.button_name,
+          button_id: applied.button_id,
+        });
+
+        // 如果发生状态变更为timeout，同步回写IndexedDB
+        if (applied.status === 'timeout' && dbLog.status !== 'timeout') {
+          try {
+            await logDatabase.saveLog(applied);
+          } catch (e) {
+            console.error('同步超时状态到数据库失败:', e);
+          }
+        }
+      }
+
+      return results;
     } catch (error) {
       console.error('从数据库加载历史日志失败:', error);
       return [];
@@ -377,17 +384,14 @@ export const useLogStore = defineStore('log', () => {
   const openLogWindow = (logId?: string, title?: string) => {
     if (window.electronAPI) {
       const windowTitle = title || '操作日志';
-      const params: any = {
+      const detailParams: OpenDetailWindowParams = {
+        windowId: `log-window-${logId ?? Date.now()}`,
         component: 'log-window',
         title: windowTitle,
-        path: '/log-window',
+        params: logId ? { logId } : {},
       };
 
-      if (logId) {
-        params.logId = logId;
-      }
-
-      windowManagerStore.openDetailWindow(params);
+      windowManagerStore.openDetailWindow(detailParams);
     }
   };
 
@@ -425,7 +429,41 @@ export const useLogStore = defineStore('log', () => {
     // 重置初始化标志
     isSocketInitialized.value = false;
     console.log('Socket连接已断开');
+
+    // 停止超时检查
+    if (timeoutCheckTimer) {
+      clearInterval(timeoutCheckTimer);
+      timeoutCheckTimer = null;
+    }
   };
+
+  /**
+   * 启动超时定时检查（每5分钟检查一次）
+   */
+  const startTimeoutWatcher = () => {
+    if (timeoutCheckTimer) return;
+    timeoutCheckTimer = setInterval(async () => {
+      try {
+        const timedOutIds = await checkAndUpdateTimeoutForAll();
+        if (timedOutIds.length > 0) {
+          // 同步更新本地Store并通知日志窗口
+          for (const id of timedOutIds) {
+            const local = logs.get(id);
+            if (local && local.status !== 'completed' && local.status !== 'failed') {
+              const updated: LogData = { ...local, status: 'timeout' };
+              logs.set(id, updated);
+              sendMessageToLogWindow({ type: 'LOG_UPDATE', data: updated });
+            }
+          }
+        }
+      } catch (err) {
+        console.error('定时超时检查失败:', err);
+      }
+    }, 5 * 60 * 1000);
+  };
+
+  // 启动定时超时检查
+  startTimeoutWatcher();
 
   return {
     // 响应式数据
@@ -455,5 +493,6 @@ export const useLogStore = defineStore('log', () => {
     // 新增方法
     loadHistoryFromDatabase,
     sendMessageToLogWindow,
+    startTimeoutWatcher,
   };
 });

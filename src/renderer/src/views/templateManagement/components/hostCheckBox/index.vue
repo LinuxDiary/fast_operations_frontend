@@ -44,7 +44,12 @@
           </el-tooltip>
         </div>
       </template>
-      <el-checkbox-group v-model="checkedHosts" @change="handleHostChange" v-if="hostCheckList.length > 0">
+      <el-checkbox-group
+        :disabled="disabled"
+        v-model="checkedHosts"
+        @change="handleHostChange"
+        v-if="hostCheckList.length > 0"
+      >
         <el-checkbox v-for="host in hostCheckList" :label="host.id" :key="host.id">{{ host.name }}</el-checkbox>
       </el-checkbox-group>
       <div v-else class="empty-tip">暂无选择的服务器</div>
@@ -60,7 +65,12 @@
           </el-tooltip>
         </div>
       </template>
-      <el-checkbox-group v-model="checkedCloudHosts" @change="handleCloudHostChange" v-if="CloudCheckList.length > 0">
+      <el-checkbox-group
+        :disabled="disabled"
+        v-model="checkedCloudHosts"
+        @change="handleCloudHostChange"
+        v-if="CloudCheckList.length > 0"
+      >
         <el-checkbox v-for="host in CloudCheckList" :label="host.id" :key="host.id">{{
           host.name || host.instance_id
         }}</el-checkbox>
@@ -84,6 +94,10 @@ const props = defineProps({
     default: () => [],
   },
   displayMode: {
+    type: Boolean,
+    default: false,
+  },
+  disabled: {
     type: Boolean,
     default: false,
   },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { account, ec2instance, project, security } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue';
@@ -122,8 +122,9 @@ const validateFormData = () => {
     { key: 'aws_account_id', label: '选择用户' },
     { key: 'rules', label: '输入规则' },
   ];
+  const reg = /^[a-zA-Z0-9\s\-:.]*$/;
   // 描述只能是英文
-  if (serverData.value.description && !/^[a-zA-Z0-9\s]*$/.test(serverData.value.description)) {
+  if (serverData.value.description && !reg.test(serverData.value.description)) {
     ElMessage.warning('描述只能是英文');
     return false;
   }
@@ -221,6 +222,7 @@ const removeSecurityGroupRule = (index: number) => {
     serverData.value.rules.splice(index, 1);
   }
 };
+const securityGroupContentRef = useTemplateRef('securityGroupContentRef');
 // 新增安全组规则
 const addSecurityGroupRule = () => {
   serverData.value.rules.push({
@@ -231,6 +233,11 @@ const addSecurityGroupRule = () => {
     newCidr: '0.0.0.0/0',
     description: '',
     new: true,
+  });
+  nextTick(() => {
+    if (securityGroupContentRef.value) {
+      securityGroupContentRef.value.scrollTop = securityGroupContentRef.value.scrollHeight;
+    }
   });
 };
 const emit = defineEmits(['close']);
@@ -318,11 +325,9 @@ defineExpose({
         </div>
         <div class="form-warp">
           <span class="form-title required">规则</span>
-          <el-button style="margin-left: 10px" type="primary" icon="Plus" @click="addSecurityGroupRule"
-            >新增规则</el-button
-          >
+
           <el-form-item>
-            <div class="security-group-content">
+            <div class="security-group-content" ref="securityGroupContentRef">
               <template v-for="(item, index) in serverData.rules" :key="index">
                 <div class="security-rule-card">
                   <div class="rule-header">
@@ -403,13 +408,15 @@ defineExpose({
                   </el-form>
                 </div>
               </template>
-
               <!-- 空状态 -->
               <div v-if="serverData.rules.length === 0" class="empty-state">
                 <el-empty description="暂无安全组规则">
                   <el-button type="primary" @click="addSecurityGroupRule">添加第一条规则</el-button>
                 </el-empty>
               </div>
+              <el-button v-else style="width: 100%" type="primary" icon="Plus" @click="addSecurityGroupRule"
+                >新增规则</el-button
+              >
             </div>
           </el-form-item>
         </div>
