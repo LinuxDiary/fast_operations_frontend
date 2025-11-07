@@ -24,6 +24,10 @@ export interface ResourceConfigItem {
 export interface ResourceConfigProps {
   /** 资源配置列表 */
   modelValue: ResourceConfigItem[];
+  /** 服务器ID列表 */
+  hostIds?: number[] | string[];
+  /** 云主机ID列表 */
+  cloudHostIds?: number[] | string[];
 }
 
 /**

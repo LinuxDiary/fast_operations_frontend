@@ -73,6 +73,11 @@ export const resourceSpace = {
   getResoureLink: (id: string | number): Promise<any> => {
     return request.get(`/resource/${id}`);
   },
+  // 同步资源空间到远程主机
+  syncResourceSpace: (data: Param.syncResourceSpaceRequest): Promise<any> => {
+    return request.post(`/resource-spaces/syncResourcesToRemote`, data);
+  },
+
   // 文件上传
   // 支持两种方式：FormData对象或直接传递文件流
   // fileUpload: (data: any, headers?: any, abortController?: AbortController): Promise<any> => {

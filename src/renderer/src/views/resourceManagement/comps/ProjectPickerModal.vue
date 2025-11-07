@@ -82,6 +82,7 @@ import type { GitLabProject, GitLabRelease, GitLabReleaseAssetLink, LinkSyncProg
 import { resourceSpace } from '@/api/internal';
 import { ElMessage } from 'element-plus';
 import { routeInterceptor } from '@/utils/routeInterceptor';
+import { normalizePath, joinPath } from '@/utils/path';
 import type { CreateResourceParams } from '@/types/typeTeam/resource-management';
 import { useUserStore } from '@/stores/user';
 
@@ -278,16 +279,21 @@ const downloadToFile = async (
 
 // 检查父路径下是否已存在同名文件夹，存在则跳过创建
 const ensureFolderExists = async (name: string, parentPath: string): Promise<void> => {
-  const normalizedParent = parentPath.endsWith('/') ? parentPath : `${parentPath}/`;
+  const normalizedParent = normalizePath(parentPath, {
+    leadingSlash: true,
+    ensureTrailingSlash: true,
+    dedupeSlashes: true,
+  });
+  const targetPath = joinPath(normalizedParent, name, { ensureTrailingSlash: true });
   try {
     const listRes = await resourceSpace.getResourceList({ rs_path: normalizedParent, page: 1, pageSize: 999 });
     const exists = Array.isArray(listRes?.list)
-      ? (listRes.list as API.ResourceInfo[]).some(item => item.rs_name === name)
+      ? (listRes.list as API.ResourceInfo[]).some(item => item.rs_name === name || item.rs_path === targetPath)
       : false;
     if (!exists) {
       const params: CreateResourceParams = {
         rs_name: name,
-        rs_path: `${normalizedParent}${name}/`,
+        rs_path: targetPath,
       };
       await resourceSpace.createResource(params);
     }
@@ -302,11 +308,12 @@ const syncSelected = async (r: GitLabRelease): Promise<void> => {
   const relKey = releaseKey(r);
   syncingReleases.set(relKey, true);
 
-  const parentProjectPath = `/gitlab发布仓库/${selectedProjectName.value}/`;
-  const targetFolderPath = `/gitlab发布仓库/${selectedProjectName.value}/${r.name}/`;
+  const rootPath = normalizePath('/gitlab发布仓库/', { ensureTrailingSlash: true });
+  const parentProjectPath = joinPath(rootPath, selectedProjectName.value, { ensureTrailingSlash: true });
+  const targetFolderPath = joinPath(parentProjectPath, r.name, { ensureTrailingSlash: true });
 
   // 先确保父级与当前发布目录存在（存在则不创建）
-  await ensureFolderExists(selectedProjectName.value, '/');
+  await ensureFolderExists(selectedProjectName.value, rootPath);
   await ensureFolderExists(r.name, parentProjectPath);
 
   const selected = Array.from(m.values());
@@ -345,7 +352,8 @@ const syncSelected = async (r: GitLabRelease): Promise<void> => {
     emit('synced', targetFolderPath);
   } catch (err) {
     console.error('[GitLab] 同步失败:', err);
-    ElMessage.error('同步失败');
+    ElMessage.error('同步失败,文件缺失');
+    // emit('synced', targetFolderPath);
   } finally {
     syncingReleases.delete(relKey);
   }
