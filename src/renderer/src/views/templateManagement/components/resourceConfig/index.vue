@@ -24,7 +24,7 @@
             </el-icon>
             <FileNameDisplay
               :path="resource.label"
-              :maxWidth="'300px'"
+              :maxWidth="'100px'"
               :type="resource.type === 'directory' ? 'directory' : 'file'"
             />
             <el-tag
