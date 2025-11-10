@@ -66,7 +66,18 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="400" fixed="right">
+      <!-- <el-table-column prop="create_time" label="创建时间" sortable>
+        <template #default="{ row }">
+          {{ formatDate(row.create_time) }}
+        </template>
+      </el-table-column> -->
+      <el-table-column prop="update_time" label="更新时间" sortable>
+        <template #default="{ row }">
+          <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
+          {{ formatDate(row.update_time) }}
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="300" fixed="right">
         <template #default="{ row }">
           <el-button
             type="danger"
@@ -127,6 +138,7 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
+import { formatDate } from '@/utils/date';
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import comments from './comments.vue';
@@ -212,7 +224,7 @@ const handleDelete = async (row: WorkOrderItem) => {
 };
 const dialogVisible = ref(false);
 const currentAdmin = ref();
-const adminList = ref([]);
+const adminList = ref<any>([]);
 const currentRow = ref(); // 当前工单信息
 // 指派工单负责人
 const assignOwner = async (row: WorkOrderItem) => {

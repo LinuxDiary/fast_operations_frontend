@@ -91,15 +91,26 @@
               </div>
             </template>
           </el-table-column> -->
-          <el-table-column prop="id" label="ID" align="center">
+          <el-table-column prop="id" label="ID" width="60" align="center">
             <!-- <template #default="{ row }">
               <el-tag type="primary" @click="handleCopy(row.id)">{{ row.id }}</el-tag>
             </template> -->
           </el-table-column>
           <el-table-column prop="name" label="名称" align="center"></el-table-column>
-          <el-table-column prop="ip" label="IP" align="center"></el-table-column>
+          <el-table-column prop="ip" label="IP" align="center">
+            <template #default="{ row }">
+              <el-tag
+                style="cursor: pointer"
+                size="small"
+                @click="handleCopyInstanceId(row.ip)"
+                title="点击复制ID"
+                type="primary"
+                >{{ row.ip }}</el-tag
+              >
+            </template>
+          </el-table-column>
           <el-table-column prop="sshport" label="端口" align="center"></el-table-column>
-          <el-table-column prop="tags" label="标签" align="left">
+          <el-table-column prop="tags" label="标签" width="120" align="left">
             <template #default="{ row }">
               <el-tag v-for="(tag, index) in row.tags" effect="light" :key="tag" type="primary" size="small">
                 {{ tag }}
@@ -112,7 +123,18 @@
             </template>
           </el-table-column>
           <el-table-column prop="remark" label="描述" align="center"></el-table-column>
-          <el-table-column label="操作" :width="440" fixed="right">
+          <el-table-column prop="create_time" label="创建时间" sortable>
+            <template #default="{ row }">
+              {{ formatDate(row.create_time) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="update_time" label="更新时间" sortable>
+            <template #default="{ row }">
+              <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
+              {{ formatDate(row.update_time) }}
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" :width="360" fixed="right">
             <template #default="{ row }">
               <div class="server-operation-buttons">
                 <el-button type="danger" plain size="small" @click="handleDelete(row.id)">删除</el-button>
@@ -176,6 +198,7 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
+import { formatDate } from '@/utils/date';
 import Shell from './components/shell.vue';
 import BatchCommandDialog from './components/BatchCommandDialog.vue';
 import TagSelector from '@/components/TagSelector/index.vue';
@@ -506,6 +529,31 @@ const handleBatchFile = async (): Promise<void> => {
     return;
   }
   uploadDialogVisible.value = true;
+};
+/**
+ * 复制实例ID到剪贴板
+ * @param instanceId 实例ID
+ */
+const handleCopyInstanceId = async (instanceId: string) => {
+  try {
+    await navigator.clipboard.writeText(instanceId);
+    ElMessage.success('复制到剪贴板');
+  } catch {
+    // 降级方案：使用传统的复制方法
+    const textArea = document.createElement('textarea');
+    textArea.value = instanceId;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      ElMessage.success('复制到剪贴板');
+    } catch (fallbackError) {
+      ElMessage.error('复制失败，请手动复制');
+      console.error('复制失败:', fallbackError);
+    } finally {
+      document.body.removeChild(textArea);
+    }
+  }
 };
 </script>
 <style lang="scss" scoped>

@@ -55,6 +55,17 @@
           /> -->
         </template>
       </el-table-column>
+      <el-table-column prop="create_time" label="创建时间" sortable>
+        <template #default="{ row }">
+          {{ formatDate(row.create_time) }}
+        </template>
+      </el-table-column>
+      <el-table-column prop="update_time" label="更新时间" sortable>
+        <template #default="{ row }">
+          <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
+          {{ formatDate(row.update_time) }}
+        </template>
+      </el-table-column>
       <el-table-column label="操作" width="500" fixed="right">
         <template #default="{ row }">
           <el-button type="danger" link @click="handleDelete(row)" class="but-operation" style="border-color: #f5414f"
@@ -144,6 +155,7 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
+import { formatDate } from '@/utils/date';
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { userManage } from '@/api/internal';

@@ -183,7 +183,7 @@
                 </el-tag>
               </template>
             </vxe-column>
-            <vxe-column field="name" title="名称" sortable width="80" />
+            <vxe-column field="name" title="名称" sortable width="160" />
             <vxe-column field="instance.State.Name" title="实例状态" sortable width="120">
               <template #default="{ row }">
                 <el-tooltip :content="row.instance.State.Name">

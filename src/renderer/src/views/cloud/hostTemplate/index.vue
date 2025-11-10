@@ -44,7 +44,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="name" label="名称"></el-table-column>
-          <el-table-column prop="create_time" label="创建时间">
+          <!-- <el-table-column prop="create_time" label="创建时间">
             <template #default="{ row }">
               <EasyTime :time="row.create_time" />
             </template>
@@ -52,6 +52,17 @@
           <el-table-column prop="update_time" label="更新时间">
             <template #default="{ row }">
               <EasyTime :time="row.update_time" />
+            </template>
+          </el-table-column> -->
+          <el-table-column prop="create_time" label="创建时间" sortable>
+            <template #default="{ row }">
+              {{ formatDate(row.create_time) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="update_time" label="更新时间" sortable>
+            <template #default="{ row }">
+              <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
+              {{ formatDate(row.update_time) }}
             </template>
           </el-table-column>
           <el-table-column label="操作" :width="140" fixed="right">
@@ -92,10 +103,11 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
+import { formatDate } from '@/utils/date';
 import { ref, onMounted, nextTick, reactive } from 'vue';
 import { account, hostTemplate, updateCloudHost } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue';
-import EasyTime from '@/components/tooltipEasyTime/index.vue';
+// import EasyTime from '@/components/tooltipEasyTime/index.vue';
 import editHost from './edit.vue';
 import { ElMessage } from 'element-plus';
 const tableRef = ref();
