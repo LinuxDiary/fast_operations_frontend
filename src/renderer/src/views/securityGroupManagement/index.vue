@@ -57,9 +57,20 @@
           class="host-table"
           @cell-dblclick="updateClientConfigHandler"
         >
-          <el-table-column prop="group_id" label="ID" width="200" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="group_id" label="ID" width="200" show-overflow-tooltip>
+            <template #default="{ row }">
+              <el-tag
+                style="cursor: pointer"
+                size="small"
+                @click="handleCopyInstanceId(row.group_id)"
+                title="点击复制ID"
+                type="primary"
+                >{{ row.group_id }}</el-tag
+              >
+            </template>
+          </el-table-column>
           <el-table-column prop="description" label="描述" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="name" label="创建时间">
+          <!-- <el-table-column prop="name" label="创建时间">
             <template #default="{ row }">
               <EasyTime :time="row.create_time" />
             </template>
@@ -68,7 +79,7 @@
             <template #default="{ row }">
               <EasyTime :time="row.update_time" />
             </template>
-          </el-table-column>
+          </el-table-column> -->
           <el-table-column prop="active" label="状态">
             <template #default="{ row }">
               <el-tag :type="row.active ? 'success' : 'danger'">{{ row.active ? '可用' : '不可用' }}</el-tag>
@@ -85,7 +96,17 @@
               <el-tag style="margin: 5px" v-for="tag in row.tags" :key="tag">{{ tag }}</el-tag>
             </template>
           </el-table-column>
-
+          <el-table-column prop="create_time" label="创建时间" sortable>
+            <template #default="{ row }">
+              {{ formatDate(row.create_time) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="update_time" label="更新时间" sortable>
+            <template #default="{ row }">
+              <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
+              {{ formatDate(row.update_time) }}
+            </template>
+          </el-table-column>
           <el-table-column label="操作" :width="280" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons" v-if="row.active">
@@ -124,9 +145,10 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
+import { formatDate } from '@/utils/date';
 import { ref, onMounted, reactive } from 'vue';
 import { security, syncAwsAccount, updateCloudHost } from '@/api';
-import EasyTime from '@/components/tooltipEasyTime/index.vue';
+// import EasyTime from '@/components/tooltipEasyTime/index.vue';
 import editAccount from './edit.vue';
 import SelectAccount from '@/components/selectAccount/index.vue';
 
@@ -274,6 +296,31 @@ const handleResetClick = () => {
   searchForm.description = '';
   searchForm.active = '';
   getData();
+};
+/**
+ * 复制实例ID到剪贴板
+ * @param instanceId 实例ID
+ */
+const handleCopyInstanceId = async (instanceId: string) => {
+  try {
+    await navigator.clipboard.writeText(instanceId);
+    ElMessage.success('复制到剪贴板');
+  } catch {
+    // 降级方案：使用传统的复制方法
+    const textArea = document.createElement('textarea');
+    textArea.value = instanceId;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      ElMessage.success('复制到剪贴板');
+    } catch (fallbackError) {
+      ElMessage.error('复制失败，请手动复制');
+      console.error('复制失败:', fallbackError);
+    } finally {
+      document.body.removeChild(textArea);
+    }
+  }
 };
 </script>
 <style lang="scss" scoped>

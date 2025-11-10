@@ -58,7 +58,7 @@
           @selection-change="handleSelectionChange"
         >
           <el-table-column type="selection" width="55"></el-table-column>
-          <el-table-column prop="task_id" label="id">
+          <el-table-column prop="task_id" label="id" width="320">
             <template #default="{ row }">
               <el-tooltip :content="row.task_id">
                 <el-tag
@@ -82,6 +82,17 @@
                   {{ tag }}
                 </el-tag>
               </div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="create_time" label="创建时间" sortable>
+            <template #default="{ row }">
+              {{ formatDate(row.create_time) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="update_time" label="更新时间" sortable>
+            <template #default="{ row }">
+              <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
+              {{ formatDate(row.update_time) }}
             </template>
           </el-table-column>
           <el-table-column label="操作" :width="160" fixed="right">
@@ -122,6 +133,7 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
+import { formatDate } from '@/utils/date';
 import { ref, onMounted, reactive, computed } from 'vue';
 import { script, task } from '@/api';
 import SelectScript from '@/components/selectScript/index.vue';

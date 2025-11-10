@@ -65,13 +65,13 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="createdAt" label="创建时间" sortable>
+          <el-table-column prop="create_time" label="创建时间" sortable>
             <template #default="{ row }">
               <!-- {{ new Date(Number(row.createdAt)).toLocaleString() }} -->
               {{ formatDate(row.create_time) }}
             </template>
           </el-table-column>
-          <el-table-column prop="updatedAt" label="更新时间" sortable>
+          <el-table-column prop="update_time" label="更新时间" sortable>
             <template #default="{ row }">
               <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
               {{ formatDate(row.update_time) }}
