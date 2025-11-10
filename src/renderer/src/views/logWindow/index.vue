@@ -2,14 +2,41 @@
   <div class="log-window">
     <!-- 日志内容 -->
     <div class="log-content">
+      <div class="log-header">
+        <el-form inline>
+          <el-form-item>
+            <el-input v-model="searchText" clearable placeholder="请输入名称或ID"></el-input>
+          </el-form-item>
+          <el-form-item>
+            <el-radio-group v-model="searchType" size="small">
+              <el-radio label="">全部</el-radio>
+              <el-radio label="completed">已完成</el-radio>
+              <el-radio label="running">运行中</el-radio>
+              <el-radio label="failed">失败</el-radio>
+              <el-radio label="timeout">超时</el-radio>
+            </el-radio-group>
+          </el-form-item>
+        </el-form>
+        <!-- <el-radio v-model=""></el-radio> -->
+      </div>
       <div class="log-container">
         <!-- 日志切换标签页 -->
         <div class="log-tabs" v-if="logIds.length > 0">
-          <el-tabs v-model="currentLogId" type="card" closable @tab-remove="handleTabRemove">
+          <!-- <el-tabs v-model="currentLogId" type="card" closable @tab-remove="handleTabRemove" tabPosition="left">
             <el-tab-pane v-for="logId in logIds" :key="logId" :label="getTabLabel(logId)" :name="logId"> </el-tab-pane>
-          </el-tabs>
+          </el-tabs> -->
+          <el-menu class="log-menu" :default-active="currentLogId">
+            <el-menu-item v-for="logId in logTabs" :key="logId" :index="logId" @click="currentLogId = logId">
+              <el-tag :type="getStatusType(getLogById(logId)?.status)" size="small">
+                {{ getStatusText(getLogById(logId)?.status) }}
+              </el-tag>
+              <el-tooltip :content="getTabLabel(logId)" placement="top" show-after="300">
+                {{ getTabLabel(logId) }}
+              </el-tooltip>
+            </el-menu-item>
+          </el-menu>
           <!-- 日志详情 -->
-          <div class="log-detail" v-if="getCurrentLog()">
+          <div class="log-detail" v-show="getCurrentLog()">
             <!-- 基本信息 -->
             <el-card class="log-info-card" shadow="never">
               <template #header>
@@ -59,18 +86,11 @@
                     <span>标准输出 (stdout)</span>
                   </div>
                 </template>
-                <div ref="stdoutContainer" class="output-content stdout">
-                  <div
-                    v-for="(line, index) in getStdoutLines()"
-                    :key="`stdout-${index}`"
-                    class="log-line"
-                    v-html="ansiToHtml(line)"
-                  ></div>
-                </div>
+                <div ref="stdoutContainer" class="output-content stdout"></div>
               </el-card>
 
               <!-- 错误输出 -->
-              <el-card class="output-card" shadow="never" v-if="getCurrentLog()?.stderr">
+              <el-card class="output-card" shadow="never" v-show="getCurrentLog()?.stderr">
                 <template #header>
                   <div class="output-header error">
                     <el-icon>
@@ -79,14 +99,7 @@
                     <span>错误输出 (stderr)</span>
                   </div>
                 </template>
-                <div ref="stderrContainer" class="output-content stderr">
-                  <div
-                    v-for="(line, index) in getStderrLines()"
-                    :key="`stderr-${index}`"
-                    class="log-line"
-                    v-html="ansiToHtml(line)"
-                  ></div>
-                </div>
+                <div ref="stderrContainer" class="output-content stderr"></div>
               </el-card>
             </div>
           </div>
@@ -108,11 +121,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, onUnmounted, watch, onMounted, reactive } from 'vue';
+import { computed, nextTick, ref, onUnmounted, watch, onMounted, reactive, useTemplateRef } from 'vue';
 import { Document, Warning } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useRoute } from 'vue-router';
+import { Terminal } from 'xterm';
+import { FitAddon } from 'xterm-addon-fit';
+import { WebLinksAddon } from 'xterm-addon-web-links';
 
+import { useDebounceFn } from '@vueuse/core';
+import 'xterm/css/xterm.css';
 // 日志数据接口
 interface LogData {
   cmd: string;
@@ -141,8 +159,8 @@ const logIds = ref<string[]>([]);
 const loading = ref(false);
 
 // DOM 引用
-const stdoutContainer = ref();
-const stderrContainer = ref();
+const stdoutContainer = useTemplateRef('stdoutContainer');
+const stderrContainer = useTemplateRef('stderrContainer');
 
 // 初始化日志ID
 const initLogId = ref('');
@@ -174,7 +192,6 @@ const updateLogData = (logData: LogData, autoSwitch: boolean = false) => {
     const updatedLog = {
       ...existingLog,
       ...logData,
-      // 直接使用新的stdout和stderr，因为从主窗口发送的数据已经是完整的累加结果
       stdout: logData.stdout || existingLog.stdout,
       stderr: logData.stderr || existingLog.stderr,
     };
@@ -246,176 +263,29 @@ const getStderrLines = () => {
 };
 
 /**
- * 将包含 ANSI 转义序列的文本转换为带样式的 HTML
- */
-const ansiToHtml = (input: string): string => {
-  if (!input) return '';
-
-  // 预处理：移除常见的字符集控制序列，如 ESC(B
-  // 这些不是样式码，直接忽略即可
-  input = input.replace(/\x1b\(B/g, '');
-
-  const escapeHtml = (str: string) =>
-    str.replace(
-      /[&<>"']/g,
-      ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
-    );
-
-  // 标准 ANSI 16 色映射（更贴近终端默认配色）
-  const fgMap: Record<number, string> = {
-    // 普通色 30-37
-    30: '#000000', // black
-    31: '#aa0000', // red
-    32: '#00aa00', // green
-    33: '#aa5500', // yellow
-    34: '#0000aa', // blue
-    35: '#aa00aa', // magenta
-    36: '#00aaaa', // cyan
-    37: '#aaaaaa', // white (light gray)
-    // 亮色 90-97
-    90: '#555555', // bright black (gray)
-    91: '#ff5555', // bright red
-    92: '#55ff55', // bright green
-    93: '#ffff55', // bright yellow
-    94: '#5555ff', // bright blue
-    95: '#ff55ff', // bright magenta
-    96: '#55ffff', // bright cyan
-    97: '#ffffff', // bright white
-  };
-  const bgMap: Record<number, string> = {
-    40: '#000000',
-    41: '#aa0000',
-    42: '#00aa00',
-    43: '#aa5500',
-    44: '#0000aa',
-    45: '#aa00aa',
-    46: '#00aaaa',
-    47: '#aaaaaa',
-    100: '#555555',
-    101: '#ff5555',
-    102: '#55ff55',
-    103: '#ffff55',
-    104: '#5555ff',
-    105: '#ff55ff',
-    106: '#55ffff',
-    107: '#ffffff',
-  };
-
-  // 支持空参数的重置码 ESC[m（等价于 ESC[0m）
-  const ESC_REGEX = /\x1b\[([0-9;]*)m/g;
-  let result = '';
-  let lastIndex = 0;
-  let state: { color: string | null; background: string | null; bold: boolean; underline: boolean } = {
-    color: null,
-    background: null,
-    bold: false,
-    underline: false,
-  };
-
-  const styleString = () => {
-    const styles: string[] = [];
-    if (state.color) styles.push(`color: ${state.color}`);
-    if (state.background) styles.push(`background-color: ${state.background}`);
-    if (state.bold) styles.push('font-weight: 600');
-    if (state.underline) styles.push('text-decoration: underline');
-    return styles.join('; ');
-  };
-
-  const wrap = (text: string) => {
-    const escaped = escapeHtml(text);
-    const styles = styleString();
-    if (!styles) return escaped;
-    return `<span style="${styles}">${escaped}</span>`;
-  };
-
-  let match: RegExpExecArray | null;
-  while ((match = ESC_REGEX.exec(input)) !== null) {
-    const index = match.index;
-    const codes = match[1].split(';').map(n => parseInt(n, 10));
-
-    // 输出前一段文本
-    if (index > lastIndex) {
-      result += wrap(input.slice(lastIndex, index));
-    }
-
-    // 更新样式状态
-    for (const code of codes) {
-      if (code === 0) {
-        state = { color: null, background: null, bold: false, underline: false };
-      } else if (code === 1) {
-        state.bold = true;
-      } else if (code === 4) {
-        state.underline = true;
-      } else if (code === 22) {
-        state.bold = false;
-      } else if (code === 24) {
-        state.underline = false;
-      } else if (code === 39) {
-        state.color = null;
-      } else if (code === 49) {
-        state.background = null;
-      } else if ((code >= 30 && code <= 37) || (code >= 90 && code <= 97)) {
-        state.color = fgMap[code] || state.color;
-      } else if ((code >= 40 && code <= 47) || (code >= 100 && code <= 107)) {
-        state.background = bgMap[code] || state.background;
-      }
-      // 简化：忽略 38/48 扩展色，必要时可加
-    }
-
-    lastIndex = ESC_REGEX.lastIndex;
-  }
-
-  // 追加最后一段文本
-  if (lastIndex < input.length) {
-    result += wrap(input.slice(lastIndex));
-  }
-
-  return result;
-};
-
-/**
- * 自动滚动到容器底部
- * @param containerType 容器类型：'stdout' 或 'stderr'
- */
-const scrollToBottom = (containerType: 'stdout' | 'stderr') => {
-  nextTick(() => {
-    // Element Plus tabs 生成的DOM结构中，活跃的tab面板有 el-tab-pane 类
-    // 并且当前显示的tab面板不会有 display: none 样式
-    if (containerType === 'stdout') {
-      const container = stdoutContainer.value;
-      if (container) {
-        container.scrollTop = container.scrollHeight;
-      }
-    } else {
-      const container = stderrContainer.value;
-      if (container) {
-        container.scrollTop = container.scrollHeight;
-      }
-    }
-    // const activeTabPane = document.querySelector('.el-tab-pane:not([style*="display: none"])');
-    // if (activeTabPane) {
-    //   const container = activeTabPane.querySelector(`.output-content.${containerType}`);
-    //   if (container) {
-    //     container.scrollTop = container.scrollHeight;
-    //   }
-    // }
-  });
-};
-
-/**
  * 监听当前日志数据变化，自动滚动到最新内容
  */
 watch(
   () => getCurrentLog(),
-  (newLog, oldLog) => {
+  async (newLog, oldLog) => {
     if (newLog && oldLog && newLog.log_id === currentLogId.value) {
       // 检查 stdout 是否有新内容
+      // if (!terminal || !stderrTerminal) {
+      //   await initTerminal();
+      // }
+
       if (newLog.stdout !== oldLog.stdout) {
-        scrollToBottom('stdout');
+        useDebounceFn(() => {
+          terminal?.clear();
+          terminal?.write(newLog.stdout);
+        }, 120)();
       }
       // 检查 stderr 是否有新内容
       if (newLog.stderr !== oldLog.stderr) {
-        scrollToBottom('stderr');
+        useDebounceFn(() => {
+          stderrTerminal?.clear();
+          stderrTerminal?.write(newLog.stderr);
+        }, 120)();
       }
     }
   },
@@ -425,13 +295,13 @@ watch(
 /**
  * 监听当前日志ID变化，切换标签页时滚动到底部
  */
-watch(currentLogId, () => {
-  // 延迟执行，确保tab切换完成
-  setTimeout(() => {
-    scrollToBottom('stdout');
-    scrollToBottom('stderr');
-  }, 100);
-});
+// watch(currentLogId, () => {
+//   // 延迟执行，确保tab切换完成
+//   setTimeout(() => {
+//     scrollToBottom('stdout');
+//     scrollToBottom('stderr');
+//   }, 100);
+// });
 
 /**
  * 获取标签页标题
@@ -466,6 +336,8 @@ const getStatusType = (status?: string) => {
       return 'danger';
     case 'running':
       return 'warning';
+    case 'timeout':
+      return 'danger';
     default:
       return 'info';
   }
@@ -483,6 +355,8 @@ const getStatusText = (status?: string) => {
       return '执行失败';
     case 'running':
       return '执行中';
+    case 'timeout':
+      return '超时';
     default:
       return '未知';
   }
@@ -521,10 +395,10 @@ const handleWindowMessage = (message: LogWindowMessage) => {
         // 实时消息启用自动切换功能
         updateLogData(message.data as LogData, true);
         // 触发滚动到底部
-        nextTick(() => {
-          scrollToBottom('stdout');
-          scrollToBottom('stderr');
-        });
+        // nextTick(() => {
+        //   scrollToBottom('stdout');
+        //   scrollToBottom('stderr');
+        // });
       }
       break;
 
@@ -667,7 +541,30 @@ const handleClose = () => {
     window.electronAPI.closeCurrentWindow();
   }
 };
+const searchText = ref('');
+const searchType = ref('');
 
+const logTabs = computed(() => {
+  const tabs = [...logs.values()]
+    .filter(log => {
+      return (
+        (searchType.value === '' || log.status === searchType.value) &&
+        (log.log_id.includes(searchText.value) || log.button_name.includes(searchText.value))
+      );
+    })
+    .map(log => {
+      return log.log_id;
+    })
+    .reverse();
+  return tabs;
+});
+watch(logTabs, async newTabs => {
+  if (newTabs.length > 0) {
+    // currentLogId.value = newTabs[0];
+  } else {
+    currentLogId.value = '';
+  }
+});
 // 组件挂载时初始化
 onMounted(async () => {
   console.log('日志窗口组件挂载');
@@ -687,13 +584,95 @@ onMounted(async () => {
   // 加载历史日志数据
   await loadHistoryLogs(logId);
 
-  // 延迟滚动到底部，确保DOM已渲染
-  setTimeout(() => {
-    scrollToBottom('stdout');
-    scrollToBottom('stderr');
-  }, 500);
-});
+  // 初始化终端并写入初始内容
+  initTerminal();
+  const initialLog = getCurrentLog();
+  if (initialLog) {
+    if (initialLog.stdout) {
+      terminal?.write(initialLog.stdout);
+    }
+    if (initialLog.stderr) {
+      stderrTerminal?.write(initialLog.stderr);
+    }
+  }
 
+  // 延迟滚动到底部，确保DOM已渲染
+  // setTimeout(() => {
+  //   scrollToBottom('stdout');
+  //   scrollToBottom('stderr');
+  // }, 500);
+});
+let terminal: Terminal | null = null;
+let fitAddon: FitAddon | null = null;
+let stderrFitAddon: FitAddon | null = null;
+let stderrTerminal: Terminal | null = null;
+/**
+ * 初始化xterm终端
+ */
+const initTerminal = async () => {
+  await nextTick();
+
+  if (!stdoutContainer.value) return;
+  if (!stderrContainer.value) return;
+
+  // 清理现有终端
+  if (terminal) {
+    terminal.dispose();
+  }
+  if (stderrTerminal) {
+    stderrTerminal.dispose();
+  }
+
+  // 创建终端实例
+  terminal = new Terminal({
+    cursorBlink: true,
+    fontSize: 14,
+    fontFamily: 'Consolas, "Courier New", monospace',
+    theme: {
+      background: '#1e1e1e',
+      foreground: '#ffffff',
+      cursor: '#ffffff',
+    },
+    convertEol: true,
+    cols: 80,
+    rows: 24,
+  });
+  stderrTerminal = new Terminal({
+    cursorBlink: true,
+    fontSize: 14,
+    fontFamily: 'Consolas, "Courier New", monospace',
+    theme: {
+      background: '#1e1e1e',
+      foreground: '#ffffff',
+      cursor: '#ffffff',
+    },
+    convertEol: true,
+    cols: 80,
+    rows: 24,
+  });
+
+  // 添加插件
+  fitAddon = new FitAddon();
+  stderrFitAddon = new FitAddon();
+  terminal.loadAddon(fitAddon);
+  stderrTerminal.loadAddon(stderrFitAddon);
+
+  terminal.loadAddon(new WebLinksAddon());
+  stderrTerminal.loadAddon(new WebLinksAddon());
+  // 挂载到DOM
+  terminal.open(stdoutContainer.value);
+  stderrTerminal.open(stderrContainer.value);
+  console.log(terminal, stderrTerminal);
+  // 延迟调用 fit() 确保容器完全渲染
+  nextTick(() => {
+    if (fitAddon) {
+      fitAddon.fit();
+    }
+    if (stderrFitAddon) {
+      stderrFitAddon.fit();
+    }
+  });
+};
 // 组件卸载时清理
 onUnmounted(() => {
   console.log('日志窗口组件卸载');
@@ -753,25 +732,30 @@ onUnmounted(() => {
 .log-tabs {
   flex: 1;
   display: flex;
-  flex-direction: column;
-
-  :deep(.el-tabs__content) {
-    flex: 1;
-    overflow: hidden;
-  }
-
-  :deep(.el-tab-pane) {
+  flex-direction: row;
+  overflow: auto;
+  .log-menu {
     height: 100%;
-    overflow: hidden;
+    overflow-y: auto;
+    overflow-x: hidden;
+    .el-menu-item {
+      width: 220px;
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 }
 
 .log-detail {
+  padding-left: 10px;
   height: 100%;
-  display: flex;
-  flex-direction: column;
+
   gap: 16px;
-  overflow: hidden;
+  flex: 1;
+  overflow: auto;
+  // overflow: hidden;
 }
 
 .log-info-card {
@@ -805,6 +789,7 @@ onUnmounted(() => {
 }
 
 .log-output {
+  margin-top: 12px;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -839,9 +824,9 @@ onUnmounted(() => {
   .output-content {
     padding: 12px;
     height: 400px;
-    overflow-y: auto;
-    background-color: #1e1e1e;
-    color: #d4d4d4;
+    // overflow-y: auto;
+    // background-color: #1e1e1e;
+    // color: #d4d4d4;
     font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
     font-size: 12px;
     line-height: 1.5;
@@ -870,13 +855,13 @@ onUnmounted(() => {
       }
     }
 
-    &.stdout .log-line {
-      color: #d4d4d4;
-    }
+    // &.stdout .log-line {
+    //   color: #d4d4d4;
+    // }
 
-    &.stderr .log-line {
-      color: #ff6b6b;
-    }
+    // &.stderr .log-line {
+    //   color: #ff6b6b;
+    // }
   }
 }
 

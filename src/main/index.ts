@@ -1,4 +1,5 @@
 import { app, BrowserWindow, Menu, ipcMain, shell, dialog, screen, protocol, net } from 'electron';
+import { attachGlobalErrorHandlers, attachWebContentsErrorHandlers } from './utils/errorHandlers';
 // 移除重复导入，已在文件顶部导入 path 与 pathToFileURL
 
 // 判断是否为开发环境
@@ -578,6 +579,8 @@ function createWindow(): void {
     show: false, // 先不显示窗口，等页面加载完成后再显示
     titleBarStyle: 'hidden',
   });
+  // 附加 webContents 错误处理，捕获 did-fail-load 等并避免弹窗
+  attachWebContentsErrorHandlers(mainWindow, 'main');
   autoUpdaterManager.setMainWindow(mainWindow);
   // 保存主窗口引用到窗口管理器
   windowManager.mainWindow = mainWindow;
@@ -678,11 +681,19 @@ app.on('window-all-closed', async () => {
 app.whenReady().then(() => {
   // 注册自定义协议 fastops://
   protocol.handle('fastops', request => {
-    const filePath = request.url.slice('fastops://'.length);
-    const fileUrl = pathToFileURL(path.join(__dirname, filePath)).toString();
-    console.log(fileUrl, 'fileUrl');
-
-    return net.fetch(fileUrl);
+    // 使用 try/catch 包裹，避免 ERR_CONNECTION_CLOSED 异常冒泡为弹窗
+    const handle = async () => {
+      try {
+        const filePath = request.url.slice('fastops://'.length);
+        const fileUrl = pathToFileURL(path.join(__dirname, filePath)).toString();
+        console.log(fileUrl, 'fileUrl');
+        return await net.fetch(fileUrl);
+      } catch (err) {
+        console.error('[fastops] 资源加载失败:', err);
+        return new Response('fastops resource load error', { status: 502 });
+      }
+    };
+    return handle();
   });
   // 创建菜单模板
   const template = [
@@ -752,6 +763,9 @@ app.whenReady().then(() => {
 
 // 设置应用名称
 app.setName('快速运维');
+
+// 全局错误处理，避免未捕获异常弹窗
+attachGlobalErrorHandlers();
 
 // IPC事件监听器 - 窗口控制
 ipcMain.on('window-minimize', event => {
@@ -825,10 +839,12 @@ ipcMain.on('open-shell-window', (event, options) => {
 
       // 如果窗口已准备好且有命令，直接发送命令
       if (windowManager.readyWindows.has(serverId) && command) {
-        existingWindow.webContents.send('execute-command', {
-          serverId,
-          command,
-        });
+        if (existingWindow && !existingWindow.isDestroyed()) {
+          existingWindow.webContents.send('execute-command', {
+            serverId,
+            command,
+          });
+        }
         windowManager.pendingCommands.delete(serverId);
       }
 
@@ -940,6 +956,8 @@ function createShellWindow(options: { serverId: string; serverName: string; url:
     parent: undefined, // 不设置父窗口，避免关闭时影响主窗口
     modal: false,
   });
+  // 附加 webContents 错误处理，捕获 did-fail-load 等并避免弹窗
+  attachWebContentsErrorHandlers(shellWindow, `shell:${serverId}`);
 
   // 设置窗口标题
   shellWindow.setTitle(`SSH终端 - ${options.serverName}`);
@@ -1010,6 +1028,8 @@ function createInitializationWindow(): Electron.BrowserWindow | null {
     titleBarStyle: 'hidden',
     modal: false, // 不设置为模态窗口，允许独立操作
   });
+  // 附加 webContents 错误处理，捕获 did-fail-load 等并避免弹窗
+  attachWebContentsErrorHandlers(initWindow, 'initialization');
 
   // 加载初始化页面
   if (isDev) {
@@ -1072,6 +1092,8 @@ function createDetailWindow(options: {
       },
       show: false,
     });
+    // 附加 webContents 错误处理，捕获 did-fail-load 等并避免弹窗
+    attachWebContentsErrorHandlers(detailWindow, `detail:${windowId}`);
 
     // 构建URL，包含组件路径和参数
     const queryParams = new URLSearchParams({

@@ -238,6 +238,7 @@ const getSecurityGroupsList = async (reset = false) => {
       region: props.region,
       page: pagination.value.page,
       pageSize: pagination.value.size,
+      active: true
     };
 
     // 如果有搜索关键词，添加到请求参数中

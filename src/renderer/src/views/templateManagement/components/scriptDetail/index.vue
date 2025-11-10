@@ -80,6 +80,9 @@
                   v-model="script.parameters"
                   style="width: 100%"
                 />
+                <!-- <div>
+                  <el-button type="primary">保存并执行</el-button>
+                </div> -->
               </el-form-item>
             </el-form>
             <template v-if="!script.script_id">

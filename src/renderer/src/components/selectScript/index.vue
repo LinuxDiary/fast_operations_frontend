@@ -8,6 +8,7 @@
     class="script-select"
     @change="handleChange"
     clearable
+    :disabled="disabled"
   >
     <!-- 搜索输入框 -->
     <template #header>

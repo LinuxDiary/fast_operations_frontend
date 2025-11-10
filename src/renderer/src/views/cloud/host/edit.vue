@@ -214,14 +214,18 @@ const handleAccountChange = (val: any) => {
   }
 };
 const regionList = ref<{ label: string; value: string }[]>([]);
+const loadRegion = ref(false);
 const getRegionList = async () => {
   try {
+    loadRegion.value = true;
     const res = await ec2instance.regionList(serverData.value.account_id);
     // 将字符串数组转换为包含 label 和 value 的选项格式
     regionList.value = convertRegionsToOptions(res.regions);
   } catch (error) {
     console.error('获取可用区列表失败:', error);
     ElMessage.error('获取可用区列表失败');
+  } finally {
+    loadRegion.value = false;
   }
 };
 const emit = defineEmits(['close']);
@@ -286,7 +290,7 @@ defineExpose({
         <el-col :span="8">
           <div class="form-warp" v-if="serverData.account_id">
             <span class="form-title required">地区</span>
-            <el-form-item label="地区：">
+            <el-form-item label="地区：" v-loading="loadRegion">
               <el-select
                 v-model="serverData.region"
                 placeholder="请选择区域"

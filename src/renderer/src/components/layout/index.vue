@@ -88,7 +88,7 @@ const handleLogHistoryRequest = async (data: { logId: string }) => {
   try {
     // 从store加载历史数据
     const historyLogs = await logStore.loadHistoryFromDatabase();
-
+    
     // 如果指定了logId，只返回该日志的数据
     let responseData = historyLogs;
     if (data.logId) {

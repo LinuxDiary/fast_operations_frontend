@@ -1,25 +1,53 @@
-
-
+      
 #!/bin/bash
 
-# Ubuntu 环境初始化及 Docker 部署脚本
+# Ubuntu / Amazon Linux 环境初始化及 Docker 部署脚本
 # 部署 Redis、PostgreSQL、RustFS 和 OpenObserve
 # 所有服务密码统一为: QwEr12.3df
 
 set -e
 
+# ---------------------------
+# 包管理器检测 (仅支持 apt-get / dnf)
+# ---------------------------
+if command -v apt-get &>/dev/null; then
+  PKG_UPDATE="sudo apt-get update -y"
+  PKG_INSTALL="sudo apt-get install -y"
+elif command -v dnf &>/dev/null; then
+  PKG_UPDATE="sudo dnf makecache -y"
+  PKG_INSTALL="sudo dnf install -y"
+else
+  echo "[ERROR] 未检测到受支持的包管理器 (apt-get 或 dnf)，请手动安装依赖。"
+  exit 1
+fi
+
+# ---------------------------
+# 检查并安装 curl（兼容 Amazon Linux 的 curl-minimal）
+# ---------------------------
+if ! command -v curl &>/dev/null; then
+  echo "[INFO] 安装 curl..."
+  if command -v dnf &>/dev/null; then
+    sudo dnf install -y curl || sudo dnf install -y curl-minimal
+  else
+    $PKG_UPDATE
+    $PKG_INSTALL curl
+  fi
+else
+  echo "[INFO] curl 已存在，跳过安装"
+fi
+
 # 颜色定义
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-NC='\033[0m' # No Color
+# RED='\033[0;31m'
+# GREEN='\033[0;32m'
+# YELLOW='\033[1;33m'
+# NC='\033[0m' # No Color
 
 # 配置参数
 PASSWORD="QwEr12.3df"
-COMPOSE_DIR="/home/ubuntu/docker-apps"
-BACKEND_DIR="/home/ubuntu/fast_operations_backend"
-FRONTEND_DIR="/home/ubuntu/fast_operations_frontend"
-FRONTEND_DIST="$BACKEND_DIR/static"
+COMPOSE_DIR="/home/$(whoami)/docker-apps"
+#BACKEND_DIR="/home/$(whoami)/fast_operations_backend"
+#FRONTEND_DIR="/home/$(whoami)/fast_operations_frontend"
+#FRONTEND_DIST="$BACKEND_DIR/static"
 CURRENT_USER=$(whoami)
 SUDO_PASSWORD="123456"  # 内置的sudo密码
 # rainbond获取必要参数
@@ -31,15 +59,15 @@ SUDO_NOPASSWD_SET=false
 
 # 日志函数
 log_info() {
-    echo -e "${GREEN}[INFO]${NC} $1"
+    echo -e " [INFO]  $1"
 }
 
 log_warning() {
-    echo -e "${YELLOW}[WARNING]${NC} $1"
+    echo -e " [WARNING]  $1"
 }
 
 log_error() {
-    echo -e "${RED}[ERROR]${NC} $1"
+    echo -e " [ERROR]  $1"
 }
 
 # 安全执行命令，遇到错误不退出
@@ -50,7 +78,6 @@ safe_exec() {
     fi
     return 0
 }
-
 
 # 安全的sudo执行函数（仅用于需要密码处理的场景）
 run_sudo() {
@@ -79,7 +106,6 @@ is_sudo_nopasswd_set() {
     SUDO_NOPASSWD_SET=false
     return 1
 }
-
 
 # 重试函数（遇到错误不退出脚本）
 retry_command() {
@@ -180,10 +206,15 @@ verify_sudo_access() {
 # 更新系统
 update_system() {
     log_info "更新系统包列表..."
-    sudo apt-get update -y
+    $PKG_UPDATE
 
     log_info "安装基础工具..."
-    sudo apt-get install -y curl wget git vim net-tools gnupg2 software-properties-common ansible golang-go unzip sshpass
+    if command -v apt-get &>/dev/null; then
+        $PKG_INSTALL curl wget git vim net-tools gnupg2 software-properties-common ansible golang-go unzip sshpass
+    elif command -v dnf &>/dev/null; then
+        # Amazon Linux 2023 dnf 没有 software-properties-common
+        $PKG_INSTALL wget git vim net-tools ansible golang unzip sshpass || true
+    fi
 }
 
 # 安装 Docker Compose
@@ -229,8 +260,12 @@ install_docker_compose() {
 install_docker() {
     log_info "安装 Docker..."
 
-    log_info "尝试使用 Ubuntu 官方仓库安装 Docker..."
-    sudo apt-get install -y docker.io
+    if command -v dnf &>/dev/null; then
+        $PKG_INSTALL docker
+    else
+        log_info "尝试使用 Ubuntu 官方仓库安装 Docker..."
+        $PKG_INSTALL docker.io
+    fi
 
     if ! command -v docker >/dev/null 2>&1; then
         log_info "使用 Docker 官方安装脚本..."
@@ -238,29 +273,6 @@ install_docker() {
             sudo sh /tmp/get-docker.sh
         else
             log_warning "无法下载 Docker 安装脚本"
-        fi
-    fi
-
-    if ! command -v docker >/dev/null 2>&1; then
-        log_info "尝试手动安装 Docker..."
-
-        sudo apt-get install -y \
-            ca-certificates \
-            curl \
-            gnupg \
-            lsb-release
-
-        if safe_download "https://download.docker.com/linux/ubuntu/gpg" "/tmp/docker.gpg"; then
-            sudo mkdir -p /etc/apt/keyrings
-            sudo mv /tmp/docker.gpg /etc/apt/keyrings/docker.gpg
-            sudo chmod a+r /etc/apt/keyrings/docker.gpg
-
-            echo \
-              "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
-              $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-
-            sudo apt-get update -y
-            sudo apt-get install -y docker-ce docker-ce-cli containerd.io
         fi
     fi
 
@@ -286,6 +298,7 @@ install_docker() {
         log_error "Docker 安装失败，但脚本将继续执行"
     fi
 }
+
 
 # 创建 Docker Compose 配置
 create_docker_compose() {
@@ -361,7 +374,7 @@ services:
       - app-network
 
   rainbond:
-    image: registry.cn-hangzhou.aliyuncs.com/goodrain/rainbond:v6.3.4-release-k3s
+    image: rainbond/rainbond:v6.3.4-release-k3s
     container_name: rainbond
     restart: always
     privileged: true
@@ -462,7 +475,6 @@ start_docker_services() {
     sleep 10
 }
 
-# 检查 Docker 服务状态
 check_docker_services() {
     if ! command -v docker >/dev/null 2>&1 || ! command -v docker-compose >/dev/null 2>&1; then
         return 1
@@ -471,44 +483,51 @@ check_docker_services() {
     log_info "检查 Docker 服务状态...是否启动"
     cd "$COMPOSE_DIR" || { log_error "无法进入目录 $COMPOSE_DIR"; return 1; }
 
-    sleep 5
+    local max_retries=6       # 重试次数
+    local wait_seconds=10     # 每次等待秒数
+    local attempt=1
+    local all_up=false
 
-    local services_status
-    services_status=$(sudo docker-compose ps 2>/dev/null)
+    while [ $attempt -le $max_retries ]; do
+        log_info "第 $attempt 次检查 Docker 服务状态..."
+        local services_status
+        services_status=$(sudo docker-compose ps 2>/dev/null)
 
-    if ! echo "$services_status" | grep -q "postgres.*Up"; then
-        log_error "PostgreSQL 服务未正常运行，请检查镜像是否下载以及容器启动日志"
+        local postgres_up=false
+        local redis_up=false
+        local rustfs_up=false
+        local openobserve_up=false
+        local rainbond_up=false
+
+        echo "$services_status" | grep -q "postgres.*Up" && postgres_up=true
+        echo "$services_status" | grep -q "redis.*Up" && redis_up=true
+        echo "$services_status" | grep -q "rustfs.*Up" && rustfs_up=true
+        echo "$services_status" | grep -q "openobserve.*Up" && openobserve_up=true
+        echo "$services_status" | grep -q "rainbond.*Up" && rainbond_up=true
+
+        if $postgres_up && $redis_up && $rustfs_up && $openobserve_up && $rainbond_up; then
+            all_up=true
+            break
+        else
+            log_warning "有服务未启动完成，等待 $wait_seconds 秒后重试..."
+            sleep $wait_seconds
+            ((attempt++))
+        fi
+    done
+
+    if [ "$all_up" = true ]; then
+        log_info "所有 Docker 服务均已启动"
+        return 0
+    else
+        [ "$postgres_up" = false ] && log_error "PostgreSQL 服务未正常运行"
+        [ "$redis_up" = false ] && log_error "Redis 服务未正常运行"
+        [ "$rustfs_up" = false ] && log_error "RustFS 服务未正常运行"
+        [ "$openobserve_up" = false ] && log_error "OpenObserve 服务未正常运行"
+        [ "$rainbond_up" = false ] && log_error "rainbond 服务未正常运行"
         return 1
     fi
-    log_info "PostgreSQL 服务运行正常"
-
-    if ! echo "$services_status" | grep -q "redis.*Up"; then
-        log_error "Redis 服务未正常运行，请检查镜像是否下载以及容器启动日志"
-        return 1
-    fi
-    log_info "Redis 服务运行正常"
-
-    if ! echo "$services_status" | grep -q "rustfs.*Up"; then
-        log_error "RustFS 服务未正常运行，请检查镜像是否下载以及容器启动日志"
-        return 1
-    fi
-    log_info "RustFS 服务运行正常"
-
-    if ! echo "$services_status" | grep -q "openobserve.*Up"; then
-        log_error "OpenObserve 服务未正常运行，请检查镜像是否下载以及容器启动日志"
-        return 1
-    fi
-    log_info "OpenObserve 服务运行正常"
-
-    if ! echo "$services_status" | grep -q "rainbond.*Up"; then
-        log_error "rainbond 服务未正常运行，请检查镜像是否下载以及容器启动日志"
-        return 1
-    fi
-    log_info "rainbond 服务运行正常"
-
-    log_info "所有 Docker 服务均已启动"
-    return 0
 }
+
 
 
 
@@ -516,18 +535,8 @@ check_docker_services() {
 install_nodejs() {
     log_info "安装 Node.js..."
 
-    if safe_download "https://deb.nodesource.com/setup_24.x" "/tmp/nodesource_setup.sh"; then
-        sudo bash /tmp/nodesource_setup.sh
-        sudo apt-get install -y nodejs
-    else
-        log_info "使用系统仓库安装 Node.js..."
-        if sudo apt-get install -y nodejs npm; then
-            log_info "Node.js 安装成功"
-        else
-            log_error "Node.js 安装失败"
-            return 1
-        fi
-    fi
+    curl -fsSL https://rpm.nodesource.com/setup_24.x | sudo bash -
+    $PKG_INSTALL nodejs make gcc-c++
 
     log_info "安装 Yarn 和 PM2..."
     sudo npm install -g pm2
@@ -589,13 +598,9 @@ start_backend() {
 
     log_info "安装依赖..."
     yarn install
+
     yarn start
-
-
-
-    log_info "查看启动日志---------------------------------"
-    tail -n 2  ~/.pm2/logs/*-out.log
-    echo "-------------------------------------------------"
+   
 
 }
 
@@ -627,6 +632,7 @@ main() {
     start_docker_services
     install_nodejs
 
+
     start_backend
     check_docker_services
     #show_deployment_info
@@ -643,4 +649,6 @@ main() {
 }
 
 main "$@"
+exit 0
 
+    

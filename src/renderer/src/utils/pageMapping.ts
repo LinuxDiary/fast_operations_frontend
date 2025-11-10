@@ -189,6 +189,7 @@ export const componentMap: Record<string, string> = {
   '/resource': 'resource-manage',
   '/version': 'version-manage',
   '/log': 'log-manage',
+  '/operation':'operation-manage',
 };
 
 // 动态组件导入映射
@@ -228,6 +229,7 @@ export const dynamicComponentMap = {
   'log-drawer': () => import('@/components/logDrawer/index.vue'),
   'log-window': () => import('@/views/logWindow/index.vue'),
   'download-window': () => import('@/views/downloadWindow/index.vue'),
+  'operation-manage': () => import('@/views/operation/index.vue')
   // 可以添加更多组件映射
 };
 
