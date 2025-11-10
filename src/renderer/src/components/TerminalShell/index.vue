@@ -243,6 +243,7 @@ const setupContextMenu = () => {
   // 阻止默认右键菜单
   terminalContainer.value.addEventListener('contextmenu', event => {
     event.preventDefault();
+    event.stopPropagation();
     showContextMenu(event);
   });
 };
@@ -255,6 +256,13 @@ const showContextMenu = (event: MouseEvent) => {
 
   const selection = terminal.getSelection();
   const hasSelection = selection && selection.length > 0;
+
+  // 保证同时只显示一个菜单
+  const removeExistingMenus = () => {
+    const existing = document.querySelectorAll('.terminal-context-menu');
+    existing.forEach(el => el.parentElement?.removeChild(el));
+  };
+  removeExistingMenus();
 
   // 创建菜单元素
   const menu = document.createElement('div');
@@ -373,6 +381,25 @@ const showContextMenu = (event: MouseEvent) => {
 
   // 添加到页面
   document.body.appendChild(menu);
+
+  // 防止屏幕边缘遮挡：若靠近底部/右侧则向上/左侧偏移
+  const viewportWidth = window.innerWidth;
+  const viewportHeight = window.innerHeight;
+  const rect = menu.getBoundingClientRect();
+  const margin = 8; // 与边缘的最小间距
+
+  let top = event.clientY;
+  let left = event.clientX;
+
+  if (rect.bottom > viewportHeight - margin) {
+    top = Math.max(event.clientY - rect.height - margin, margin);
+  }
+  if (rect.right > viewportWidth - margin) {
+    left = Math.max(event.clientX - rect.width - margin, margin);
+  }
+
+  menu.style.top = `${top}px`;
+  menu.style.left = `${left}px`;
 
   // 点击其他地方关闭菜单
   const closeMenu = (e: MouseEvent) => {
