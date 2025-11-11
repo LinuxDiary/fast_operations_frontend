@@ -151,6 +151,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { Refresh, Upload, Folder, Document } from '@element-plus/icons-vue';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import codeEdit from '@/components/codeEdit/index.vue';
+import { formatRelativeDayOrDate } from '@/utils/date';
 import { ec2instance, host } from '@/api';
 import { SourceType, useDownloadStore } from '@renderer/stores/download';
 import type { Param } from '@/types/indexApi.d.ts';
@@ -887,21 +888,9 @@ const formatFileSize = (bytes: number): string => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
-// 格式化时间
+// 格式化时间（使用通用工具函数，修复同日显示为负天数问题）
 const formatTime = (timestamp: number): string => {
-  if (!timestamp) return '-';
-  const date = new Date(timestamp);
-  const now = new Date();
-  const diff = now.getTime() - date.getTime();
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-
-  if (days === 0) {
-    return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-  } else if (days < 7) {
-    return `${days}天前`;
-  } else {
-    return date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' });
-  }
+  return formatRelativeDayOrDate(timestamp);
 };
 
 // 清理所有请求

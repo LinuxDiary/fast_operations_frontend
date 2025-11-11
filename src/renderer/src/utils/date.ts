@@ -120,4 +120,44 @@ export const formatDateTimeSlash = (date?: DateParamType): string => {
   return dayjs(date).format('YYYY/MM/DD HH:mm:ss');
 };
 
+// 相对时间（同日显示 HH:mm，7日内显示“X天前”，否则显示 MM-DD）
+export const formatRelativeDayOrDate = (timestamp: number): string => {
+  if (!timestamp) return '-';
+
+  const ts = Number(timestamp);
+  if (Number.isNaN(ts)) return '-';
+
+  const date = new Date(ts);
+  const timeValue = date.getTime();
+  if (Number.isNaN(timeValue)) return '-';
+
+  const now = new Date();
+
+  // 是否同一天（按本地时区）
+  const sameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+
+  if (sameDay) {
+    return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  // 以“自然日”计算天数差，避免同日但时间在未来时出现 -1 天前
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+  const startOfTarget = new Date(date);
+  startOfTarget.setHours(0, 0, 0, 0);
+
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const diffDays = Math.floor((startOfToday.getTime() - startOfTarget.getTime()) / DAY_MS);
+
+  if (diffDays >= 0 && diffDays < 7) {
+    return `${diffDays}天前`;
+  }
+
+  // 对未来日期或超过7天的，统一显示 月-日
+  return date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' });
+};
+
 export default dateUtil;

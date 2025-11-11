@@ -82,6 +82,9 @@ declare namespace Utility {
   type TimestampString = string; // Unix timestamp as string
   type TimestampNumber = number; // Unix timestamp as number
 
+  // 相对日期格式化函数类型
+  type RelativeDateFormatter = (timestamp: TimestampNumber) => string;
+
   // 错误处理类型
   type ErrorHandler = (error: Error) => void;
   type AsyncErrorHandler = (error: Error) => Promise<void>;
