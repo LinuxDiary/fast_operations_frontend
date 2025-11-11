@@ -7,9 +7,9 @@ const DEFAULT_KEY_MAP: KeySequenceMap = {
   End: '\x1b[F',
   // 将 Delete 默认映射为 ASCII DEL 0x7F，避免被当作 "~" 字符
   Delete: '\x7F',
-  // 按需将 PageUp/PageDown 映射为上/下箭头，实现类似功能
-  PageUp: '\x1b[A',
-  PageDown: '\x1b[B',
+  // 在 Vim 中：Ctrl+B 上翻页；Ctrl+F 下翻页
+  PageUp: '\x02', // Ctrl+B
+  PageDown: '\x06', // Ctrl+F
 };
 
 /**
