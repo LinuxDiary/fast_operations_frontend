@@ -4,17 +4,18 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { useUserStore } from '@/stores/user';
-import { io } from 'socket.io-client';
+import { io, Socket } from 'socket.io-client';
 import { Terminal } from 'xterm';
 import { FitAddon } from 'xterm-addon-fit';
 import { WebLinksAddon } from 'xterm-addon-web-links';
+import { attachTerminalNavigationKeys } from '@/utils/terminalKeys';
 import 'xterm/css/xterm.css';
 const currentRow = ref<any>();
 const dialogVisible = ref(false);
 const terminalContainer = ref<HTMLElement>();
 const userStore = useUserStore();
 
-let socket: any = null;
+let socket: Socket | null = null;
 let terminal: Terminal | null = null;
 let fitAddon: FitAddon | null = null;
 let isSocketConnected = false; // Socket连接状态
@@ -54,6 +55,13 @@ const initTerminal = () => {
   // 挂载到DOM
   terminal.open(terminalContainer.value);
   fitAddon.fit();
+
+  // 绑定通用快捷键：Home/End/PageUp/PageDown/Delete
+  attachTerminalNavigationKeys({
+    terminal: terminal!,
+    getSocket: () => socket,
+    isConnected: () => isSSHReady,
+  });
 
   // 监听键盘输入
   terminal.onKey(({ key, domEvent }) => {
