@@ -29,6 +29,7 @@ import { useUserStore } from '@/stores/user';
 import { getApiBaseUrl } from '@/utils/envManager';
 import FileManager from '@/components/FileManager/index.vue';
 import { ElMessage } from 'element-plus';
+import { attachTerminalNavigationKeys } from '@/utils/terminalKeys';
 import type {
   TerminalSize,
   HTMLElementWithResizeObserver,
@@ -463,6 +464,13 @@ const initTerminal = () => {
 
   // 添加复制粘贴功能
   setupCopyPaste();
+
+  // 绑定 Home/End/PageUp/PageDown/Delete 快捷键，确保在 vim 中生效
+  attachTerminalNavigationKeys({
+    terminal: terminal,
+    getSocket: () => socket,
+    isConnected: () => isSSHReady,
+  });
 
   // 监听用户输入
   terminal.onData(data => {
