@@ -332,7 +332,7 @@
   <!-- 项目链接弹窗 -->
   <el-dialog v-model="projectLinkDialogVisible" title="项目链接" width="500px">
     <el-form label-width="120px">
-      <el-form-item label="gitlab仓库地址">
+      <el-form-item label="gitlab仓库域名">
         <el-input v-model="projectLinkForm.gitlabUrl" placeholder="请输入 GitLab 仓库地址" clearable />
       </el-form-item>
       <el-form-item label="client_id">
