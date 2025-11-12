@@ -338,6 +338,9 @@
       <el-form-item label="client_id">
         <el-input v-model="projectLinkForm.clientId" placeholder="请输入 client_id" clearable />
       </el-form-item>
+      <el-form-item label="记住账号">
+        <el-checkbox v-model="projectLinkForm.remember">记住</el-checkbox>
+      </el-form-item>
     </el-form>
     <template #footer>
       <div class="dialog-footer">
@@ -384,6 +387,7 @@ import type { DeepLinkPayload } from '@/types/deeplink';
 import request from '@/api/request';
 import { toFormUrlEncoded } from '@/utils/form';
 import type { OAuthTokenRequestParams, OAuthTokenResponse } from '@/types/oauth';
+import { loadRememberedForm, saveRememberedForm, clearRememberedForm } from '@/utils/persist';
 const getFileTypeIcon = (fileType: string): string => {
   const typeMap: { [key: string]: string } = {
     ini: img_ini,
@@ -427,12 +431,23 @@ const query = reactive({
 
 // 项目链接弹窗状态与表单
 const projectLinkDialogVisible = ref<boolean>(false);
-const projectLinkForm = reactive<ProjectLinkForm>({ gitlabUrl: '', clientId: '' });
+const projectLinkForm = reactive<ProjectLinkForm>({ gitlabUrl: '', clientId: '', remember: false });
+const PROJECT_LINK_REMEMBER_KEY = 'resourceManagement.projectLink';
 // GitLab 项目选择弹窗状态（令牌成功后打开）
 const showProjectPicker = ref<boolean>(false);
 const gitlabBaseUrl = ref<string>('');
 const oauthAccessToken = ref<string>('');
 const openProjectLinkDialog = (): void => {
+  const saved = loadRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId'>>(PROJECT_LINK_REMEMBER_KEY);
+  if (saved.remember) {
+    projectLinkForm.gitlabUrl = saved.data.gitlabUrl ?? '';
+    projectLinkForm.clientId = saved.data.clientId ?? '';
+    projectLinkForm.remember = true;
+  } else {
+    projectLinkForm.gitlabUrl = '';
+    projectLinkForm.clientId = '';
+    projectLinkForm.remember = false;
+  }
   projectLinkDialogVisible.value = true;
 };
 const submitProjectLink = (): void => {
@@ -470,7 +485,15 @@ const submitProjectLink = (): void => {
     // 仅考虑Electron环境，使用preload暴露的安全API
     if (window.electronAPI && window.electronAPI.openExternal) {
       console.log(authUrl.toString());
-
+      // 记住或清理账号信息
+      if (projectLinkForm.remember) {
+        saveRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId'>>(PROJECT_LINK_REMEMBER_KEY, true, {
+          gitlabUrl,
+          clientId,
+        });
+      } else {
+        clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
+      }
       window.electronAPI.openExternal(authUrl.toString());
       projectLinkDialogVisible.value = false;
     } else {

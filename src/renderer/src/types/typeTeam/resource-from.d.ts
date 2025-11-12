@@ -6,4 +6,6 @@ export interface ProjectLinkForm {
   gitlabUrl: string;
   /** 客户端标识 */
   clientId: string;
+  /** 是否记住账号 */
+  remember: boolean;
 }
