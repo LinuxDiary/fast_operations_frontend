@@ -228,8 +228,9 @@ const executionLogs = ref<Array<{ time: string; message: string; type: 'info' | 
 
 // 下载相关状态
 const versionNumber = ref('latest'); // 版本号输入
-const downloadUrlTemplate =
-  'https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX'; // 下载链接模板
+// 快速运维后端产物获取令牌 有效期一年 至2026年11月12号失效
+const git_token = 'glpat-c4Py3Rs-2xYS4jcvWFSc';
+const downloadUrlTemplate = `https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=${git_token}`; // 下载链接模板
 const downloadUrl = ref(downloadUrlTemplate); // 实际下载链接
 const downloading = ref(false);
 
@@ -819,7 +820,6 @@ onMounted(async () => {
     console.error('下载应用程序包失败:', error);
     addLog('下载应用程序包失败', 'error');
   }
-
 });
 // 监听配置变化并自动保存（排除密码字段）
 watch(
