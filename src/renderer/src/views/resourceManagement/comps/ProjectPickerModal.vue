@@ -28,9 +28,11 @@
                 </el-button>
               </div>
               <el-table
-                :data="row.assets?.links ?? []"
+                :data="getAssetRows(row)"
                 style="width: 100%"
-                @selection-change="sel => onLinkSelectionChange(row, sel)"
+                row-key="id"
+                :reserve-selection="true"
+                @selection-change="sel => onAssetSelectionChange(row, sel)"
               >
                 <el-table-column type="selection" width="48" />
                 <!-- <el-table-column prop="id" label="ID" width="90" /> -->
@@ -78,11 +80,13 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue';
 import { rawRequest } from '@/api/raw';
-import type { GitLabProject, GitLabRelease, GitLabReleaseAssetLink, LinkSyncProgress } from '@/types/gitlab';
+import type { GitLabProject, GitLabRelease, LinkSyncProgress, SelectedAsset } from '@/types/gitlab';
 import { resourceSpace } from '@/api/internal';
 import { ElMessage } from 'element-plus';
 import { routeInterceptor } from '@/utils/routeInterceptor';
 import { normalizePath, joinPath } from '@/utils/path';
+import { fileNameFromUrl } from '@/utils/url';
+import { gitlabGetJsonWithFallback, gitlabFetchWithFallback } from '@/utils/gitlab';
 import type { CreateResourceParams } from '@/types/typeTeam/resource-management';
 import { useUserStore } from '@/stores/user';
 
@@ -100,12 +104,14 @@ const projects = ref<GitLabProject[]>([]);
 const selectedProjectId = ref<number | null>(null);
 const releases = ref<GitLabRelease[]>([]);
 const selectedProjectName = ref<string>('');
-const selectedLinksByRelease = ref<Map<string, Map<number, GitLabReleaseAssetLink>>>(new Map());
+const selectedAssetsByRelease = ref<Map<string, Map<number, SelectedAsset>>>(new Map());
 const syncingReleases = new Map<string, boolean>();
 const linkProgress = ref<Map<string, Map<number, LinkSyncProgress>>>(new Map());
+// 缓存每个发布的资源行，保持数组引用稳定，避免选择状态重置
+const assetRowsByRelease = ref<Map<string, SelectedAsset[]>>(new Map());
 const releaseKey = (r: GitLabRelease): string => r.tag_name || r.name;
 const getSelectedCount = (r: GitLabRelease): number => {
-  const m = selectedLinksByRelease.value.get(releaseKey(r));
+  const m = selectedAssetsByRelease.value.get(releaseKey(r));
 
   return m ? m.size : 0;
 };
@@ -229,9 +235,7 @@ const downloadToFile = async (
   fileName: string,
   onProgress?: (loaded: number, total: number, speed: number) => void
 ): Promise<File> => {
-  const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${props.accessToken}` },
-  });
+  const response = await gitlabFetchWithFallback(url, props.accessToken);
   if (!response.ok) throw new Error(`下载失败: ${response.status} ${response.statusText}`);
 
   const contentLength = response.headers.get('content-length');
@@ -303,7 +307,7 @@ const ensureFolderExists = async (name: string, parentPath: string): Promise<voi
 };
 
 const syncSelected = async (r: GitLabRelease): Promise<void> => {
-  const m = selectedLinksByRelease.value.get(releaseKey(r));
+  const m = selectedAssetsByRelease.value.get(releaseKey(r));
   if (!m || m.size === 0) return;
   const relKey = releaseKey(r);
   syncingReleases.set(relKey, true);
@@ -320,12 +324,12 @@ const syncSelected = async (r: GitLabRelease): Promise<void> => {
 
   try {
     await Promise.all(
-      selected.map(async link => {
-        const prog = ensureLinkProgress(relKey, link.id);
+      selected.map(async asset => {
+        const prog = ensureLinkProgress(relKey, asset.id);
         prog.status = 'downloading';
 
         // 下载
-        const file = await downloadToFile(link.url, link.name, (loaded, total, speed) => {
+        const file = await downloadToFile(asset.url, asset.name, (loaded, total, speed) => {
           const p = total > 0 ? Math.round((loaded / total) * 100) : 0;
           prog.downloadLoaded = loaded;
           prog.downloadTotal = total;
@@ -369,17 +373,12 @@ const fetchProjects = async (): Promise<void> => {
   const base = props.baseUrl.trim().replace(/\/+$/, '');
   const url = `${base}/api/v4/projects`;
   try {
-    const res = await rawRequest.get<GitLabProject[]>(url, {
-      headers: {
-        Authorization: `Bearer ${props.accessToken}`,
-      },
-      params: {
-        page: 1,
-        per_page: 100,
-      },
+    const data = await gitlabGetJsonWithFallback<GitLabProject[]>(url, props.accessToken, {
+      page: 1,
+      per_page: 100,
     });
-    projects.value = res.data;
-    console.log('[GitLab] projects response:', res.data);
+    projects.value = data;
+    console.log('[GitLab] projects response:', data);
   } catch (err) {
     console.warn('[GitLab] projects request failed:', err);
   }
@@ -390,13 +389,12 @@ const fetchReleases = async (): Promise<void> => {
   const base = props.baseUrl.trim().replace(/\/+$/, '');
   const url = `${base}/api/v4/projects/${selectedProjectId.value}/releases`;
   try {
-    const res = await rawRequest.get<GitLabRelease[]>(url, {
-      headers: {
-        Authorization: `Bearer ${props.accessToken}`,
-      },
+    const data = await gitlabGetJsonWithFallback<GitLabRelease[]>(url, props.accessToken, {
+      page: 1,
+      per_page: 100,
     });
-    releases.value = res.data;
-    console.log('[GitLab] releases response:', res.data);
+    releases.value = data;
+    console.log('[GitLab] releases response:', data);
   } catch (err) {
     console.warn('[GitLab] releases request failed:', err);
   }
@@ -419,20 +417,46 @@ watch(selectedProjectId, v => {
     fetchReleases();
     const p = projects.value.find(item => item.id === v);
     selectedProjectName.value = p ? p.name : '';
-    selectedLinksByRelease.value.clear();
+    selectedAssetsByRelease.value.clear();
+    assetRowsByRelease.value.clear();
   } else {
     releases.value = [];
     selectedProjectName.value = '';
-    selectedLinksByRelease.value.clear();
+    selectedAssetsByRelease.value.clear();
+    assetRowsByRelease.value.clear();
   }
 });
 
-const onLinkSelectionChange = (release: GitLabRelease, selected: GitLabReleaseAssetLink[]): void => {
-  const map = new Map<number, GitLabReleaseAssetLink>();
-  for (const l of selected) {
-    map.set(l.id, l);
+const getAssetRows = (release: GitLabRelease): SelectedAsset[] => {
+  const key = releaseKey(release);
+  const cached = assetRowsByRelease.value.get(key);
+  if (cached) return cached;
+
+  const assets = release.assets;
+  if (!assets) {
+    assetRowsByRelease.value.set(key, []);
+    return [];
   }
-  selectedLinksByRelease.value.set(releaseKey(release), map);
+
+  const linkList = Array.isArray(assets.links) ? assets.links : [];
+  if (linkList.length > 0) {
+    const rows = linkList.map(l => ({ id: l.id, name: l.name, url: l.url, kind: 'link' as const }));
+    assetRowsByRelease.value.set(key, rows);
+    return rows;
+  }
+
+  const sourceList = Array.isArray(assets.sources) ? assets.sources : [];
+  const rows = sourceList.map((s, idx) => ({ id: idx + 1, name: fileNameFromUrl(s.url), url: s.url, kind: 'source' as const }));
+  assetRowsByRelease.value.set(key, rows);
+  return rows;
+};
+
+const onAssetSelectionChange = (release: GitLabRelease, selected: SelectedAsset[]): void => {
+  const map = new Map<number, SelectedAsset>();
+  for (const item of selected) {
+    map.set(item.id, item);
+  }
+  selectedAssetsByRelease.value.set(releaseKey(release), map);
 };
 </script>
 <style scoped lang="scss">
