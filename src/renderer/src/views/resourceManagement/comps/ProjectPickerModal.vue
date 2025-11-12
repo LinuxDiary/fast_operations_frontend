@@ -312,13 +312,13 @@ const syncSelected = async (r: GitLabRelease): Promise<void> => {
   const relKey = releaseKey(r);
   syncingReleases.set(relKey, true);
 
-  const rootPath = normalizePath('/gitlab发布仓库/', { ensureTrailingSlash: true });
+  const rootPath = normalizePath('/gitlabStorehouse/', { ensureTrailingSlash: true });
   const parentProjectPath = joinPath(rootPath, selectedProjectName.value, { ensureTrailingSlash: true });
-  const targetFolderPath = joinPath(parentProjectPath, r.name, { ensureTrailingSlash: true });
+  const targetFolderPath = joinPath(parentProjectPath, r.tag_name, { ensureTrailingSlash: true });
 
   // 先确保父级与当前发布目录存在（存在则不创建）
   await ensureFolderExists(selectedProjectName.value, rootPath);
-  await ensureFolderExists(r.name, parentProjectPath);
+  await ensureFolderExists(r.tag_name, parentProjectPath);
 
   const selected = Array.from(m.values());
 
@@ -446,7 +446,12 @@ const getAssetRows = (release: GitLabRelease): SelectedAsset[] => {
   }
 
   const sourceList = Array.isArray(assets.sources) ? assets.sources : [];
-  const rows = sourceList.map((s, idx) => ({ id: idx + 1, name: fileNameFromUrl(s.url), url: s.url, kind: 'source' as const }));
+  const rows = sourceList.map((s, idx) => ({
+    id: idx + 1,
+    name: fileNameFromUrl(s.url),
+    url: s.url,
+    kind: 'source' as const,
+  }));
   assetRowsByRelease.value.set(key, rows);
   return rows;
 };
