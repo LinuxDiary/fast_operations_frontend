@@ -53,7 +53,7 @@ const open = async (type: string, row: ResourceInfo | string): Promise<void> => 
     isEdit.value = false;
   } else {
     const resourceRow = row as ResourceInfo;
-    serverData.value = { ...deepClone(resourceRow), ...{ id: resourceRow.id } };
+    serverData.value = { ...deepClone(resourceRow), ...{ id: resourceRow.rs_id } };
     isEdit.value = true;
     title.value = '修改';
   }
@@ -97,7 +97,7 @@ const handleConfirm = async (): Promise<void> => {
     //   ...serverData.value,
     // };
 
-    if (serverData.value?.id) {
+    if (serverData.value?.id || title.value == '创建') {
       // console.log(serverData.value.id, data);
       const params: UpdateResourceParams = {
         rs_name: serverData.value.rs_name,
