@@ -296,6 +296,9 @@ const handleManualSync = async (resource: ResourceConfigItem) => {
       }
     );
 
+    // 用户确认后提示开始同步
+    ElMessage.info('资源同步开始，请稍候…');
+
     const payload = {
       resourceSpacePath: resource.inputValue,
       remotePath: resource.mapping_target,
@@ -305,7 +308,7 @@ const handleManualSync = async (resource: ResourceConfigItem) => {
     };
 
     await resourceSpace.syncResourceSpace(payload);
-    ElMessage.success('资源已开始同步');
+    ElMessage.success('同步完成');
   } catch (err) {
     // 用户取消不视为错误
     if (String(err).includes('cancel')) return;
