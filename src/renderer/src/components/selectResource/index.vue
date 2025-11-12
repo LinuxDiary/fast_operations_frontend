@@ -327,17 +327,27 @@ const removeTag = (tag: TreeNode) => {
   }
 };
 
-// 发出更新事件
+// 发出更新事件（保留已存在资源的配置）
 const emitUpdate = () => {
-  const resourceConfigItems: ResourceConfigItem[] = selectedTags.value.map(tag => ({
-    id: tag.value,
-    label: tag.label,
-    inputValue: tag.path,
-    path: tag.path,
-    type: tag.type as 'directory' | 'file',
-    mapping_target: '',
-    auto_sync: false,
-  }));
+  // 将现有的配置列表按ID建立索引，用于保留配置
+  const existingMap = new Map<string, ResourceConfigItem>(
+    (props.modelValue ?? []).map(item => [String(item.id), item])
+  );
+
+  const resourceConfigItems: ResourceConfigItem[] = selectedTags.value.map(tag => {
+    const existing = existingMap.get(String(tag.value));
+    return {
+      id: tag.value,
+      label: tag.label,
+      // 如果已有配置，保留用户填过的映射路径，否则默认使用当前路径
+      inputValue: existing ? existing.inputValue : tag.path,
+      path: tag.path,
+      type: tag.type as 'directory' | 'file',
+      // 保留远程路径与自动同步配置
+      mapping_target: existing ? existing.mapping_target : '',
+      auto_sync: existing ? existing.auto_sync : false,
+    };
+  });
 
   emit('update:modelValue', resourceConfigItems);
   emit('change', resourceConfigItems);
