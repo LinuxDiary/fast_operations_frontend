@@ -247,18 +247,18 @@ const handleUserChange = (users: SimpleAwsUser[]) => {
   fetchBillData();
 };
 
-const handleGroupByChange = () => {
-  updateChart();
-};
+// const handleGroupByChange = () => {
+//   updateChart();
+// };
 
 const handleDateRangeChange = () => {
   // 根据日期范围重新获取数据
   fetchBillData();
 };
 
-const updateChart = () => {
-  // 图表会自动更新，因为使用了计算属性
-};
+// const updateChart = () => {
+//   // 图表会自动更新，因为使用了计算属性
+// };
 
 const refreshData = () => {
   fetchBillData();
@@ -291,10 +291,13 @@ onMounted(() => {
 
 .page-header {
   margin-bottom: 20px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
 }
 
 .page-header h2 {
-  margin: 0 0 8px 0;
+  margin: 0;
   color: #303133;
   font-size: 24px;
   font-weight: 600;
