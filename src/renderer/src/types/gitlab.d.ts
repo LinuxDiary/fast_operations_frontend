@@ -39,7 +39,9 @@ export interface GitLabReleaseAssetLink {
 }
 
 export interface GitLabReleaseAssets {
+  count?: number;
   links: GitLabReleaseAssetLink[];
+  sources?: GitLabReleaseSource[];
 }
 
 // GitLab 资源同步进度（下载与上传）
@@ -58,3 +60,27 @@ export interface LinkSyncProgress {
   status: 'idle' | 'downloading' | 'uploading' | 'done' | 'error';
   errorMessage?: string;
 }
+
+export interface GitLabReleaseSource {
+  format: string;
+  url: string;
+}
+
+// 统一选择的资源条目（用于表格选择与同步）
+export interface SelectedAsset {
+  id: number;
+  name: string;
+  url: string;
+  kind: 'link' | 'source';
+}
+
+// GitLab 认证相关类型（用于构建请求头与通用工具）
+export type GitLabAuthScheme = 'privateToken' | 'bearer';
+export interface GitLabPrivateTokenHeader {
+  'PRIVATE-TOKEN': string;
+}
+export interface GitLabBearerHeader {
+  Authorization: string;
+}
+export type GitLabHeaders = GitLabPrivateTokenHeader | GitLabBearerHeader;
+export type GitLabParams = Record<string, string | number | boolean>;

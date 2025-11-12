@@ -76,7 +76,7 @@
       <div v-if="showAddInput" class="add-input-container">
         <el-input
           v-model="newResourcePath"
-          placeholder="请输入文件夹路径，例如：/path/to/folder"
+          placeholder="请输入文件夹路径，例如：/path/to/folder/"
           class="add-resource-input"
           @keyup.enter="confirmAddResource"
         />
