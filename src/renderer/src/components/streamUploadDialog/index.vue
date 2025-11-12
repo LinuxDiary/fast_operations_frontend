@@ -10,7 +10,7 @@
         :auto-upload="false"
         :disabled="loading || uploadProgress.visible"
       >
-        <el-icon class="el-icon--upload"><upload-filled /></el-icon>
+        <el-icon class="el-icon--upload" style="color: aquamarine"><upload-filled /></el-icon>
         <div class="el-upload__text">将文件拖拽到此处，或<em>点击上传</em></div>
         <template #tip>
           <div class="el-upload__tip">
