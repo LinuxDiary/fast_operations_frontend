@@ -131,8 +131,8 @@
       </div>
     </el-card>
 
-    <!-- 文件上传对话框 -->
-    <importCodeDialog ref="uploadDialogRef" @submit="handleFileUpload" />
+    <!-- 文件上传对话框（支持进度与取消） -->
+    <StreamUploadDialog ref="streamUploadDialogRef" @submit="onStreamUploadSubmit" @cancel="onStreamUploadCancel" />
 
     <!-- 文件编辑对话框（服务器文件） -->
     <el-dialog v-model="editorVisible" :title="editorDialogTitle" width="80%">
@@ -149,13 +149,15 @@
 import { ref, onMounted, onUnmounted, computed, nextTick } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Refresh, Upload, Folder, Document } from '@element-plus/icons-vue';
-import importCodeDialog from '@/components/importCodeDialog/index.vue';
+// import importCodeDialog from '@/components/importCodeDialog/index.vue';
+import StreamUploadDialog from '@/components/streamUploadDialog/index.vue';
 import codeEdit from '@/components/codeEdit/index.vue';
 import { formatRelativeDayOrDate } from '@/utils/date';
 import { ec2instance, host } from '@/api';
 import { SourceType, useDownloadStore } from '@renderer/stores/download';
 import type { Param } from '@/types/indexApi.d.ts';
 import type { FileManagerTypes } from '@/types/typeTeam/file-manager.d.ts';
+import { readableStreamToFile, uploadFormDataWithProgressToEc2 } from '@/utils/uploader';
 const downloadStore = useDownloadStore(); // 下载管理
 type FileItem = FileManagerTypes.FileItem;
 
@@ -220,7 +222,13 @@ const hasSelection = computed(() => selectedItems.value.length > 0);
 const fileTableRef = ref<{ clearSelection: () => void } | null>(null);
 const pathLoading = ref(false);
 const fileListLoading = ref(false);
-const uploadDialogRef = ref();
+const streamUploadDialogRef = ref<{
+  open: () => void;
+  close: () => void;
+  clearFiles: () => void;
+  startLoading: () => void;
+  updateProgress: (loaded: number, total: number, speed: number) => void;
+} | null>(null);
 const hasError = ref(false);
 
 // 编辑器状态（服务器文件）
@@ -780,14 +788,21 @@ const handleUpload = () => {
     return;
   }
 
-  uploadDialogRef.value?.open();
+  streamUploadDialogRef.value?.open();
 };
 
 // 上传请求控制器
 let uploadRequest: AbortController | null = null;
 
-// 处理文件上传提交
-const handleFileUpload = async (formData: FormData) => {
+// 处理文件上传（流式对话框的提交事件）
+const onStreamUploadSubmit = async (fileData: {
+  stream: ReadableStream;
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+  abortController?: AbortController;
+  onProgress?: (loaded: number, total: number, speed: number) => void;
+}) => {
   // 检查服务器类型
   const isCloudHost = props.serverData?.id?.includes('host_');
   const isServer = props.serverData?.id?.includes('server_');
@@ -812,29 +827,28 @@ const handleFileUpload = async (formData: FormData) => {
   if (uploadRequest) {
     uploadRequest.abort();
   }
-
-  // 创建新的上传请求控制器
-  uploadRequest = new AbortController();
+  // 使用对话框内的控制器
+  uploadRequest = fileData.abortController ?? null;
 
   try {
-    // 根据服务器类型添加不同的参数
-    if (isServer) {
-      const hostId = props.serverData.id.replace('server_', '');
-      formData.append('host_id', hostId);
-    } else {
-      formData.append('instanceId', props.serverData.instance_id);
-    }
-    formData.append('path', currentPath.value);
-    formData.append('overwrite', 'true');
+    // 将ReadableStream转换为File对象
+    const file = await readableStreamToFile(fileData.stream, fileData.fileName, fileData.fileType);
 
-    uploadDialogRef.value?.startLoading();
+    const isSrv = Boolean(isServer);
+    const ids = isSrv
+      ? { hostId: String(props.serverData.id).replace('server_', '') }
+      : { instanceId: String(props.serverData.instance_id) };
 
-    // 根据服务器类型调用不同的API
-    if (isServer) {
-      await ec2instance.hostUploadFiles(formData);
-    } else {
-      await ec2instance.uploadFiles(formData);
-    }
+    // 打开loading
+    streamUploadDialogRef.value?.startLoading();
+
+    // 主机与云主机上传接口均使用multipart/form-data，避免400
+    const formData = new FormData();
+    formData.append('file', file);
+    await uploadFormDataWithProgressToEc2(formData, currentPath.value, isSrv, ids, {
+      abortController: fileData.abortController,
+      onProgress: fileData.onProgress,
+    });
 
     ElMessage.success('文件上传成功');
 
@@ -842,7 +856,7 @@ const handleFileUpload = async (formData: FormData) => {
     getFileList();
 
     // 关闭上传对话框
-    uploadDialogRef.value?.close();
+    streamUploadDialogRef.value?.close();
 
     emit('file-upload', {
       instanceId: isServer ? props.serverData.id.replace('server_', '') : props.serverData.instance_id,
@@ -874,7 +888,15 @@ const handleFileUpload = async (formData: FormData) => {
     ElMessage.error(errorMessage);
   } finally {
     // 确保关闭loading状态
-    uploadDialogRef.value?.close?.();
+    streamUploadDialogRef.value?.close?.();
+    uploadRequest = null;
+  }
+};
+
+// 取消上传
+const onStreamUploadCancel = () => {
+  if (uploadRequest) {
+    uploadRequest.abort();
     uploadRequest = null;
   }
 };
@@ -920,7 +942,7 @@ const cleanupRequests = () => {
   pathLoading.value = false;
 
   // 关闭上传对话框
-  uploadDialogRef.value?.close?.();
+  streamUploadDialogRef.value?.close?.();
 };
 
 // 组件挂载时初始化
