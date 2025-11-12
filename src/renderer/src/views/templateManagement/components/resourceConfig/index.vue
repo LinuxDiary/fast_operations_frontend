@@ -207,10 +207,12 @@ const confirmAddResource = async () => {
     // 验证路径是否存在且为文件夹类型
     const isValidPath = await validateResourcePath(newResourcePath.value.trim());
     if (isValidPath) {
-      // 路径有效，添加到配置列表
-      await addResourceToList(newResourcePath.value.trim());
-      cancelAddResource();
-      ElMessage.success('资源配置添加成功');
+      // 路径有效，添加到配置列表，仅在新增成功时提示
+      const added = await addResourceToList(newResourcePath.value.trim());
+      if (added) {
+        cancelAddResource();
+        ElMessage.success('资源配置添加成功');
+      }
     } else {
       ElMessage.error('输入路径不匹配或不是文件夹类型，请重新输入');
     }
@@ -222,8 +224,8 @@ const confirmAddResource = async () => {
   }
 };
 
-// 将资源添加到配置列表
-const addResourceToList = async (path: string) => {
+// 将资源添加到配置列表，返回是否添加成功
+const addResourceToList = async (path: string): Promise<boolean> => {
   try {
     const resourceList = await getAllResourceList();
     // 在所有资源中查找匹配的路径
@@ -234,7 +236,7 @@ const addResourceToList = async (path: string) => {
       const existingIndex = resources.value.findIndex(item => item.path === path);
       if (existingIndex !== -1) {
         ElMessage.warning('该资源路径已存在');
-        return;
+        return false;
       }
 
       // 创建新的资源配置项
@@ -250,11 +252,13 @@ const addResourceToList = async (path: string) => {
 
       resources.value.push(newResourceConfig);
       emitChange();
+      return true;
     }
   } catch (error) {
     console.error('添加资源到列表失败:', error);
     throw error;
   }
+  return false;
 };
 
 // 切换折叠状态
