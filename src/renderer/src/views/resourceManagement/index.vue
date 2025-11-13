@@ -92,6 +92,9 @@
                     circle
                   />
                 </div>
+                <!-- <div style="font-size: 12px; line-height: 16px">
+                  {{ formatDate(item.update_time) }}
+                </div> -->
                 <div>
                   <el-dropdown>
                     <img @click.stop style="width: 25px; cursor: pointer" :src="resource_drop" alt="" />
@@ -360,6 +363,7 @@
   />
 </template>
 <script lang="ts" setup>
+// import { formatDate } from '@/utils/date';
 import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } from 'vue';
 import ProjectPickerModal from './comps/ProjectPickerModal.vue';
 import Masonry from 'masonry-layout';
@@ -1320,9 +1324,9 @@ const handleSyncFromPicker = (_path: string): void => {
       margin-right: 10px;
       display: flex;
       justify-content: space-between;
-      // &-sel {
-      //   margin-top: 5px;
-      // }
+      &-sel {
+        margin-left: 10px;
+      }
     }
 
     .resource-path-text {
