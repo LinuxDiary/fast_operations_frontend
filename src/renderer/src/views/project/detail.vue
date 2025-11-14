@@ -42,7 +42,7 @@
                   {{ item.name || item.remark || item.script_entity.name }}
                 </el-button>
               </el-tooltip> -->
-              <el-popover width="500" :visible="poppverId === item.script_id">
+              <el-popover width="500" :visible="poppverId === item.index">
                 <template #default>
                   <el-form label-width="90px" class="item-form">
                     <el-form-item label="脚本">
@@ -122,8 +122,8 @@
                         displayMode
                         :hosts="formData.hosts"
                         :cloudHosts="formData.cloud_hosts"
-                        v-model:checkedHosts="item.hosts"
-                        v-model:checkedCloudHosts="item.cloud_hosts"
+                        :checkedHosts="item.hosts.length > 0 ? item.hosts : formData.hosts"
+                        :checkedCloudHosts="item.cloud_hosts.length > 0 ? item.cloud_hosts : formData.cloud_hosts"
                       />
                     </el-button>
 
@@ -271,10 +271,11 @@ const props = withDefaults(defineProps<Props>(), {
   windowId: '',
 });
 const handleViewClick = item => {
+  console.log(item)
   if (poppverId.value === item.script_id) {
     poppverId.value = '';
   } else {
-    poppverId.value = item.script_id;
+    poppverId.value = item.index;
   }
 };
 const handleEditClick = item => {
@@ -746,6 +747,7 @@ const uploadFile = () => {
 const currentMenuIndex = ref();
 const handleMenuSelect = (item: any, index: any) => {
   console.log(item);
+  poppverId.value=''
   rightGroup.value = item;
   currentMenuIndex.value = index;
 };

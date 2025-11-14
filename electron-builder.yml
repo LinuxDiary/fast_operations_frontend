@@ -16,6 +16,10 @@ asarUnpack:
 win:
   executableName: fast-operations
 nsis:
+  oneClick: true
+  createStartMenuShortcut: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}

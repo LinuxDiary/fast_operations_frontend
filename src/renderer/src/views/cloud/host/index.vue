@@ -1237,11 +1237,11 @@ const handleSortChange = ({ field, order }: any) => {
 
 // 处理账号选择变化
 const handleAccountChange = (selectedAccount: any) => {
-  if (selectedAccount) {
+  // if (selectedAccount) {
     console.log('选中的账号:', selectedAccount);
     // 可以在这里处理账号选择后的逻辑
     handleSearchClick();
-  }
+  // }
 };
 
 const handleBatchSecurityGroup = async (row: any) => {

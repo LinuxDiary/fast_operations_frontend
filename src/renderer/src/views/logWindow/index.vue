@@ -90,7 +90,7 @@
               </el-card>
 
               <!-- 错误输出 -->
-              <el-card class="output-card" shadow="never" v-show="getCurrentLog()?.stderr">
+              <el-card class="output-card" shadow="never" >
                 <template #header>
                   <div class="output-header error">
                     <el-icon>
@@ -234,33 +234,6 @@ const clearAllLogData = () => {
   currentLogId.value = '';
 };
 
-/**
- * 获取 stdout 日志行数组（从上到下输出）
- */
-const getStdoutLines = () => {
-  const stdout = getCurrentLog()?.stdout || '';
-  if (!stdout) return [];
-  const lines = stdout.split('\n');
-  // 移除最后的空行（如果存在）
-  if (lines.length > 0 && lines[lines.length - 1] === '') {
-    lines.pop();
-  }
-  return lines;
-};
-
-/**
- * 获取 stderr 日志行数组（从上到下输出）
- */
-const getStderrLines = () => {
-  const stderr = getCurrentLog()?.stderr || '';
-  if (!stderr) return [];
-  const lines = stderr.split('\n');
-  // 移除最后的空行（如果存在）
-  if (lines.length > 0 && lines[lines.length - 1] === '') {
-    lines.pop();
-  }
-  return lines;
-};
 
 /**
  * 监听当前日志数据变化，自动滚动到最新内容
@@ -606,6 +579,11 @@ let terminal: Terminal | null = null;
 let fitAddon: FitAddon | null = null;
 let stderrFitAddon: FitAddon | null = null;
 let stderrTerminal: Terminal | null = null;
+let stdoutResizeObserver: ResizeObserver | null = null;
+let stderrResizeObserver: ResizeObserver | null = null;
+let resizeHandler: (() => void) | null = null;
+let lastStdSize: { width: number; height: number } | null = null;
+let lastErrSize: { width: number; height: number } | null = null;
 /**
  * 初始化xterm终端
  */
@@ -672,6 +650,48 @@ const initTerminal = async () => {
       stderrFitAddon.fit();
     }
   });
+
+  resizeHandler = useDebounceFn(() => {
+    const doFitStd = () => {
+      if (!stdoutContainer.value || !fitAddon) return;
+      const rect = stdoutContainer.value.getBoundingClientRect();
+      const curr = { width: Math.floor(rect.width), height: Math.floor(rect.height) };
+      const changed = !lastStdSize || lastStdSize.width !== curr.width || lastStdSize.height !== curr.height;
+      lastStdSize = curr;
+      if (changed) {
+        fitAddon.fit();
+      }
+    };
+    const doFitErr = () => {
+      if (!stderrContainer.value || !stderrFitAddon) return;
+      const rect = stderrContainer.value.getBoundingClientRect();
+      const curr = { width: Math.floor(rect.width), height: Math.floor(rect.height) };
+      const changed = !lastErrSize || lastErrSize.width !== curr.width || lastErrSize.height !== curr.height;
+      lastErrSize = curr;
+      if (changed) {
+        stderrFitAddon.fit();
+      }
+    };
+    doFitStd();
+    doFitErr();
+  }, 120);
+
+  if (resizeHandler) {
+    window.addEventListener('resize', resizeHandler);
+  }
+
+  if (stdoutContainer.value) {
+    stdoutResizeObserver = new ResizeObserver(() => {
+      if (resizeHandler) resizeHandler();
+    });
+    stdoutResizeObserver.observe(stdoutContainer.value);
+  }
+  if (stderrContainer.value) {
+    stderrResizeObserver = new ResizeObserver(() => {
+      if (resizeHandler) resizeHandler();
+    });
+    stderrResizeObserver.observe(stderrContainer.value);
+  }
 };
 // 组件卸载时清理
 onUnmounted(() => {
@@ -681,6 +701,17 @@ onUnmounted(() => {
   if (window.electronAPI) {
     window.electronAPI.removeDetailWindowMessageListener();
     console.log('已移除窗口间通信监听');
+  }
+  if (resizeHandler) {
+    window.removeEventListener('resize', resizeHandler);
+  }
+  if (stdoutResizeObserver) {
+    stdoutResizeObserver.disconnect();
+    stdoutResizeObserver = null;
+  }
+  if (stderrResizeObserver) {
+    stderrResizeObserver.disconnect();
+    stderrResizeObserver = null;
   }
 });
 </script>
@@ -751,7 +782,7 @@ onUnmounted(() => {
 .log-detail {
   padding-left: 10px;
   height: 100%;
-
+  padding-right: 10px;
   gap: 16px;
   flex: 1;
   overflow: auto;
@@ -822,8 +853,7 @@ onUnmounted(() => {
   }
 
   .output-content {
-    padding: 12px;
-    height: 400px;
+    // padding: 12px;    height: 400px;
     // overflow-y: auto;
     // background-color: #1e1e1e;
     // color: #d4d4d4;
@@ -864,6 +894,17 @@ onUnmounted(() => {
     // }
   }
 }
+
+// :deep(.xterm) {
+//   height: 100% !important;
+//   width: 100% !important;
+// }
+
+// :deep(.xterm-viewport) {
+//   height: 100% !important;
+//   overflow-y: auto !important;
+//   background-color: #1e1e1e !important;
+// }
 
 .window-footer {
   display: flex;

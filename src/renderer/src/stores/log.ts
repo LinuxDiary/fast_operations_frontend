@@ -1,4 +1,3 @@
-/// <reference path='../../../types/electron.d.ts' />
 import { defineStore } from 'pinia';
 import { ref, reactive } from 'vue';
 import { socketManager } from '@/utils/socketManager';
@@ -116,7 +115,7 @@ export const useLogStore = defineStore('log', () => {
     if (window.electronAPI) {
       window.electronAPI.sendDetailWindowMessage({
         targetWindowId: 'log-window',
-        message
+        message,
       });
     }
   };
@@ -256,7 +255,7 @@ export const useLogStore = defineStore('log', () => {
     // 发送消息给日志窗口
     sendMessageToLogWindow({
       type: 'LOG_UPDATE',
-      data: updatedLog
+      data: updatedLog,
     });
 
     // 触发滚动到底部事件
@@ -288,7 +287,7 @@ export const useLogStore = defineStore('log', () => {
       // 发送消息给日志窗口
       sendMessageToLogWindow({
         type: 'LOG_COMPLETE',
-        data: updatedLog
+        data: updatedLog,
       });
 
       console.log(`日志 ${logId} 已完成`);
@@ -348,7 +347,7 @@ export const useLogStore = defineStore('log', () => {
     // 发送消息给日志窗口
     sendMessageToLogWindow({
       type: 'LOG_DELETED',
-      data: { log_id: logId }
+      data: { log_id: logId },
     });
   };
 
@@ -372,7 +371,7 @@ export const useLogStore = defineStore('log', () => {
     // 发送消息给日志窗口
     sendMessageToLogWindow({
       type: 'CLEAR_ALL',
-      data: { logIds: clearedLogIds }
+      data: { logIds: clearedLogIds },
     });
   };
 
@@ -442,24 +441,27 @@ export const useLogStore = defineStore('log', () => {
    */
   const startTimeoutWatcher = () => {
     if (timeoutCheckTimer) return;
-    timeoutCheckTimer = setInterval(async () => {
-      try {
-        const timedOutIds = await checkAndUpdateTimeoutForAll();
-        if (timedOutIds.length > 0) {
-          // 同步更新本地Store并通知日志窗口
-          for (const id of timedOutIds) {
-            const local = logs.get(id);
-            if (local && local.status !== 'completed' && local.status !== 'failed') {
-              const updated: LogData = { ...local, status: 'timeout' };
-              logs.set(id, updated);
-              sendMessageToLogWindow({ type: 'LOG_UPDATE', data: updated });
+    timeoutCheckTimer = setInterval(
+      async () => {
+        try {
+          const timedOutIds = await checkAndUpdateTimeoutForAll();
+          if (timedOutIds.length > 0) {
+            // 同步更新本地Store并通知日志窗口
+            for (const id of timedOutIds) {
+              const local = logs.get(id);
+              if (local && local.status !== 'completed' && local.status !== 'failed') {
+                const updated: LogData = { ...local, status: 'timeout' };
+                logs.set(id, updated);
+                sendMessageToLogWindow({ type: 'LOG_UPDATE', data: updated });
+              }
             }
           }
+        } catch (err) {
+          console.error('定时超时检查失败:', err);
         }
-      } catch (err) {
-        console.error('定时超时检查失败:', err);
-      }
-    }, 5 * 60 * 1000);
+      },
+      5 * 60 * 1000
+    );
   };
 
   // 启动定时超时检查
