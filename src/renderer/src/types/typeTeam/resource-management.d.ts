@@ -2,7 +2,7 @@
 
 // 资源信息接口
 export interface ResourceInfo {
-  id?: string;
+  rs_id?: string;
   rs_name?: string;
   rs_path?: string;
   rs_description?: string;

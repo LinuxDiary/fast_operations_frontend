@@ -117,4 +117,14 @@ export namespace Param {
     remotePath: string;
     bindChange?: boolean;
   }
+
+  interface SyncResourceSpaceProgress {
+    progress: number;
+    message?: string;
+  }
+
+  type SyncResourceSpaceSseEvent =
+    | { type: 'progress'; data: SyncResourceSpaceProgress }
+    | { type: 'complete'; data: boolean }
+    | { type: 'error'; data: { message?: string } };
 }

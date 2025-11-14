@@ -87,6 +87,21 @@
       </div>
     </div>
   </div>
+  <el-dialog
+    v-model="syncDialogVisible"
+    title="资源同步"
+    width="400px"
+    :close-on-click-modal="false"
+    :close-on-press-escape="false"
+  >
+    <div style="padding-top: 8px">
+      <el-progress :percentage="syncPercent" :status="syncStatus" stroke-width="10" />
+      <div style="margin-top: 8px; color: #606266; font-size: 13px">{{ syncText }}</div>
+    </div>
+    <template #footer>
+      <el-button @click="cancelSync">取消同步</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
@@ -96,6 +111,9 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { resourceSpace } from '@/api/internal';
 import FileNameDisplay from '@/components/FileNameDisplay/index.vue';
 import type { ResourceConfigItem, ResourceConfigProps, ResourceConfigEmits } from '@/types/typeTeam/resource-config';
+import { useUserStore } from '@/stores/user';
+import { routeInterceptor } from '@/utils/routeInterceptor';
+import type { Param } from '@/types/internal';
 
 const props = defineProps<ResourceConfigProps>();
 const emit = defineEmits<ResourceConfigEmits>();
@@ -207,10 +225,12 @@ const confirmAddResource = async () => {
     // 验证路径是否存在且为文件夹类型
     const isValidPath = await validateResourcePath(newResourcePath.value.trim());
     if (isValidPath) {
-      // 路径有效，添加到配置列表
-      await addResourceToList(newResourcePath.value.trim());
-      cancelAddResource();
-      ElMessage.success('资源配置添加成功');
+      // 路径有效，添加到配置列表，仅在新增成功时提示
+      const added = await addResourceToList(newResourcePath.value.trim());
+      if (added) {
+        cancelAddResource();
+        ElMessage.success('资源配置添加成功');
+      }
     } else {
       ElMessage.error('输入路径不匹配或不是文件夹类型，请重新输入');
     }
@@ -222,8 +242,8 @@ const confirmAddResource = async () => {
   }
 };
 
-// 将资源添加到配置列表
-const addResourceToList = async (path: string) => {
+// 将资源添加到配置列表，返回是否添加成功
+const addResourceToList = async (path: string): Promise<boolean> => {
   try {
     const resourceList = await getAllResourceList();
     // 在所有资源中查找匹配的路径
@@ -234,7 +254,7 @@ const addResourceToList = async (path: string) => {
       const existingIndex = resources.value.findIndex(item => item.path === path);
       if (existingIndex !== -1) {
         ElMessage.warning('该资源路径已存在');
-        return;
+        return false;
       }
 
       // 创建新的资源配置项
@@ -250,11 +270,13 @@ const addResourceToList = async (path: string) => {
 
       resources.value.push(newResourceConfig);
       emitChange();
+      return true;
     }
   } catch (error) {
     console.error('添加资源到列表失败:', error);
     throw error;
   }
+  return false;
 };
 
 // 切换折叠状态
@@ -296,7 +318,9 @@ const handleManualSync = async (resource: ResourceConfigItem) => {
       }
     );
 
-    const payload = {
+    ElMessage.info('资源同步开始，请稍候…');
+
+    const payload: Param.syncResourceSpaceRequest = {
       resourceSpacePath: resource.inputValue,
       remotePath: resource.mapping_target,
       hostIds,
@@ -304,14 +328,107 @@ const handleManualSync = async (resource: ResourceConfigItem) => {
       bindChange: false,
     };
 
-    await resourceSpace.syncResourceSpace(payload);
-    ElMessage.success('资源已开始同步');
+    await startSyncWithProgress(payload);
   } catch (err) {
     // 用户取消不视为错误
     if (String(err).includes('cancel')) return;
     console.error('同步资源失败:', err);
     ElMessage.error('同步失败，请稍后重试');
   }
+};
+
+const syncDialogVisible = ref(false);
+const syncPercent = ref(0);
+const syncStatus = ref<'success' | 'exception' | 'warning' | undefined>(undefined);
+const syncText = ref('');
+const syncAbortController = ref<AbortController | null>(null);
+
+const startSyncWithProgress = async (payload: Param.syncResourceSpaceRequest) => {
+  const store = useUserStore();
+  const baseURL = routeInterceptor.getBaseURL();
+  syncPercent.value = 0;
+  syncStatus.value = undefined;
+  syncText.value = '正在准备同步';
+  syncDialogVisible.value = true;
+  const controller = new AbortController();
+  syncAbortController.value = controller;
+
+  const res = await fetch(`${baseURL}/resource-spaces/syncResourcesToRemote`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json;charset=UTF-8',
+      Authorization: store.token,
+    },
+    body: JSON.stringify(payload),
+    signal: controller.signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+
+  const ct = res.headers.get('content-type') || '';
+  if (ct.includes('text/event-stream') && res.body) {
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    // eslint-disable-next-line no-constant-condition
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split('\n\n');
+      buffer = parts.pop() ?? '';
+      for (const part of parts) {
+        const lines = part.split('\n');
+        const dataLines = lines.filter(l => l.startsWith('data:')).map(l => l.slice(5).trim());
+        if (dataLines.length === 0) continue;
+        const dataStr = dataLines.join('\n');
+        try {
+          const evt: Param.SyncResourceSpaceSseEvent = JSON.parse(dataStr);
+          if (evt.type === 'progress') {
+            const p = Math.max(0, Math.min(100, evt.data.progress));
+            syncPercent.value = p;
+            syncText.value = evt.data.message ?? `正在同步... ${p}%`;
+          } else if (evt.type === 'complete') {
+            syncPercent.value = 100;
+            syncStatus.value = 'success';
+            syncText.value = '同步完成';
+            ElMessage.success('同步完成');
+            syncDialogVisible.value = false;
+          } else if (evt.type === 'error') {
+            syncStatus.value = 'exception';
+            syncText.value = evt.data.message ?? '同步失败';
+            ElMessage.error(syncText.value);
+            syncDialogVisible.value = false;
+          }
+        } catch {}
+      }
+    }
+    if (syncPercent.value < 100 && syncStatus.value !== 'exception') {
+      syncPercent.value = 100;
+      syncStatus.value = 'success';
+      syncText.value = '同步完成';
+      ElMessage.success('同步完成');
+      syncDialogVisible.value = false;
+    }
+  } else {
+    await res.text();
+    syncPercent.value = 100;
+    syncStatus.value = 'success';
+    syncText.value = '同步完成';
+    ElMessage.success('同步完成');
+    syncDialogVisible.value = false;
+  }
+};
+
+const cancelSync = () => {
+  if (syncAbortController.value) {
+    syncAbortController.value.abort();
+  }
+  syncStatus.value = 'exception';
+  syncText.value = '已取消';
+  syncDialogVisible.value = false;
 };
 </script>
 
