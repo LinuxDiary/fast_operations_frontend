@@ -1,12 +1,10 @@
-import type { Terminal } from 'xterm';
 import type { Socket } from 'socket.io-client';
 import type { AttachKeyHandlerOptions, KeySequenceMap, TerminalKey } from '@/typs/terminal-keys';
 
 const DEFAULT_KEY_MAP: KeySequenceMap = {
   Home: '\x1b[H',
   End: '\x1b[F',
-  // 将 Delete 默认映射为 ASCII DEL 0x7F，避免被当作 "~" 字符
-  Delete: '\x7F',
+  Delete: '\x1b[3~',
   // 在 Vim 中：Ctrl+B 上翻页；Ctrl+F 下翻页
   PageUp: '\x02', // Ctrl+B
   PageDown: '\x06', // Ctrl+F
