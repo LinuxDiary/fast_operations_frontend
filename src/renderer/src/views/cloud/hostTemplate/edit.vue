@@ -25,10 +25,14 @@ const open = async (row: any) => {
   drawer.value = true;
   serverData.value = row
     ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } }
-    : { max_count: 1, boot_task_id: '', security_group_ids: [], subnet_id: '' };
+    : { max_count: 1, boot_task_id: '', security_group_ids: [], subnet_id: '', image_des: '' };
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
   await nextTick();
+  if (!row) {
+    selectedImageArchitecture.value = '';
+    instanceTypeRef.value?.clearValue();
+  }
   if (row?.account_id) {
     getRegionList();
   }
@@ -45,7 +49,7 @@ const accoundOpen = (row: any) => {
   drawer.value = true;
   serverData.value = row
     ? { ...deepClone(row), ...{ max_count: 1 } }
-    : { max_count: 1, boot_task_id: '', security_group_ids: [], subnet_id: '' };
+    : { max_count: 1, boot_task_id: '', security_group_ids: [], subnet_id: '', image_des: '' };
   isEdit.value = false;
   title.value = '修改';
 };
