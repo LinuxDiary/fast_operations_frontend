@@ -97,14 +97,14 @@ const handleConfirm = async (): Promise<void> => {
     //   ...serverData.value,
     // };
 
-    if (serverData.value?.id || title.value == '创建') {
+    if (serverData.value?.rs_id || title.value == '修改') {
       // console.log(serverData.value.id, data);
       const params: UpdateResourceParams = {
         rs_name: serverData.value.rs_name,
         rs_description: serverData.value.rs_description,
       };
 
-      await resourceSpace.updateResourceSpace(serverData.value.id, params);
+      await resourceSpace.updateResourceSpace(serverData.value.rs_id!, params);
 
       ElMessage.success('修改成功');
     } else {

@@ -673,6 +673,9 @@ export namespace Param {
     ssd_size?: number;
     tags?: string[];
     min_count?: number;
+    boot_task_id?: number;
+    security_group_ids?: number[];
+    subnet_id?: number;
   }
   interface hostTemplateUpdateReq extends hostTemplateCreateReq {
     id: string | number;
