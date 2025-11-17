@@ -332,6 +332,13 @@
       <el-form-item label="记住账号">
         <el-checkbox v-model="projectLinkForm.remember">记住</el-checkbox>
       </el-form-item>
+      <el-form-item label="同步根路径">
+        <el-input
+          v-model="projectLinkForm.syncRootPath"
+          placeholder="请输入根路径，例如 /gitlabStorehouse/"
+          clearable
+        />
+      </el-form-item>
     </el-form>
     <template #footer>
       <div class="dialog-footer">
@@ -346,6 +353,7 @@
     :visible="showProjectPicker"
     :base-url="gitlabBaseUrl"
     :access-token="oauthAccessToken"
+    :root-path="projectLinkForm.syncRootPath"
     @close="showProjectPicker = false"
     @synced="handleSyncFromPicker"
   />
@@ -380,6 +388,8 @@ import request from '@/api/request';
 import { toFormUrlEncoded } from '@/utils/form';
 import type { OAuthTokenRequestParams, OAuthTokenResponse } from '@/types/oauth';
 import { loadRememberedForm, saveRememberedForm, clearRememberedForm } from '@/utils/persist';
+import { normalizePath } from '@/utils/path';
+import type { ProjectLinkForm } from '@/types/typeTeam/resource-from';
 const getFileTypeIcon = (fileType: string): string => {
   const typeMap: { [key: string]: string } = {
     ini: img_ini,
@@ -423,28 +433,37 @@ const query = reactive({
 
 // 项目链接弹窗状态与表单
 const projectLinkDialogVisible = ref<boolean>(false);
-const projectLinkForm = reactive<ProjectLinkForm>({ gitlabUrl: '', clientId: '', remember: false });
+const projectLinkForm = reactive<ProjectLinkForm>({
+  gitlabUrl: '',
+  clientId: '',
+  syncRootPath: '/gitlabStorehouse/',
+  remember: false,
+});
 const PROJECT_LINK_REMEMBER_KEY = 'resourceManagement.projectLink';
 // GitLab 项目选择弹窗状态（令牌成功后打开）
 const showProjectPicker = ref<boolean>(false);
 const gitlabBaseUrl = ref<string>('');
 const oauthAccessToken = ref<string>('');
 const openProjectLinkDialog = (): void => {
-  const saved = loadRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId'>>(PROJECT_LINK_REMEMBER_KEY);
+  const saved =
+    loadRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId' | 'syncRootPath'>>(PROJECT_LINK_REMEMBER_KEY);
   if (saved.remember) {
     projectLinkForm.gitlabUrl = saved.data.gitlabUrl ?? '';
     projectLinkForm.clientId = saved.data.clientId ?? '';
     projectLinkForm.remember = true;
+    projectLinkForm.syncRootPath = saved.data.syncRootPath ?? '/gitlabStorehouse/';
   } else {
     projectLinkForm.gitlabUrl = '';
     projectLinkForm.clientId = '';
     projectLinkForm.remember = false;
+    projectLinkForm.syncRootPath = '/gitlabStorehouse/';
   }
   projectLinkDialogVisible.value = true;
 };
 const submitProjectLink = (): void => {
   const gitlabUrl = projectLinkForm.gitlabUrl.trim();
   const clientId = projectLinkForm.clientId.trim();
+  const inputRoot = projectLinkForm.syncRootPath.trim();
 
   if (!gitlabUrl) {
     ElMessage.warning('请输入gitlab仓库地址');
@@ -458,6 +477,16 @@ const submitProjectLink = (): void => {
     ElMessage.warning('请输入client_id');
     return;
   }
+  const syncRootPathRaw = inputRoot || '/gitlabStorehouse/';
+  if (!/^\/.+\/$/.test(syncRootPathRaw)) {
+    ElMessage.warning('同步根路径必须以/开头且以/结尾');
+    return;
+  }
+  const syncRootPath = normalizePath(syncRootPathRaw, {
+    leadingSlash: true,
+    ensureTrailingSlash: true,
+    dedupeSlashes: true,
+  });
 
   try {
     // 在基础地址后追加 /oauth/authorize
@@ -479,15 +508,21 @@ const submitProjectLink = (): void => {
       console.log(authUrl.toString());
       // 记住或清理账号信息
       if (projectLinkForm.remember) {
-        saveRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId'>>(PROJECT_LINK_REMEMBER_KEY, true, {
-          gitlabUrl,
-          clientId,
-        });
+        saveRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId' | 'syncRootPath'>>(
+          PROJECT_LINK_REMEMBER_KEY,
+          true,
+          {
+            gitlabUrl,
+            clientId,
+            syncRootPath,
+          }
+        );
       } else {
         clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
       }
       window.electronAPI.openExternal(authUrl.toString());
       projectLinkDialogVisible.value = false;
+      projectLinkForm.syncRootPath = syncRootPath;
     } else {
       ElMessage.error('Electron环境未检测到，无法打开外部链接');
     }

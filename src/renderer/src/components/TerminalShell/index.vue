@@ -581,6 +581,10 @@ const registerSocketEvents = () => {
     } else {
       terminal!.write('$ ');
     }
+
+    if (socket) {
+      socket.emit('ssh_input', 'export TERM=xterm-256color\r');
+    }
   });
 
   // SSH输出
@@ -656,8 +660,10 @@ const handleUserInput = (data: string) => {
     case 13: // 回车键
       handleEnterKey();
       break;
-    case 127: // 退格键 (DEL)
-    case 8: // 退格键 (BS)
+    case 127:
+      handleDelete();
+      break;
+    case 8:
       handleBackspace();
       break;
     case 27: // ESC序列（方向键等）
@@ -722,11 +728,23 @@ const handleBackspace = () => {
   redrawCurrentLine();
 };
 
+const handleDelete = () => {
+  if (!terminal || cursorPosition >= currentLine.length) return;
+
+  currentLine = currentLine.slice(0, cursorPosition) + currentLine.slice(cursorPosition + 1);
+  redrawCurrentLine();
+};
+
 /**
  * 处理ESC序列（方向键等）
  */
 const handleEscapeSequence = (data: string) => {
   if (!terminal) return;
+
+  if (data === '\x1b[3~') {
+    handleDelete();
+    return;
+  }
 
   if (data.length === 3 && data[0] === '\x1b' && data[1] === '[') {
     switch (data[2]) {

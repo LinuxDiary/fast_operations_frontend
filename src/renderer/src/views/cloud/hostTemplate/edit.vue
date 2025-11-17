@@ -8,6 +8,9 @@ import InstanceTypeSelector from '@/views/cloud/host/components/InstanceTypeSele
 import { nextTick } from 'vue';
 import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
 import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
+import SecurityGroupSelector from '@/views/cloud/host/components/SecurityGroupSelector.vue';
+import SubnetSelector from '@/views/cloud/host/components/SubnetSelector.vue';
+import SelectStartupTask from '@/components/selectStartupTask/index.vue';
 
 onMounted(() => {});
 
@@ -22,10 +25,14 @@ const open = async (row: any) => {
   drawer.value = true;
   serverData.value = row
     ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } }
-    : { max_count: 1 };
+    : { max_count: 1, boot_task_id: '', security_group_ids: [], subnet_id: '', image_des: '' };
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
   await nextTick();
+  if (!row) {
+    selectedImageArchitecture.value = '';
+    instanceTypeRef.value?.clearValue();
+  }
   if (row?.account_id) {
     getRegionList();
   }
@@ -40,7 +47,9 @@ const open = async (row: any) => {
 };
 const accoundOpen = (row: any) => {
   drawer.value = true;
-  serverData.value = row ? { ...deepClone(row), ...{ max_count: 1 } } : { max_count: 1 };
+  serverData.value = row
+    ? { ...deepClone(row), ...{ max_count: 1 } }
+    : { max_count: 1, boot_task_id: '', security_group_ids: [], subnet_id: '', image_des: '' };
   isEdit.value = false;
   title.value = '修改';
 };
@@ -226,6 +235,32 @@ defineExpose({
             v-model="serverData.instance_type"
             :aws_account_id="serverData.aws_account_id"
             :architecture-filter="selectedImageArchitecture"
+          />
+        </el-form-item>
+      </div>
+      <div class="form-warp">
+        <span class="form-title">开机任务</span>
+        <el-form-item label="开机任务：">
+          <SelectStartupTask v-model="serverData.boot_task_id" style="width: 100%" />
+        </el-form-item>
+      </div>
+      <div class="form-warp" v-if="serverData.region">
+        <span class="form-title">策略安全组</span>
+        <el-form-item label="策略安全组：">
+          <SecurityGroupSelector
+            v-model="serverData.security_group_ids"
+            :aws_account_id="serverData.account_id"
+            :region="serverData.region"
+          />
+        </el-form-item>
+      </div>
+      <div class="form-warp" v-if="serverData.region">
+        <span class="form-title">子网</span>
+        <el-form-item label="子网：">
+          <SubnetSelector
+            v-model="serverData.subnet_id"
+            :aws_account_id="serverData.account_id"
+            :region="serverData.region"
           />
         </el-form-item>
       </div>

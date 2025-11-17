@@ -82,5 +82,5 @@ export interface GitLabPrivateTokenHeader {
 export interface GitLabBearerHeader {
   Authorization: string;
 }
-export type GitLabHeaders = GitLabPrivateTokenHeader | GitLabBearerHeader;
+export type GitLabHeaders = Record<string, string>;
 export type GitLabParams = Record<string, string | number | boolean>;
