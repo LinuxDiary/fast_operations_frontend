@@ -162,14 +162,14 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="id" label="id" min-width="260" show-overflow-tooltip>
+          <el-table-column prop="id" label="id" min-width="270" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
                 {{ row.id }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="cfid" label="cfid" min-width="260" show-overflow-tooltip>
+          <el-table-column prop="cfid" label="cfid" min-width="270" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag
                 style="cursor: pointer"
@@ -181,7 +181,7 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="account_name" label="账户名" width="120">
+          <el-table-column prop="account_name" label="账户名" width="140">
             <template #default="{ row }">
               <el-tag
                 style="cursor: pointer"

@@ -99,7 +99,7 @@
       <div style="margin-top: 8px; color: #606266; font-size: 13px">{{ syncText }}</div>
     </div>
     <template #footer>
-      <el-button @click="cancelSync">取消同步</el-button>
+      <el-button @click="cancelSync">关闭</el-button>
     </template>
   </el-dialog>
 </template>

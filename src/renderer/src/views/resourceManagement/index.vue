@@ -129,15 +129,8 @@
               </div> -->
 
               <div v-if="item.rs_type == 'image'">
-                <div
-                  style="
-                    position: relative;
-                    min-height: 160px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                  "
-                >
+                <div class="resource-card">
+                  <div class="resource-time">{{ formatDate(item.update_time || item.updated_at) }}</div>
                   <el-image
                     :key="item.rs_id"
                     :preview-src-list="[item.src]"
@@ -168,6 +161,9 @@
                       <el-progress :percentage="downloadProgress[item.rs_id].progress" :show-text="false" />
                     </div>
                   </div>
+                  <div class="resource-meta">
+                    <span class="meta-right">{{ formatFileSize(item.rs_size || item.size || 0) }}</span>
+                  </div>
                 </div>
                 <div class="resource-name-box" style="padding: 14px">
                   <el-tooltip :content="item.name" placement="top" :disabled="item.name.length <= 20">
@@ -187,15 +183,8 @@
 
               <div v-else-if="item.rs_type == 'directory'" @dblclick="slsectfile(item)">
                 <!-- :src="item.rs_type == 'directory' ? fileImg_1 : fileImg_2" -->
-                <div
-                  style="
-                    position: relative;
-                    min-height: 160px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                  "
-                >
+                <div class="resource-card">
+                  <div class="resource-time">{{ formatDate(item.update_time || item.updated_at) }}</div>
                   <el-image
                     :key="item.rs_id"
                     :preview-src-list="[item.src]"
@@ -233,6 +222,9 @@
                       <el-progress :percentage="downloadProgress[item.rs_id].progress" :show-text="false" />
                     </div>
                   </div>
+                  <div class="resource-meta">
+                    <!-- <span class="meta-right">{{ formatFileSize(item.rs_size || item.size || 0) }}</span> -->
+                  </div>
                 </div>
 
                 <div class="resource-name-box">
@@ -253,15 +245,8 @@
                 </div>
               </div>
               <div v-else>
-                <div
-                  style="
-                    position: relative;
-                    min-height: 160px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                  "
-                >
+                <div class="resource-card">
+                  <div class="resource-time">{{ formatDate(item.update_time || item.updated_at) }}</div>
                   <el-image
                     :key="item.rs_id"
                     :preview-src-list="[item.src]"
@@ -298,6 +283,9 @@
                       </div>
                       <el-progress :percentage="downloadProgress[item.rs_id].progress" :show-text="false" />
                     </div>
+                  </div>
+                  <div class="resource-meta">
+                    <span class="meta-right">{{ formatFileSize(item.rs_size || item.size || 0) }}</span>
                   </div>
                 </div>
                 <div class="resource-name-box" style="padding: 14px">
@@ -363,7 +351,7 @@
   />
 </template>
 <script lang="ts" setup>
-// import { formatDate } from '@/utils/date';
+import { formatDate } from '@/utils/date';
 import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } from 'vue';
 import ProjectPickerModal from './comps/ProjectPickerModal.vue';
 import Masonry from 'masonry-layout';
@@ -1300,6 +1288,35 @@ const handleSyncFromPicker = (_path: string): void => {
 
       :deep(.el-card__body) {
         --el-card-padding: 0;
+      }
+      .resource-card {
+        position: relative;
+        min-height: 160px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .resource-time {
+        position: absolute;
+        top: 0;
+        left: 0;
+        padding: 2px 8px;
+        font-size: 12px;
+        color: #666;
+        pointer-events: none;
+      }
+      .resource-meta {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        justify-content: right;
+        align-items: center;
+        padding: 2px 8px;
+        font-size: 12px;
+        color: #666;
+        pointer-events: none;
       }
       .resource-name-box {
         background-color: #fff;
