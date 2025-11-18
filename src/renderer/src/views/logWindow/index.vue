@@ -80,23 +80,37 @@
               <el-card class="output-card" shadow="never">
                 <template #header>
                   <div class="output-header">
-                    <el-icon>
-                      <Document />
-                    </el-icon>
-                    <span>标准输出 (stdout)</span>
+                    <div class="header-left">
+                      <el-icon>
+                        <Document />
+                      </el-icon>
+                      <span>标准输出 (stdout)</span>
+                    </div>
+                    <el-tooltip content="复制全部" placement="top">
+                      <el-icon class="copy-action" @click="handleCopyStdout">
+                        <DocumentCopy />
+                      </el-icon>
+                    </el-tooltip>
                   </div>
                 </template>
                 <div ref="stdoutContainer" class="output-content stdout"></div>
               </el-card>
 
               <!-- 错误输出 -->
-              <el-card class="output-card" shadow="never" >
+              <el-card class="output-card" shadow="never">
                 <template #header>
                   <div class="output-header error">
-                    <el-icon>
-                      <Warning />
-                    </el-icon>
-                    <span>错误输出 (stderr)</span>
+                    <div class="header-left">
+                      <el-icon>
+                        <Warning />
+                      </el-icon>
+                      <span>错误输出 (stderr)</span>
+                    </div>
+                    <el-tooltip content="复制全部" placement="top">
+                      <el-icon class="copy-action" @click="handleCopyStderr">
+                        <DocumentCopy />
+                      </el-icon>
+                    </el-tooltip>
                   </div>
                 </template>
                 <div ref="stderrContainer" class="output-content stderr"></div>
@@ -122,7 +136,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, onUnmounted, watch, onMounted, reactive, useTemplateRef } from 'vue';
-import { Document, Warning } from '@element-plus/icons-vue';
+import { Document, Warning, DocumentCopy } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useRoute } from 'vue-router';
 import { Terminal } from 'xterm';
@@ -233,7 +247,6 @@ const clearAllLogData = () => {
   logIds.value = [];
   currentLogId.value = '';
 };
-
 
 /**
  * 监听当前日志数据变化，自动滚动到最新内容
@@ -584,6 +597,8 @@ let stderrResizeObserver: ResizeObserver | null = null;
 let resizeHandler: (() => void) | null = null;
 let lastStdSize: { width: number; height: number } | null = null;
 let lastErrSize: { width: number; height: number } | null = null;
+let stdoutContextMenuHandler: ((e: MouseEvent) => void) | null = null;
+let stderrContextMenuHandler: ((e: MouseEvent) => void) | null = null;
 /**
  * 初始化xterm终端
  */
@@ -641,6 +656,12 @@ const initTerminal = async () => {
   terminal.open(stdoutContainer.value);
   stderrTerminal.open(stderrContainer.value);
   console.log(terminal, stderrTerminal);
+  if (stdoutContainer.value) {
+    setupSelectionCopy(terminal, stdoutContainer.value);
+  }
+  if (stderrContainer.value) {
+    setupSelectionCopy(stderrTerminal, stderrContainer.value);
+  }
   // 延迟调用 fit() 确保容器完全渲染
   nextTick(() => {
     if (fitAddon) {
@@ -713,7 +734,93 @@ onUnmounted(() => {
     stderrResizeObserver.disconnect();
     stderrResizeObserver = null;
   }
+  if (stdoutContainer.value && stdoutContextMenuHandler) {
+    stdoutContainer.value.removeEventListener('contextmenu', stdoutContextMenuHandler);
+    stdoutContextMenuHandler = null;
+  }
+  if (stderrContainer.value && stderrContextMenuHandler) {
+    stderrContainer.value.removeEventListener('contextmenu', stderrContextMenuHandler);
+    stderrContextMenuHandler = null;
+  }
 });
+const copyText = async (text: string): Promise<void> => {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      ElMessage.success('已复制到剪贴板');
+    } else {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-999999px';
+      textarea.style.top = '-999999px';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      ElMessage.success('已复制到剪贴板');
+    }
+  } catch (error) {
+    ElMessage.error('复制失败');
+  }
+};
+const getTerminalAllText = (term: Terminal | null): string => {
+  if (!term) return '';
+  term.selectAll();
+  const selection = term.getSelection();
+  term.clearSelection();
+  return selection || '';
+};
+const handleCopyStdout = async (): Promise<void> => {
+  const selected = getTerminalAllText(terminal);
+  const fallback = getCurrentLog()?.stdout || '';
+  const textToCopy = selected || fallback;
+  if (textToCopy && textToCopy.length > 0) {
+    await copyText(textToCopy);
+  } else {
+    ElMessage.info('暂无内容可复制');
+  }
+};
+const handleCopyStderr = async (): Promise<void> => {
+  const selected = getTerminalAllText(stderrTerminal);
+  const fallback = getCurrentLog()?.stderr || '';
+  const textToCopy = selected || fallback;
+  if (textToCopy && textToCopy.length > 0) {
+    await copyText(textToCopy);
+  } else {
+    ElMessage.info('暂无内容可复制');
+  }
+};
+const setupSelectionCopy = (term: Terminal | null, container: HTMLElement): void => {
+  if (!term) return;
+  term.attachCustomKeyEventHandler(event => {
+    if ((event.ctrlKey || event.metaKey) && event.code === 'KeyC' && event.type === 'keydown') {
+      const selection = term.getSelection();
+      if (selection) {
+        copyText(selection);
+        return false;
+      }
+    }
+    return true;
+  });
+  const handler = (e: MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const selection = term.getSelection();
+    if (selection) {
+      copyText(selection);
+    } else {
+      ElMessage.info('请先选择需要复制的内容');
+    }
+  };
+  container.addEventListener('contextmenu', handler);
+  if (container === stdoutContainer.value) {
+    stdoutContextMenuHandler = handler;
+  } else if (container === stderrContainer.value) {
+    stderrContextMenuHandler = handler;
+  }
+};
 </script>
 
 <style lang="scss" scoped>
@@ -844,11 +951,22 @@ onUnmounted(() => {
   .output-header {
     display: flex;
     align-items: center;
-    gap: 8px;
+    // justify-content: space-between;
     font-weight: 600;
 
     &.error {
       color: #f56c6c;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .copy-action {
+      cursor: pointer;
+      margin-left: 30px;
     }
   }
 

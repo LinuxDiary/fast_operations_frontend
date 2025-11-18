@@ -329,15 +329,15 @@
       <el-form-item label="client_id">
         <el-input v-model="projectLinkForm.clientId" placeholder="请输入 client_id" clearable />
       </el-form-item>
-      <el-form-item label="记住账号">
-        <el-checkbox v-model="projectLinkForm.remember">记住</el-checkbox>
-      </el-form-item>
       <el-form-item label="同步根路径">
         <el-input
           v-model="projectLinkForm.syncRootPath"
           placeholder="请输入根路径，例如 /gitlabStorehouse/"
           clearable
         />
+      </el-form-item>
+      <el-form-item label="记住账号">
+        <el-checkbox v-model="projectLinkForm.remember">记住</el-checkbox>
       </el-form-item>
     </el-form>
     <template #footer>
@@ -1467,7 +1467,7 @@ const handleSyncFromPicker = (_path: string): void => {
     line-height: 14px;
     transform: translateY(1.5px);
     display: inline-block;
-    max-width: 7ch;
+    max-width: 17ch;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
