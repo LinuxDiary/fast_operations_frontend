@@ -94,6 +94,7 @@ interface Props {
   visible: boolean;
   baseUrl: string;
   accessToken: string;
+  rootPath?: string;
 }
 
 const props = defineProps<Props>();
@@ -312,7 +313,7 @@ const syncSelected = async (r: GitLabRelease): Promise<void> => {
   const relKey = releaseKey(r);
   syncingReleases.set(relKey, true);
 
-  const rootPath = normalizePath('/gitlabStorehouse/', { ensureTrailingSlash: true });
+  const rootPath = normalizePath(props.rootPath || '/gitlabStorehouse/', { ensureTrailingSlash: true });
   const parentProjectPath = joinPath(rootPath, selectedProjectName.value, { ensureTrailingSlash: true });
   const targetFolderPath = joinPath(parentProjectPath, r.tag_name, { ensureTrailingSlash: true });
 

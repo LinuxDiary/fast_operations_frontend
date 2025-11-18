@@ -170,6 +170,9 @@ const handleTemplateChange = async (val: any) => {
 
     serverData.value.image_des = val.image_des;
     serverData.value.instance_type = val.instance_type;
+    serverData.value.boot_task_id = val.boot_task_id;
+    serverData.value.security_group_ids = val.security_group_ids;
+    serverData.value.subnet_id = val.subnet_id;
     if (val.account_id) {
       getRegionList();
     }

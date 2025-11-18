@@ -6,6 +6,8 @@ export interface ProjectLinkForm {
   gitlabUrl: string;
   /** 客户端标识 */
   clientId: string;
+  /** 同步根路径 */
+  syncRootPath: string;
   /** 是否记住账号 */
   remember: boolean;
 }

@@ -1,5 +1,5 @@
 <template>
-  <el-drawer v-model="localVisible" title="WAF规则集管理" direction="rtl" size="70%" :before-close="handleClose">
+  <el-drawer v-model="localVisible" title="WAF规则集管理" direction="rtl" size="75%" :before-close="handleClose">
     <div class="waf-rule-set-container">
       <div class="waf-actions" style="margin-bottom: 20px">
         <el-button type="primary" @click="onAddClick">新增规则集</el-button>
@@ -32,7 +32,7 @@
             {{ formatDateTimeSlash(row.last_updated) }}
           </template>
         </el-table-column>
-        <el-table-column prop="rulesetId" label="规则集ID" width="260">
+        <el-table-column prop="rulesetId" label="规则集ID" width="270">
           <template #default="{ row }">
             <el-tag
               style="cursor: pointer"
@@ -44,7 +44,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="170" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" size="small" @click="onEditClick(row)">编辑</el-button>
             <el-button type="danger" size="small" @click="handleDelete(row)">删除</el-button>

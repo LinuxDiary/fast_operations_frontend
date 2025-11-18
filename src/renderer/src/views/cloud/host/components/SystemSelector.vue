@@ -1180,6 +1180,9 @@ watch(
         selectedImageDesc.value = newValue;
         selectedImage.value = item.image;
       }
+    } else {
+      selectedImageDesc.value = '';
+      selectedImage.value = null;
     }
   },
   { immediate: true }

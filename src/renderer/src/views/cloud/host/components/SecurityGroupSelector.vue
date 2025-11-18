@@ -43,10 +43,10 @@
               <div class="security-group-name">
                 <span class="option-name"
                   >{{ item.description || item.group_id }}
-                  <span v-if="item.group" class="group-region">
-                    {{ getRegionDisplayName(item.group.Region) }}
-                  </span></span
-                >
+                  <span v-if="item.region" class="group-region">
+                    {{ getRegionDisplayName(item.region) ?? getRegionDisplayName(item.group.Region) }}
+                  </span>
+                </span>
 
                 <el-tooltip effect="light" placement="top">
                   <template #content>
@@ -238,7 +238,7 @@ const getSecurityGroupsList = async (reset = false) => {
       region: props.region,
       page: pagination.value.page,
       pageSize: pagination.value.size,
-      active: true
+      active: true,
     };
 
     // 如果有搜索关键词，添加到请求参数中
