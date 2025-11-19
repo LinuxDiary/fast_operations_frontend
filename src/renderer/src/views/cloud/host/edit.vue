@@ -131,6 +131,7 @@ const handleConfirm = async () => {
           tags: serverData.value.tags,
           ssd_size: serverData.value.size,
           region: serverData.value.region,
+          security_group_ids: serverData.value.security_group_ids,
         };
         await ec2instance.createByTemplate(params);
       } else {
