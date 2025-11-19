@@ -109,7 +109,7 @@ import { account, hostTemplate, updateCloudHost } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue';
 // import EasyTime from '@/components/tooltipEasyTime/index.vue';
 import editHost from './edit.vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
@@ -145,6 +145,11 @@ const updateClientConfigHandler = (row: any) => {
 const deleteClientConfigHandler = async (row: any) => {
   try {
     // await terminateServer({ instanceIds: [row.instance_id], aws_account_id: row.aws_account_id })
+    await ElMessageBox.confirm('确认删除吗？', '删除确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
     await hostTemplate.delete(row.id);
     ElMessage.success('删除成功');
     getData();
