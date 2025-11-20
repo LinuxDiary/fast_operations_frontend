@@ -153,13 +153,13 @@ export const availablePages: PageInfo[] = [
     icon: 'log',
     description: '查看系统操作审计日志',
   },
-  {
-    path: '/version',
-    title: '版本管理',
-    component: 'version-manage',
-    icon: 'version',
-    description: '管理系统版本和更新',
-  },
+  // {
+  //   path: '/version',
+  //   title: '版本管理',
+  //   component: 'version-manage',
+  //   icon: 'version',
+  //   description: '管理系统版本和更新',
+  // },
   { path: '/log', title: '日志管理', component: 'log-manage', icon: 'log', description: '查看和分析系统日志' },
 ];
 
@@ -192,6 +192,7 @@ export const componentMap: Record<string, string> = {
   '/cloudBuild': 'cloud-build',
   '/cloudHost': 'cloud-host',
   '/cloudeHostTemplate': 'cloud-host-template',
+  '/cloudSecurity': 'security-manage',
   '/security': 'security-manage',
   '/cloudDns': 'cloud-dns',
   '/startTask': 'start-task',
@@ -246,7 +247,7 @@ export const dynamicComponentMap = {
   'user-management': () => import('@/views/userManagement/index.vue'),
   'admin-management': () => import('@/views/adminManagement/index.vue'),
   'resource-manage': () => import('@/views/resourceManagement/index.vue'),
-  'version-manage': () => import('@/views/versionManagement/index.vue'),
+  // 'version-manage': () => import('@/views/versionManagement/index.vue'),
   'log-manage': () => import('@/views/logList/index.vue'),
   'project-create': () => import('@/views/templateManagement/editTemplate.vue'),
   'cloud-host-create': () => import('@/views/cloud/host/edit.vue'),

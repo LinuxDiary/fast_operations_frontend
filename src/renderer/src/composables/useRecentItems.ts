@@ -44,7 +44,10 @@ const pageTypeMap: Record<string, { type: string; description: string }> = {
   '/cron-job-management': { type: 'monitor', description: '管理定时任务' },
   '/startTask': { type: 'tools', description: '启动任务管理' },
   '/manual': { type: 'document', description: '系统使用手册' },
-  '/rustFs': { type: 'files', description: '文件系统管理' }
+  '/rustFs': { type: 'files', description: '文件系统管理' },
+  '/roleManagement': { type: 'user', description: '管理系统角色' },
+  '/permissionManagement': { type: 'user', description: '管理系统权限' },
+  '/auditLog': { type: 'monitor', description: '查看系统操作审计日志' },
 };
 
 // 组件名称映射
@@ -78,7 +81,7 @@ const componentMap: Record<string, string> = {
   '/cron-job-management': 'cron-job-management',
   '/startTask': 'start-task',
   '/manual': 'manual',
-  '/rustFs': 'rust-fs'
+  '/rustFs': 'rust-fs',
 };
 
 export function useRecentItems() {
@@ -117,7 +120,7 @@ export function useRecentItems() {
       path,
       type: pageInfo.type,
       component: component || componentMap[path],
-      lastVisited: Date.now()
+      lastVisited: Date.now(),
     };
 
     if (existingIndex !== -1) {
@@ -186,7 +189,7 @@ export function useRecentItems() {
       '/cron-job-management': '定时任务管理',
       '/startTask': '启动任务',
       '/manual': '使用手册',
-      '/rustFs': '文件系统'
+      '/rustFs': '文件系统',
     };
     return titleMap[path] || '未知页面';
   };
@@ -215,7 +218,7 @@ export function useRecentItems() {
     clearRecentItems,
     removeRecentItem,
     loadRecentItems,
-    saveRecentItems
+    saveRecentItems,
   };
 }
 
