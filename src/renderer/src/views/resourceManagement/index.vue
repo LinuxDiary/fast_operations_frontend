@@ -135,7 +135,7 @@
                     :key="item.rs_id"
                     :preview-src-list="[item.src]"
                     :src="item.src"
-                    class="image"
+                    class="image resource-img"
                     @error="imgload"
                     @load="imgload"
                     fit="fill"
@@ -1331,6 +1331,9 @@ const handleSyncFromPicker = (_path: string): void => {
         align-items: center;
         justify-content: center;
       }
+      .resource-img {
+        height: 120px;
+      }
       .resource-time {
         position: absolute;
         top: 0;
@@ -1338,6 +1341,7 @@ const handleSyncFromPicker = (_path: string): void => {
         padding: 2px 8px;
         font-size: 12px;
         color: #666;
+        z-index: 2;
         pointer-events: none;
       }
       .resource-meta {
