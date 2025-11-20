@@ -13,6 +13,7 @@
     :max-collapse-tags="3"
     style="width: 200px"
     clearable
+    :disabled="disabled"
   >
     <!-- 搜索输入框 -->
     <template #header>

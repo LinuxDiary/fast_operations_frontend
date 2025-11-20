@@ -379,43 +379,6 @@ const downloadUpdate = async () => {
         message: '正在下载更新文件...',
       };
 
-      // 监听下载进度事件
-      if ((window as any).electronAPI.onDownloadProgress) {
-        (window as any).electronAPI.onDownloadProgress((event: any, progressObj: any) => {
-          downloadProgress.value = Math.round(progressObj.percent);
-          updateStatus.value = {
-            type: 'info',
-            message: `正在下载更新... ${Math.round(progressObj.percent)}%`,
-          };
-        });
-      }
-
-      // 监听下载完成事件
-      if ((window as any).electronAPI.onUpdateDownloaded) {
-        (window as any).electronAPI.onUpdateDownloaded(() => {
-          console.log('autoUpdater下载完成！');
-          downloadProgress.value = 100;
-          updateStatus.value = {
-            type: 'success',
-            message: '更新文件已下载完成！点击"立即重启更新"或关闭应用时将自动更新。',
-          };
-          showRestartButton.value = true;
-          downloadingUpdate.value = false;
-        });
-      }
-
-      // 监听下载错误事件
-      if ((window as any).electronAPI.onUpdateError) {
-        (window as any).electronAPI.onUpdateError((event: any, error: any) => {
-          console.error('autoUpdater下载失败:', error);
-          updateStatus.value = {
-            type: 'error',
-            message: `下载失败: ${error.message || error}`,
-          };
-          downloadingUpdate.value = false;
-        });
-      }
-
       // 开始下载更新 - 由于已经在update-available事件中触发了下载，这里不需要再次调用
       console.log('开始下载更新...');
     }
@@ -439,7 +402,7 @@ const restartApp = async () => {
     //   app.relaunch();
     //   app.exit();
     // }
-    window.electronAPI.toInstall()
+    window.electronAPI.toInstall();
   } catch (error) {
     ElMessage.error(`启动重启失败: ${error}`);
     console.error('启动重启失败:', error);
@@ -530,7 +493,42 @@ onMounted(async () => {
     };
     checkingUpdate.value = false;
   });
+  // 监听下载进度事件
+  if ((window as any).electronAPI.onDownloadProgress) {
+    (window as any).electronAPI.onDownloadProgress((event: any, progressObj: any) => {
+      downloadProgress.value = Math.round(progressObj.percent);
+      updateStatus.value = {
+        type: 'info',
+        message: `正在下载更新... ${Math.round(progressObj.percent)}%`,
+      };
+    });
+  }
 
+  // 监听下载完成事件
+  if ((window as any).electronAPI.onUpdateDownloaded) {
+    (window as any).electronAPI.onUpdateDownloaded(() => {
+      console.log('autoUpdater下载完成！');
+      downloadProgress.value = 100;
+      updateStatus.value = {
+        type: 'success',
+        message: '更新文件已下载完成！点击"立即重启更新"或关闭应用时将自动更新。',
+      };
+      showRestartButton.value = true;
+      downloadingUpdate.value = false;
+    });
+  }
+
+  // 监听下载错误事件
+  if ((window as any).electronAPI.onUpdateError) {
+    (window as any).electronAPI.onUpdateError((event: any, error: any) => {
+      console.error('autoUpdater下载失败:', error);
+      updateStatus.value = {
+        type: 'error',
+        message: `下载失败: ${error.message || error}`,
+      };
+      downloadingUpdate.value = false;
+    });
+  }
   // if (!import.meta.env.DEV) {
   //   // 检查更新状态
   //   await checkForUpdates()

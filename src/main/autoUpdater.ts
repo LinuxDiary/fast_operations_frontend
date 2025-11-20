@@ -6,6 +6,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { is } from '@electron-toolkit/utils'
+import { resolveReachableUrl } from './utils/network'
 
 class AutoUpdaterManager {
   private mainWindow: BrowserWindow | null = null;
@@ -13,6 +14,9 @@ class AutoUpdaterManager {
   private readonly CHECK_INTERVAL = 4 * 60 * 60 * 1000; // 4小时 = 4 * 60 * 60 * 1000 毫秒
   private isUpdateDownloaded = false;
   private hasShownUpdateDialog = false;
+  private readonly INTERNAL_FEED_URL = 'http://192.168.3.37/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-N6Jcw3t9er86BsxfQwBN';
+  private readonly PUBLIC_FEED_URL = 'https://team.superbullb.com/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-dXwsKG4BpNHGgDWEg4Bb';
+  private currentFeedUrl: string | null = null;
 
   constructor() {
     // 配置 autoUpdater
@@ -54,6 +58,7 @@ class AutoUpdaterManager {
   private async silentCheckForUpdates(): Promise<void> {
     try {
       console.log('开始静默检测更新...');
+      await this.resolveAndSetFeedUrl();
       await autoUpdater.checkForUpdates();
     } catch (error) {
       console.error('静默检测更新失败:', error);
@@ -64,12 +69,7 @@ class AutoUpdaterManager {
    * 配置 autoUpdater
    */
   setupAutoUpdater(): void {
-    // 配置更新服务器URL
-    autoUpdater.setFeedURL({
-      provider: 'generic',
-      // url: `http://192.168.3.37/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-N6Jcw3t9er86BsxfQwBN`,
-      url: 'https://team.superbullb.com/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-dXwsKG4BpNHGgDWEg4Bb',
-    });
+    void this.resolveAndSetFeedUrl();
     // https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX
     //`https://team.superbullb.com/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-dXwsKG4BpNHGgDWEg4Bb
     // 配置 autoUpdater 选项
@@ -84,6 +84,21 @@ class AutoUpdaterManager {
 
     // 监听更新事件
     this.setupAutoUpdaterEvents();
+  }
+
+  private async resolveAndSetFeedUrl(): Promise<void> {
+    try {
+      const url = await resolveReachableUrl(this.INTERNAL_FEED_URL, this.PUBLIC_FEED_URL, 3000);
+      if (url !== this.currentFeedUrl) {
+        // autoUpdater.setFeedURL({ provider: 'generic', url });
+        //测试
+        autoUpdater.setFeedURL({ provider: 'generic', url: this.PUBLIC_FEED_URL });
+        this.currentFeedUrl = url;
+      }
+    } catch {
+      autoUpdater.setFeedURL({ provider: 'generic', url: this.PUBLIC_FEED_URL });
+      this.currentFeedUrl = this.PUBLIC_FEED_URL;
+    }
   }
 
   /**
@@ -118,7 +133,7 @@ class AutoUpdaterManager {
     // 更新下载进度
     autoUpdater.on('download-progress', progressObj => {
       console.log(`下载进度: ${progressObj.percent}%`);
-      this.sendToRenderer('update-download-progress', {
+      this.sendToRenderer('download-progress', {
         percent: Math.round(progressObj.percent),
         bytesPerSecond: progressObj.bytesPerSecond,
         total: progressObj.total,
@@ -196,6 +211,7 @@ class AutoUpdaterManager {
     // 检查更新
     ipcMain.handle('check-for-updates', async () => {
       try {
+        await this.resolveAndSetFeedUrl();
         const result = await autoUpdater.checkForUpdates();
         return { success: true, updateInfo: result?.updateInfo };
       } catch (error) {
@@ -235,6 +251,7 @@ class AutoUpdaterManager {
     // 检查更新状态
     ipcMain.handle('check-update-status', async () => {
       try {
+        await this.resolveAndSetFeedUrl();
         const result = await autoUpdater.checkForUpdates();
         if (result) {
           console.log('检查更新结果:', result.updateInfo);
@@ -255,6 +272,7 @@ class AutoUpdaterManager {
     console.log('开始检查更新...');
 
     try {
+      await this.resolveAndSetFeedUrl();
       await autoUpdater.checkForUpdates();
       return { success: true };
     } catch (error) {
