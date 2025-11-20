@@ -122,8 +122,8 @@
                         displayMode
                         :hosts="formData.hosts"
                         :cloudHosts="formData.cloud_hosts"
-                        :checkedHosts="item.hosts.length > 0 ? item.hosts : formData.hosts"
-                        :checkedCloudHosts="item.cloud_hosts.length > 0 ? item.cloud_hosts : formData.cloud_hosts"
+                        :checkedHosts="item.hosts.length > 0 ? item.hosts : rightGroup.hosts"
+                        :checkedCloudHosts="item.cloud_hosts.length > 0 ? item.cloud_hosts : rightGroup.cloud_hosts"
                       />
                     </el-button>
 
