@@ -19,9 +19,9 @@
                 <img
                   v-for="(attachment, index) in comment.aoc_attachments"
                   :key="index"
-                  :src="`/api/resource/${attachment}`"
+                  :src="`${routeInterceptor.getBaseURL()}/resource/${attachment}`"
                   class="comment-image"
-                  @click="previewImage(`/api/resource/${attachment}`)"
+                  @click="previewImage(`${routeInterceptor.getBaseURL()}/resource/${attachment}`)"
                   @error="handleImageError"
                 />
               </div>
@@ -44,9 +44,9 @@
                     <img
                       v-for="(attachment, index) in reply.aoc_attachments"
                       :key="index"
-                      :src="`/api/resource/${attachment}`"
+                      :src="`${routeInterceptor.getBaseURL()}/resource/${attachment}`"
                       class="reply-image"
-                      @click="previewImage(`/api/resource/${attachment}`)"
+                      @click="previewImage(`${routeInterceptor.getBaseURL()}/resource/${attachment}`)"
                       @error="handleImageError"
                     />
                   </div>
@@ -159,7 +159,7 @@
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { workOrder, resourceSpace } from '@/api/internal';
-
+import { routeInterceptor } from '@/utils/routeInterceptor';
 // import { getCommentList, commentOrReply, uploadWorkOrderAttachment } from '@/api';
 import { Plus } from '@element-plus/icons-vue';
 import type { UploadProps, UploadUserFile } from 'element-plus';
