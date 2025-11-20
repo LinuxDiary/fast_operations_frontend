@@ -133,6 +133,27 @@ export const availablePages: PageInfo[] = [
     description: '管理系统资源和配额',
   },
   {
+    path: '/roleManagement',
+    title: '角色管理',
+    component: 'role-management',
+    icon: 'user',
+    description: '管理系统用户角色',
+  },
+  {
+    path: '/permissionManagement',
+    title: '权限管理',
+    component: 'permission-management',
+    icon: 'admin',
+    description: '管理系统用户权限',
+  },
+  {
+    path: '/auditLog',
+    title: '审计日志',
+    component: 'audit-log',
+    icon: 'log',
+    description: '查看系统操作审计日志',
+  },
+  {
     path: '/version',
     title: '版本管理',
     component: 'version-manage',
@@ -189,7 +210,10 @@ export const componentMap: Record<string, string> = {
   '/resource': 'resource-manage',
   '/version': 'version-manage',
   '/log': 'log-manage',
-  '/operation':'operation-manage',
+  '/operation': 'operation-manage',
+  '/roleManagement': 'role-management',
+  '/permissionManagement': 'permission-management',
+  '/auditLog': 'audit-log',
 };
 
 // 动态组件导入映射
@@ -229,8 +253,11 @@ export const dynamicComponentMap = {
   'log-drawer': () => import('@/components/logDrawer/index.vue'),
   'log-window': () => import('@/views/logWindow/index.vue'),
   'download-window': () => import('@/views/downloadWindow/index.vue'),
-  'operation-manage': () => import('@/views/operation/index.vue')
+  'operation-manage': () => import('@/views/operation/index.vue'),
   // 可以添加更多组件映射
+  'role-management': () => import('@/views/roleManagement/index.vue'),
+  'permission-management': () => import('@/views/permissionManagement/index.vue'),
+  'audit-log': () => import('@/views/auditLog/index.vue'),
 };
 
 export type { PageInfo };

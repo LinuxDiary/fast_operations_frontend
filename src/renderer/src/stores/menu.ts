@@ -274,6 +274,30 @@ export const useMenuStore = defineStore('menu', () => {
         //   }
         // },
         {
+          path: '/roleManagement',
+          name: 'roleManagement',
+          meta: {
+            title: '角色管理',
+            icon: 'user',
+          },
+        },
+        {
+          path: '/permissionManagement',
+          name: 'permissionManagement',
+          meta: {
+            title: '权限管理',
+            icon: 'admin',
+          },
+        },
+        {
+          path: '/auditLog',
+          name: 'auditLog',
+          meta: {
+            title: '审计日志',
+            icon: 'log',
+          },
+        },
+        {
           path: '/log',
           name: 'log',
           meta: {
