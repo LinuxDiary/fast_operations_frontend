@@ -11,6 +11,8 @@ export const permissionApi = {
   updatePermission: (data: Param.UpdatePermissionParam) => request.post(`/permission/update`, data),
   // 删除权限
   deletePermission: (data: Param.DeletePermissionParam) => request.post(`/permission/delete`, data),
+  // 获取所有权限
+  getAllPermissions: () => request.post('/permission/all'),
 };
 // 角色管理
 export const roleApi = {

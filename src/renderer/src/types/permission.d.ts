@@ -32,8 +32,8 @@ export namespace Param {
   export interface CreateRoleParam {
     role_name: string;
     role_description?: string;
-    maxParamSecurityLevel?: 'CRITICAL' | 'SENSITIVE' | 'NORMAL'; //最大参数安全等级
-    permission_ids?: mumber[]; //角色拥有的权限ID列表
+    param_security_level?: 'CRITICAL' | 'SENSITIVE' | 'NORMAL'; //最大参数安全等级
+    permission_ids?: number[]; //角色拥有的权限ID列表
   }
   export interface UpdateRoleParam extends CreateRoleParam {
     role_id: number;
@@ -57,4 +57,29 @@ export interface PermissionEditData {
   permission_name?: string;
   permission_description?: string;
   permission_group?: string;
+}
+export interface RoleItem {
+  create_time: string;
+  update_time: string;
+  role_id: number;
+  role_name: string;
+  role_description?: string | null;
+  param_security_level: 'CRITICAL' | 'SENSITIVE' | 'NORMAL';
+  creator_id: number;
+  updater_id: number;
+  weight: number;
+}
+export interface RoleEditData {
+  role_id?: number;
+  role_name?: string;
+  role_description?: string;
+  param_security_level?: 'CRITICAL' | 'SENSITIVE' | 'NORMAL';
+  permission_ids?: number[];
+}
+export interface RoleDetail {
+  role_id: number;
+  role_name: string;
+  role_description?: string | null;
+  param_security_level: 'CRITICAL' | 'SENSITIVE' | 'NORMAL';
+  role_permissions: number[] | { permission_id: number }[];
 }
