@@ -41,6 +41,18 @@ export namespace Param {
   export interface DeleteRoleParam {
     role_ids: number[];
   }
+  export interface Role {
+    role_name: string;
+    role_description: string;
+    param_security_level: string;
+    permission_keys: string[];
+    weight: number;
+  }
+
+  export interface RoleConfig {
+    roles: Role[];
+    overwrite?: boolean;
+  }
 }
 export interface PermissionItem {
   create_time: string;

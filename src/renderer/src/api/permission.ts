@@ -26,4 +26,8 @@ export const roleApi = {
   deleteRole: (data: Param.DeleteRoleParam) => request.post(`/role/delete`, data),
   // 角色详情
   getRoleDetail: (id: number | string) => request.post(`/role/detail/${id}`),
+  // 导出角色数据
+  exportRoleData: (data: Param.DeleteRoleParam) => request.post('/role/export', data),
+  // 导入角色数据
+  importRoleData: (data: Param.RoleConfig) => request.post('/role/import', data),
 };
