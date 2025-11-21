@@ -31,3 +31,10 @@ export const roleApi = {
   // 导入角色数据
   importRoleData: (data: Param.RoleConfig) => request.post('/role/import', data),
 };
+// 审计日志
+export const auditLogApi = {
+  // 查询审计日志列表
+  getAuditLogList: (data: Param.GetAuditLogListParam) => request.post('/audit/list', data),
+  // 批量删除审计日志
+  deleteAuditLog: (data: Param.DeleteAuditLogParam) => request.post(`/audit/delete`, data),
+};

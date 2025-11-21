@@ -53,6 +53,24 @@ export namespace Param {
     roles: Role[];
     overwrite?: boolean;
   }
+  // 查询审计日志列表
+  export interface GetAuditLogListParam {
+    page?: number;
+    pageSize?: number;
+    username?: string;
+    resourceType?: string; // 资源类型
+    action?: string; // 操作类型
+    startTime?: string; // 开始时间
+    endTime?: string; // 结束时间
+    ip?: string; // IP地址
+    method?: string; // HTTP方法
+    path?: string; // 请求路径
+    success?: boolean; // 是否成功
+  }
+  // 批量删除审计日志
+  export interface DeleteAuditLogParam {
+    ids: number[]; // 审计日志ID列表
+  }
 }
 export interface PermissionItem {
   create_time: string;
@@ -94,4 +112,28 @@ export interface RoleDetail {
   role_description?: string | null;
   param_security_level: 'CRITICAL' | 'SENSITIVE' | 'NORMAL';
   role_permissions: number[] | { permission_id: number }[];
+}
+export interface AuditLogItem {
+  create_time: string;
+  update_time: string;
+  audit_log_id: number;
+  userId: number;
+  username: string;
+  roleNames: string[];
+  method: string;
+  path: string;
+  params: string | null;
+  ip: string;
+  userAgent: string;
+  status: number;
+  isSuccess: boolean;
+  errorMessage: string | null;
+  duration: number;
+  response: string | null;
+  resourceType: string | null;
+  resourceId: string | number | null;
+  action: string | null;
+  description: string | null;
+  clientId: string | null;
+  metadata: unknown | null;
 }
