@@ -134,13 +134,24 @@
             </div>
             <el-dialog v-model="dialogVisible" title="预览图片">
               <div style="text-align: center">
-                <img
-                  w-full
+                <el-image
                   :src="dialogImageUrl"
-                  alt="Preview Image"
-                  style="max-width: 80%; max-height: 60vh; object-fit: contain; margin: 0 auto"
+                  :preview-src-list="[dialogImageUrl]"
+                  fit="contain"
+                  style="
+                    max-width: 100%;
+                    max-height: 80vh;
+                    display: inline-block;
+                    margin: 0 auto;
+                    image-rendering: -webkit-optimize-contrast;
+                  "
                 />
               </div>
+              <template #footer>
+                <div class="dialog-footer">
+                  <el-button type="primary" @click="downloadImage(dialogImageUrl)">下载图片</el-button>
+                </div>
+              </template>
             </el-dialog>
           </div>
           <div class="comment-actions">
@@ -222,6 +233,36 @@ const handlePictureCardPreview = (uploadFile: { url: string }) => {
 const previewImage = (imageUrl: string) => {
   dialogImageUrl.value = imageUrl;
   dialogVisible.value = true;
+};
+
+const getFilenameFromUrl = (url: string): string => {
+  try {
+    const u = new URL(url);
+    const name = u.pathname.split('/').pop() || 'image';
+    return decodeURIComponent(name);
+  } catch {
+    const parts = url.split('/');
+    const last = parts[parts.length - 1] || 'image';
+    return decodeURIComponent(last);
+  }
+};
+
+const downloadImage = async (url: string) => {
+  if (!url) return;
+  try {
+    const res = await fetch(url);
+    const blob = await res.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objectUrl;
+    a.download = getFilenameFromUrl(url) || 'image';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(objectUrl);
+  } catch {
+    ElMessage.error('下载失败');
+  }
 };
 
 // 图片加载错误处理
@@ -645,5 +686,9 @@ defineExpose({
 }
 .comment-actions {
   margin-top: 8px;
+}
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
 }
 </style>

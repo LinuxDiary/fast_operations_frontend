@@ -283,6 +283,33 @@ const router = createRouter({
           },
         },
         {
+          path: '/roleManagement',
+          name: 'roleManagement',
+          component: () => import('@/views/roleManagement/index.vue'),
+          meta: {
+            title: '角色管理',
+            icon: 'el-icon-setting',
+          },
+        },
+        {
+          path: '/permissionManagement',
+          name: 'permissionManagement',
+          component: () => import('@/views/permissionManagement/index.vue'),
+          meta: {
+            title: '权限管理',
+            icon: 'el-icon-setting',
+          },
+        },
+        {
+          path: '/auditLog',
+          name: 'auditLog',
+          component: () => import('@/views/auditLog/index.vue'),
+          meta: {
+            title: '审计日志',
+            icon: 'el-icon-setting',
+          },
+        },
+        {
           path: '/version',
           name: 'version',
           component: () => import('@/views/versionManagement/index.vue'),
