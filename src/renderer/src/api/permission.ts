@@ -1,0 +1,27 @@
+import request from './request';
+export type * from './type';
+import type { Param } from '../types/permission';
+// 权限管理
+export const permissionApi = {
+  // 获取权限列表
+  getPermissionList: (data: Param.GetPermissionListParam) => request.post('/permission/list', data),
+  // 创建权限
+  createPermission: (data: Param.CreatePermissionParam) => request.post('/permission/create', data),
+  // 更新权限
+  updatePermission: (data: Param.UpdatePermissionParam) => request.post(`/permission/update`, data),
+  // 删除权限
+  deletePermission: (data: Param.DeletePermissionParam) => request.post(`/permission/delete`, data),
+};
+// 角色管理
+export const roleApi = {
+  // 获取角色列表
+  getRoleList: (data: Param.GetRoleListParam) => request.post('/role/list', data),
+  // 创建角色
+  createRole: (data: Param.CreateRoleParam) => request.post('/role/create', data),
+  // 更新角色
+  updateRole: (data: Param.UpdateRoleParam) => request.post(`/role/update`, data),
+  // 批量删除角色
+  deleteRole: (data: Param.DeleteRoleParam) => request.post(`/role/delete`, data),
+  // 角色详情
+  getRoleDetail: (id: number | string) => request.post(`/role/detail/${id}`),
+};
