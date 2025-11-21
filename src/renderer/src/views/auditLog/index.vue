@@ -52,18 +52,34 @@
     >
       <el-table-column type="selection" width="48" />
       <el-table-column prop="audit_log_id" label="ID" width="80" />
-      <el-table-column prop="username" label="用户名" width="140" />
-      <el-table-column prop="method" label="方法" width="100" />
-      <el-table-column prop="path" label="路径" min-width="240" show-overflow-tooltip />
-      <el-table-column prop="status" label="状态" width="100" />
-      <el-table-column prop="isSuccess" label="结果" width="100">
+      <el-table-column prop="username" label="用户名" />
+      <el-table-column label="方法" min-width="100">
+        <template #default="{ row }">
+          <el-tag :type="methodTagType(row.method)">{{ row.method }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="path" label="路径" min-width="200">
+        <template #default="{ row }">
+          <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.path)" title="点击复制路径">
+            {{ row.path }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="status" label="状态" />
+      <el-table-column prop="isSuccess" label="结果">
         <template #default="{ row }">
           <el-tag :type="row.isSuccess ? 'success' : 'danger'">{{ row.isSuccess ? '成功' : '失败' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="ip" label="IP" width="150" />
-      <el-table-column prop="duration" label="耗时(ms)" width="110" />
-      <el-table-column prop="create_time" label="时间" width="180">
+      <el-table-column prop="ip" label="IP" min-width="120">
+        <template #default="{ row }">
+          <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.ip)" title="点击复制路径">
+            {{ row.ip }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="duration" label="耗时(ms)" />
+      <el-table-column prop="create_time" label="时间" sortable min-width="120">
         <template #default="{ row }">
           {{ formatDate(row.create_time) }}
         </template>
@@ -202,7 +218,39 @@ const handleCurrentChange = (val: number) => {
   queryForm.page = val;
   handleSearch();
 };
-
+const methodTagType = (method: string): 'success' | 'info' | 'warning' | 'danger' => {
+  const m = method?.toUpperCase();
+  if (m === 'GET') return 'info';
+  if (m === 'POST') return 'success';
+  if (m === 'PUT') return 'warning';
+  if (m === 'DELETE') return 'danger';
+  return 'info';
+};
+/**
+ * 复制实例ID到剪贴板
+ * @param instanceId 实例ID
+ */
+const handleCopyInstanceId = async (instanceId: string) => {
+  try {
+    await navigator.clipboard.writeText(instanceId);
+    ElMessage.success('已复制到剪贴板');
+  } catch {
+    // 降级方案：使用传统的复制方法
+    const textArea = document.createElement('textarea');
+    textArea.value = instanceId;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      ElMessage.success('已复制到剪贴板');
+    } catch (fallbackError) {
+      ElMessage.error('复制失败，请手动复制');
+      console.error('复制失败:', fallbackError);
+    } finally {
+      document.body.removeChild(textArea);
+    }
+  }
+};
 onMounted(async () => {
   await handleSearch();
 });

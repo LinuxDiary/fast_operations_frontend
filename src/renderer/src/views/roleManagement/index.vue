@@ -31,7 +31,7 @@
     >
       <el-table-column type="selection" width="48" />
       <el-table-column prop="role_name" label="角色名称" />
-      <el-table-column prop="role_description" label="角色描述" />
+      <el-table-column prop="role_description" label="角色描述" min-width="120" />
       <el-table-column prop="param_security_level" label="参数安全等级" width="260">
         <template #default="{ row }">
           <el-tag :type="getLevelTagType(row.param_security_level)">{{
@@ -40,17 +40,17 @@
         </template>
       </el-table-column>
       <el-table-column prop="weight" label="权重" />
-      <el-table-column prop="create_time" label="创建时间" sortable>
+      <el-table-column prop="create_time" label="创建时间" sortable min-width="120">
         <template #default="{ row }">
           {{ formatDate(row.create_time) }}
         </template>
       </el-table-column>
-      <el-table-column prop="update_time" label="更新时间" sortable>
+      <el-table-column prop="update_time" label="更新时间" sortable min-width="120">
         <template #default="{ row }">
           {{ formatDate(row.update_time) }}
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="300" fixed="right">
+      <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
           <el-button type="danger" link @click="handleDelete(row)" class="but-operation" style="border-color: #f5414f"
             >删除</el-button

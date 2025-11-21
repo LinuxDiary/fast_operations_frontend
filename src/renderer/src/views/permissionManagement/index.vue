@@ -18,11 +18,32 @@
 
     <div class="table-toolbar">
       <el-button type="primary" @click="handleAdd">新建权限</el-button>
+      <el-button type="danger" @click="handleBatchDelete" :loading="batchDeleteLoading" style="margin-left: auto"
+        >批量删除 ({{ selectedPermissionIds.length }})</el-button
+      >
     </div>
 
-    <el-table style="height: calc(100vh - 300px); overflow: auto" :data="tableData" v-loading="loading">
+    <el-table
+      style="height: calc(100vh - 300px); overflow: auto"
+      :data="tableData"
+      v-loading="loading"
+      @selection-change="handleSelectionChange"
+      :row-key="row => row.permission_id"
+    >
+      <el-table-column type="selection" width="48" />
       <el-table-column prop="permission_name" label="权限名称" />
-      <el-table-column prop="permission_key" label="权限键" />
+      <el-table-column prop="permission_key" label="权限键" width="280"
+        ><template #default="{ row }">
+          <el-tag
+            style="cursor: pointer"
+            size="small"
+            @click="handleCopyInstanceId(row.permission_key)"
+            title="点击复制权限键"
+          >
+            {{ row.permission_key }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column prop="permission_group" label="权限组" />
       <el-table-column prop="permission_description" label="描述" />
       <el-table-column prop="create_time" label="创建时间" sortable>
@@ -35,7 +56,7 @@
           {{ formatDate(row.update_time) }}
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="300" fixed="right">
+      <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
           <el-button type="danger" link @click="handleDelete(row)" class="but-operation" style="border-color: #f5414f"
             >删除</el-button
@@ -81,6 +102,8 @@ const queryForm = reactive<Param.GetPermissionListParam>({
 const tableData = ref<PermissionItem[]>([]);
 const total = ref<number>(0);
 const loading = ref<boolean>(false);
+const selectedPermissionIds = ref<number[]>([]);
+const batchDeleteLoading = ref<boolean>(false);
 
 const editPermissionRef: any = ref<{ open: (row?: PermissionEditData) => void }>();
 
@@ -142,6 +165,37 @@ const handleDelete = async (row: PermissionItem) => {
   handleSearch();
 };
 
+const handleSelectionChange = (selection: PermissionItem[]) => {
+  selectedPermissionIds.value = selection.map(s => s.permission_id);
+};
+
+const handleBatchDelete = async () => {
+  if (batchDeleteLoading.value) return;
+  if (!selectedPermissionIds.value.length) {
+    ElMessage.warning('请先选择要删除的权限');
+    return;
+  }
+  const isdel = await ElMessageBox.confirm('确定要批量删除所选权限吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  })
+    .then(() => true)
+    .catch(() => false);
+  if (!isdel) return;
+  try {
+    batchDeleteLoading.value = true;
+    await permissionApi.deletePermission({ ids: selectedPermissionIds.value });
+    ElMessage.success('批量删除成功');
+    selectedPermissionIds.value = [];
+    await handleSearch();
+  } catch (error) {
+    ElMessage.error('批量删除失败');
+  } finally {
+    batchDeleteLoading.value = false;
+  }
+};
+
 const handleSizeChange = (val: number) => {
   queryForm.pageSize = val;
   handleSearch();
@@ -155,6 +209,32 @@ const getCloseCallBack = () => {
   handleSearch();
 };
 
+/**
+ * 复制实例ID到剪贴板
+ * @param instanceId 实例ID
+ */
+const handleCopyInstanceId = async (instanceId: string) => {
+  try {
+    await navigator.clipboard.writeText(instanceId);
+    ElMessage.success('已复制到剪贴板');
+  } catch {
+    // 降级方案：使用传统的复制方法
+    const textArea = document.createElement('textarea');
+    textArea.value = instanceId;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      ElMessage.success('已复制到剪贴板');
+    } catch (fallbackError) {
+      ElMessage.error('复制失败，请手动复制');
+      console.error('复制失败:', fallbackError);
+    } finally {
+      document.body.removeChild(textArea);
+    }
+  }
+};
+
 onMounted(async () => {
   await handleSearch();
 });
@@ -163,6 +243,7 @@ onMounted(async () => {
 .permission-management {
   .table-toolbar {
     margin-bottom: 20px;
+    display: flex;
   }
   :deep(.el-pagination) {
     margin-top: 20px;
