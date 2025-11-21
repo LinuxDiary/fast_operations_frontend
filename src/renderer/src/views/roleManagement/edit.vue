@@ -28,20 +28,7 @@
       <div class="form-warp">
         <span class="form-title">权限</span>
         <el-form-item>
-          <el-select
-            v-model="formData.permission_ids"
-            multiple
-            placeholder="请选择权限"
-            style="width: 100%"
-            clearable
-            filterable
-          >
-            <el-option v-for="p in permissionOptions" :key="p.value" :label="p.label" :value="p.value">
-              <div class="vpc-option">
-                <span>{{ p.label }}</span>
-              </div>
-            </el-option>
-          </el-select>
+          <PermissionSelect v-model="formData.permission_ids" :options="permissionOptions" />
         </el-form-item>
       </div>
 
@@ -58,6 +45,7 @@ import { ElMessage } from 'element-plus';
 import { roleApi, permissionApi } from '@/api/permission';
 import { deepClone } from '@/utils';
 import type { Param, PermissionItem, RoleEditData, RoleDetail } from '@/types/permission';
+import PermissionSelect from './comps/PermissionSelect.vue';
 
 const drawer = ref(false);
 const title = ref('新建角色');
