@@ -185,6 +185,7 @@ export namespace Param {
   }
   interface getKeyPairsRequest extends Omit<searchAmiListRequest, 'find'> {
     account_id?: string | number;
+    has_secret?: boolean;
   }
 
   // interface SsdOptions {
