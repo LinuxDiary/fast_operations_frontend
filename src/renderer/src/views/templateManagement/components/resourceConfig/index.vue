@@ -41,7 +41,7 @@
             class="resource-input"
             @input="handleInputChange(resource)"
           />
-          <div v-if="resource.type === 'directory'" class="resource-remote-path-container">
+          <div class="resource-remote-path-container">
             <el-input
               v-model="resource.mapping_target"
               placeholder="请输入远程路径"
@@ -76,7 +76,7 @@
       <div v-if="showAddInput" class="add-input-container">
         <el-input
           v-model="newResourcePath"
-          placeholder="请输入文件夹路径，例如：/path/to/folder/"
+          placeholder="请输入资源路径（文件或文件夹）"
           class="add-resource-input"
           @keyup.enter="confirmAddResource"
         />
@@ -197,16 +197,13 @@ const getAllResourceList = async (): Promise<ResourceItem[]> => {
   }
 };
 
-// 验证资源路径是否存在且为文件夹类型
+// 验证资源路径是否存在
 const validateResourcePath = async (path: string): Promise<boolean> => {
   try {
     const resourceList = await getAllResourceList();
     // 在所有资源中查找匹配的路径
     const matchedResource = resourceList.find(resource => resource.rs_path === path);
-    if (matchedResource) {
-      return matchedResource.rs_type === 'directory';
-    }
-    return false;
+    return Boolean(matchedResource);
   } catch (error) {
     console.error('验证路径失败:', error);
     return false;
@@ -222,7 +219,6 @@ const confirmAddResource = async () => {
 
   validating.value = true;
   try {
-    // 验证路径是否存在且为文件夹类型
     const isValidPath = await validateResourcePath(newResourcePath.value.trim());
     if (isValidPath) {
       // 路径有效，添加到配置列表，仅在新增成功时提示
@@ -232,7 +228,7 @@ const confirmAddResource = async () => {
         ElMessage.success('资源配置添加成功');
       }
     } else {
-      ElMessage.error('输入路径不匹配或不是文件夹类型，请重新输入');
+      ElMessage.error('输入路径不存在或不匹配，请重新输入');
     }
   } catch (error) {
     console.error('添加资源失败:', error);
