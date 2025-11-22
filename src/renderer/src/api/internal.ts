@@ -186,6 +186,10 @@ export const userManage = {
   deleteUser: (data: Param.deleteUserRequest): Promise<any> => {
     return request.post(`/users/delete`, data);
   },
+  // 设置用户角色
+  setUserRole: (data: Param.setUserRoleRequest): Promise<any> => {
+    return request.post(`/users/setRoles`, data);
+  },
 };
 
 // 管理员模块
@@ -241,6 +245,10 @@ export const administrator = {
   // 验证Totp令牌
   verifyTotpToken: (data: { admin_id: number | string; code: string }): Promise<any> => {
     return request.post(`/verify-totp`, data);
+  },
+  // 设置管理员角色
+  setAdminRole: (data: Param.setAdminRoleRequest): Promise<any> => {
+    return request.post(`/admins/setRoles`, data);
   },
 };
 

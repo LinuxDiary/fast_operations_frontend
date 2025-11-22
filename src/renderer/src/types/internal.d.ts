@@ -61,6 +61,14 @@ export namespace Param {
   interface deleteUserRequest {
     id: number;
   }
+  interface setUserRoleRequest {
+    user_id: number;
+    role_ids: number[];
+  }
+  interface setAdminRoleRequest {
+    admin_id: number;
+    role_ids: number[];
+  }
   interface adminCreate extends userCreate {
     is_super: boolean;
   }
