@@ -41,7 +41,15 @@
           </div>
         </template>
       </el-table-column>
-      <!-- <el-table-column prop="phone" label="用户手机号" /> -->
+      <el-table-column prop="roles" label="角色列表" min-width="150">
+        <template #default="{ row }">
+          <div style="display: flex; flex-wrap: wrap; gap: 5px">
+            <el-tag v-for="item in row.roles" :key="item">
+              {{ item.role_name }}
+            </el-tag>
+          </div>
+        </template>
+      </el-table-column>
       <el-table-column prop="fa2" label="是否二次验证">
         <template #default="{ row }">
           <el-tag :type="row.fa2 === true ? 'success' : 'danger'">
@@ -70,6 +78,9 @@
         <template #default="{ row }">
           <el-button type="danger" link @click="handleDelete(row)" class="but-operation" style="border-color: #f5414f"
             >删除</el-button
+          >
+          <el-button type="primary" link class="but-operation" style="border-color: #03bf8a" @click="openSetRole(row)"
+            >设置角色</el-button
           >
           <el-button type="primary" link @click="handleEdit(row)" class="but-operation" style="border-color: #03bf8a"
             >修改密码</el-button
@@ -153,12 +164,25 @@
       </div>
     </template>
   </el-dialog>
+
+  <el-dialog v-model="showRoleDialog" title="设置角色" width="520px">
+    <RoleSelect v-model="selectedRoleIds" :options="roleOptions" />
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="handleCloseRoleDialog">取消</el-button>
+        <el-button type="primary" @click="handleConfirmSetRole">确认</el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 <script setup lang="ts">
 import { formatDate } from '@/utils/date';
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { userManage } from '@/api/internal';
+import { roleApi } from '@/api/permission';
+import RoleSelect from './comps/RoleSelect.vue';
+import type { RoleItem } from '@/types/permission';
 import editAccount from './edit.vue';
 const editAccountRef = ref();
 // 查询表单
@@ -179,6 +203,13 @@ const showTotpDialog = ref(false);
 const currentUser = ref(null);
 const totpCode = ref('');
 const qrCodeUrl = ref('');
+const showRoleDialog = ref(false);
+const roleOptions = ref<UI.Option[]>([]);
+const selectedRoleIds = ref<number[]>([]);
+const currentUserForRole = ref<{
+  id: number;
+  roles?: Array<{ id?: number; role_id?: number; role_name?: string }>;
+} | null>(null);
 // 查询方法
 const handleSearch = async (isResetting?: boolean | undefined) => {
   if (loading.value) {
@@ -215,6 +246,40 @@ const handleAdd = () => {
 // 编辑用户
 const handleEdit = (row: any) => {
   editAccountRef.value.open(row);
+};
+
+const loadRoleOptions = async () => {
+  const res = (await roleApi.getRoleList({ page: 1, pageSize: 1000 })) as unknown as {
+    data: RoleItem[];
+    total: number;
+  };
+  roleOptions.value = res.data.map(r => ({ label: r.role_name, value: r.role_id, role_description: r.role_description }));
+};
+
+const openSetRole = async (row: { id: number; roles?: Array<{ id?: number; role_id?: number }> }) => {
+  currentUserForRole.value = row;
+  const ids = (row.roles || [])
+    .map(r => (typeof r.role_id === 'number' ? r.role_id : typeof r.id === 'number' ? r.id : NaN))
+    .filter(n => !Number.isNaN(n));
+  selectedRoleIds.value = ids;
+  await loadRoleOptions();
+  showRoleDialog.value = true;
+};
+
+const handleConfirmSetRole = async () => {
+  if (!currentUserForRole.value) return;
+  await userManage.setUserRole({ user_id: currentUserForRole.value.id, role_ids: selectedRoleIds.value });
+  ElMessage.success('设置角色成功');
+  showRoleDialog.value = false;
+  currentUserForRole.value = null;
+  selectedRoleIds.value = [];
+  await handleSearch();
+};
+
+const handleCloseRoleDialog = () => {
+  showRoleDialog.value = false;
+  currentUserForRole.value = null;
+  selectedRoleIds.value = [];
 };
 // 删除用户
 const handleDelete = async (row: any) => {

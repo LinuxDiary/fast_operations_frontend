@@ -13,6 +13,27 @@
               type="aws"
             />
           </el-form-item>
+          <el-form-item label="地区">
+            <el-select
+              v-model="query.region"
+              placeholder="请选择区域"
+              style="width: 200px"
+              :disabled="!query.account_id"
+              :loading="loadRegion"
+              @visible-change="handleRegionVisibleChange"
+            >
+              <el-option
+                v-for="region in regionList"
+                :key="region.value"
+                :label="region.label"
+                :value="region.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="default" @click="handleResetClick">重置</el-button>
+            <el-button type="primary" @click="handleSearchClick">搜索</el-button>
+          </el-form-item>
         </el-form>
       </div>
     </div>
@@ -96,27 +117,56 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { getkeyList, uploadSecretKeyManagement, downloadSecretKeyManagement } from '@/api';
+import { getkeyList, uploadSecretKeyManagement, downloadSecretKeyManagement, ec2instance } from '@/api';
 import { ElMessage } from 'element-plus';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import { downloadBinaryFile } from '@/utils';
-import { getRegionDisplayName } from '@/utils/aws-regions';
+import { getRegionDisplayName, convertRegionsToOptions } from '@/utils/aws-regions';
 import type { Param } from '@/types/indexApi';
 const total = ref(0);
 const query = ref({
   page: 1,
   size: 10,
   account_id: '',
+  region: '',
 });
 // const aws_account_id = ref<number>();
 const tableRef = ref();
 const tableLoading = ref(false);
 const listData = ref<any>([]);
+const regionList = ref<UI.Option[]>([]);
+const loadRegion = ref(false);
+const regionCache = ref<Record<string, UI.Option[]>>({});
 
 //默认查询
 const getData = () => {
   getList();
+};
+const getRegionList = async (withLoading = false) => {
+  if (!query.value.account_id) return;
+  const id = String(query.value.account_id);
+  const cached = regionCache.value[id];
+  if (cached && cached.length > 0) {
+    regionList.value = cached;
+    return;
+  }
+  if (withLoading) loadRegion.value = true;
+  try {
+    const res = await ec2instance.regionList(id);
+    const opts = convertRegionsToOptions(res.regions);
+    regionCache.value[id] = opts;
+    regionList.value = opts;
+  } finally {
+    if (withLoading) loadRegion.value = false;
+  }
+};
+const handleRegionVisibleChange = async (visible: boolean) => {
+  if (visible) {
+    if (!regionList.value || regionList.value.length === 0) {
+      await getRegionList(true);
+    }
+  }
 };
 const getList = async () => {
   tableLoading.value = true;
@@ -129,6 +179,7 @@ const getList = async () => {
     page: query.value.page,
     pageSize: query.value.size,
     account_id: query.value.account_id,
+    region: query.value.region,
   };
   Object.keys(params).forEach(key => {
     if (params[key] === '' || params[key]?.length === 0) {
@@ -145,7 +196,8 @@ const getList = async () => {
 const handleAccountChange = (selectedAccount: any) => {
   if (selectedAccount) {
     console.log('选中的账号:', selectedAccount);
-    // 可以在这里处理账号选择后的逻辑
+    query.value.region = '';
+    getRegionList(false);
     getList();
   }
 };
@@ -161,10 +213,15 @@ const handleAccountChange = (selectedAccount: any) => {
 //   searchForm.cloub_mark = ''
 //   // getData()
 // }
-// const handleSearchClick=()=>{
-//   query.value.page = 1
-//   // getData()
-// }
+const handleSearchClick = () => {
+  query.value.page = 1;
+  getList();
+};
+const handleResetClick = () => {
+  query.value.page = 1;
+  query.value.region = '';
+  getList();
+};
 
 const selectedKey = ref<any[]>([]);
 const handleSelectionChange = (selection: any[]) => {

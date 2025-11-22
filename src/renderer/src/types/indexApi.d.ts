@@ -117,6 +117,7 @@ export namespace Param {
     pageSize?: number;
     aws_account_id?: number;
     account_id?: number | string;
+    region?: string;
   }
   interface scriptGetListReq {
     name?: string;
