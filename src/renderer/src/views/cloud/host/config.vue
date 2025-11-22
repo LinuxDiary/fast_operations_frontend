@@ -102,9 +102,9 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 
 const drawerVisible = ref(false);
 const open = async (row: any) => {
-  console.log(row);
   formData.value = {
     // ...row,
+    region:row.region,
     id: row.id,
     aws_account_id: row.account_id,
     instance_id: row.instance_id,
@@ -130,6 +130,7 @@ const getDiskList = async (row: any) => {
       const res = await ec2instance.getDiskDetail({
         account_id: row.account_id,
         volumeIds: VolumeIds,
+        region: row.region,
       });
       // 将卷详情数据转换为表格显示格式
       mountDisks = res.map((volume: any, index: number) => {
@@ -187,6 +188,7 @@ const handleEditDisksSize = async (row: any) => {
         volumeId: row.volumeId,
         newSize: newSize,
         aws_account_id: formData.value.aws_account_id,
+        region: formData.value.region,
       });
 
       ElMessage.success('磁盘大小调整成功');

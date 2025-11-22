@@ -616,6 +616,7 @@ export namespace Param {
   interface ec2instanceGetDiskDetailReq {
     account_id: string | number;
     volumeIds: string[];
+    region?: string;
   }
 
   interface ec2instanceListFilesReq {
@@ -645,6 +646,7 @@ export namespace Param {
     volumeId?: string;
     newSize?: number;
     aws_account_id?: number;
+    region?: string;
   }
   interface ec2instanceCreateByTemplateReq {
     template_id?: number;
@@ -789,6 +791,26 @@ export namespace Param {
     account_id?: number;
     rulesetId?: string;
     ruleId?: string;
+  }
+
+  interface permissionProjectReq {
+    project_id: number;
+    uid?: number[];
+  }
+
+  interface ProjectPermission {
+    uid: string;
+    role_strategy: string;
+    readable_groups: string[];
+    editable_groups: string[];
+    editable_param_keys: string[];
+    can_create_param: boolean;
+    can_delete_param: boolean;
+    allowed_actions: string[];
+  }
+  interface grantProjectReq {
+    project_id: number;
+    permissions: Array<ProjectPermission>;
   }
 }
 
