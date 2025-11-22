@@ -45,7 +45,13 @@ self.MonacoEnvironment = {
 };
 import TagSelector from '@/components/TagSelector/index.vue';
 import { vContextMenu } from '@/directives/contextMenu';
-
+import FastFormPlugin from '@/components/fast-form';
+import type { FastFormCustomType } from '@/types/fast-form';
+import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
+import SelectCFAccount from '@/components/selectCFAccount/index.vue';
+import SelectHost from '@/components/selectHost/index.vue';
+import SelectCloudHost from '@/components/selectCloudHost/index.vue';
+import SelectCfDomain from '@/components/selectCfDomain/index.vue';
 monaco.languages.typescript.typescriptDefaults.setEagerModelSync(true);
 
 loader.config({ monaco });
@@ -66,6 +72,15 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 }
 app.use(pinia);
 app.use(router).use(ElementPlus).use(VXETable).use(VxeUIAll).use(createTerminal());
+
+const fastFormTypes: ReadonlyArray<FastFormCustomType> = [
+  { key: 'selectAwsAccount', name: 'AWS账户选择器', component: SelectAwsAccount },
+  { key: 'selectCFAccount', name: 'Cloudflare账户选择器', component: SelectCFAccount },
+  { key: 'selectHost', name: '服务器选择器', component: SelectHost },
+  { key: 'selectCloudHost', name: '云服务器选择器', component: SelectCloudHost },
+  { key: 'selectCfDomain', name: 'Cloudflare域名选择器', component: SelectCfDomain },
+];
+app.use(FastFormPlugin, { types: fastFormTypes });
 
 // 初始化路由配置
 import { useRoutesStore } from '@/stores/routes';

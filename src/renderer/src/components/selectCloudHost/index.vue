@@ -171,6 +171,9 @@ const isAllSelected = computed({
 
 // 半选状态
 const isIndeterminate = computed(() => {
+  if (!Array.isArray(value.value)) {
+    return false;
+  }
   const selectedCount = value.value.filter(id => cloudHostList.value.some(host => host.id === id)).length;
   return selectedCount > 0 && selectedCount < cloudHostList.value.length;
 });

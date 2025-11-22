@@ -1,7 +1,7 @@
 <template>
   <el-select
     v-model="value"
-    placeholder="请选择AWS账户"
+    :placeholder="placeholder"
     :loading="loading"
     @visible-change="handleVisibleChange"
     @scroll="handleScroll"
@@ -119,6 +119,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   placeholder: '请选择AWS账户',
   disabled: false,
+  type: 'aws',
 });
 
 const value = defineModel<string>({

@@ -62,3 +62,46 @@ export function convertRegionsToOptions(regionCodes: string[]): UI.Option[] {
     value: regionCode,
   }));
 }
+
+const RECENT_REGIONS_KEY = 'recent_aws_regions';
+
+export function getRecentRegions(limit = 10): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT_REGIONS_KEY);
+    const list = raw ? (JSON.parse(raw) as string[]) : [];
+    return list.slice(0, limit);
+  } catch {
+    return [];
+  }
+}
+
+export function addRecentRegion(code: string): void {
+  try {
+    const raw = localStorage.getItem(RECENT_REGIONS_KEY);
+    const list = raw ? (JSON.parse(raw) as string[]) : [];
+    const filtered = list.filter(item => item !== code);
+    filtered.unshift(code);
+    const limited = filtered.slice(0, 10);
+    localStorage.setItem(RECENT_REGIONS_KEY, JSON.stringify(limited));
+  } catch {}
+}
+
+export function reorderOptionsByRecent(options: UI.Option[], limit = 10): UI.Option[] {
+  const recent = getRecentRegions(limit);
+  const map = new Map<string, UI.Option>();
+  for (const opt of options) {
+    map.set(String(opt.value), opt);
+  }
+  const head: UI.Option[] = [];
+  for (const code of recent) {
+    const opt = map.get(String(code));
+    if (opt) head.push(opt);
+  }
+  const tail: UI.Option[] = [];
+  const used = new Set(head.map(o => String(o.value)));
+  for (const opt of options) {
+    const key = String(opt.value);
+    if (!used.has(key)) tail.push(opt);
+  }
+  return [...head, ...tail];
+}

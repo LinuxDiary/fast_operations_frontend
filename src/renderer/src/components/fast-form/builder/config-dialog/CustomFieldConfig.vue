@@ -25,6 +25,12 @@
             <el-option label="颜色选择" value="color" />
             <el-option label="对象" value="object" />
             <el-option label="表单" value="form" />
+            <el-option
+              v-for="opt in customTypeOptions"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
+            />
           </el-select>
         </div>
         <div class="config-item">
@@ -207,11 +213,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue';
+import { ref, watch, computed, inject } from 'vue';
 import { Plus, Delete } from '@element-plus/icons-vue';
 import type { CustomFieldParams } from '../../utils/types';
 import { createDefaultCustomParams } from '../../utils';
 import CustomObjectPropertiesEditor from './CustomObjectPropertiesEditor.vue';
+import { FAST_FORM_REGISTRY_KEY } from '@/components/fast-form';
+import type { FastFormRegistry, FastFormCustomType } from '@/types/fast-form';
 
 interface Props {
   modelValue: CustomFieldParams;
@@ -225,6 +233,14 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
 const params = ref<CustomFieldParams>({ ...props.modelValue });
+
+const fastFormRegistry = inject<FastFormRegistry>(FAST_FORM_REGISTRY_KEY, {
+  types: [] as ReadonlyArray<FastFormCustomType>,
+});
+
+const customTypeOptions = computed(() =>
+  fastFormRegistry.types.map(t => ({ label: t.name, value: t.key }))
+);
 
 const predefineColors = computed({
   get: () => {

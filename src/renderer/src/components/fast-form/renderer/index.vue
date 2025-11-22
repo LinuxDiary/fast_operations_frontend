@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch, type CSSProperties } from 'vue';
+import { computed, watch, inject, type CSSProperties } from 'vue';
 import {
   ElInput,
   ElInputNumber,
@@ -16,6 +16,8 @@ import {
   ElSlider,
   ElColorPicker,
 } from 'element-plus';
+import { FAST_FORM_REGISTRY_KEY } from '@/components/fast-form';
+import type { FastFormRegistry, FastFormCustomType } from '@/types/fast-form';
 
 /**
  * 自定义字段组件接口定义
@@ -81,6 +83,15 @@ const props = defineProps<{
 }>();
 
 const model = defineModel<any>();
+
+const fastFormRegistry = inject<FastFormRegistry>(FAST_FORM_REGISTRY_KEY, {
+  types: [] as ReadonlyArray<FastFormCustomType>,
+});
+
+const resolveCustomComponent = (type: string) => {
+  const item = fastFormRegistry.types.find(t => t.key === type);
+  return item ? item.component : ElInput;
+};
 
 /**
  * 解析字符串配置参数
@@ -748,8 +759,13 @@ const getPropertyProps = (property: any) => {
         </el-card>
       </div>
 
-      <!-- 未知类型 -->
-      <div v-else class="unknown-type">不支持的字段类型: {{ field.type }}</div>
+      <component
+        v-else
+        :is="resolveCustomComponent(field.type)"
+        :model-value="getFieldValue(field)"
+        @update:model-value="setFieldValue(field, $event)"
+        :disabled="disabled || field.disabled"
+      />
 
       <!-- 字段描述 -->
       <div v-if="field.description" class="field-description">

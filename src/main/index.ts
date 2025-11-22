@@ -124,7 +124,9 @@ import { Worker } from 'node:worker_threads';
 import { ensureDevProtocolRegistration } from './utils/protocol';
 // 创建自动更新管理器实例
 const autoUpdaterManager = new AutoUpdaterManager();
-if(!isDev) {autoUpdaterManager.checkForUpdates()}
+if (!isDev && process.platform !== 'darwin') {
+  autoUpdaterManager.checkForUpdates();
+}
 // 忽略证书错误（用于开发和测试环境）
 app.commandLine.appendSwitch('--ignore-certificate-errors');
 app.commandLine.appendSwitch('--ignore-ssl-errors');

@@ -19,7 +19,7 @@
               <p v-if="updateInfo.hasUpdate" class="update-description">{{ updateInfo.description }}</p>
             </div>
 
-            <div class="update-actions">
+            <div class="update-actions" v-if="!isMac">
               <el-button @click="checkForUpdates" :loading="checkingUpdate" type="primary"> 检查更新 </el-button>
 
               <el-button
@@ -184,6 +184,7 @@ const updateInfo = reactive({
 });
 const updateStatus = ref<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
 const showRestartButton = ref(false);
+const isMac = window.electronAPI ? window.electronAPI.platform === 'darwin' : false;
 
 // 代理开关切换
 const handleProxyToggle = (enabled: boolean) => {
