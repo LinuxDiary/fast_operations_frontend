@@ -30,7 +30,6 @@
       style="height: calc(100vh - 270px); overflow: auto"
       :data="tableData"
       v-loading="loading"
-      border
       @row-click="handleView"
     >
       <!-- <el-table-column type="index" label="序号" width="60" /> -->
