@@ -7,6 +7,24 @@
             <el-option v-for="item in awsAccounts" :label="item.name" :value="item.id" :key="item.id"> </el-option>
           </el-select>
         </el-form-item>
+        <el-form-item label="地区">
+          <el-select
+            v-model="queryForm.region"
+            placeholder="请选择区域"
+            style="width: 200px"
+            :disabled="!selectedAccount"
+            :loading="loadRegion"
+            @visible-change="handleRegionVisibleChange"
+            clearable
+          >
+            <el-option
+              v-for="region in regionList"
+              :key="region.value"
+              :label="region.label"
+              :value="region.value"
+            />
+          </el-select>
+        </el-form-item>
         <el-form-item label="用户名称">
           <el-input style="width: 200px" v-model="queryForm.name" placeholder="请输入用户名称" clearable />
         </el-form-item>
@@ -140,11 +158,12 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
 import { account } from '@/api';
+import { ec2instance } from '@/api';
 import { internalNetwork } from '@/api/internal';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import AddView from './add.vue';
 import TagSelector from '@/components/TagSelector/index.vue';
-import { getRegionDisplayName } from '@/utils/aws-regions';
+import { getRegionDisplayName, convertRegionsToOptions } from '@/utils/aws-regions';
 import type { SubnetQueryParams } from '@/types/typeTeam/internal-network';
 
 const selectedAccount = ref('');
@@ -156,6 +175,7 @@ const queryForm = reactive({
   active: '',
   page: 1,
   page_size: 10,
+  region: '',
 });
 
 // 获取AWS账号列表
@@ -171,6 +191,8 @@ const getAwsAccounts = async () => {
 // 处理账号变化
 const handleAccountChange = (value: string) => {
   console.log('选择的AWS账号:', value);
+  queryForm.region = '';
+  regionList.value = [];
   getSubnetList();
 };
 const addRef = ref();
@@ -186,6 +208,9 @@ const getCloseCallBack = () => {
 const tableData = ref([]);
 const total = ref(0);
 const loading = ref(false);
+const regionList = ref<UI.Option[]>([]);
+const loadRegion = ref(false);
+const regionCache = ref<Record<string, UI.Option[]>>({});
 /**
  * 复制实例ID到剪贴板
  * @param instanceId 实例ID
@@ -269,11 +294,37 @@ const getSubnetList = async (isResetting?: boolean | undefined) => {
     loading.value = false;
   }
 };
+const getRegionList = async (withLoading = false) => {
+  if (!selectedAccount.value) return;
+  const id = String(selectedAccount.value);
+  const cached = regionCache.value[id];
+  if (cached && cached.length > 0) {
+    regionList.value = cached;
+    return;
+  }
+  if (withLoading) loadRegion.value = true;
+  try {
+    const res = await ec2instance.regionList(id);
+    const opts = convertRegionsToOptions(res.regions);
+    regionCache.value[id] = opts;
+    regionList.value = opts;
+  } finally {
+    if (withLoading) loadRegion.value = false;
+  }
+};
+const handleRegionVisibleChange = async (visible: boolean) => {
+  if (visible) {
+    if (!regionList.value || regionList.value.length === 0) {
+      await getRegionList(true);
+    }
+  }
+};
 // 重置查询
 const handleReset = () => {
   queryForm.name = '';
   queryForm.active = '';
   queryForm.tags = [];
+  queryForm.region = '';
   getSubnetList(true);
 };
 // 分页方法
