@@ -38,3 +38,15 @@ export const auditLogApi = {
   // 批量删除审计日志
   deleteAuditLog: (data: Param.DeleteAuditLogParam) => request.post(`/audit/delete`, data),
 };
+
+// ACL权限设置
+export const aclApi = {
+  // 获取所有标签/部分标签
+  getAllTags: (data: Param.GetAllTagsParam) => request.post('/permission/tag/all', data),
+  // 授权标签
+  authorizeTag: (authType: string, data: Param.AuthorizeTagParam) =>
+    request.post(`/permission/tag/${authType}/authorize`, data),
+  // 取消标签授权
+  revokeTag: (authType: string, data: Param.AuthorizeTagParam) =>
+    request.post(`/permission/tag/${authType}/revoke`, data),
+};

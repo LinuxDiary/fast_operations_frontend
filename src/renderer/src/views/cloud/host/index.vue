@@ -1180,8 +1180,13 @@ const serverData = ref<any>({});
 const editDialogVisible = ref(false);
 
 const handleEditSubmit = async () => {
+  const sshUser = String(serverData.value.ssh_user ?? '').trim();
+  if (!sshUser) {
+    ElMessage.warning('请输入ssh_user');
+    return;
+  }
   const params = {
-    ssh_user: serverData.value.ssh_user,
+    ssh_user: sshUser,
     id: serverData.value.id,
     name: serverData.value.name,
     tags: serverData.value.tags,
