@@ -112,6 +112,10 @@ const handleConfirm = async () => {
     createLoading.value = true;
     const data = {
       ...serverData.value,
+      security_group_ids:
+        Array.isArray(serverData.value.security_group_ids) && serverData.value.security_group_ids.length === 0
+          ? null
+          : serverData.value.security_group_ids,
       ssdOptions: [{ size: serverData.value.size }],
       min_count: serverData.value.max_count || 1,
     };
@@ -131,7 +135,10 @@ const handleConfirm = async () => {
           tags: serverData.value.tags,
           ssd_size: serverData.value.size,
           region: serverData.value.region,
-          security_group_ids: serverData.value.security_group_ids,
+          security_group_ids:
+            Array.isArray(serverData.value.security_group_ids) && serverData.value.security_group_ids.length === 0
+              ? null
+              : serverData.value.security_group_ids,
         };
         await ec2instance.createByTemplate(params);
       } else {
