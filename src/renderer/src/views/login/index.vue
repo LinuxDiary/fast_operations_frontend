@@ -4,6 +4,16 @@
       <img src="@/assets/login/login-logo.png" alt="" />
       <div class="login-home-header-right">
         <!-- 线路管理组件 - 仅在Electron环境中显示 -->
+        <el-icon
+          size="24"
+          color="#67c23a"
+          title="设置"
+          style="margin-right: 12px; cursor: pointer; -webkit-app-region: no-drag"
+          @click="openSettings"
+        >
+          <img style="width: 36px; height: 36px" :src="home_set" alt="" />
+        </el-icon>
+        <el-divider direction="vertical" />
         <RouteManager />
         <WindowControls />
       </div>
@@ -118,6 +128,7 @@
       </div>
     </div>
   </div>
+  <SettingsWindow v-model:visible="showSettings" />
 </template>
 
 <script setup lang="ts">
@@ -132,10 +143,18 @@ import LottieWeb from '@/components/LottieWeb/index.vue';
 import GlowBorder from '@/components/GlowBorder/index.vue';
 import WindowControls from '@/components/WindowControls/index.vue';
 import RouteManager from '@/components/RouteManager/index.vue';
+import SettingsWindow from '@/components/SettingsWindow/index.vue';
+
 const router = useRouter();
 const loginFormRef = ref<FormInstance>();
 const loading = ref(false);
-
+import home_set from '@/assets/home/home_set.png';
+// 设置窗口显示状态
+const showSettings = ref(false);
+// 打开设置窗口
+const openSettings = () => {
+  showSettings.value = true;
+};
 // 登录表单数据
 const loginForm = reactive({
   username: '',
