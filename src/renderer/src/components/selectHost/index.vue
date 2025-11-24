@@ -106,7 +106,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue';
+import { onMounted, ref, computed, watch } from 'vue';
 import { Loading } from '@element-plus/icons-vue';
 import { host } from '@/api';
 import { ElMessage } from 'element-plus';
@@ -149,7 +149,6 @@ const pagination = ref({
   page: 1,
   size: 20,
 });
-
 // 全选相关计算属性
 const isAllSelected = computed({
   get: () => {

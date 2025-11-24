@@ -7,7 +7,7 @@
     @scroll="handleScroll"
     class="account-select"
     @change="handleChange"
-    style="width: 200px"
+    :style="{ width: width }"
     :disabled="disabled"
     clearable
   >
@@ -114,12 +114,14 @@ interface Props {
   disabled?: boolean;
   defaultFirst?: boolean;
   type?: string;
+  width?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   placeholder: '请选择AWS账户',
   disabled: false,
   type: 'aws',
+  width: '100%',
 });
 
 const value = defineModel<string>({

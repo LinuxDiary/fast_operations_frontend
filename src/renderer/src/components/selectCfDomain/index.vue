@@ -23,7 +23,7 @@
       </div>
     </template>
 
-    <el-option v-for="item in domainList" :key="item.id" :label="item.name" :value="item.id" class="domain-option">
+    <el-option v-for="item in domainList" :key="item.id" :label="item.name" :value="item.name" class="domain-option">
       <div class="option-content">
         <div class="option-main">
           <div class="domain-wrap">

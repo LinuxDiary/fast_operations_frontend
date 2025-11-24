@@ -1,4 +1,4 @@
-import { createApp } from 'vue';
+import { createApp, defineAsyncComponent } from 'vue';
 import { createPinia } from 'pinia';
 import ElementPlus from 'element-plus';
 import 'element-plus/dist/index.css';
@@ -79,6 +79,26 @@ const fastFormTypes: ReadonlyArray<FastFormCustomType> = [
   { key: 'selectHost', name: '服务器选择器', component: SelectHost },
   { key: 'selectCloudHost', name: '云服务器选择器', component: SelectCloudHost },
   { key: 'selectCfDomain', name: 'Cloudflare域名选择器', component: SelectCfDomain },
+  {
+    key: 'selectCloudBuilder',
+    name: '云构建器选择器',
+    component: defineAsyncComponent(() => import('@/components/selectCloudBuilder/index.vue')),
+  },
+  {
+    key: 'onOrOff',
+    name: '自定义开关选择器',
+    component: defineAsyncComponent(() => import('@/components/switchOnOrOff/index.vue')),
+  },
+  {
+    key: 'cloudflareSSLMode',
+    name: 'Cloudflare SSL模式选择器',
+    component: defineAsyncComponent(() => import('@/components/customRadio/index.vue')),
+  },
+  {
+    key: 'selectScript',
+    name: '脚本选择器',
+    component: defineAsyncComponent(() => import('@/components/selectScript/index.vue')),
+  },
 ];
 app.use(FastFormPlugin, { types: fastFormTypes });
 

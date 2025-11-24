@@ -34,6 +34,7 @@ interface Props {
   modelValue?: string;
   aws_account_id?: number | string;
   region?: string;
+  hasSecret?: boolean;
 }
 
 interface Emits {
@@ -43,6 +44,7 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
   region: '',
+  hasSecret: false,
 });
 
 const emit = defineEmits<Emits>();
@@ -65,7 +67,7 @@ const selectedValue = computed({
  */
 const getKeyPairsList = async () => {
   try {
-    const res = await getKeyPairs({ account_id: props.aws_account_id!, page: 1, pageSize: 999, region: props.region });
+    const res = await getKeyPairs({ account_id: props.aws_account_id!, page: 1, pageSize: 999, region: props.region,has_secret: props.hasSecret });
     keyPairsList.value = res.list;
   } catch (error) {
     console.error('获取密钥列表失败:', error);
