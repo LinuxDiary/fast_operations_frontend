@@ -24,6 +24,7 @@
       <div class="create_btn host-actions">
         <div class="left-actions">
           <el-button id="create-host-btn" type="primary" @click="createScriptHandler"> 创建脚本 </el-button>
+          <el-button id="import-host-btn" type="" @click="importScriptHandler"> 导入脚本 </el-button>
         </div>
         <div class="right-actions">
           <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange">
@@ -32,6 +33,7 @@
           <el-button type="danger" :disabled="selectedIds.length === 0" @click="handleBatchDelete">
             批量删除 ({{ selectedIds.length }})
           </el-button>
+          <el-button type="primary" @click="handleBatchExport">批量导出</el-button>
         </div>
       </div>
       <div>
@@ -56,6 +58,7 @@
           <el-table-column prop="name" label="名称"></el-table-column>
           <el-table-column prop="description" label="描述"></el-table-column>
           <el-table-column prop="script_type" label="脚本类型"></el-table-column>
+          <el-table-column prop="version" label="版本"></el-table-column>
           <el-table-column label="标签">
             <template #default="{ row }">
               <div>
@@ -77,11 +80,12 @@
               {{ formatDate(row.update_time) }}
             </template>
           </el-table-column>
-          <el-table-column label="操作" :width="160" fixed="right">
+          <el-table-column label="操作" :width="210" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons">
                 <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
                 <el-button type="danger" plain size="small" @click="handleDeleteClick(row)">删除</el-button>
+                <el-button type="" plain size="small" @click="handleExportClick(row)">导出</el-button>
               </div>
             </template>
           </el-table-column>
@@ -112,16 +116,22 @@
       <el-button type="primary" @click="handleEditSubmit">确定</el-button>
     </template>
   </el-dialog>
+  <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
+  <diffModel ref="diffRef" @confirm="getData" />
 </template>
 <script setup lang="ts">
+import importCodeDialog from '@/components/importCodeDialog/index.vue';
+
 import { formatDate } from '@/utils/date';
-import { ref, onMounted, onUnmounted, reactive, computed } from 'vue';
+import { ref, onMounted, onUnmounted, reactive, computed, useTemplateRef } from 'vue';
 import { script } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { windowCommunication } from '@/utils/windowCommunication';
 import { useWindowManagerStore } from '@/stores/windowManager';
 import type { Param } from '@/types/indexApi';
+import { SourceType } from '@renderer/stores/download';
+import diffModel from './components/diffModel.vue';
 
 const windowManagerStore = useWindowManagerStore();
 const tableRef = ref();
@@ -369,6 +379,129 @@ const handleCopyInstanceId = async (instanceId: string) => {
     }
   }
 };
+const handleBatchExport = async () => {
+  if (selectedIds.value.length === 0) {
+    ElMessage.warning('请先选择要导出的脚本');
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm(`确定要导出选中的 ${selectedIds.value.length} 个脚本吗？`, '批量导出确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+    const ids = selectedIds.value.map(id => id.toString());
+    // 使用 Promise.all 并发导出
+    try {
+      // 使用WebSocket下载功能
+      const filename = `script_${Date.now()}.zip`;
+      const downloadId = `script_${Date.now()}`;
+      window.electronAPI.sendDetailWindowMessage({
+        targetWindowId: 'main',
+        message: {
+          type: 'download',
+          data: {
+            downloadId,
+            type: SourceType.SCRIPT,
+            id: ids,
+            name: filename,
+            filename,
+          },
+        },
+      });
+      ElMessage.success('已添加到下载队列');
+    } catch (error) {
+      console.error('导出脚本失败:', error);
+      ElMessage.error('导出脚本失败');
+    }
+
+    ElMessage.success(`成功导出 ${selectedIds.value.length} 个脚本`);
+
+    // 清空选择
+    selectedIds.value = [];
+    selectedScripts.value = [];
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('批量导出失败，请重试');
+    }
+  }
+};
+
+const handleExportClick = async (row: any) => {
+  try {
+    // 使用WebSocket下载功能
+    const filename = row.name ? `script_${row.name}_${row.id}.json` : `script_${row.id}.json`;
+    const downloadId = `script_${row.id}_${Date.now()}`;
+    window.electronAPI.sendDetailWindowMessage({
+      targetWindowId: 'main',
+      message: {
+        type: 'download',
+        data: {
+          downloadId,
+          type: SourceType.SCRIPT,
+          id: [row.id],
+          name: row.name || `脚本${row.id}`,
+          filename,
+        },
+      },
+    });
+    ElMessage.success('已添加到下载队列');
+  } catch (error) {
+    console.error('导出脚本失败:', error);
+    ElMessage.error('导出脚本失败');
+  }
+};
+const importScriptHandler = () => {
+  importCodeDialogRef.value?.open();
+};
+const importCodeDialogRef = useTemplateRef('importCodeDialogRef');
+const diffRef = useTemplateRef('diffRef');
+const importCodeSubmit = async (formData: FormData) => {
+  // await importTemplate(code)
+  const res = await script.import(formData);
+  console.log(res);
+  if (Array.isArray(res) && res.length === 0) {
+    ElMessage.success('导入脚本成功');
+    getData();
+  } else {
+    const payload = Array.isArray(res) ? (res as Param.ScriptImportResult[]) : [res as Param.ScriptImportResult];
+    diffRef.value?.open(payload);
+  }
+  importCodeDialogRef.value?.close();
+};
+
+// [{
+//     "new": {
+//         "name": "测试导入",
+//         "script_type": "shell",
+//         "description": "你好",
+//         "cmd": "啊sett天天天 天天 天",
+//         "form_str": "{aaa:<{\"type\":\"string\",\"default\":\"1111\"}>, bbbb:<{\"type\":\"string\",\"default\":\"vvvv\"}>}",
+//         "cloud_name": "",
+//         "cloud_params": [],
+//         "tags": [
+//             "阿斯顿发"
+//         ],
+//         "version": 2
+//     },
+//     "old": {
+//         "create_time": "1763969485375",
+//         "update_time": "1763978867098",
+//         "id": 213,
+//         "name": "测试导入",
+//         "script_type": "shell",
+//         "description": "你好",
+//         "cmd": "啊sett天天天 天天 天",
+//         "form_str": "{aaa:<{\"type\":\"string\",\"default\":\"1111\"}>, bbbb:<{\"type\":\"string\",\"default\":\"vvvv\"}>}",
+//         "cloud_name": "",
+//         "cloud_params": [],
+//         "tags": [
+//             "阿斯顿发"
+//         ],
+//         "version": 2
+//     }
+// }]
 </script>
 <style lang="scss" scoped>
 .log-warp {
