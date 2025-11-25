@@ -248,7 +248,7 @@ const handleDownloadStart = (data: {
   downloadStore.startDownload(
     data.downloadId,
     data.type,
-    data.id,
+    JSON.stringify(data.id),
     data.name,
     data.filename,
     data.hostId,

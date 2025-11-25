@@ -206,10 +206,8 @@ const handleSwitchRoute = async (id: string) => {
     // 更新全局线路配置
     await updateGlobalRoute(targetRoute);
 
-    // 检测是否在Electron环境中，如果是则刷新页面
-    // 延迟刷新，让用户看到切换成功的提示
+    useUserStore().useTokenForRoute(targetRoute.id);
     window.location.reload();
-    useUserStore().token = '';
   }
 
   visible.value = false;

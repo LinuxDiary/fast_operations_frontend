@@ -5,10 +5,30 @@ export const useUserStore = defineStore('user', {
   state: () => ({
     token: '',
     username: '',
+    routeTokens: {} as Record<string, string>,
   }),
   actions: {
     setToken(token: string) {
       this.token = `Bearer ${token}`;
+    },
+    setTokenForRoute(routeId: string, token: string) {
+      this.routeTokens[routeId] = `Bearer ${token}`;
+    },
+    setTokenForActiveRoute(token: string) {
+      const activeRouteId = localStorage.getItem('activeRouteId');
+      if (activeRouteId) {
+        this.setTokenForRoute(activeRouteId, token);
+        this.token = this.routeTokens[activeRouteId] ?? `Bearer ${token}`;
+      } else {
+        this.token = `Bearer ${token}`;
+      }
+    },
+    useTokenForRoute(routeId: string) {
+      const t = this.routeTokens[routeId];
+      this.token = t ?? '';
+    },
+    getRouteToken(routeId: string): string | undefined {
+      return this.routeTokens[routeId];
     },
     setUsername(username: string) {
       this.username = username;
@@ -21,12 +41,11 @@ export const useUserStore = defineStore('user', {
     },
     async logout() {
       this.token = '';
-      // 断开Socket连接
       await socketInitializer.checkTokenAndInitialize();
     },
   },
   persist: {
     storage: localStorage,
-    pick: ['token', 'username'],
+    pick: ['token', 'username', 'routeTokens'],
   },
 });

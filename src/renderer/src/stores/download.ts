@@ -23,6 +23,7 @@ export enum SourceType {
   TEMPLATE = 'template',
   TASK = 'task',
   HOST = 'host_file_download',
+  SCRIPT = 'script',
 }
 
 /**
@@ -490,7 +491,7 @@ export const useDownloadStore = defineStore('download', () => {
         socketManager.emit(NAMESPACE, 'start_download', {
           downloadId: downloadId,
           type: sourceType,
-          id: sourceId,
+          id: JSON.parse(sourceId),
           // downloadId: id,
           // type: sourceType,
           // id: sourceId
