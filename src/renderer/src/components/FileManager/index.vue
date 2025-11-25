@@ -55,6 +55,13 @@
           >
             批量删除
           </el-button>
+          <el-button
+            :disabled="!hasSelection"
+            class="batch-download-btn"
+            :class="hasSelection ? 'active' : 'inactive'"
+            @click="handleBatchDownload"
+            >批量下载</el-button
+          >
         </el-form-item>
       </div>
 
@@ -214,6 +221,39 @@ const handleDownload = (file: FileItem) => {
   //   currentPath.value + file.name
   // );
   // ElMessage.success('已添加到下载队列');
+};
+
+const handleBatchDownload = () => {
+  if (!hasSelection.value) return;
+  if (!window.electronAPI) {
+    ElMessage.warning('Electron环境不可用');
+    return;
+  }
+  const basePath = currentPath.value.endsWith('/') ? currentPath.value : `${currentPath.value}/`;
+  selectedItems.value.forEach(file => {
+    const isDirectory = file.type === 'd';
+    const filename = file.name
+      ? `${file.name}${isDirectory ? '.zip' : ''}`
+      : `host_${props.serverData?.id}${isDirectory ? '.zip' : ''}`;
+    const downloadId = `host_${props.serverData?.id}_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+    window.electronAPI.sendDetailWindowMessage({
+      targetWindowId: 'main',
+      message: {
+        type: 'download',
+        data: {
+          downloadId,
+          type: SourceType.HOST,
+          id: undefined,
+          name: file.name || `主机${props.serverData?.id}`,
+          filename,
+          hostId: props.serverData?.id,
+          path: basePath + file.name,
+          cloud_host_id: props.serverData?.cloud_host_id,
+        },
+      },
+    });
+  });
+  ElMessage.success('已添加到下载队列');
 };
 
 // 响应式数据
@@ -1128,6 +1168,16 @@ defineExpose({
 .batch-delete-btn.active {
   background-color: #f56c6c !important; /* 深色红 */
   border-color: #f56c6c !important;
+  color: #ffffff !important;
+}
+.batch-download-btn.inactive {
+  background-color: #85b676 !important;
+  border-color: #85b676 !important;
+  color: #ffffff !important;
+}
+.batch-download-btn.active {
+  background-color: #24b91f !important;
+  border-color: #24b91f !important;
   color: #ffffff !important;
 }
 
