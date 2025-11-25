@@ -229,7 +229,7 @@
                <el-tag :type="row.active ? 'success' : 'danger'">{{ row.active ? '可用' : '不可用' }}</el-tag>
              </template>
            </vxe-column> -->
-            <vxe-column field="tags" title="标签" width="80">
+            <vxe-column field="tags" title="标签" min-width="120">
               <template #default="{ row }">
                 <el-tag v-for="tag in row.tags" :key="tag">
                   {{ tag }}
@@ -1243,9 +1243,9 @@ const handleSortChange = ({ field, order }: any) => {
 // 处理账号选择变化
 const handleAccountChange = (selectedAccount: any) => {
   // if (selectedAccount) {
-    console.log('选中的账号:', selectedAccount);
-    // 可以在这里处理账号选择后的逻辑
-    handleSearchClick();
+  console.log('选中的账号:', selectedAccount);
+  // 可以在这里处理账号选择后的逻辑
+  handleSearchClick();
   // }
 };
 
