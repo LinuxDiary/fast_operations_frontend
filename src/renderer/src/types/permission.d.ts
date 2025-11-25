@@ -71,6 +71,16 @@ export namespace Param {
   export interface DeleteAuditLogParam {
     ids: number[]; // 审计日志ID列表
   }
+  // 获取所有标签/部分标签
+  export interface GetAllTagsParam {
+    auth_type?: string; // "admin"/"user"
+    uid?: number;
+  }
+  // 授权标签
+  export interface AuthorizeTagParam {
+    tags: string[]; // 标签列表
+    uid: number; // 用户ID
+  }
 }
 export interface PermissionItem {
   create_time: string;
@@ -136,4 +146,9 @@ export interface AuditLogItem {
   description: string | null;
   clientId: string | null;
   metadata: unknown | null;
+}
+
+export interface ACLTagItem {
+  tag_type: string;
+  tag: string;
 }

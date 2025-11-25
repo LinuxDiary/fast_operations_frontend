@@ -24,6 +24,7 @@
       <el-button type="primary" @click="handleAdd">新建用户</el-button>
     </div>
     <!-- 用户表格 -->
+    <!--   @row-click="handleRowClick" -->
     <el-table style="height: calc(100vh - 300px); overflow: auto" :data="tableData" v-loading="loading">
       <!-- <el-table-column type="index" label="序号" width="60" /> -->
       <el-table-column prop="username" label="用户名称" />
@@ -174,13 +175,47 @@
       </div>
     </template>
   </el-dialog>
+
+  <!-- 用户配置抽屉：ACL权限设置 -->
+  <el-drawer v-model="aclDrawer" :title="'用户配置'" size="900px" class="cloud-host-edit-drawer">
+    <div class="form-warp">
+      <span class="form-title required">ACL权限设置</span>
+      <el-form-item label="已授权标签">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <el-tag v-for="item in userTags" :key="item.tag" closable @close="onRevokeTag(item.tag)">
+            {{ item.tag }}
+          </el-tag>
+          <span v-if="userTags.length === 0" style="color: var(--el-text-color-secondary)">暂无标签</span>
+        </div>
+      </el-form-item>
+
+      <el-form-item label="添加标签">
+        <el-select
+          v-model="selectedAddTags"
+          multiple
+          filterable
+          clearable
+          placeholder="请选择要授权的标签"
+          style="width: 100%"
+        >
+          <el-option v-for="t in availableTags" :key="t.tag" :label="t.tag" :value="t.tag" />
+        </el-select>
+      </el-form-item>
+    </div>
+
+    <template #footer>
+      <el-button @click="aclDrawer = false">取消</el-button>
+      <el-button type="primary" :disabled="selectedAddTags.length === 0" @click="onAuthorizeTags">确定</el-button>
+    </template>
+  </el-drawer>
 </template>
 <script setup lang="ts">
 import { formatDate } from '@/utils/date';
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, computed } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { userManage } from '@/api/internal';
-import { roleApi } from '@/api/permission';
+import { roleApi, aclApi } from '@/api/permission';
+import type { ACLTagItem } from '@/types/permission';
 import RoleSelect from './comps/RoleSelect.vue';
 import type { RoleItem } from '@/types/permission';
 import editAccount from './edit.vue';
@@ -253,7 +288,11 @@ const loadRoleOptions = async () => {
     data: RoleItem[];
     total: number;
   };
-  roleOptions.value = res.data.map(r => ({ label: r.role_name, value: r.role_id, role_description: r.role_description }));
+  roleOptions.value = res.data.map(r => ({
+    label: r.role_name,
+    value: r.role_id,
+    role_description: r.role_description,
+  }));
 };
 
 const openSetRole = async (row: { id: number; roles?: Array<{ id?: number; role_id?: number }> }) => {
@@ -458,6 +497,75 @@ onMounted(async () => {
   qrCodeUrl.value =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 });
+
+// 用户配置抽屉状态与数据
+const aclDrawer = ref(false);
+const selectedUserForACL = ref<{ id: number; username: string } | null>(null);
+const allTags = ref<ACLTagItem[]>([]);
+const userTags = ref<ACLTagItem[]>([]);
+const selectedAddTags = ref<string[]>([]);
+const availableTags = computed<ACLTagItem[]>(() => {
+  const set = new Set(userTags.value.map(it => it.tag));
+  return allTags.value.filter(t => !set.has(t.tag));
+});
+
+const loadAllTags = async () => {
+  const res = (await aclApi.getAllTags({})) as unknown as ACLTagItem[];
+  allTags.value = Array.isArray(res) ? res : [];
+};
+const loadUserTags = async (uid: number) => {
+  const res = (await aclApi.getAllTags({ auth_type: 'user', uid })) as unknown as ACLTagItem[];
+  userTags.value = Array.isArray(res) ? res : [];
+};
+
+const openUserConfig = async (row: { id: number; username: string }) => {
+  selectedUserForACL.value = { id: row.id, username: row.username };
+  aclDrawer.value = true;
+  selectedAddTags.value = [];
+  await loadAllTags();
+  await loadUserTags(row.id);
+};
+
+const handleRowClick = async (
+  row: { id: number; username: string },
+  column: { property?: string },
+  event: MouseEvent
+) => {
+  const target = event?.target as HTMLElement | null;
+  if (target && (target.closest('.but-operation') || target.closest('.el-button'))) {
+    return;
+  }
+  await openUserConfig(row);
+};
+
+const onAuthorizeTags = async () => {
+  if (!selectedUserForACL.value || selectedAddTags.value.length === 0) return;
+  const uid = selectedUserForACL.value.id;
+  try {
+    await aclApi.authorizeTag('user', { tags: selectedAddTags.value, uid });
+    const toAddObjects = allTags.value.filter(t => selectedAddTags.value.includes(t.tag));
+    const map = new Map<string, ACLTagItem>();
+    userTags.value.forEach(t => map.set(t.tag, t));
+    toAddObjects.forEach(t => map.set(t.tag, t));
+    userTags.value = Array.from(map.values());
+    selectedAddTags.value = [];
+    ElMessage.success('授权标签成功');
+  } catch (error) {
+    ElMessage.error('授权标签失败');
+  }
+};
+
+const onRevokeTag = async (tag: string) => {
+  if (!selectedUserForACL.value) return;
+  const uid = selectedUserForACL.value.id;
+  try {
+    await aclApi.revokeTag('user', { tags: [tag], uid });
+    userTags.value = userTags.value.filter(t => t.tag !== tag);
+    ElMessage.success('取消授权成功');
+  } catch (error) {
+    ElMessage.error('取消授权失败');
+  }
+};
 </script>
 <style scoped lang="scss">
 .user-management {
@@ -553,5 +661,37 @@ onMounted(async () => {
 
 .dialog-footer {
   text-align: right;
+}
+
+// 抽屉表单样式复用
+.form-warp {
+  margin-bottom: 40px;
+}
+
+.form-title {
+  display: inline-block;
+  margin-bottom: 20px;
+  height: 16px;
+  font-weight: 800;
+  font-size: 16px;
+  color: rgba(0, 0, 0, 0.8);
+  line-height: 16px;
+  margin-left: 10px;
+  position: relative;
+
+  &.required::before {
+    content: ' * ';
+    color: var(--el-color-danger);
+  }
+
+  &::after {
+    content: ' ';
+    height: 16px;
+    width: 3px;
+    background: var(--el-color-primary);
+    position: absolute;
+    top: 0;
+    left: -10px;
+  }
 }
 </style>
