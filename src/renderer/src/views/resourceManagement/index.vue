@@ -1545,5 +1545,7 @@ const handleSyncFromPicker = (_path: string): void => {
 }
 .meta-left {
   cursor: pointer;
+  font-weight: 600;
+  color: #0dc022;
 }
 </style>
