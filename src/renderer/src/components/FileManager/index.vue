@@ -69,7 +69,7 @@
             @row-dblclick="handleFileClick"
             @selection-change="handleSelectionChange"
           >
-            <el-table-column type="selection" width="48" :selectable="selectableRow" />
+            <el-table-column type="selection" width="25" :selectable="selectableRow" />
             <el-table-column prop="name" label="名称" min-width="120">
               <template #default="scope">
                 <div class="file-name-cell" @contextmenu.prevent="onNameContextMenu(scope.row, scope.$index)">
@@ -88,22 +88,24 @@
                     />
                   </template>
                   <template v-else>
-                    <span class="file-name">{{ scope.row.name }}</span>
+                    <el-tooltip :content="scope.row.name" placement="top">
+                      <span class="file-name">{{ scope.row.name }}</span>
+                    </el-tooltip>
                   </template>
                 </div>
               </template>
             </el-table-column>
-            <el-table-column prop="type" label="类型" width="70">
+            <el-table-column prop="type" label="类型" width="60">
               <template #default="scope">
                 <span>{{ scope.row.type === 'd' ? '目录' : '文件' }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="modifyTime" label="修改时间" width="90">
+            <el-table-column prop="modifyTime" label="修改时间" width="80">
               <template #default="scope">
                 <span>{{ formatTime(scope.row.modifyTime) }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="size" label="大小" width="100">
+            <el-table-column prop="size" label="大小" width="90">
               <template #default="scope">
                 <span v-if="scope.row.type !== 'd'">{{ formatFileSize(scope.row.size) }}</span>
                 <span v-else>-</span>
@@ -1059,7 +1061,7 @@ defineExpose({
     }
   }
 
-.file-list-section {
+  .file-list-section {
     height: calc(100% - 160px);
     .file-table {
       max-height: 100%;
