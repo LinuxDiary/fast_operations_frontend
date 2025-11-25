@@ -176,7 +176,7 @@ const handleFieldConfirm = (field: any) => {
   }
   const data = generateData();
   console.log(data);
-  // syncToParent()
+  syncToParent();
 };
 interface FieldItem {
   id: string;

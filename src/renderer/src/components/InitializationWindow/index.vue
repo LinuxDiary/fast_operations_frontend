@@ -243,6 +243,7 @@ const terminal = ref<Terminal | null>(null);
 const fitAddon = ref<FitAddon | null>(null);
 const terminalDataHandler = ref<((data: string) => void) | null>(null);
 const resizeHandler = ref<(() => void) | null>(null);
+const contextMenuHandler = ref<((event: MouseEvent) => void) | null>(null);
 
 // 引用
 const codeEditRef = ref();
@@ -672,6 +673,38 @@ const initTerminal = () => {
 
   // 监听窗口大小变化
   window.addEventListener('resize', resizeHandler.value);
+  const copySelection = async () => {
+    const selection = terminal.value?.getSelection() || '';
+    if (!selection) {
+      ElMessage.warning('请先选中要复制的内容');
+      return;
+    }
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(selection);
+      } else {
+        const textArea = document.createElement('textarea');
+        textArea.value = selection;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        textArea.style.top = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        document.execCommand('copy');
+        textArea.remove();
+      }
+      ElMessage.success('已复制到剪贴板');
+    } catch {
+      ElMessage.error('复制失败');
+    }
+  };
+  contextMenuHandler.value = async event => {
+    event.preventDefault();
+    event.stopPropagation();
+    await copySelection();
+  };
+  terminalElement.value.addEventListener('contextmenu', contextMenuHandler.value);
 };
 const linkLoading = ref(false);
 // 连接终端
@@ -851,6 +884,10 @@ onUnmounted(() => {
   // 断开终端连接
   if (window.electronAPI && terminalConnected.value) {
     window.electronAPI.disconnectTerminal();
+  }
+  if (contextMenuHandler.value && terminalElement.value) {
+    terminalElement.value.removeEventListener('contextmenu', contextMenuHandler.value);
+    contextMenuHandler.value = null;
   }
 });
 </script>
