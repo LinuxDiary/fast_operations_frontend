@@ -87,7 +87,6 @@ export interface FieldNodeData {
 export interface ScriptNodeData {
   label: string;
   value: string | number | boolean;
-  params: Record<string, unknown>;
 }
 
 export type NodePayload = ProjectNodeData | GroupNodeData | ScriptNodeData | FieldNodeData | ScriptGroupData;
@@ -97,6 +96,8 @@ export interface DiffNode {
   type: DiffNodeType;
   left?: NodePayload;
   right?: NodePayload;
+  leftParams?: Record<string, unknown>;
+  rightParams?: Record<string, unknown>;
   children: ReadonlyArray<DiffNode>;
   selection: 'left' | 'right' | 'none';
 }

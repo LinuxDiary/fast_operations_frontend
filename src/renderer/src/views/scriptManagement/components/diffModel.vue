@@ -122,7 +122,7 @@
                 <!-- <pre class="code-block">{{ fieldValue(root, 'field:form_str', 'left') }}</pre> -->
                 <anylysisScript
                   :typeObj="getTypeObj(root, 'field:form_str', 'left')"
-                  :model-value="getParameters(root, 'field:form_str', 'left')"
+                  :model-value="root.leftParams"
                   style="width: 100%"
                 />
               </el-checkbox>
@@ -136,7 +136,7 @@
               >
                 <anylysisScript
                   :typeObj="getTypeObj(root, 'field:form_str', 'right')"
-                  :model-value="getParameters(root, 'field:form_str', 'right')"
+                  :model-value="root.rightParams"
                   style="width: 100%"
                 />
                 <!-- <pre class="code-block">{{ fieldValue(root, 'field:form_str', 'right') }}</pre> -->
@@ -274,7 +274,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { CaretBottom, CaretRight } from '@element-plus/icons-vue';
 import { toggleLeft, toggleRight, displayLabel } from '@renderer/utils/diffTree';
 import type { DiffNode, FieldNodeData } from '@renderer/types/diff-model';
@@ -284,6 +284,7 @@ import TypeParser from '@/components/fast-form/utils/analysis';
 
 // import anylysisScript
 import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
+
 const emit = defineEmits<{ (e: 'confirm'): void }>();
 
 const visible = defineModel<boolean>('visible', { default: false });
@@ -291,11 +292,14 @@ const visible = defineModel<boolean>('visible', { default: false });
 const importPairs = ref<ReadonlyArray<Param.ScriptImportResult>>([]);
 const diffRoots = ref<DiffNode[]>([]);
 
-const open = (obj: ReadonlyArray<Param.ScriptImportResult> | Param.ScriptImportResult) => {
+const open =async (obj: ReadonlyArray<Param.ScriptImportResult> | Param.ScriptImportResult) => {
   importPairs.value = Array.isArray(obj) ? obj : [obj];
+  
   diffRoots.value = importPairs.value.map(p => buildScriptDiff(p.old, p.new, { prefer: 'right' }));
+  
   initSections(importPairs.value.length);
   visible.value = true;
+  
 };
 
 watch(
@@ -327,28 +331,7 @@ const getTypeObj = (root: DiffNode, fieldId: string, side: 'left' | 'right') => 
   const json = fieldValue(root, fieldId, side);
   return TypeParser.parseType(json);
 };
-const getParameters = (root: DiffNode, fieldId: string, side: 'left' | 'right') => {
-  console.log(root)
-  const json = fieldValue(root, fieldId, side);
-  console.log(json);
-  // if (!json) return {};
-  try {
-    const re = TypeParser.typeChange(TypeParser.parseType(json));
-    const bb = {
-      DIST_NAME: 'quick_order_backend',
-      DIST_VERSION: '0.0.47',
-      DIST_PATH: '',
-    };
-    return re
-    console.log(bb, re);
-    return bb;
-    console.log(re);
-    return re;
-  } catch {
-    console.log('???');
-    return {};
-  }
-};
+
 function safe(v: unknown): string {
   try {
     if (typeof v === 'string') return v;
@@ -413,12 +396,10 @@ function buildScriptDiff(
     left: {
       label: 'form_str',
       value: safe(oldData.form_str),
-      params: TypeParser.typeChange(TypeParser.parseType(oldData.form_str)),
     },
     right: {
       label: 'form_str',
       value: safe(newData.form_str),
-      params: TypeParser.typeChange(TypeParser.parseType(newData.form_str)),
     },
     children: [],
     selection: prefer,
@@ -480,6 +461,8 @@ function buildScriptDiff(
     type: 'field',
     left: { label: 'root', value: '' },
     right: { label: 'root', value: '' },
+    leftParams: TypeParser.typeChange(TypeParser.parseType(oldData.form_str)),
+    rightParams: TypeParser.typeChange(TypeParser.parseType(newData.form_str)),
     children,
     selection: prefer,
   };
