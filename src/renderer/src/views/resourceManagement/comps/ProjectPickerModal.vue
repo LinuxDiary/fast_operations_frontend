@@ -22,6 +22,7 @@
                   type="success"
                   size="small"
                   :disabled="getSelectedCount(row) === 0 || syncingReleases.has(releaseKey(row))"
+                  :loading="syncingReleases.has(releaseKey(row))"
                   @click="syncSelected(row)"
                 >
                   同步（{{ getSelectedCount(row) }}）
@@ -78,7 +79,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue';
+import { ref, watch, onMounted, reactive } from 'vue';
 import { rawRequest } from '@/api/raw';
 import type { GitLabProject, GitLabRelease, LinkSyncProgress, SelectedAsset } from '@/types/gitlab';
 import { resourceSpace } from '@/api/internal';
@@ -106,7 +107,7 @@ const selectedProjectId = ref<number | null>(null);
 const releases = ref<GitLabRelease[]>([]);
 const selectedProjectName = ref<string>('');
 const selectedAssetsByRelease = ref<Map<string, Map<number, SelectedAsset>>>(new Map());
-const syncingReleases = new Map<string, boolean>();
+const syncingReleases = reactive(new Map<string, boolean>());
 const linkProgress = ref<Map<string, Map<number, LinkSyncProgress>>>(new Map());
 // 缓存每个发布的资源行，保持数组引用稳定，避免选择状态重置
 const assetRowsByRelease = ref<Map<string, SelectedAsset[]>>(new Map());
@@ -299,6 +300,7 @@ const ensureFolderExists = async (name: string, parentPath: string): Promise<voi
       const params: CreateResourceParams = {
         rs_name: name,
         rs_path: targetPath,
+        rs_description: '同步资源',
       };
       await resourceSpace.createResource(params);
     }

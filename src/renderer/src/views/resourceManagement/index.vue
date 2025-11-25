@@ -222,7 +222,14 @@
                       <el-progress :percentage="downloadProgress[item.rs_id].progress" :show-text="false" />
                     </div>
                   </div>
-                  <div class="resource-meta">
+                  <div class="resource-meta" :class="{ 'meta-interactive': item.metadata && item.metadata.project_id }">
+                    <el-tooltip v-if="item.metadata && item.metadata.project_id" placement="top" effect="light">
+                      <template #content>
+                        <div>映射名称：{{ item.metadata.mapping_name }}</div>
+                        <div>映射路径：{{ item.metadata.mapping_path }}</div>
+                      </template>
+                      <span class="meta-left">已同步项目</span>
+                    </el-tooltip>
                     <!-- <span class="meta-right">{{ formatFileSize(item.rs_size || item.size || 0) }}</span> -->
                   </div>
                 </div>
@@ -1357,6 +1364,9 @@ const handleSyncFromPicker = (_path: string): void => {
         color: #666;
         pointer-events: none;
       }
+      .resource-meta.meta-interactive {
+        pointer-events: auto;
+      }
       .resource-name-box {
         background-color: #fff;
         align-items: flex-end;
@@ -1477,5 +1487,8 @@ const handleSyncFromPicker = (_path: string): void => {
     white-space: nowrap;
     cursor: pointer;
   }
+}
+.meta-left {
+  cursor: pointer;
 }
 </style>
