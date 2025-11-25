@@ -255,6 +255,7 @@ export const dynamicComponentMap = {
   'log-window': () => import('@/views/logWindow/index.vue'),
   'download-window': () => import('@/views/downloadWindow/index.vue'),
   'operation-manage': () => import('@/views/operation/index.vue'),
+  'project-logs': () => import('@/views/project/components/projectLogList.vue'),
   // 可以添加更多组件映射
   'role-management': () => import('@/views/roleManagement/index.vue'),
   'permission-management': () => import('@/views/permissionManagement/index.vue'),

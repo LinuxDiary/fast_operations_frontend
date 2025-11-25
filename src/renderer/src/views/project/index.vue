@@ -29,6 +29,7 @@
           <el-button id="import-project-btn" type="default" @click="handleImport" plain style="text-align: right"
             >导入</el-button
           >
+          <!-- <el-button @click="handleDiffClick">对比</el-button> -->
         </div>
         <div class="right-actions">
           <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange">
@@ -112,9 +113,11 @@
 
   <!-- <PrrojectDetail ref="detailRef" /> -->
   <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" />
+
+  <diffModel ref="diffRef" @confirm="handleDiffConfirm" />
 </template>
 <script setup lang="ts">
-import { ref, onMounted, reactive, computed, onUnmounted } from 'vue';
+import { ref, onMounted, reactive, computed, onUnmounted, useTemplateRef } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 // import PrrojectDetail from './detail.vue';
 import { cloneProject, deleteProject, getProjectList, importProject } from '@/api';
@@ -125,7 +128,7 @@ import TagSelector from '@/components/TagSelector/index.vue';
 import { formatDate } from '@/utils/date';
 import { windowCommunication } from '@/utils/windowCommunication';
 import { useWindowManagerStore } from '@/stores/windowManager';
-
+import diffModel from './components/diffModel.vue';
 const tableRef = ref();
 const tableLoading = ref(false);
 
@@ -139,6 +142,10 @@ const query = ref({
 
 const clientConfigDate = ref<any>([]);
 
+const handleDiffConfirm = () => {
+  // 处理确认逻辑
+  getData();
+};
 // 批量选择相关
 const selectedIds = ref<string[]>([]);
 
@@ -339,22 +346,20 @@ const handleExport = async (item: any) => {
     // 使用WebSocket下载功能
     const filename = item.name ? `project_${item.name}_${item.id}.zip` : `project_${item.id}.zip`;
     const downloadId = `project_${item.id}_${Date.now()}`;
-    if (window.electronAPI) {
-      window.electronAPI.sendDetailWindowMessage({
-        targetWindowId: 'main',
-        message: {
-          type: 'download',
-          data: {
-            downloadId,
-            type: SourceType.PROJECT,
-            id: item.id.toString(),
-            name: item.name || `项目${item.id}`,
-            filename,
-          },
+    window.electronAPI.sendDetailWindowMessage({
+      targetWindowId: 'main',
+      message: {
+        type: 'download',
+        data: {
+          downloadId,
+          type: SourceType.PROJECT,
+          id: item.id.toString(),
+          name: item.name || `项目${item.id}`,
+          filename,
         },
-      });
-      ElMessage.success('已添加到下载队列');
-    }
+      },
+    });
+    ElMessage.success('已添加到下载队列');
   } catch (error) {
     console.error('导出项目失败:', error);
     ElMessage.error('导出项目失败');
@@ -364,10 +369,14 @@ const handleExport = async (item: any) => {
 const importCodeDialogRef = ref();
 const importCodeSubmit = async (formData: FormData) => {
   // await importTemplate(code)
-  await importProject(formData);
+  const res = await importProject(formData);
 
   importCodeDialogRef.value.close();
-  getData();
+  if (res.new) {
+    diffRef.value?.open({ oldData: res.old, newData: res.new });
+  } else {
+    getData();
+  }
 };
 const handleImport = () => {
   importCodeDialogRef.value.open();
@@ -379,12 +388,12 @@ const handleCloneClick = (row: any) => {
     inputValue: row.name + '_副本',
     type: 'warning',
     inputPattern: /^\S.*$/,
-    inputErrorMessage:'请输入名称'
+    inputErrorMessage: '请输入名称',
   })
-    .then(async (item) => {
+    .then(async item => {
       console.log(item.value);
       // 克隆逻辑
-      const res = await cloneProject(row.id,{name:item.value});
+      const res = await cloneProject(row.id, { name: item.value });
       if (res) {
         ElMessage.success('项目克隆成功');
         getData();
@@ -413,6 +422,11 @@ const handleResetClick = () => {
   searchForm.tags = [];
   getData();
 };
+const diffRef = useTemplateRef('diffRef');
+
+// const handleDiffClick = () => {
+//   diffRef.value?.open({ old: 85, new: 87 });
+// };
 </script>
 <style lang="scss" scoped>
 .page_client_config {

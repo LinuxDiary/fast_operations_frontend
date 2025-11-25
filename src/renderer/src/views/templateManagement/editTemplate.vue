@@ -1,13 +1,22 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue';
+import { ref, onMounted, nextTick, useTemplateRef } from 'vue';
 import { getCloudFuncs, project, template } from '@/api';
-import DataEditor from '@/components/DataEditor/index.vue';
+import type { Param } from '@/types/indexApi';
+
 import ScriptDetail from '@/views/templateManagement/components/scriptDetail/index.vue';
 import GroupList from '@/views/templateManagement/components/groupList/index.vue';
 import selectHost from '@/components/selectHost/index.vue';
 import selectCloudHost from '@/components/selectCloudHost/index.vue';
-import { Edit, ArrowDown, ArrowRight } from '@element-plus/icons-vue';
-import { VueDraggable } from 'vue-draggable-plus';
+import selectUserList from '@/components/selectUserList/index.vue';
+import type {
+  ProjectDiffData,
+  EditChangeItem,
+  ProjectUpdateParams,
+  ScriptGroupData,
+  ScriptData,
+  ResourceMappingItem,
+} from '@renderer/types/diff-model';
+import fieldGruop from '@renderer/views/project/components/fieldGruop.vue';
 
 const isProject = ref(false);
 const rulesDataRules = {
@@ -25,28 +34,31 @@ const formRef = ref();
 //
 const isEdit = ref(false);
 const fileList = ref<any>([]);
+const confirmDialogVisible = ref(false);
+const editDiffList = ref<EditChangeItem[]>([]);
+const originalProjectParams = ref<ProjectDiffData | null>(null);
+const pendingUpdateParams = ref<ProjectUpdateParams | null>(null);
 // 开启
 const loading = ref(false);
+
+const fieldGroupRef = useTemplateRef('FieldGroupRef');
 const getTemplateDetail = async (id: number) => {
   const res = await template.detail(id);
-  console.log('模板详情数据:', res);
-  console.log('文件数据:', res.files);
   if (isProject.value) {
     // rulesDataRules.name.message = `请输入项目名称`
-    formData.value.config = convertToPageFormat(res.config[0].params);
+    // formData.value.config = convertToPageFormat(res.config[0].params);
   } else {
     formData.value = {
       name: res.name,
       id: res.id,
-      config: convertToPageFormat(res.config[0].params),
+      // config: convertToPageFormat(res.config[0].params),
       description: res.description,
       tags: res.tags,
       hosts: res.hosts,
     };
   }
+  fieldGroupRef.value?.initFieldGroups(res.config[0].params);
 
-  // 初始化字段分组
-  initFieldGroups();
   groupList.value = res.script_groups.map((item: any) => {
     return {
       name: item.name,
@@ -54,7 +66,10 @@ const getTemplateDetail = async (id: number) => {
       scripts: item.scripts.map((script: any) => {
         return {
           script_name: script.script_entity?.name,
-          parameters: script.params,
+          parameters: Object.assign(
+            TypeParser.typeChange(TypeParser.parseType(script.script_entity?.form_str)),
+            script.params
+          ),
           form_str: script.script_entity?.form_str,
           script_type: script.script_entity?.script_type,
           description: script.script_entity?.description,
@@ -81,7 +96,7 @@ const getProjectDetail = async (id: number) => {
   formData.value = {
     name: res.name,
     id: res.id,
-    config: convertToPageFormat(res.config[0].params),
+    // config: convertToPageFormat(res.config[0].params),
     description: res.description,
     tags: res.tags,
     // template_id: res.template_id,
@@ -89,10 +104,11 @@ const getProjectDetail = async (id: number) => {
     cloudHosts: res.cloud_hosts,
     // artifact: res.artifact ? res.artifact : [{ artifact_path: '', scp_remote_path: '' }],
   };
+  fieldGroupRef.value?.initFieldGroups(res.config[0].params);
 
-  // 初始化字段分组
-  initFieldGroups();
-
+  // const premissionRes =await project.permission({ project_id: id });
+  // console.log(premissionRes)
+  // formData.value.users = premissionRes.map(item => item.uid);
   // 判断文件类型的工具函数
   const getFileType = (path: string, type?: string): string => {
     if (type) return type;
@@ -163,7 +179,10 @@ const getProjectDetail = async (id: number) => {
         return {
           script_name: script.script_entity?.name,
           _uuid: script._uuid,
-          parameters: script.params,
+          parameters: Object.assign(
+            TypeParser.typeChange(TypeParser.parseType(script.script_entity?.form_str)),
+            script.params
+          ),
           form_str: script.script_entity?.form_str,
           script_type: script.script_entity?.script_type,
           description: script.script_entity?.description,
@@ -199,6 +218,7 @@ const getProjectDetail = async (id: number) => {
       scriptList.value = groupList.value[0].scripts;
     }
   }
+  originalProjectParams.value = buildProjectBaseForDiff();
 };
 const open = async (row?: any) => {
   rightScript.value = {};
@@ -207,7 +227,6 @@ const open = async (row?: any) => {
   formData.value = {};
   groupList.value = [];
   scriptList.value = [];
-  fieldGroups.value = [];
 
   if (row) {
     loading.value = true;
@@ -241,19 +260,6 @@ const initData = () => {
 };
 // 确定设置模板
 const handleConfirm = async () => {
-  console.log(groupList.value);
-
-  // 清理空的分组名
-  if (formData.value.config) {
-    const validConfig: any = {};
-    fieldGroups.value.forEach(group => {
-      if (group.name && group.name.trim()) {
-        validConfig[group.name] = formData.value.config[group.name] || {};
-      }
-    });
-    formData.value.config = validConfig;
-  }
-
   // groupList.value[currentGroupIndex.value] = scriptList.value
   const script_groups = groupList.value.map((item: any, index: number) => {
     item.hosts = item.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? [];
@@ -289,7 +295,7 @@ const handleConfirm = async () => {
   const params = {
     ...formData.value,
     cloud_hosts: formData.value.cloudHosts,
-    config: [{ params: convertToBackendFormat(formData.value.config) }],
+    config: [{ params: fieldGroupRef.value?.getBackendFormat() }],
     script_groups,
   };
   // console.log(params)
@@ -314,9 +320,39 @@ const handleConfirm = async () => {
         resource_mapping: resource_mapping,
       });
       if (isEdit.value) {
+        const oldData = originalProjectParams.value;
+        const newData = buildProjectDataForDiff(params);
+        editDiffList.value = buildEditDiffList(oldData, newData);
+        if (editDiffList.value.length > 0) {
+          pendingUpdateParams.value = params;
+          confirmDialogVisible.value = true;
+          return;
+        }
         await project.update(params);
+        ElMessage.success('项目更新成功');
       } else {
-        await project.create(params);
+        const res = await project.create(params);
+        formData.value.id = res.id;
+        ElMessage.success('项目创建成功');
+        isEdit.value = true;
+      }
+      if (formData.value.users) {
+        const grantParams: Param.grantProjectReq = {
+          project_id: formData.value.id,
+          permissions: formData.value.users.map(item => {
+            return {
+              uid: item,
+              role_strategy: 'ADMIN',
+              readable_groups: [],
+              editable_groups: [],
+              editable_param_keys: [],
+              can_create_param: true,
+              can_delete_param: true,
+              allowed_actions: [],
+            };
+          }),
+        };
+        await project.grant(grantParams);
       }
       // project-save
       windowCommunication.sendOperationComplete('main', 'project-save', true, {
@@ -326,28 +362,21 @@ const handleConfirm = async () => {
         operation: isEdit.value ? 'update' : 'create',
       });
       windowCommunication.sendOperationComplete(`project-detail-${formData.value.id}`, 'project-save', true, {});
-      setTimeout(() => {
-        if (window.electronAPI) {
-          window.electronAPI.closeCurrentWindow();
-        }
-      }, 500);
     } else {
       if (isEdit.value) {
         await template.update(params);
+        ElMessage.success('模板更新成功');
       } else {
-        await template.create(params);
+        const res = await template.create(params);
+        formData.value.id = res.id;
+        isEdit.value = true;
+        ElMessage.success('模板创建成功');
       }
       windowCommunication.sendOperationComplete('main', 'template-save', true, {
         operation: isEdit.value ? 'update' : 'create',
       });
       // windowCommunication.sendOperationComplete('template-manage', 'template-save', true, {
       //   operation: isEdit.value ? 'update' : 'create',
-      // });
-      setTimeout(() => {
-        if (window.electronAPI) {
-          window.electronAPI.closeCurrentWindow();
-        }
-      }, 500);
     }
     // await setClientTemplate(formData.value);
     emit('callback');
@@ -355,7 +384,9 @@ const handleConfirm = async () => {
     console.log(err);
   }
 };
-
+const handleCancel = () => {
+  window.electronAPI.closeCurrentWindow();
+};
 const emit = defineEmits(['callback']);
 
 const groupList = ref<any>([]);
@@ -409,57 +440,323 @@ const editScript = (index: number) => {
 //   );
 // });
 
-const handleTemplateChange = async (val: any) => {
-  await getTemplateDetail(val.id);
-  // 重新初始化字段分组以反映模板的配置结构
-  initFieldGroups();
-};
-
 import selectResource from '@/components/selectResource/index.vue';
-import FileNameDisplay from '@/components/FileNameDisplay/index.vue';
+
 import ResourceConfig from './components/resourceConfig/index.vue';
 import { useRoute } from 'vue-router';
 import { windowCommunication } from '@renderer/utils/windowCommunication';
+import { ElMessage } from 'element-plus';
 
 const selectedResourceId = ref<any>([]);
 const selectedResources = ref<any>([]);
 const selectResourceRef = ref();
-const handleResourceChange = (val: any) => {
-  console.log('资源变化事件:', val);
 
-  // val是selectedTags数组，包含所有选中的资源
-  selectedResourceId.value = val.map((item: { value: any }) => item.value);
-
-  // 保留已存在资源的完整信息，包括mapping_target和auto_sync
-  const existingResourcesMap = new Map(selectedResources.value.map((res: any) => [res.id, res]));
-
-  // 更新selectedResources，保持已有资源的配置信息
-  selectedResources.value = val.map((item: { value: unknown; label: any; path: any; type?: any }) => {
-    const existingResource = existingResourcesMap.get(item.value);
-
-    if (existingResource) {
-      // 保留已存在资源的所有配置
-      return {
-        ...existingResource,
-        label: item.path,
-        path: item.path,
-        type: item.type,
+const buildScriptGroupsForDiffFromUI = (): ScriptGroupData[] => {
+  return (groupList.value || []).map((group, gIndex) => {
+    const scripts: ScriptData[] = (group.scripts || []).map((script, sIndex) => {
+      const hosts = script.run_env === 2 ? script.hosts || [] : [];
+      const cloudHosts = script.run_env === 2 ? script.cloudHosts || [] : [];
+      const entity = {
+        id: script.script_id,
+        name: script.script_name || script.name || '',
+        script_type: script.script_type || '',
+        description: script.description || '',
+        form_str: script.form_str || '',
+        tags: script.tags || [],
+        version: 0,
       };
-    } else {
-      // 新增资源使用默认配置
       return {
-        id: item.value,
-        label: item.path,
-        inputValue: item.path,
-        path: item.path,
-        type: item.type,
-        mapping_target: '',
-        auto_sync: false,
+        _uuid: script._uuid,
+        hosts,
+        index: sIndex,
+        params: script.parameters === '' ? {} : script.parameters || {},
+        script_id: script.script_id,
+        cloud_hosts: cloudHosts,
+        script_entity: entity,
       };
-    }
+    });
+    return {
+      name: group.name,
+      _uuid: group._uuid,
+      hosts: group.hosts || [],
+      index: gIndex,
+      scripts,
+      cloud_hosts: group.cloudHosts || [],
+    };
   });
+};
 
-  console.log('更新后的selectedResources:', selectedResources.value);
+const buildProjectDataForDiff = (params: ProjectUpdateParams): ProjectDiffData => {
+  return {
+    id: formData.value.id,
+    name: formData.value.name,
+    description: formData.value.description,
+    tags: formData.value.tags || [],
+    hosts: formData.value.hosts || [],
+    cloud_hosts: formData.value.cloudHosts || [],
+    config: [{ params: params.config[0]?.params || {} }],
+    script_groups: buildScriptGroupsForDiffFromUI(),
+    resource_mapping: ((params.resource_mapping || []) as ReadonlyArray<ResourceMappingItem>).map(r => ({
+      id: r.id,
+      mapping_path: r.mapping_path,
+      mapping_target: r.mapping_target,
+      auto_sync: r.auto_sync,
+    })),
+  };
+};
+
+const buildProjectBaseForDiff = (): ProjectDiffData => {
+  const baseParams: { resource_mapping: ReadonlyArray<ResourceMappingItem> } = {
+    resource_mapping: selectedResources.value.map(
+      (item: { id: string | number; inputValue: string; mapping_target: string; auto_sync: boolean }) => ({
+        id: item.id,
+        mapping_path: item.inputValue,
+        mapping_target: item.mapping_target,
+        auto_sync: item.auto_sync,
+      })
+    ),
+  };
+  return buildProjectDataForDiff({
+    ...baseParams,
+    config: [{ params: fieldGroupRef.value?.getBackendFormat() || {} }],
+  });
+};
+
+const arrayEqual = (a: ReadonlyArray<unknown>, b: ReadonlyArray<unknown>): boolean => {
+  const aa = [...a].map(x => String(x)).sort();
+  const bb = [...b].map(x => String(x)).sort();
+  if (aa.length !== bb.length) return false;
+  for (let i = 0; i < aa.length; i++) if (aa[i] !== bb[i]) return false;
+  return true;
+};
+
+const buildEditDiffList = (oldData: ProjectDiffData | null, newData: ProjectDiffData): EditChangeItem[] => {
+  const list: EditChangeItem[] = [];
+  if (oldData) {
+    const basicKeyList: { label: string; oldValue: string | number | boolean; newValue: string | number | boolean }[] =
+      [];
+    if ((oldData.name || '') !== (newData.name || ''))
+      basicKeyList.push({ label: '项目名称', oldValue: oldData.name, newValue: newData.name });
+    if ((oldData.description || '') !== (newData.description || ''))
+      basicKeyList.push({
+        label: '项目描述',
+        oldValue: oldData.description || '',
+        newValue: newData.description || '',
+      });
+    const oldTags = oldData.tags || [];
+    const newTags = newData.tags || [];
+    if (!arrayEqual(oldTags, newTags))
+      basicKeyList.push({ label: '标签', oldValue: oldTags.join(','), newValue: newTags.join(',') });
+    if (basicKeyList.length > 0) list.push({ name: '基础信息', keyList: basicKeyList });
+
+    const oldHosts = oldData.hosts || [];
+    const newHosts = newData.hosts || [];
+    if (!arrayEqual(oldHosts, newHosts))
+      list.push({ name: '服务器', oldList: oldHosts.map(x => String(x)), newList: newHosts.map(x => String(x)) });
+
+    const oldCloud = oldData.cloud_hosts || [];
+    const newCloud = newData.cloud_hosts || [];
+    if (!arrayEqual(oldCloud, newCloud))
+      list.push({ name: '云主机', oldList: oldCloud.map(x => String(x)), newList: newCloud.map(x => String(x)) });
+
+    const oldCfg: Record<string, unknown> = oldData.config && oldData.config[0] ? oldData.config[0].params : {};
+    const newCfg: Record<string, unknown> = newData.config && newData.config[0] ? newData.config[0].params : {};
+    const cfgKeys = Array.from(new Set<string>([...Object.keys(oldCfg), ...Object.keys(newCfg)]));
+    const cfgKeyList: { label: string; oldValue: string | number | boolean; newValue: string | number | boolean }[] =
+      [];
+    for (const k of cfgKeys) {
+      const ov = oldCfg[k];
+      const nv = newCfg[k];
+      const os =
+        ov === undefined
+          ? ''
+          : typeof ov === 'string' || typeof ov === 'number' || typeof ov === 'boolean'
+            ? ov
+            : JSON.stringify(ov);
+      const ns =
+        nv === undefined
+          ? ''
+          : typeof nv === 'string' || typeof nv === 'number' || typeof nv === 'boolean'
+            ? nv
+            : JSON.stringify(nv);
+      if (String(os) !== String(ns)) cfgKeyList.push({ label: k, oldValue: os as string, newValue: ns as string });
+    }
+    if (cfgKeyList.length > 0) list.push({ name: '配置参数', keyList: cfgKeyList });
+
+    const oldResMap = new Map((oldData.resource_mapping || []).map(r => [r.mapping_path, r]));
+    const newResMap = new Map((newData.resource_mapping || []).map(r => [r.mapping_path, r]));
+    const resKeys = Array.from(new Set<string>([...oldResMap.keys(), ...newResMap.keys()]));
+    const resKeyList: { label: string; oldValue: string | number | boolean; newValue: string | number | boolean }[] =
+      [];
+    for (const path of resKeys) {
+      const o = oldResMap.get(path);
+      const n = newResMap.get(path);
+      const oTarget = o ? o.mapping_target : '';
+      const nTarget = n ? n.mapping_target : '';
+      const oSync = o ? (o.auto_sync ? '是' : '否') : '';
+      const nSync = n ? (n.auto_sync ? '是' : '否') : '';
+      if (String(oTarget) !== String(nTarget))
+        resKeyList.push({ label: `${path} 目标`, oldValue: oTarget, newValue: nTarget });
+      if (String(oSync) !== String(nSync))
+        resKeyList.push({ label: `${path} 自动同步`, oldValue: oSync, newValue: nSync });
+    }
+    if (resKeyList.length > 0) list.push({ name: '资源映射', keyList: resKeyList });
+
+    const groupDiffs = buildGroupScriptDiff(oldData.script_groups || [], newData.script_groups || []);
+    if (groupDiffs.length > 0) {
+      for (const d of groupDiffs) list.push(d);
+    }
+  }
+  return list;
+};
+
+const scriptKeyId = (s: ScriptData): string => {
+  if (s._uuid) return `uuid:${s._uuid}`;
+  if (s.script_entity?.name) return `name:${s.script_entity.name}`;
+  if (typeof s.script_id === 'number') return `id:${s.script_id}`;
+  return `idx:${s.index}`;
+};
+
+const groupKeyId = (g: ScriptGroupData): string => {
+  return g._uuid ? `uuid:${g._uuid}` : `name:${g.name}`;
+};
+
+const joinArr = (a: ReadonlyArray<number>): string => {
+  return (a || [])
+    .map(x => String(x))
+    .sort()
+    .join(',');
+};
+
+const scriptDisplayName = (s: ScriptData): string => {
+  return s.name || s.script_entity?.name || '';
+};
+
+const buildGroupScriptDiff = (
+  oldGroups: ReadonlyArray<ScriptGroupData>,
+  newGroups: ReadonlyArray<ScriptGroupData>
+): EditChangeItem[] => {
+  const result: EditChangeItem[] = [];
+  const oldMap = new Map<string, ScriptGroupData>(oldGroups.map(g => [groupKeyId(g), g]));
+  const newMap = new Map<string, ScriptGroupData>(newGroups.map(g => [groupKeyId(g), g]));
+  const keys = new Set<string>([...oldMap.keys(), ...newMap.keys()]);
+
+  for (const k of keys) {
+    const og = oldMap.get(k);
+    const ng = newMap.get(k);
+    if (og && !ng) {
+      result.push({ name: '删除分组', oldList: [og.name], newList: [] });
+      continue;
+    }
+    if (!og && ng) {
+      result.push({ name: '新增分组', oldList: [], newList: [ng.name] });
+      continue;
+    }
+    if (!og || !ng) continue;
+
+    const groupKeyList: { label: string; oldValue: string | number | boolean; newValue: string | number | boolean }[] =
+      [];
+    const oldGroupName = og.name || '';
+    const newGroupName = ng.name || '';
+    if (String(oldGroupName) !== String(newGroupName)) {
+      groupKeyList.push({ label: `分组名称`, oldValue: oldGroupName, newValue: newGroupName });
+    }
+    if (!arrayEqual(og.hosts || [], ng.hosts || [])) {
+      groupKeyList.push({
+        label: `分组服务器(${newGroupName})`,
+        oldValue: joinArr(og.hosts || []),
+        newValue: joinArr(ng.hosts || []),
+      });
+    }
+    if (!arrayEqual(og.cloud_hosts || [], ng.cloud_hosts || [])) {
+      groupKeyList.push({
+        label: `分组云主机(${newGroupName})`,
+        oldValue: joinArr(og.cloud_hosts || []),
+        newValue: joinArr(ng.cloud_hosts || []),
+      });
+    }
+    if (groupKeyList.length > 0) result.push({ name: '分组修改', keyList: groupKeyList });
+
+    const oScriptMap = new Map<string, ScriptData>((og.scripts || []).map(s => [scriptKeyId(s), s]));
+    const nScriptMap = new Map<string, ScriptData>((ng.scripts || []).map(s => [scriptKeyId(s), s]));
+    const skeys = new Set<string>([...oScriptMap.keys(), ...nScriptMap.keys()]);
+
+    for (const sk of skeys) {
+      const os = oScriptMap.get(sk);
+      const ns = nScriptMap.get(sk);
+      if (os && !ns) {
+        result.push({ name: `删除脚本(${og.name})`, oldList: [scriptDisplayName(os)], newList: [] });
+        continue;
+      }
+      if (!os && ns) {
+        result.push({ name: `新增脚本(${ng.name})`, oldList: [], newList: [scriptDisplayName(ns)] });
+        continue;
+      }
+      if (!os || !ns) continue;
+      const scriptKeyList: {
+        label: string;
+        oldValue: string | number | boolean;
+        newValue: string | number | boolean;
+      }[] = [];
+      const oldTitle = os.name || os.script_entity?.name || '';
+      const newTitle = ns.name || ns.script_entity?.name || '';
+      if (String(oldTitle) !== String(newTitle)) {
+        scriptKeyList.push({ label: `脚本名称(${og.name})`, oldValue: oldTitle, newValue: newTitle });
+      }
+      if (String(os.script_id ?? '') !== String(ns.script_id ?? '')) {
+        scriptKeyList.push({
+          label: `脚本ID(${newTitle || oldTitle})`,
+          oldValue: String(os.script_id ?? ''),
+          newValue: String(ns.script_id ?? ''),
+        });
+      }
+      const oldParams = JSON.stringify(os.params || {});
+      const newParams = JSON.stringify(ns.params || {});
+      if (oldParams !== newParams) {
+        scriptKeyList.push({
+          label: `脚本参数(${newTitle || scriptDisplayName(ns)})`,
+          oldValue: oldParams,
+          newValue: newParams,
+        });
+      }
+      const oldForm = String(os.script_entity?.form_str || '');
+      const newForm = String(ns.script_entity?.form_str || '');
+      if (oldForm !== newForm) {
+        scriptKeyList.push({
+          label: `脚本表单结构(${newTitle || scriptDisplayName(ns)})`,
+          oldValue: oldForm,
+          newValue: newForm,
+        });
+      }
+      if (!arrayEqual(os.hosts || [], ns.hosts || [])) {
+        scriptKeyList.push({
+          label: `脚本服务器(${newTitle || scriptDisplayName(ns)})`,
+          oldValue: joinArr(os.hosts || []),
+          newValue: joinArr(ns.hosts || []),
+        });
+      }
+      if (!arrayEqual(os.cloud_hosts || [], ns.cloud_hosts || [])) {
+        scriptKeyList.push({
+          label: `脚本云主机(${newTitle || scriptDisplayName(ns)})`,
+          oldValue: joinArr(os.cloud_hosts || []),
+          newValue: joinArr(ns.cloud_hosts || []),
+        });
+      }
+      if (scriptKeyList.length > 0) result.push({ name: '脚本修改', keyList: scriptKeyList });
+    }
+  }
+  return result;
+};
+
+const confirmUpdate = async () => {
+  const params = pendingUpdateParams.value;
+  confirmDialogVisible.value = false;
+  pendingUpdateParams.value = null;
+  await project.update(params);
+  windowCommunication.sendOperationComplete('main', 'project-save', true, { operation: 'update' });
+  windowCommunication.sendOperationComplete('project-manage', 'project-save', true, { operation: 'update' });
+  windowCommunication.sendOperationComplete(`project-detail-${formData.value.id}`, 'project-save', true, {});
+  ElMessage.success('项目更新成功');
 };
 
 // 处理资源配置变化事件
@@ -487,288 +784,6 @@ const handleResourceConfigChange = (resources: any[]) => {
     selectResourceRef.value.syncSelectedTags(treeNodeData);
     console.log('直接使用ResourceConfig数据更新selectResource:', treeNodeData);
   }
-};
-
-// 字段分组相关
-const fieldGroups = ref<any>([]);
-
-// 保存原始分组名，用于处理分组名变化时的数据迁移
-const originalGroupNames = ref<Map<number, string>>(new Map());
-
-// 添加字段分组
-const handleAddFieldGroup = () => {
-  const groupName = '';
-  const newIndex = fieldGroups.value.length;
-  const groupId = `group_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-  fieldGroups.value.push({
-    id: groupId,
-    name: groupName,
-    isEditing: true, // 新添加的分组默认为编辑状态
-    isCollapsed: false, // 新添加的分组默认展开
-  });
-  // 记录原始分组名
-  originalGroupNames.value.set(newIndex, groupName);
-  // 同步到formData.config
-  if (!formData.value.config) {
-    formData.value.config = {};
-  }
-  formData.value.config[groupName] = {};
-};
-
-// 删除字段分组
-const handleRemoveFieldGroup = (index: number) => {
-  const groupName = fieldGroups.value[index].name;
-  fieldGroups.value.splice(index, 1);
-  // 清理原始分组名记录
-  originalGroupNames.value.delete(index);
-  // 重新调整后续索引的映射
-  const newMap = new Map();
-  originalGroupNames.value.forEach((value, key) => {
-    if (key > index) {
-      newMap.set(key - 1, value);
-    } else if (key < index) {
-      newMap.set(key, value);
-    }
-  });
-  originalGroupNames.value = newMap;
-  // 从formData.config中删除对应的分组
-  if (formData.value.config && formData.value.config[groupName]) {
-    delete formData.value.config[groupName];
-  }
-};
-
-// 开始编辑分组名
-const handleEditGroupName = (index: number) => {
-  fieldGroups.value[index].isEditing = true;
-  // 保存当前名称作为临时备份
-  fieldGroups.value[index].tempName = fieldGroups.value[index].name;
-};
-
-// 确认保存分组名修改
-const handleConfirmGroupNameChange = (index: number) => {
-  const group = fieldGroups.value[index];
-  // 如果名称为空，恢复原名称
-  if (!group.name || !group.name.trim()) {
-    group.name = group.tempName || '';
-  }
-
-  // 执行名称变化处理逻辑
-  handleGroupNameChange(index);
-
-  // 退出编辑状态
-  group.isEditing = false;
-  delete group.tempName;
-};
-
-// 取消编辑分组名
-const handleCancelGroupNameChange = (index: number) => {
-  const group = fieldGroups.value[index];
-  // 恢复原名称
-  group.name = group.tempName || group.name;
-  // 退出编辑状态
-  group.isEditing = false;
-  delete group.tempName;
-};
-
-// 切换分组折叠状态
-const toggleGroupCollapse = (index: number) => {
-  fieldGroups.value[index].isCollapsed = !fieldGroups.value[index].isCollapsed;
-};
-
-// 处理分组名称变化
-const handleGroupNameChange = (index: number) => {
-  const group = fieldGroups.value[index];
-  const newGroupName = group.name;
-  const originalGroupName = originalGroupNames.value.get(index);
-
-  // 确保formData.config存在
-  if (!formData.value.config) {
-    formData.value.config = {};
-  }
-
-  // 如果分组名发生了变化且原分组名存在
-  if (originalGroupName !== undefined && originalGroupName !== newGroupName) {
-    // 保存原分组的内容
-    const originalContent = formData.value.config[originalGroupName] || {};
-
-    // 如果新分组名不为空
-    if (newGroupName && newGroupName.trim()) {
-      // 将原分组内容迁移到新分组名下
-      formData.value.config[newGroupName] = originalContent;
-
-      // 删除原分组（如果原分组名不为空）
-      if (originalGroupName && originalGroupName.trim()) {
-        delete formData.value.config[originalGroupName];
-      }
-
-      // 更新原始分组名记录
-      originalGroupNames.value.set(index, newGroupName);
-    } else {
-      // 如果新分组名为空，保持原有内容但不创建新键
-      if (!formData.value.config['']) {
-        formData.value.config[''] = originalContent;
-      }
-      // 删除原分组（如果原分组名不为空）
-      if (originalGroupName && originalGroupName.trim()) {
-        delete formData.value.config[originalGroupName];
-      }
-      // 更新原始分组名记录
-      originalGroupNames.value.set(index, '');
-    }
-
-    // 强制触发响应式更新
-    nextTick(() => {
-      // 触发config对象的深度更新
-      formData.value.config = { ...formData.value.config };
-    });
-  } else {
-    // 如果是首次设置分组名或分组名没有变化，确保config中有对应的键
-    if (!formData.value.config[newGroupName]) {
-      formData.value.config[newGroupName] = {};
-    }
-    // 更新原始分组名记录
-    originalGroupNames.value.set(index, newGroupName);
-  }
-};
-
-// 处理分组拖拽排序
-const handleGroupDragUpdate = async (newValue: any[]) => {
-  // 确保数据同步更新
-  await nextTick();
-
-  // 更新原始分组名映射，保持索引与分组的对应关系
-  const newMap = new Map<number, string>();
-  newValue.forEach((group, index) => {
-    newMap.set(index, group.name);
-  });
-  originalGroupNames.value = newMap;
-
-  console.log(
-    '分组拖拽排序完成:',
-    newValue.map(g => g.name)
-  );
-};
-
-// 初始化字段分组
-const initFieldGroups = () => {
-  fieldGroups.value = [];
-  originalGroupNames.value.clear();
-  if (formData.value.config && typeof formData.value.config === 'object') {
-    // Object.keys会保持convertToPageFormat中已经排序的分组顺序
-    Object.keys(formData.value.config).forEach((key, index) => {
-      const groupId = `group_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`;
-      fieldGroups.value.push({
-        id: groupId,
-        name: key,
-        isEditing: false, // 已存在的分组默认不处于编辑状态
-        isCollapsed: false, // 已存在的分组默认展开
-      });
-      // 初始化原始分组名记录
-      originalGroupNames.value.set(index, key);
-    });
-  }
-};
-
-// 添加产物配置项
-// const addArtifactItem = () => {
-//   formData.value.artifact.push({ artifact_path: '', scp_remote_path: '' });
-// };
-
-// 删除产物配置项
-// const removeArtifactItem = (index: number) => {
-//   formData.value.artifact.splice(index, 1);
-// };
-
-// 将页面格式转换为后端接口格式
-const convertToBackendFormat = (pageConfig: any) => {
-  const backendConfig: any = {};
-
-  if (!pageConfig || typeof pageConfig !== 'object') {
-    return backendConfig;
-  }
-
-  // 创建分组名到索引的映射
-  const groupOrderMap = new Map<string, number>();
-  fieldGroups.value.forEach((group: any, index: number) => {
-    groupOrderMap.set(group.name, index);
-  });
-
-  // 遍历每个分组
-  Object.keys(pageConfig).forEach(groupName => {
-    const groupFields = pageConfig[groupName];
-    if (groupFields && typeof groupFields === 'object') {
-      // 获取当前分组的order
-      const groupOrder = groupOrderMap.get(groupName) ?? 0;
-
-      // 遍历分组中的每个字段
-      Object.keys(groupFields).forEach(fieldName => {
-        const fieldData = groupFields[fieldName];
-        if (fieldData && typeof fieldData === 'object') {
-          // 添加group字段和groupOrder字段到每个字段数据中
-          backendConfig[fieldName] = {
-            ...fieldData,
-            group: groupName,
-            groupOrder: groupOrder,
-          };
-        }
-      });
-    }
-  });
-
-  return backendConfig;
-};
-
-// 将后端格式转换为页面格式
-const convertToPageFormat = (backendConfig: any) => {
-  if (!backendConfig || typeof backendConfig !== 'object') {
-    return {};
-  }
-
-  const groupOrderMap = new Map<string, number>();
-  const groupFieldsMap = new Map<string, any>();
-
-  // 收集分组信息和字段
-  Object.keys(backendConfig).forEach(fieldName => {
-    const fieldData = backendConfig[fieldName];
-    if (fieldData && typeof fieldData === 'object') {
-      const groupName = fieldData.group || '默认分组';
-      const order = fieldData.groupOrder;
-
-      // 记录分组顺序
-      if (order !== undefined && !groupOrderMap.has(groupName)) {
-        groupOrderMap.set(groupName, order);
-      }
-
-      // 收集字段到对应分组
-      if (!groupFieldsMap.has(groupName)) {
-        groupFieldsMap.set(groupName, {});
-      }
-
-      // 复制字段数据，排除group和groupOrder
-      const { group, groupOrder, ...fieldDataWithoutGroup } = fieldData;
-      groupFieldsMap.get(groupName)![fieldName] = fieldDataWithoutGroup;
-    }
-  });
-
-  // 按groupOrder排序分组
-  const sortedGroups = Array.from(groupOrderMap.entries())
-    .sort((a, b) => a[1] - b[1])
-    .map(entry => entry[0]);
-
-  // 添加没有groupOrder的分组
-  groupFieldsMap.forEach((fields, groupName) => {
-    if (!groupOrderMap.has(groupName)) {
-      sortedGroups.push(groupName);
-    }
-  });
-
-  // 构建pageConfig - 手动构建以保持顺序
-  const pageConfig: any = {};
-  sortedGroups.forEach(groupName => {
-    pageConfig[groupName] = groupFieldsMap.get(groupName) || {};
-  });
-
-  return pageConfig;
 };
 </script>
 <template>
@@ -824,6 +839,11 @@ const convertToPageFormat = (backendConfig: any) => {
                   <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%" />
                 </el-form-item>
               </el-col>
+              <el-col :span="12" v-if="isProject">
+                <el-form-item label="用户权限" prop="users" class="template-name-field">
+                  <selectUserList v-model="formData.users" placeholder="请选择用户" style="width: 100%" />
+                </el-form-item>
+              </el-col>
               <!-- <el-col :span="12">
                 <el-form-item label="产物配置" prop="artifact" class="template-name-field">
                   <div class="artifact-config-container">
@@ -871,87 +891,7 @@ const convertToPageFormat = (backendConfig: any) => {
               </el-col>
               <el-col :span="24">
                 <el-form-item label="自定义字段">
-                  <div class="fields-container">
-                    <div class="custom-fields-groups">
-                      <div class="group-header">
-                        <span class="group-title">字段分组</span>
-                      </div>
-                      <VueDraggable
-                        v-if="fieldGroups.length > 0"
-                        v-model="fieldGroups"
-                        :animation="150"
-                        ghostClass="ghost"
-                        class="field-groups-list"
-                        handle=".field-group-header"
-                        @update:modelValue="handleGroupDragUpdate"
-                        item-key="id"
-                      >
-                        <div v-for="(group, index) in fieldGroups" :key="group.id" class="field-group-item">
-                          <div class="field-group-header">
-                            <!-- 折叠/展开图标 -->
-                            <el-icon @click="toggleGroupCollapse(index)" class="collapse-group-icon">
-                              <ArrowDown v-if="!group.isCollapsed" />
-                              <ArrowRight v-else />
-                            </el-icon>
-                            <!-- 非编辑状态：显示分组名和编辑图标 -->
-                            <div v-if="!group.isEditing" class="group-name-display">
-                              <span class="group-name-text">{{ group.name || '未命名分组' }}</span>
-                              <el-icon @click="handleEditGroupName(index)" class="edit-group-icon">
-                                <Edit />
-                              </el-icon>
-                            </div>
-                            <!-- 编辑状态：显示输入框和确认/取消按钮 -->
-                            <div v-else class="group-name-edit">
-                              <el-input
-                                v-model="group.name"
-                                placeholder="请输入分组名"
-                                class="group-name-input"
-                                @keyup.enter="handleConfirmGroupNameChange(index)"
-                                @keyup.esc="handleCancelGroupNameChange(index)"
-                                @blur="handleConfirmGroupNameChange(index)"
-                                clearable
-                              />
-                              <el-button
-                                size="small"
-                                type="success"
-                                @click="handleConfirmGroupNameChange(index)"
-                                class="confirm-group-btn"
-                              >
-                                确认
-                              </el-button>
-                              <!-- <el-button
-                                size="small"
-                                @click="handleCancelGroupNameChange(index)"
-                                class="cancel-group-btn"
-                              >
-                                取消
-                              </el-button> -->
-                            </div>
-                            <el-button
-                              size="small"
-                              type="danger"
-                              @click="handleRemoveFieldGroup(index)"
-                              class="remove-group-btn"
-                            >
-                              <el-icon size="12" style="margin-right: 4px; transform: translateY(-1px)">
-                                <Delete /> </el-icon
-                              >删除
-                            </el-button>
-                          </div>
-                          <div v-if="!group.isCollapsed" class="field-group-content">
-                            <DataEditor v-model="formData.config[group.name]" />
-                          </div>
-                        </div>
-                      </VueDraggable>
-
-                      <div v-else class="empty-groups">
-                        <!-- <el-empty description="暂无字段分组，点击添加分组按钮添加" :image-size="80" /> -->
-
-                        <span style="color: #f39c12"> 暂无字段分组，点击添加分组按钮添加!!!</span>
-                      </div>
-                      <el-button size="small" type="primary" @click="handleAddFieldGroup">添加分组</el-button>
-                    </div>
-                  </div>
+                  <fieldGruop ref="FieldGroupRef" />
                 </el-form-item>
               </el-col>
             </el-row>
@@ -991,8 +931,57 @@ const convertToPageFormat = (backendConfig: any) => {
     </el-col>
   </el-row>
   <span class="dialog-footer template-footer-actions">
-    <el-button type="primary" @click="handleConfirm">确定</el-button>
+    <el-button @click="handleCancel">关闭</el-button>
+    <el-button type="primary" @click="handleConfirm">保存</el-button>
   </span>
+  <el-dialog v-model="confirmDialogVisible" title="确认修改内容" width="70%" align-center>
+    <el-scrollbar max-height="75vh">
+      <el-row :gutter="24" style="width: 98%; margin: 0 auto">
+        <el-col :span="24" class="edit-list-bg" v-for="(item, index) in editDiffList" :key="index">
+          <el-card :header="item.name">
+            <div v-if="item.keyList && item.keyList.length > 0">
+              <el-row :gutter="24">
+                <el-col :span="12" v-for="(arr, i) in item.keyList" :key="i">
+                  {{ arr.label }}:
+                  <el-tag type="info">{{ arr.oldValue }}</el-tag>
+                  →
+                  <el-tag type="success">{{ arr.newValue }}</el-tag>
+                </el-col>
+              </el-row>
+            </div>
+            <div v-if="item.oldList && item.newList">
+              <el-row :gutter="24">
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
+                  <el-input
+                    type="textarea"
+                    :model-value="item.oldList.join('\n')"
+                    disabled
+                    :autosize="{ minRows: 5 }"
+                  />
+                </el-col>
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
+                  <el-input
+                    type="textarea"
+                    :model-value="item.newList.join('\n')"
+                    disabled
+                    :autosize="{ minRows: 5 }"
+                  />
+                </el-col>
+              </el-row>
+            </div>
+          </el-card>
+        </el-col>
+      </el-row>
+    </el-scrollbar>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="confirmDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="confirmUpdate">确认</el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 <style lang="scss">
 .row-box {
@@ -1247,6 +1236,9 @@ const convertToPageFormat = (backendConfig: any) => {
 
 .template-name-field {
   width: 100%;
+}
+.edit-list-bg {
+  margin-bottom: 20px;
 }
 .artifact-config-container {
   width: 100%;

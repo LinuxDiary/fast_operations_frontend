@@ -95,7 +95,6 @@ export class DownloadDatabase {
    */
   async saveDownload(downloadData: Omit<DownloadData, 'created_at' | 'updated_at'>): Promise<void> {
     await this.ensureInit();
-
     if (!this.db) {
       throw new Error('数据库未初始化');
     }

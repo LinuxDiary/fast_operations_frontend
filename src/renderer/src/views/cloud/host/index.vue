@@ -478,7 +478,7 @@
 <script setup lang="ts">
 import AddView from '@/views/internalNetworkManagement/add.vue';
 import hostConfig from './config.vue';
-import { ref, onMounted, nextTick, reactive, onUnmounted } from 'vue';
+import { ref, onMounted, nextTick, reactive, onUnmounted, useTemplateRef } from 'vue';
 import selectSecurityGroup from '@/components/selectSecurityGroup/index.vue';
 import {
   ec2instance,
@@ -569,11 +569,11 @@ const createClientHandler = () => {
     ElMessage.error('打开详情窗口异常');
   }
 };
-const hostConfigRef = ref();
+const hostConfigRef = useTemplateRef('hostConfigRef');
 //修改项目主机
 const updateClientConfigHandler = (row: any) => {
   // editHostRef.value.open(row)
-  hostConfigRef.value.open(row);
+  hostConfigRef.value?.open(row);
   // serverData.value = row
   // editDialogVisible.value = true
   //   if (window.electronAPI) {

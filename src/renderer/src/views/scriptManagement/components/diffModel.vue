@@ -119,7 +119,12 @@
                 @change="(v: boolean) => onToggle(root, 'field:form_str', 'left', v)"
                 class="config-checkbox"
               >
-                <pre class="code-block">{{ fieldValue(root, 'field:form_str', 'left') }}</pre>
+                <!-- <pre class="code-block">{{ fieldValue(root, 'field:form_str', 'left') }}</pre> -->
+                <anylysisScript
+                  :typeObj="getTypeObj(root, 'field:form_str', 'left')"
+                  :model-value="getParameters(root, 'field:form_str', 'left')"
+                  style="width: 100%"
+                />
               </el-checkbox>
             </div>
             <div class="cell right start">
@@ -129,7 +134,12 @@
                 @change="(v: boolean) => onToggle(root, 'field:form_str', 'right', v)"
                 class="config-checkbox"
               >
-                <pre class="code-block">{{ fieldValue(root, 'field:form_str', 'right') }}</pre>
+                <anylysisScript
+                  :typeObj="getTypeObj(root, 'field:form_str', 'right')"
+                  :model-value="getParameters(root, 'field:form_str', 'right')"
+                  style="width: 100%"
+                />
+                <!-- <pre class="code-block">{{ fieldValue(root, 'field:form_str', 'right') }}</pre> -->
               </el-checkbox>
             </div>
           </div>
@@ -264,12 +274,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { CaretBottom, CaretRight } from '@element-plus/icons-vue';
 import { toggleLeft, toggleRight, displayLabel } from '@renderer/utils/diffTree';
 import type { DiffNode, FieldNodeData } from '@renderer/types/diff-model';
 import { script } from '@renderer/api';
 import type { Param } from '@renderer/types/indexApi';
+import TypeParser from '@/components/fast-form/utils/analysis';
+
+// import anylysisScript
+import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
 const emit = defineEmits<{ (e: 'confirm'): void }>();
 
 const visible = defineModel<boolean>('visible', { default: false });
@@ -309,6 +323,32 @@ const toggleSection = (idx: number, k: SectionKey) => {
 };
 const isCollapsed = (idx: number, k: SectionKey): boolean => collapsedSectionsMap.value[idx]?.[k] ?? false;
 
+const getTypeObj = (root: DiffNode, fieldId: string, side: 'left' | 'right') => {
+  const json = fieldValue(root, fieldId, side);
+  return TypeParser.parseType(json);
+};
+const getParameters = (root: DiffNode, fieldId: string, side: 'left' | 'right') => {
+  console.log(root)
+  const json = fieldValue(root, fieldId, side);
+  console.log(json);
+  // if (!json) return {};
+  try {
+    const re = TypeParser.typeChange(TypeParser.parseType(json));
+    const bb = {
+      DIST_NAME: 'quick_order_backend',
+      DIST_VERSION: '0.0.47',
+      DIST_PATH: '',
+    };
+    return re
+    console.log(bb, re);
+    return bb;
+    console.log(re);
+    return re;
+  } catch {
+    console.log('???');
+    return {};
+  }
+};
 function safe(v: unknown): string {
   try {
     if (typeof v === 'string') return v;
@@ -367,7 +407,22 @@ function buildScriptDiff(
     children: [],
     selection: prefer,
   });
-  children.push({ id: 'field:form_str', type: 'field', left: { label: 'form_str', value: safe(oldData.form_str) }, right: { label: 'form_str', value: safe(newData.form_str) }, children: [], selection: prefer });
+  children.push({
+    id: 'field:form_str',
+    type: 'field',
+    left: {
+      label: 'form_str',
+      value: safe(oldData.form_str),
+      params: TypeParser.typeChange(TypeParser.parseType(oldData.form_str)),
+    },
+    right: {
+      label: 'form_str',
+      value: safe(newData.form_str),
+      params: TypeParser.typeChange(TypeParser.parseType(newData.form_str)),
+    },
+    children: [],
+    selection: prefer,
+  });
   children.push({
     id: 'field:cloud_name',
     type: 'field',
@@ -481,15 +536,19 @@ const confirmSelection = async (isCreate = false) => {
       if (!chosen) continue;
       try {
         const v = (chosen as FieldNodeData).value;
-        const objBase = typeof v === 'string' ? JSON.parse(v) : (v as Record<string, unknown>);
-        const obj = objBase as { key?: string; desc?: string; type?: string; default?: string; required?: boolean };
+        const obj = typeof v === 'string' ? JSON.parse(v) : (v as Record<string, unknown>);
         const label = (chosen as FieldNodeData).label;
         const item: Param.CloudParam = {
-          key: typeof obj.key === 'string' ? obj.key : label,
-          desc: typeof obj.desc === 'string' ? obj.desc : undefined,
-          type: typeof obj.type === 'string' ? obj.type : undefined,
-          default: typeof obj.default === 'string' ? obj.default : typeof v === 'string' ? v : JSON.stringify(objBase),
-          required: typeof obj.required === 'boolean' ? obj.required : undefined,
+          key: typeof (obj as any).key === 'string' ? ((obj as any).key as string) : label,
+          desc: typeof (obj as any).desc === 'string' ? ((obj as any).desc as string) : undefined,
+          type: typeof (obj as any).type === 'string' ? ((obj as any).type as string) : undefined,
+          default:
+            typeof (obj as any).default === 'string'
+              ? ((obj as any).default as string)
+              : typeof v === 'string'
+                ? v
+                : JSON.stringify(obj),
+          required: typeof (obj as any).required === 'boolean' ? ((obj as any).required as boolean) : undefined,
         };
         cloud_params.push(item);
       } catch {

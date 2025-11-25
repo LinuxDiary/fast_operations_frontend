@@ -137,6 +137,7 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
 import { useRouter } from 'vue-router';
 import { Login } from '@/api';
 import { useUserStore } from '@/stores/user';
+import { useRoutesStore } from '@/stores/routes';
 import { socketInitializer } from '@/utils/socketInit';
 import loginLottie from '@/assets/login/login-animate.json';
 import LottieWeb from '@/components/LottieWeb/index.vue';
@@ -169,6 +170,7 @@ const loginRules: FormRules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
 };
 const userStore = useUserStore();
+const routesStore = useRoutesStore();
 
 /**
  * 处理登录逻辑
@@ -181,10 +183,12 @@ const handleLogin = async () => {
     await loginFormRef.value.validate();
 
     loading.value = true;
-    // 模拟登录API调用
+
     const res = await Login(loginForm);
 
-    userStore.setToken(res.token);
+    const activeId = routesStore.activeRoute.value?.id ?? localStorage.getItem('activeRouteId') ?? 'default';
+    userStore.setTokenForRoute(activeId, res.token);
+    userStore.useTokenForRoute(activeId);
     userStore.setUsername(res.username);
 
     // 登录成功后处理记住密码

@@ -12,7 +12,7 @@ import SelectStartupTask from '@/components/selectStartupTask/index.vue';
 import selectHostTemplate from '@/components/selectHostTemplate/index.vue';
 import { windowCommunication } from '@renderer/utils/windowCommunication';
 import AddView from '@/views/internalNetworkManagement/add.vue';
-import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
+import { convertRegionsToOptions, reorderOptionsByRecent, addRecentRegion } from '@renderer/utils/aws-regions';
 import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
 
 onMounted(() => {
@@ -201,6 +201,7 @@ const getCloseCallBack = () => {
 };
 const handleRegionChange = (val: any) => {
   if (val) {
+    addRecentRegion(String(val));
     serverData.value.subnet_id = '';
     serverData.value.security_group_ids = [];
     serverData.value.key_id = '';
@@ -224,7 +225,7 @@ const getRegionList = async () => {
     loadRegion.value = true;
     const res = await ec2instance.regionList(serverData.value.account_id);
     // 将字符串数组转换为包含 label 和 value 的选项格式
-    regionList.value = convertRegionsToOptions(res.regions);
+    regionList.value = reorderOptionsByRecent(convertRegionsToOptions(res.regions));
   } catch (error) {
     console.error('获取可用区列表失败:', error);
     ElMessage.error('获取可用区列表失败');
@@ -320,6 +321,7 @@ defineExpose({
                 v-model="serverData.key_id"
                 :aws_account_id="serverData.account_id"
                 :region="serverData.region"
+                hasSecret
               />
             </el-form-item>
           </div>

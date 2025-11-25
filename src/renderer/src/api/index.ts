@@ -27,8 +27,8 @@ export { Statement, resourceSpace } from './internal';
 export const cloneTemplate = (data: string | number) => {
   return request.post(`/template/clone/${data}`);
 };
-export const cloneProject = (data: string | number,value:{name:string}): Promise<any> => {
-  return request.post(`/project/clone/${data}`,value);
+export const cloneProject = (data: string | number, value: { name: string }): Promise<any> => {
+  return request.post(`/project/clone/${data}`, value);
 };
 export const cloneServer = (data: string | number): Promise<any> => {
   return request.post(`/host/clone/${data}`);
@@ -447,6 +447,13 @@ export const script = {
   detail: (data: string): Promise<any> => {
     return request.get('/action-script/' + data);
   },
+  import: (data: FormData): Promise<Param.scriptResult[]> => {
+    return request.post('/action-script/import', data, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+  },
 };
 
 export const task = {
@@ -565,6 +572,12 @@ export const project = {
   },
   detail: (data: string | number): Promise<any> => {
     return request.get('/project/' + data);
+  },
+  grant: (data: Param.grantProjectReq): Promise<any> => {
+    return request.post('/project/permission/grant', data);
+  },
+  permission: (data: Param.permissionProjectReq): Promise<any> => {
+    return request.post('/project/permissions', data);
   },
 };
 export const cronJob = {

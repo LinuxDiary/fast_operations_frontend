@@ -13,12 +13,50 @@
         <div class="panel-header">
           <h2>服务器初始化配置</h2>
         </div>
-
         <div class="config-form">
+          <el-tabs v-model="activeSeverTab">
+            <el-tab-pane label="服务器信息" name="serverInfo"> </el-tab-pane>
+            <el-tab-pane label="服务器健康状态" name="serverHealth"> </el-tab-pane>
+          </el-tabs>
+          <!-- 服务器健康状态 -->
+          <div v-if="activeSeverTab === 'serverHealth'">
+            <div class="form-section">
+              <h3>服务器健康状态</h3>
+              <el-form :model="serverConfig" label-width="100px" style="margin-bottom: 0">
+                <el-form-item label="服务器地址">
+                  <el-input v-model="serverConfig.host" placeholder="请输入服务器IP或域名" clearable />
+                </el-form-item>
+                <el-form-item label="端口">
+                  <el-input-number v-model="healthPort" :min="1" :max="65535" />
+                </el-form-item>
+                <el-form-item>
+                  <el-button type="primary" @click="handleConnectionTest" :loading="healthLoading">检查</el-button>
+                  <el-button @click="handleConnectionTest" :loading="healthLoading" style="margin-left: 8px">刷新</el-button>
+                </el-form-item>
+              </el-form>
+              <template v-if="healthError">
+                <el-empty description="连接失败" :image-size="120" />
+              </template>
+              <template v-else>
+                <el-card class="health-card" shadow="never" v-if="serverHealth">
+                  <div class="health-summary">
+                    <div class="summary-item"><span class="label">延迟</span><span class="value">{{ healthLatency }} ms</span></div>
+                    <div class="summary-item"><span class="label">版本</span><span class="value">{{ serverHealth.version }}</span></div>
+                    <div class="summary-item"><span class="label">CPU</span><span class="value">{{ serverHealth.cpu }}</span></div>
+                    <div class="summary-item"><span class="label">系统</span><span class="value">{{ serverHealth.os.type }} {{ serverHealth.os.release }} {{ serverHealth.os.arch }}</span></div>
+                    <div class="summary-item"><span class="label">内存</span><span class="value">{{ formatBytes(serverHealth.memory.used) }} / {{ formatBytes(serverHealth.memory.total) }}</span></div>
+                    <div class="summary-item"><span class="label">OpenObserve</span><span class="value"><el-tag :type="serverHealth.openObserveInit ? 'success' : 'danger'">{{ serverHealth.openObserveInit ? '已安装' : '未安装' }}</el-tag></span></div>
+                    <div class="summary-item"><span class="label">Rainbond</span><span class="value"><el-tag :type="serverHealth.rainbondInit ? 'success' : 'danger'">{{ serverHealth.rainbondInit ? '已安装' : '未安装' }}</el-tag></span></div>
+                    <div class="summary-item"><span class="label">RustFS</span><span class="value"><el-tag :type="serverHealth.rustFsInit ? 'success' : 'danger'">{{ serverHealth.rustFsInit ? '已安装' : '未安装' }}</el-tag></span></div>
+                  </div>
+                </el-card>
+              </template>
+            </div>
+          </div>
           <!-- 服务器信息 -->
-          <div class="form-section">
+          <div class="form-section" v-if="activeSeverTab === 'serverInfo'">
             <h3>服务器信息</h3>
-            <el-form :model="serverConfig" label-width="100px">
+            <el-form :model="serverConfig" label-width="100px" style="margin-bottom: 0">
               <el-form-item label="服务器地址">
                 <el-input v-model="serverConfig.host" placeholder="请输入服务器IP或域名" clearable />
               </el-form-item>
@@ -32,7 +70,7 @@
           </div>
 
           <!-- 认证方式 -->
-          <div class="form-section">
+          <div class="form-section" v-if="activeSeverTab === 'serverInfo'">
             <h3>认证方式</h3>
             <el-radio-group v-model="serverConfig.authType">
               <el-radio value="password">密码认证</el-radio>
@@ -59,7 +97,6 @@
               </div>
             </div>
           </div>
-
           <!-- 应用程序 -->
           <div class="form-section">
             <h3>应用程序</h3>
@@ -73,12 +110,21 @@
           <div class="form-section">
             <h3>在线下载应用包</h3>
             <div class="download-input-group">
-              <el-input
+              <el-select
                 v-model="versionNumber"
-                placeholder="请输入版本号（如：1.0.0）"
-                clearable
+                placeholder="请选择版本标签"
+                :loading="releaseLoading"
+                filterable
                 class="download-url-input"
-              />
+                @visible-change="(v: boolean) => (v && releases.length === 0 ? fetchReleases() : void 0)"
+              >
+                <el-option
+                  v-for="r in releases"
+                  :key="r.tag_name"
+                  :label="r.tag_name.replace('v', '')"
+                  :value="r.tag_name"
+                />
+              </el-select>
               <el-button
                 @click="downloadAppPackage"
                 type="primary"
@@ -93,11 +139,12 @@
           </div>
 
           <!-- Shell脚本 -->
-          <div class="form-section">
+          <!-- <div class="form-section">
             <h3>Shell脚本</h3>
             <p class="script-hint">请在右侧"Shell脚本"标签页中编辑和管理脚本内容</p>
-          </div>
-
+          </div> -->
+        </div>
+        <div class="config-bottom">
           <!-- 执行按钮 -->
           <div class="form-section">
             <div class="execute-actions">
@@ -213,6 +260,9 @@ import { Terminal } from 'xterm';
 import { FitAddon } from 'xterm-addon-fit';
 import 'xterm/css/xterm.css';
 import { useServerConfigStore } from '@/stores/serverConfig';
+import axios from 'axios';
+import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
+import type { GitLabRelease } from '@/types/gitlab';
 
 // 服务器配置store
 const serverConfigStore = useServerConfigStore();
@@ -231,9 +281,43 @@ const versionNumber = ref('latest'); // 版本号输入
 // 快速运维后端产物获取令牌 有效期一年 至2026年11月12号失效
 const git_token = 'glpat-c4Py3Rs-2xYS4jcvWFSc';
 const downloadUrlTemplate = `https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=${git_token}`; // 下载链接模板
+const releaseUrlTemplate = `https://team.superbullb.com/api/v4/projects/36/releases?private_token=${git_token}`; // 发布版本链接模板
 const downloadUrl = ref(downloadUrlTemplate); // 实际下载链接
 const downloading = ref(false);
-
+const releases = ref<GitLabRelease[]>([]);
+const releaseLoading = ref(false);
+const fetchReleases = async () => {
+  releaseLoading.value = true;
+  try {
+    const data = await gitlabGetJsonWithFallback<GitLabRelease[]>(releaseUrlTemplate, git_token);
+    releases.value = Array.isArray(data) ? data : [];
+    if (!versionNumber.value && releases.value.length > 0) {
+      versionNumber.value = releases.value[0].tag_name;
+    }
+  } catch {
+    ElMessage.error('获取发布列表失败');
+  } finally {
+    releaseLoading.value = false;
+  }
+};
+const healthPort = ref<number>(40003);
+const serverHealth = ref<API.ServerHealthInfo | null>(null);
+const healthLatency = ref<number | null>(null);
+const healthLoading = ref(false);
+const healthError = ref<string | null>(null);
+const isValidHost = (h?: string): boolean => {
+  if (!h) return false;
+  const ip = /^(?:\d{1,3}\.){3}\d{1,3}$/;
+  const domain = /^(?=.{1,253}$)(?!-)[A-Za-z0-9-]{1,63}(?<!-)(\.[A-Za-z0-9-]{1,63})+$/;
+  return ip.test(h) || domain.test(h);
+};
+const formatBytes = (n: number): string => {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(n / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+};
+const activeSeverTab = ref('serverInfo');
 // Tab切换状态
 const activeTab = ref('log');
 
@@ -301,6 +385,19 @@ watch(
     } catch (err) {
       console.error('切换Tab同步脚本内容失败:', err);
       ElMessage.error('切换标签同步脚本内容失败');
+    }
+  },
+  { immediate: false }
+);
+
+watch(
+  activeSeverTab,
+  newVal => {
+    if (newVal === 'serverHealth') {
+      const host = serverConfig.value.host?.trim();
+      if (isValidHost(host)) {
+        handleConnectionTest();
+      }
     }
   },
   { immediate: false }
@@ -853,6 +950,34 @@ onUnmounted(() => {
     window.electronAPI.disconnectTerminal();
   }
 });
+
+const handleConnectionTest = async () => {
+  const host = serverConfig.value.host?.trim();
+  const port = healthPort.value || 40003;
+  if (!isValidHost(host)) {
+    healthError.value = '连接失败';
+    serverHealth.value = null;
+    healthLatency.value = null;
+    return;
+  }
+  try {
+    healthLoading.value = true;
+    healthError.value = null;
+    const start = performance.now();
+    const res = await axios.get<API.Response<API.ServerHealthInfo>>('/api/health', {
+      baseURL: `https://${host}:${port}`,
+    });
+    const end = performance.now();
+    healthLatency.value = Math.round(end - start);
+    serverHealth.value = res.data.data;
+  } catch {
+    healthError.value = '连接失败';
+    serverHealth.value = null;
+    healthLatency.value = null;
+  } finally {
+    healthLoading.value = false;
+  }
+};
 </script>
 
 <style scoped lang="scss">
@@ -909,7 +1034,7 @@ onUnmounted(() => {
 }
 
 .panel-header {
-  padding: 20px;
+  padding: 10px 20px;
   border-bottom: 1px solid #e4e7ed;
   display: flex;
   justify-content: space-between;
@@ -923,13 +1048,16 @@ onUnmounted(() => {
 }
 
 .config-form {
-  flex: 1;
-  padding: 20px;
+  padding: 0 20px;
   overflow-y: auto;
+  height: calc(100vh - 170px);
+}
+.config-bottom {
+  padding: 0 20px;
 }
 
 .form-section {
-  margin-bottom: 30px;
+  margin-bottom: 6px;
 
   h3 {
     margin: 0 0 15px 0;
@@ -944,6 +1072,10 @@ onUnmounted(() => {
 }
 
 .save-password-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
   margin-top: 8px;
 
   .el-checkbox {
@@ -1015,7 +1147,7 @@ onUnmounted(() => {
   display: flex;
   justify-content: center;
   gap: 15px;
-  margin-top: 20px;
+  margin-top: 10px;
   flex-wrap: wrap;
 
   .el-button {
@@ -1042,6 +1174,27 @@ onUnmounted(() => {
   flex-direction: column;
   margin: 0 20px 20px 20px;
   overflow: auto;
+}
+
+.health-summary {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px 12px;
+}
+.summary-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: #f8f9fb;
+  border: 1px solid #ebeef5;
+  border-radius: 6px;
+}
+.summary-item .label {
+  color: #606266;
+}
+.summary-item .value {
+  color: #303133;
+  font-weight: 600;
 }
 
 .log-content {

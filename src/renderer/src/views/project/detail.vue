@@ -1,256 +1,179 @@
 <template>
   <div class="table-warp">
-    <div class="tabel-top">
-      <el-container style="height: 100%">
-        <el-aside width="300px" v-loading="loadingButtion">
-          <p>
-            分组列表
-            <el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('all')"
-              >执行项目所有任务</el-button
-            >
-          </p>
-          <el-menu class="project-menu" active-text-color="#000" :default-active="currentMenuIndex">
-            <el-menu-item
-              @click="handleMenuSelect(item, index)"
-              v-for="(item, index) in formData.script_groups"
-              :key="index"
-              :index="index"
-            >
-              <!-- {{ item.name }} -->
-              <div class="menu-item">
-                <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
+    <el-card>
+      <div class="tabel-top">
+        <div class="top-left">
+          <el-form label-suffix="：">
+            <el-form-item label="项目状态">
+              {{ formData.status }}
+            </el-form-item>
+            <el-form-item label="启动时间">
+              {{ formData.start_time || '-' }}
+            </el-form-item>
+            <el-form-item label="结束时间">
+              {{ formData.end_time || '-' }}
+            </el-form-item>
+          </el-form>
+        </div>
+        <div class="top-right">
+          <el-button type="primary" @click="handleLogClick">执行日志</el-button>
+          <el-form-item label="当前正在执行任务："></el-form-item>
+          <div class="pipeline-flow">
+            <template v-for="(node, idx) in pipelineNodes" :key="node.id">
+              <div class="flow-node">
+                <div class="node-header">{{ node.name }}</div>
+                <div class="node-content">
+                  <el-icon class="status" :class="statusClass(node.status)">
+                    <component :is="statusIcon(node.status)" />
+                  </el-icon>
+                  <span class="node-label">{{ node.name }}</span>
+                  <el-icon size="18" class="action"><Refresh /></el-icon>
+                </div>
               </div>
-            </el-menu-item>
-          </el-menu>
-        </el-aside>
-        <el-main style="padding: 16px; border-left: 1px solid #eee" @click="poppverId = ''">
-          <template v-if="rightGroup">
+              <div v-if="idx < pipelineNodes.length - 1" class="flow-connector"></div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </el-card>
+    <div class="tabel-bottom">
+      <el-card header="项目参数配置">
+        <filedGruop ref="filedGruopRef" />
+      </el-card>
+      <el-card header="项目执行按钮">
+        <el-container style="height: 100%">
+          <el-aside width="300px" v-loading="loadingButtion">
             <p>
-              指令<el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('group')"
-                >执行分组所有脚本</el-button
+              分组列表
+              <el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('all')"
+                >执行项目所有任务</el-button
               >
             </p>
-            <template v-for="item in buttonList" :key="item.id">
-              <!-- <el-tooltip :content="item.remark" placement="top" v-if="item.remark">
-                <el-button
-                  :loading="loadingButtion === item.id"
-                  size="large"
-                  style="margin-bottom: 8px"
-                  plain
-                  @click="handleButtonClick('script', item)"
+            <el-menu class="project-menu" active-text-color="#000" :default-active="currentMenuIndex">
+              <el-menu-item
+                @click="handleMenuSelect(item, index)"
+                v-for="(item, index) in formData.script_groups"
+                :key="index"
+                :index="index"
+              >
+                <div class="menu-item">
+                  <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
+                </div>
+              </el-menu-item>
+            </el-menu>
+          </el-aside>
+          <el-main style="padding: 16px; border-left: 1px solid #eee" @click="poppverId = ''">
+            <template v-if="rightGroup">
+              <p>
+                指令<el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('group')"
+                  >执行分组所有脚本</el-button
                 >
-                  {{ item.name || item.remark || item.script_entity.name }}
-                </el-button>
-              </el-tooltip> -->
-              <el-popover width="500" :visible="poppverId === item.index">
-                <template #default>
-                  <el-form label-width="90px" class="item-form">
-                    <el-form-item label="脚本">
-                      <SelectScript style="width: 100%" v-model="item.script_id" placeholder="选择脚本" disabled />
-                    </el-form-item>
-                    <el-form-item label="名称">
-                      <!-- <el-input v-model="item.name" clearable /> -->
-                      {{ item.name || '-' }}
-                    </el-form-item>
-                    <el-form-item label="备注">
-                      <!-- <el-input v-model="item.remark" clearable /> -->
-                      {{ item.remark || '-' }}
-                    </el-form-item>
-                    <el-form-item label="运行环境" prop="run_env">
-                      <template #label>
-                        <div class="label-box">
-                          运行环境
-                          <el-tooltip
-                            content="如果选择本地执行，如果该分组选择了线上执行，则以分组的配置为准"
-                            placement="top"
-                          >
-                            <el-icon>
-                              <Warning />
-                            </el-icon>
-                          </el-tooltip>
-                        </div>
-                      </template>
-                      {{ item.run_env == 1 ? '本地执行/继承分组配置' : '线上执行' }}
-                    </el-form-item>
-                    <hostCheckBox
-                      :hosts="formData.hosts"
-                      v-if="item.run_env === 2"
-                      :cloudHosts="formData.cloud_hosts"
-                      v-model:checkedHosts="item.hosts"
-                      v-model:checkedCloudHosts="item.cloud_hosts"
-                      disabled
-                    />
-                    <el-form-item label="脚本类型" v-if="item.script_type">
-                      {{ item.script_type }}
-                    </el-form-item>
-                    <el-form-item label="标签" v-if="item.tags && item.tags.length > 0">
-                      <el-tag v-for="tag in item.tags" :key="tag" style="margin-right: 8px">{{ tag }}</el-tag>
-                    </el-form-item>
-
-                    <el-form-item label="描述" v-if="item.description">
-                      <div class="description-text">{{ item.description }}</div>
-                    </el-form-item>
-                    <el-form-item
-                      label="参数"
-                      v-if="item.script_entity.form_str && item.script_entity.form_str !== '{}'"
-                    >
-                      <!-- {{ item.parameters }} -->
-                      <!-- {{ updateParameters(item.parameters, item.form_str) }} -->
-
-                      <anylysisScript
-                        :typeObj="TypeParser.parseType(item.script_entity.form_str)"
-                        v-model="item.params"
-                        style="width: 100%"
+              </p>
+              <template v-for="item in buttonList" :key="item.id">
+                <el-popover width="500" :visible="poppverId === item.index">
+                  <template #default>
+                    <el-form label-width="90px" class="item-form">
+                      <el-form-item label="脚本">
+                        <SelectScript style="width: 100%" v-model="item.script_id" placeholder="选择脚本" disabled />
+                      </el-form-item>
+                      <el-form-item label="名称">
+                        {{ item.name || '-' }}
+                      </el-form-item>
+                      <el-form-item label="备注">
+                        {{ item.remark || '-' }}
+                      </el-form-item>
+                      <el-form-item label="运行环境" prop="run_env">
+                        <template #label>
+                          <div class="label-box">
+                            运行环境
+                            <el-tooltip
+                              content="如果选择本地执行，如果该分组选择了线上执行，则以分组的配置为准"
+                              placement="top"
+                            >
+                              <el-icon>
+                                <Warning />
+                              </el-icon>
+                            </el-tooltip>
+                          </div>
+                        </template>
+                        {{ item.run_env == 1 ? '本地执行/继承分组配置' : '线上执行' }}
+                      </el-form-item>
+                      <hostCheckBox
+                        :hosts="formData.hosts"
+                        v-if="item.run_env === 2"
+                        :cloudHosts="formData.cloud_hosts"
+                        v-model:checkedHosts="item.hosts"
+                        v-model:checkedCloudHosts="item.cloud_hosts"
                         disabled
                       />
-                      <!-- <div>
-                  <el-button type="primary">保存并执行</el-button>
-                </div> -->
-                    </el-form-item>
-                  </el-form>
-                </template>
-                <template #reference>
-                  <el-button-group style="margin-bottom: 8px; margin-left: 10px">
-                    <el-button
-                      :loading="loadingButtion === item.id"
-                      size="large"
-                      plain
-                      @click="handleButtonClick('script', item)"
-                    >
-                      {{ item.name || item.remark || item.script_entity.name }}
-                      <hostCheckBox
-                        displayMode
-                        :hosts="formData.hosts"
-                        :cloudHosts="formData.cloud_hosts"
-                        :checkedHosts="item.hosts.length > 0 ? item.hosts : rightGroup.hosts"
-                        :checkedCloudHosts="item.cloud_hosts.length > 0 ? item.cloud_hosts : rightGroup.cloud_hosts"
-                      />
-                    </el-button>
+                      <el-form-item label="脚本类型" v-if="item.script_type">
+                        {{ item.script_type }}
+                      </el-form-item>
+                      <el-form-item label="标签" v-if="item.tags && item.tags.length > 0">
+                        <el-tag v-for="tag in item.tags" :key="tag" style="margin-right: 8px">{{ tag }}</el-tag>
+                      </el-form-item>
 
-                    <el-button icon="edit" size="large" @click="handleEditClick(item)"></el-button>
-                    <el-button icon="view" size="large" @click.stop="handleViewClick(item)"></el-button>
-                  </el-button-group>
-                </template>
-              </el-popover>
-              <!-- <div class="script-item">
-                {{ item.name || item.remark || item.script_entity.name }}
-              </div> -->
+                      <el-form-item label="描述" v-if="item.description">
+                        <div class="description-text">{{ item.description }}</div>
+                      </el-form-item>
+                      <el-form-item
+                        label="参数"
+                        v-if="item.script_entity.form_str && item.script_entity.form_str !== '{}'"
+                      >
+                        <anylysisScript
+                          :typeObj="TypeParser.parseType(item.script_entity.form_str)"
+                          v-model="item.params"
+                          style="width: 100%"
+                          disabled
+                        />
+                      </el-form-item>
+                    </el-form>
+                  </template>
+                  <template #reference>
+                    <el-button-group style="margin-bottom: 8px; margin-left: 10px">
+                      <el-button
+                        :loading="loadingButtion === item.id"
+                        size="large"
+                        plain
+                        @click="handleButtonClick('script', item)"
+                      >
+                        {{ item.name || item.remark || item.script_entity.name }}
+                        <hostCheckBox
+                          displayMode
+                          :hosts="formData.hosts"
+                          :cloudHosts="formData.cloud_hosts"
+                          :checkedHosts="
+                            item.hosts.length > 0 && item.cloud_hosts.length > 0 ? item.hosts : rightGroup.hosts
+                          "
+                          :checkedCloudHosts="
+                            item.cloud_hosts.length > 0 && item.hosts.length > 0
+                              ? item.cloud_hosts
+                              : rightGroup.cloud_hosts
+                          "
+                        />
+                      </el-button>
+
+                      <el-button icon="edit" size="large" @click="handleEditClick(item)"></el-button>
+                      <el-button icon="view" size="large" @click.stop="handleViewClick(item)"></el-button>
+                    </el-button-group>
+                  </template>
+                </el-popover>
+              </template>
             </template>
-          </template>
-          <el-empty v-else description="请选择分组"></el-empty>
-        </el-main>
-      </el-container>
-    </div>
-    <div class="tabel-bottom">
-      <el-card style="height: 100%">
-        <template #header>
-          <div class="header-flex">
-            <div>
-              <el-tag v-if="currentButton.name">{{ currentButton.name }} </el-tag>日志
-            </div>
-            <el-button type="primary" size="small" @click="handleRefesh">刷新</el-button>
-          </div>
-        </template>
-        <el-table :data="logList" v-loading="loading" height="100%" @cell-dblclick="handleDetail" show-overflow-tooltip>
-          <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
-          <el-table-column prop="id" label="ID" fixed="left">
-            <template #default="{ row }">
-              <el-tag type="primary">{{ row.id }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="script_name" label="脚本名称" show-overflow-tooltip></el-table-column>
-          <!-- <el-table-column prop="cmd" label="cmd" show-overflow-tooltip></el-table-column> -->
-          <el-table-column prop="start_time" label="开始时间">
-            <template #default="{ row }">
-              {{ formatTime(row.start_time) }}
-            </template>
-          </el-table-column>
-          <el-table-column prop="end_time" label="结束时间">
-            <template #default="{ row }">
-              {{ formatTime(row.end_time) }}
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" :width="100" fixed="right">
-            <template #default="{ row }">
-              <el-button type="primary" plain size="small" @click="handleDetail(row)">详情</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-        <!-- 分页器 -->
-        <el-pagination
-          style="margin-top: 10px"
-          v-model:currentPage="query.page"
-          v-model:page-size="query.size"
-          :total="query.total"
-          background
-          layout="->,total, sizes, prev, pager, next, jumper"
-          :page-sizes="[10, 20, 30, 50]"
-          @change="getLogList"
-        />
+            <el-empty v-else description="请选择分组"></el-empty>
+          </el-main>
+        </el-container>
       </el-card>
     </div>
   </div>
-
-  <el-dialog v-model="dialogVisible" title="按钮执行日志" width="900px" align-center>
-    <template #header>
-      <el-tag v-if="currentButton.name">{{ currentButton.name }} </el-tag> 按钮执行日志详情
-    </template>
-    <el-descriptions :column="1" :border="true" label-width="100px" style="width: 100%">
-      <el-descriptions-item label="cmd">
-        <template #label>
-          <span>cmd</span>
-          <el-button size="small" @click="handleCopyClick(rowDetail.cmd)">复制</el-button>
-        </template>
-        <!-- {{ rowDetail.cmd || '' }} -->
-        <pre style="width: 750px" class="stdout-pre"> {{ rowDetail.cmd }}</pre>
-      </el-descriptions-item>
-      <el-descriptions-item label="开始时间">
-        {{ formatTime(rowDetail.start_time) }}
-      </el-descriptions-item>
-      <el-descriptions-item label="结束时间">
-        {{ formatTime(rowDetail.end_time) }}
-      </el-descriptions-item>
-      <el-descriptions-item label="更新时间">
-        {{ formatTime(rowDetail.update_time) }}
-      </el-descriptions-item>
-      <el-descriptions-item label="errout">
-        <template #label>
-          <span>errout</span>
-          <el-button size="small" @click="handleCopyClick(rowDetail.errout)">复制</el-button>
-        </template>
-        <pre style="width: 750px" class="stdout-pre">
-        {{ rowDetail.errout }}
-      </pre
-        >
-      </el-descriptions-item>
-      <el-descriptions-item label="stdout">
-        <template #label>
-          <span>stdout</span>
-          <el-button size="small" @click="handleCopyClick(rowDetail.stdout)">复制</el-button>
-        </template>
-        <pre style="width: 750px" class="stdout-pre">
-        {{ rowDetail.stdout }}
-      </pre
-        >
-      </el-descriptions-item>
-    </el-descriptions>
-  </el-dialog>
 
   <!-- 实时日志抽屉 -->
   <!-- <LogDrawer /> -->
 </template>
 <script setup lang="ts">
-import {
-  deleteProjectFile,
-  getCommandDetail,
-  getCommandLogs,
-  getProjectFileList,
-  getServerList,
-  project,
-  runProject,
-} from '@/api';
+import { getCommandLogs, getServerList, project, runProject } from '@/api';
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import { useRoute } from 'vue-router';
 // import LogDrawer from '@/components/logDrawer/index.vue'
 import { useLogStore } from '@/stores/log';
@@ -260,6 +183,7 @@ import SelectScript from '@/components/selectScript/index.vue';
 import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue';
 import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
 import { windowCommunication } from '@/utils/windowCommunication';
+import filedGruop from '@renderer/views/project/components/fieldGruop.vue';
 // 定义Props
 interface Props {
   projectId?: string;
@@ -271,7 +195,7 @@ const props = withDefaults(defineProps<Props>(), {
   windowId: '',
 });
 const handleViewClick = item => {
-  console.log(item)
+  console.log(item);
   if (poppverId.value === item.script_id) {
     poppverId.value = '';
   } else {
@@ -313,7 +237,28 @@ const windowManagerStore = useWindowManagerStore();
 
 const formData = ref<any>({});
 const drawer = ref(false);
-
+const filedGruopRef = useTemplateRef('filedGruopRef');
+const pipelineNodes = ref<Array<{ id: string; name: string; status: Business.WorkflowStepExecution['status'] }>>([
+  { id: 'build', name: 'build', status: 'completed' },
+  { id: 'build', name: 'build', status: 'completed' },
+  { id: 'release', name: 'release', status: 'running' },
+]);
+const statusIcon = (s: Business.WorkflowStepExecution['status']): string => {
+  if (s === 'completed') return 'CircleCheckFilled';
+  if (s === 'running') return 'Loading';
+  if (s === 'failed') return 'CircleCloseFilled';
+  if (s === 'pending') return 'Clock';
+  if (s === 'skipped') return 'Minus';
+  return 'CloseBold';
+};
+const statusClass = (s: Business.WorkflowStepExecution['status']): string => {
+  if (s === 'completed') return 'success';
+  if (s === 'running') return 'running';
+  if (s === 'failed') return 'error';
+  if (s === 'pending') return 'pending';
+  if (s === 'skipped') return 'skipped';
+  return 'cancelled';
+};
 // 获取项目ID的函数
 const getProjectId = (): string => {
   // 优先使用props中的projectId
@@ -338,38 +283,43 @@ const initProjectDetail = async () => {
   try {
     const res = await project.detail(projectId);
     formData.value = res;
+    // formData.value.config=convertToPageFormat(res.config[0].params)
     if (res.script_groups && res.script_groups.length > 0) {
       rightGroup.value = res.script_groups[0];
       currentMenuIndex.value = 0;
     }
-    getLogList();
+    filedGruopRef.value?.initFieldGroups(res.config[0].params);
+
+    // initFieldGroups();
+
+    // getLogList();
   } catch (error) {
     console.error('获取项目详情失败:', error);
     ElMessage.error('获取项目详情失败');
   }
 };
 
-// 兼容原有的open方法
-const open = async (row: any) => {
-  rightGroup.value = undefined;
-  hostId.value = [];
-  logList.value = [];
-  fileList.value = [];
-  currentButton.value = {};
-  drawer.value = true;
+// // 兼容原有的open方法
+// const open = async (row: any) => {
+//   rightGroup.value = undefined;
+//   hostId.value = [];
+//   logList.value = [];
+//   fileList.value = [];
+//   currentButton.value = {};
+//   drawer.value = true;
 
-  // 初始化Socket连接
-  logStore.initSocket();
+//   // 初始化Socket连接
+//   logStore.initSocket();
 
-  const res = await project.detail(row.id);
-  formData.value = res;
-  if (res.script_groups && res.script_groups.length > 0) {
-    rightGroup.value = res.script_groups[0];
-    currentMenuIndex.value = 0;
-  }
-  getLogList();
-};
+//   const res = await project.detail(row.id);
+//   formData.value = { ...res, config: convertToPageFormat(res.config[0].params) };
+//   if (res.script_groups && res.script_groups.length > 0) {
+//     rightGroup.value = res.script_groups[0];
+//     currentMenuIndex.value = 0;
+//   }
 
+//   // getLogList();
+// };
 /**
  * 处理来自日志窗口的消息
  */
@@ -443,6 +393,7 @@ const getCloseCallBack = () => {
 };
 // 在独立窗口模式下，组件挂载时自动初始化
 onMounted(() => {
+  getHostList();
   getCloseCallBack();
   // 如果是在独立窗口中（有projectId或URL参数），则自动初始化
   if (props.projectId || route.query.id) {
@@ -626,23 +577,7 @@ const runProjectLog = async (params: any, name: any) => {
     loadingButtion.value = false;
   }
 };
-/**
- * 处理服务器选择变化 - 实现单选行为
- * 选中新项时取消其他勾选，重复点击取消勾选
- */
-const handleHostChange = (value: any[]) => {
-  if (value.length === 0) {
-    // 如果没有选中任何项，保持空数组
-    hostId.value = [];
-  } else if (value.length === 1) {
-    // 如果只选中一项，保持该项
-    hostId.value = value;
-  } else {
-    // 如果选中多项，只保留最新选中的项
-    const lastSelected = value[value.length - 1];
-    hostId.value = [lastSelected];
-  }
-};
+
 import { useClipboard } from '@vueuse/core';
 
 const { copy } = useClipboard({ legacy: true }); // 复制
@@ -653,21 +588,13 @@ const handleCopyClick = (item: string) => {
 };
 
 const currentButton = ref<any>({});
-const projectHostList = computed(() => {
-  console.log(formData.value, hostList.value);
-  const res = hostList.value.filter((filter: { id: any }) =>
-    formData.value.hosts?.find((item: any) => item === filter.id)
-  );
-  return res;
-});
+
 const hostList = ref<any>([]);
 const getHostList = async () => {
   const res = await getServerList({ tags: [], all: false });
   hostList.value = res.list;
 };
-onMounted(() => {
-  getHostList();
-});
+
 const query = ref({
   page: 1,
   size: 10,
@@ -689,90 +616,126 @@ const getLogList = async () => {
   loading.value = false;
 };
 
-const handleDetail = async (row: any) => {
-  currentRow.value = row;
-  const res = await getCommandDetail(row.id);
-  rowDetail.value = res;
-  dialogVisible.value = true;
-};
-defineExpose({ open });
-
 const formatTime = (time: string) => {
   if (!time || time === '0') return '';
   return dayjs(Number(time)).format('YYYY-MM-DD HH:mm:ss');
 };
-const handleRefesh = () => {
-  getLogList();
-};
+
 const rowDetail = ref<any>({});
 const dialogVisible = ref(false);
 const loading = ref(false);
 const currentRow = ref<any>({});
 
-// 上传弹窗相关状态
-const uploadDialogVisible = ref(false);
-const currentUploadId = ref('');
-/**
- * 上传成功回调
- * @param files - 上传成功的文件列表
- */
-const handleUploadSuccess = () => {
-  // ElMessage.success('文件上传成功');
-  uploadDialogVisible.value = false;
-  // 可以在这里刷新列表或执行其他操作
-  // getData();
-  getFileListData(formData.value.id);
-};
-const getFileListData = async (id: any) => {
-  const res = await getProjectFileList(id);
-  fileList.value = res;
-};
-/**
- * 上传失败回调
- * @param error - 错误信息
- */
-const handleUploadError = (error: any) => {
-  console.error('上传失败:', error);
-  ElMessage.error('文件上传失败');
-};
-
-/**
- * 打开上传弹窗
- * @param id - 关联的模板ID
- */
-const uploadFile = () => {
-  currentUploadId.value = formData.value.id;
-  uploadDialogVisible.value = true;
-};
 const currentMenuIndex = ref();
 const handleMenuSelect = (item: any, index: any) => {
-  console.log(item);
-  poppverId.value=''
+  poppverId.value = '';
   rightGroup.value = item;
   currentMenuIndex.value = index;
 };
 const rightGroup = ref<any>({});
 const fileList = ref<any>([]);
-const handleDeleteFile = (row: any) => {
-  ElMessageBox.confirm('确认删除吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  }).then(async () => {
-    try {
-      const params = {
+
+const handleLogClick = async () => {
+  // 使用新的详情窗口
+  try {
+    const result = await windowManagerStore.openDetailWindow({
+      windowId: `project-logs-${formData.value.id}`,
+      title: `日志列表 - ${formData.value.name}`,
+      component: 'project-logs',
+      params: {
         id: formData.value.id,
-        path: row.path,
-      };
-      await deleteProjectFile(params);
-      fileList.value = fileList.value.filter((item: any) => item.path !== row.path);
-      ElMessage.success('删除成功');
-    } catch (error) {
-      ElMessage.error('删除失败');
+      },
+    });
+
+    if (result.success) {
+      console.log('详情窗口打开成功');
+    } else {
+      console.error('详情窗口打开失败:', result.error);
+      ElMessage.error('打开详情窗口失败');
     }
-  });
+  } catch (error) {
+    console.error('打开详情窗口异常:', error);
+    ElMessage.error('打开详情窗口异常');
+  }
 };
 </script>
+
+<style scoped lang="scss">
+.pipeline-flow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.flow-node {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #ebeef5;
+  border-radius: 12px;
+  padding: 12px 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.node-header {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.node-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.node-label {
+  font-size: 13px;
+  color: #606266;
+}
+
+.status.success {
+  color: #67c23a;
+}
+.status.running {
+  color: #409eff;
+  animation: spin 1s linear infinite;
+}
+.status.error {
+  color: #f56c6c;
+}
+.status.pending,
+.status.skipped,
+.status.cancelled {
+  color: #909399;
+}
+
+.action {
+  color: #909399;
+  border: 1px solid #dcdfe6;
+  border-radius: 50%;
+  padding: 4px;
+  cursor: pointer;
+}
+
+.flow-connector {
+  width: 40px;
+  height: 2px;
+  background: #dcdfe6;
+  border-radius: 2px;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+</style>
 <style lang="scss">
 .stdout-pre {
   white-space: pre-wrap;
@@ -782,20 +745,153 @@ const handleDeleteFile = (row: any) => {
 
 .table-warp {
   // display: flex;
+  width: 100%;
   // flex-direction: column;
   height: 100%;
   .tabel-top {
     height: 50%;
+    display: flex;
+    justify-content: space-between;
+    .top-left {
+      flex: 1;
+    }
+    .top-right {
+      max-width: 50%;
+    }
   }
 
   .tabel-bottom {
     height: 50%;
+    display: flex;
+    gap: 20px;
+    width: 100%;
+    margin-top: 20px;
+    .el-card {
+      flex: 1;
+    }
     .el-card__body {
       height: calc(100% - 94px);
+      overflow: auto;
+    }
+
+    .fields-container {
+      width: 100%;
+
+      .custom-fields-groups {
+        .group-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 16px;
+          // padding: 12px;
+          padding-left: 12px;
+          background-color: #f8f9fa;
+          border-radius: 6px;
+
+          .group-title {
+            font-weight: 500;
+            color: #303133;
+          }
+        }
+
+        .field-groups-list {
+          .field-group-item {
+            margin-bottom: 20px;
+            border: 1px solid #e4e7ed;
+            border-radius: 8px;
+            overflow: hidden;
+
+            .field-group-header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              padding: 12px 16px;
+              background-color: #f5f7fa;
+              border-bottom: 1px solid #e4e7ed;
+
+              .collapse-group-icon {
+                flex-shrink: 0;
+                cursor: pointer;
+                color: #606266;
+                font-size: 16px;
+                margin-right: 8px;
+                transition: all 0.3s;
+
+                &:hover {
+                  color: #409eff;
+                  transform: scale(1.1);
+                }
+              }
+
+              .group-name-display {
+                display: flex;
+                align-items: center;
+                flex: 1;
+                margin-right: 12px;
+
+                .group-name-text {
+                  font-weight: 500;
+                  color: #303133;
+                  margin-right: 7px;
+                  // min-width: 60px;
+                }
+
+                .edit-group-icon {
+                  flex-shrink: 0;
+                  cursor: pointer;
+                  color: #1abf8a;
+                  font-size: 16px;
+                  transition: color 0.3s;
+
+                  &:hover {
+                    color: #66b1ff;
+                  }
+                }
+              }
+
+              .group-name-edit {
+                display: flex;
+                align-items: center;
+                flex: 1;
+                margin-right: 12px;
+                gap: 8px;
+
+                .group-name-input {
+                  flex: 1;
+                }
+
+                .confirm-group-btn,
+                .cancel-group-btn {
+                  flex-shrink: 0;
+                }
+              }
+
+              .remove-group-btn {
+                flex-shrink: 0;
+              }
+            }
+
+            .field-group-content {
+              padding: 16px;
+              background-color: #ffffff;
+              transition: all 0.3s ease;
+              overflow: hidden;
+            }
+          }
+        }
+
+        .empty-groups {
+          text-align: center;
+          padding: 40px 20px;
+        }
+      }
     }
   }
 }
-
+.log-content {
+  height: calc(100vh - 220px);
+  overflow: auto;
+}
 .header-flex {
   display: flex;
   justify-content: space-between;

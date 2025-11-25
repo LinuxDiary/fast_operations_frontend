@@ -63,6 +63,27 @@ declare namespace API {
     keyPairName?: string;
   }
 
+  interface CloudBuilderMeta {
+    hostname?: string;
+    ip?: string;
+    os?: string;
+    cpu?: number;
+    cpuCores?: number;
+    memory?: number;
+    disk?: number;
+    clientId?: string;
+  }
+
+  interface CloudBuilderInfo {
+    id: string | number;
+    name?: string;
+    description?: string;
+    url?: string;
+    api_key?: string;
+    online?: boolean;
+    meta?: CloudBuilderMeta;
+  }
+
   interface SecurityGroup {
     id: string;
     name: string;
@@ -323,5 +344,26 @@ declare namespace API {
     status?: string;
     created_at?: string;
     [key: string]: any;
+  }
+
+  interface ServerHealthInfo {
+    init: boolean;
+    version: string;
+    name: string;
+    description: string;
+    memory: {
+      total: number;
+      used: number;
+      free: number;
+    };
+    cpu: string;
+    os: {
+      type: string;
+      release: string;
+      arch: string;
+    };
+    openObserveInit?: boolean;
+    rainbondInit?: boolean;
+    rustFsInit?: boolean;
   }
 }

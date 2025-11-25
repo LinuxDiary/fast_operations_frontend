@@ -45,13 +45,11 @@ fi
 # 配置参数
 PASSWORD="QwEr12.3df"
 COMPOSE_DIR="/home/$(whoami)/docker-apps"
-#BACKEND_DIR="/home/$(whoami)/fast_operations_backend"
-#FRONTEND_DIR="/home/$(whoami)/fast_operations_frontend"
-#FRONTEND_DIST="$BACKEND_DIR/static"
 CURRENT_USER=$(whoami)
 SUDO_PASSWORD="123456"  # 内置的sudo密码
 # rainbond获取必要参数
 EIP=$(ip -4 a | egrep -v "docker0|flannel|cni|calico|kube|127.0.0.1" | grep inet | awk '{print $2}' | awk -F '/' '{print $1}' | tr '\n' ' ' | awk '{print $1}')
+
 UUID=$(echo $(uname -a) | md5sum | cut -b 1-32)
 
 # sudo免密标志
@@ -472,7 +470,7 @@ start_docker_services() {
     sudo docker-compose up -d > /dev/null 2>&1 &
 
     log_info "等待服务启动..."
-    sleep 10
+    #sleep 10
 }
 
 check_docker_services() {
@@ -524,7 +522,7 @@ check_docker_services() {
         [ "$rustfs_up" = false ] && log_error "RustFS 服务未正常运行"
         [ "$openobserve_up" = false ] && log_error "OpenObserve 服务未正常运行"
         [ "$rainbond_up" = false ] && log_error "rainbond 服务未正常运行"
-        return 1
+        exit 1
     fi
 }
 
@@ -535,8 +533,14 @@ check_docker_services() {
 install_nodejs() {
     log_info "安装 Node.js..."
 
-    curl -fsSL https://rpm.nodesource.com/setup_24.x | sudo bash -
-    $PKG_INSTALL nodejs make gcc-c++
+    if command -v apt-get &>/dev/null; then
+        curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+        $PKG_INSTALL nodejs build-essential
+    elif command -v dnf &>/dev/null; then
+        curl -fsSL https://rpm.nodesource.com/setup_24.x | sudo bash -
+        $PKG_INSTALL nodejs make gcc-c++
+    fi
+
 
     log_info "安装 Yarn 和 PM2..."
     sudo npm install -g pm2
@@ -551,8 +555,17 @@ install_nodejs() {
     log_info "准备 yarn..."
     sudo corepack prepare yarn
 
-    log_info "配置 npm 和 yarn 使用国内镜像..."
-    yarn config set npmRegistryServer https://registry.npmmirror.com -H
+
+    # 自动判断是否在国内并配置国内镜像
+    if [ "$(curl -fsSL --max-time 5 https://ipinfo.io/country 2>/dev/null || echo "XX")" = "CN" ]; then
+        log_info "检测到国内，配置国内 Yarn/NPM 镜像"
+        yarn config set npmRegistryServer https://registry.npmmirror.com -H
+    else
+        log_info "未在国内，不使用国内镜像"
+    fi
+
+
+    log_info "设置 node-modules"
     yarn config set nodeLinker node-modules -H
 
     log_info "Node.js 版本: $(node -v 2>/dev/null || echo '未安装')"
@@ -568,22 +581,22 @@ start_backend() {
     if [ -d "$extract_dir" ]; then
         echo "目录已经在，删除'$extract_dir' "
         pm2 delete all || true
-        find . -mindepth 1 -maxdepth 1 \( ! -name 'dist.zip' -a ! -name 'docker-apps' -a ! -name '.*' \) -exec sudo rm -rf {} +
+        find . -mindepth 1 -maxdepth 1 \( ! -name 'dist.zip' -a ! -name 'docker-apps' -a ! -name 'node_modules' -a ! -name '.*' \) -exec sudo rm -rf {} +
     fi
 
     if [ ! -f "$zip_file" ]; then
         echo "Error: $zip_file not found in current directory."
-        return 1
+        exit 1
     fi
 
     if ! unzip "$zip_file"; then
         echo "Error: Failed to extract $zip_file."
-        return 1
+        exit 1
     fi
 
     if [ ! -d "$extract_dir" ]; then
         echo "Error: Expected directory '$extract_dir' not found after extraction."
-        return 1
+        exit 1
     fi
 
 
@@ -592,9 +605,9 @@ start_backend() {
     corepack prepare yarn@4.9.2
     sudo npm pkg set packageManager="yarn@4.9.2"
 
-    log_info "配置镜像..."
-    yarn config set npmRegistryServer https://registry.npmmirror.com -H
-    yarn config set nodeLinker node-modules -H
+    # log_info "配置镜像..."
+    # yarn config set npmRegistryServer https://registry.npmmirror.com -H
+    # yarn config set nodeLinker node-modules -H
 
     log_info "安装依赖..."
     yarn install
@@ -649,6 +662,5 @@ main() {
 }
 
 main "$@"
-exit 0
 
     

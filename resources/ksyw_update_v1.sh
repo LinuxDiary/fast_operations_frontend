@@ -1,3 +1,4 @@
+      
 #!/bin/bash
 # =========================================
 # Fast Operations 后端更新启动脚本 (dist.zip)
@@ -27,7 +28,7 @@ start_backend() {
         pm2 delete all || true
         # 保留 dist.zip、docker-apps 和隐藏文件
         find . -mindepth 1 -maxdepth 1 \
-            \( ! -name 'dist.zip' -a ! -name 'docker-apps' -a ! -name '.*' \) \
+            \( ! -name 'dist.zip' -a ! -name 'docker-apps' -a ! -name 'node_modules' -a ! -name '.*' \) \
             -exec sudo rm -rf {} + || log_warn "部分文件删除失败（可忽略）"
     fi
 
@@ -55,25 +56,28 @@ start_backend() {
     sudo npm pkg set packageManager="yarn@4.9.2"
 
     log_info "配置 npm 镜像..."
-    yarn config set npmRegistryServer https://registry.npmmirror.com -H
+    # 自动判断是否在国内并配置国内镜像
+    if [ "$(curl -fsSL --max-time 5 https://ipinfo.io/country 2>/dev/null || echo "XX")" = "CN" ]; then
+        log_info "检测到国内，配置国内 Yarn/NPM 镜像"
+        yarn config set npmRegistryServer https://registry.npmmirror.com -H
+    else
+        log_info "未在国内，不使用国内镜像"
+    fi
     yarn config set nodeLinker node-modules -H
 
     log_info "安装依赖..."
     if ! yarn install ; then
         log_error "依赖安装失败"
-        return 1
+        exit 1
     fi
 
     log_info "启动服务..."
-    yarn start &
-
-    # sleep 5
-    # log_info "查看 PM2 启动日志---------------------------------"
-    # tail -n 10 ~/.pm2/logs/*-out.log 2>/dev/null || log_warn "未找到日志文件"
-    # echo "---------------------------------------------------"
+    yarn start 
 
     log_info "✅ 启动完成"
 }
 
 # 执行主函数
 start_backend
+
+    

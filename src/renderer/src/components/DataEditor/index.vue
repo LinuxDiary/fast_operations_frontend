@@ -1,15 +1,15 @@
 <template>
-  <div class="data-editor">
+  <div class="data-editor" @click.stop>
     <div class="fields-container">
-      <div v-for="(field, index) in fields" :key="field.id" class="field-item">
+      <div v-for="(field, index) in fields" :key="field.id" class="field-item" :class="{ displayModel: displayModel }">
         <!-- 字段行 -->
-        <div class="field-row" @click="toggleEdit(index)">
-          <div class="field-info">
+        <div class="field-row" @click.stop="toggleEdit(index)">
+          <div class="field-info" :class="{ 'max-width': displayModel }">
             <span class="field-key">{{ field.key || '未命名字段' }}</span>
             <el-tag
               size="small"
               :type="getTypeTagType(field.type)"
-              style="color: #2495ff; transform: translateY(2px)"
+              style="color: #2495ff; transform: translateY(2px); transition: none"
               >{{ getTypeLabel(field.type) }}</el-tag
             >
             <span class="field-key">{{ field.content || '未命名值' }}</span>
@@ -17,7 +17,7 @@
               <span class="field-desc"> 描述：{{ field.description || '' }} </span>
             </el-tooltip>
           </div>
-          <div class="field-actions" @click.stop>
+          <div class="field-actions" @click.stop v-if="!displayModel">
             <el-button type="primary" size="small" text @click="toggleEdit(index)">
               <el-icon color="#03bf8a" size="14" style="margin-right: 4px"> <Edit /> </el-icon
               ><span> {{ field.isEditing ? '收起' : '编辑' }}</span>
@@ -127,7 +127,7 @@
         </div>
       </div>
     </div>
-    <div class="editor-header">
+    <div class="editor-header" v-if="!displayModel">
       <el-button type="primary" @click="addField" size="small">
         <!-- <el-icon>
           <Plus />
@@ -192,10 +192,12 @@ interface FieldItem {
 
 interface Props {
   modelValue?: Record<string, any>;
+  displayModel?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: () => ({}),
+  displayModel: false,
 });
 
 // 资源选项列表（组件内部管理）
@@ -241,6 +243,7 @@ const addField = () => {
 
 // 切换编辑状态
 const toggleEdit = (index: number) => {
+  if (props.displayModel) return;
   fields.value[index].isEditing = !fields.value[index].isEditing;
 };
 
@@ -469,10 +472,13 @@ defineExpose({
   .fields-container {
     .field-item {
       margin-bottom: 12px;
+
       border: 1px solid #e4e7ed;
       border-radius: 8px;
       background: #fff;
-
+      &.displayModel {
+        margin-bottom: 0;
+      }
       .field-row {
         display: flex;
         justify-content: space-between;
@@ -480,7 +486,7 @@ defineExpose({
         padding: 12px 16px;
         cursor: pointer;
         transition: background-color 0.2s;
-
+        width: 100%;
         &:hover {
           background-color: #f5f7fa;
         }
@@ -490,7 +496,9 @@ defineExpose({
           display: flex;
           align-items: center;
           gap: 12px;
-
+          &.max-width {
+            max-width: 100%;
+          }
           .field-key {
             font-weight: 500;
             color: #303133;
