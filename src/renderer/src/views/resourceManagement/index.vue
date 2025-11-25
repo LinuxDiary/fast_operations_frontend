@@ -106,6 +106,7 @@
                         <el-dropdown-item @click="handleCopyInstanceId(item.rs_path)">复制路径</el-dropdown-item>
                         <el-dropdown-item @click="handleDown(item)">下载</el-dropdown-item>
                         <el-dropdown-item @click="handleUpdate(item)">重命名</el-dropdown-item>
+                        <el-dropdown-item @click="handleDelete(item)" style="color: crimson">删除</el-dropdown-item>
                       </el-dropdown-menu>
                     </template>
                   </el-dropdown>
@@ -222,7 +223,15 @@
                       <el-progress :percentage="downloadProgress[item.rs_id].progress" :show-text="false" />
                     </div>
                   </div>
-                  <div class="resource-meta">
+                  <div class="resource-meta" :class="{ 'meta-interactive': item.metadata && item.metadata.project_id }">
+                    <el-tooltip v-if="item.metadata && item.metadata.project_id" placement="top" effect="light">
+                      <template #content>
+                        <div>项目名称：{{ item.project_name }}</div>
+                        <div>映射名称：{{ item.metadata.mapping_name }}</div>
+                        <div>映射路径：{{ item.metadata.mapping_path }}</div>
+                      </template>
+                      <span class="meta-left" @click="handleClickProject(item)">已同步项目</span>
+                    </el-tooltip>
                     <!-- <span class="meta-right">{{ formatFileSize(item.rs_size || item.size || 0) }}</span> -->
                   </div>
                 </div>
@@ -284,8 +293,18 @@
                       <el-progress :percentage="downloadProgress[item.rs_id].progress" :show-text="false" />
                     </div>
                   </div>
-                  <div class="resource-meta">
-                    <span class="meta-right">{{ formatFileSize(item.rs_size || item.size || 0) }}</span>
+                  <div class="resource-meta" :class="{ 'meta-interactive': item.metadata && item.metadata.project_id }">
+                    <el-tooltip v-if="item.metadata && item.metadata.project_id" placement="top" effect="light">
+                      <template #content>
+                        <div>项目名称：{{ item.project_name }}</div>
+                        <div>映射名称：{{ item.metadata.mapping_name }}</div>
+                        <div>映射路径：{{ item.metadata.mapping_path }}</div>
+                      </template>
+                      <span class="meta-left" @click="handleClickProject(item)">已同步项目</span>
+                    </el-tooltip>
+                    <span class="meta-right" style="margin-left: 8px">{{
+                      formatFileSize(item.rs_size || item.size || 0)
+                    }}</span>
                   </div>
                 </div>
                 <div class="resource-name-box" style="padding: 14px">
@@ -390,6 +409,8 @@ import type { OAuthTokenRequestParams, OAuthTokenResponse } from '@/types/oauth'
 import { loadRememberedForm, saveRememberedForm, clearRememberedForm } from '@/utils/persist';
 import { normalizePath } from '@/utils/path';
 import type { ProjectLinkForm } from '@/types/typeTeam/resource-from';
+import { useWindowManagerStore } from '@/stores/windowManager';
+const windowManagerStore = useWindowManagerStore(); // 窗口管理
 const getFileTypeIcon = (fileType: string): string => {
   const typeMap: { [key: string]: string } = {
     ini: img_ini,
@@ -798,6 +819,29 @@ const handleDown = async (row: API.ResourceInfo): Promise<void> => {
     console.error('下载失败:', error);
     downloadProgress.value[row.rs_id].visible = false;
     ElMessage.error('下载失败');
+  }
+};
+const handleDelete = async (row: API.ResourceInfo): Promise<void> => {
+  const isdel = await ElMessageBox.confirm('此操作将永久删除该文件, 是否继续?', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  })
+    .then(() => {
+      return true;
+    })
+    .catch(() => {
+      return false;
+    });
+  if (!isdel) {
+    return;
+  }
+  try {
+    await resourceSpace.deleteResourceSpace({ ids: [row.rs_id] });
+    ElMessage.success('删除成功');
+    getMaterialList();
+  } catch (error) {
+    console.error('请求失败:', error);
   }
 };
 // 创建用户回调
@@ -1254,6 +1298,24 @@ function handleDeepLink(payload: DeepLinkPayload): void {
     }
   }
 }
+const handleClickProject = (row: any) => {
+  if (row.metadata && row.metadata.project_id) {
+    try {
+      windowManagerStore.openDetailWindow({
+        windowId: `project-create-${row.metadata.project_id}`,
+        title: `${row.project_name}-修改项目`,
+        component: 'project-create',
+        params: {
+          id: row.metadata.project_id,
+          isProject: true,
+        },
+      });
+    } catch (error) {
+      console.error('打开详情窗口异常:', error);
+      ElMessage.error('打开详情窗口异常');
+    }
+  }
+};
 
 onMounted(() => {
   if (window.electronAPI && window.electronAPI.onDeepLink) {
@@ -1356,6 +1418,9 @@ const handleSyncFromPicker = (_path: string): void => {
         font-size: 12px;
         color: #666;
         pointer-events: none;
+      }
+      .resource-meta.meta-interactive {
+        pointer-events: auto;
       }
       .resource-name-box {
         background-color: #fff;
@@ -1477,5 +1542,10 @@ const handleSyncFromPicker = (_path: string): void => {
     white-space: nowrap;
     cursor: pointer;
   }
+}
+.meta-left {
+  cursor: pointer;
+  font-weight: 600;
+  color: #0dc022;
 }
 </style>

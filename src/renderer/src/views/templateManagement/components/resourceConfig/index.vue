@@ -24,7 +24,7 @@
             </el-icon>
             <FileNameDisplay
               :path="resource.label"
-              :maxWidth="'100px'"
+              :maxWidth="'300px'"
               :type="resource.type === 'directory' ? 'directory' : 'file'"
             />
             <el-tag
@@ -34,20 +34,6 @@
             >
               {{ resource.type === 'directory' ? '文件夹' : '文件' }}
             </el-tag>
-          </div>
-          <el-input
-            v-model="resource.inputValue"
-            placeholder="请输入映射路径"
-            class="resource-input"
-            @input="handleInputChange(resource)"
-          />
-          <div class="resource-remote-path-container">
-            <el-input
-              v-model="resource.mapping_target"
-              placeholder="请输入远程路径"
-              class="resource-remote-path-input"
-              @input="handleMappingTargetChange(resource)"
-            />
             <div class="bind-change-switch-container">
               <span class="switch-label">自动同步</span>
               <el-switch
@@ -56,6 +42,29 @@
                 @change="handleAutoSyncChange(resource)"
               />
             </div>
+          </div>
+
+          <div class="resource-remote-path-container">
+            <el-input
+              v-model="resource.inputValue"
+              placeholder="请输入映射路径"
+              class="resource-input"
+              @input="handleInputChange(resource)"
+            />
+            <el-input
+              v-model="resource.mapping_target"
+              placeholder="请输入远程路径"
+              class="resource-remote-path-input"
+              @input="handleMappingTargetChange(resource)"
+            />
+            <!-- <div class="bind-change-switch-container">
+              <span class="switch-label">自动同步</span>
+              <el-switch
+                v-model="resource.auto_sync"
+                class="bind-change-switch"
+                @change="handleAutoSyncChange(resource)"
+              />
+            </div> -->
             <div class="sync-button">
               <el-button type="primary" size="small" @click="handleManualSync(resource)">主动同步</el-button>
             </div>
@@ -485,8 +494,8 @@ const cancelSync = () => {
     }
 
     .resource-config-item {
-      display: flex;
-      align-items: center;
+      // display: flex;
+      // align-items: center;
       margin-bottom: 12px;
       gap: 12px;
       // padding: 12px;
@@ -511,14 +520,32 @@ const cancelSync = () => {
         }
 
         .resource-type-tag {
-          margin-left: auto;
-          margin-top: 10px;
+          // margin-left: auto;
+          margin-top: 8px;
           &.tag-directory {
             color: #2495ff;
             background: rgba(36, 149, 255, 0.2);
           }
           &.tag-file {
             color: #37cba2;
+          }
+        }
+        .bind-change-switch-container {
+          margin-left: auto;
+          // margin-bottom: 5px;
+          display: flex;
+          align-items: center;
+          justify-content: space-around;
+          align-items: center;
+
+          .switch-label {
+            font-size: 14px;
+            color: #606266;
+            margin-right: 8px;
+          }
+
+          .bind-change-switch {
+            margin-left: 0;
           }
         }
       }
@@ -532,36 +559,19 @@ const cancelSync = () => {
 }
 
 .resource-remote-path-container {
-  width: 50%;
+  // width: 50%;
   display: flex;
 
   .resource-remote-path-input {
     // width: 240px;
+    margin-left: 5px;
     flex: 1;
     margin-bottom: 8px;
   }
 
-  .bind-change-switch-container {
-    margin-left: 10px;
-    margin-bottom: 5px;
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-    align-items: center;
-
-    .switch-label {
-      font-size: 14px;
-      color: #606266;
-      margin-right: 8px;
-    }
-
-    .bind-change-switch {
-      margin-left: 0;
-    }
-  }
   .sync-button {
     margin-left: 10px;
-    margin-top: 2px;
+    // margin-top: 2px;
   }
 }
 
