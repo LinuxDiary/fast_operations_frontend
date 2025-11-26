@@ -1,6 +1,6 @@
 <template>
   <div class="table-warp">
-    <el-card>
+    <el-card >
       <div class="tabel-top">
         <div class="top-left">
           <el-form label-suffix="：">
@@ -18,7 +18,7 @@
         <div class="top-right">
           <el-button type="primary" @click="handleLogClick">执行日志</el-button>
           <el-form-item label="当前正在执行任务："></el-form-item>
-          <div class="pipeline-flow">
+          <div class="pipeline-flow" v-if="false">
             <template v-for="(node, idx) in pipelineNodes" :key="node.id">
               <div class="flow-node">
                 <div class="node-header">{{ node.name }}</div>

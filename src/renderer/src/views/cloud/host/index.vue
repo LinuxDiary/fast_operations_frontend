@@ -202,6 +202,24 @@
               </template>
             </vxe-column>
             <vxe-column field="ssh_user" title="ssh_user" sortable width="120"></vxe-column>
+            <vxe-column
+              field="instance.PublicIpAddress"
+              title="公有IPv4 地址"
+              width="140"
+              show-overflow="tooltip"
+              sortable
+            >
+              <template #default="{ row }">
+                <el-tag
+                  style="cursor: pointer"
+                  size="small"
+                  @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
+                  title="点击复制ID"
+                  type="primary"
+                  >{{ row.instance.PublicIpAddress || '-' }}</el-tag
+                >
+              </template>
+            </vxe-column>
             <vxe-column field="region" title="地区" width="140">
               <template #default="{ row }">
                 {{ getRegionDisplayName(row.region) }}
@@ -298,24 +316,6 @@
               </template>
             </vxe-column>
 
-            <vxe-column
-              field="instance.PublicIpAddress"
-              title="公有IPv4 地址"
-              width="140"
-              show-overflow="tooltip"
-              sortable
-            >
-              <template #default="{ row }">
-                <el-tag
-                  style="cursor: pointer"
-                  size="small"
-                  @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
-                  title="点击复制ID"
-                  type="primary"
-                  >{{ row.instance.PublicIpAddress || '-' }}</el-tag
-                >
-              </template>
-            </vxe-column>
             <vxe-column
               field="instance.PrivateDnsName"
               title="私有IPv4 DNS"

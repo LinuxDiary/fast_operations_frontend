@@ -173,6 +173,18 @@ defineExpose({
             <el-input :disabled="isEdit" v-model="serverData.extra_info.cfid" placeholder="请输入cloudflareID" />
           </el-form-item>
         </div>
+        <div class="form-warp">
+          <span class="form-title">apiKey</span>
+          <el-form-item>
+            <el-input :disabled="isEdit" v-model="serverData.extra_info.apiKey" placeholder="请输入apiKey" />
+          </el-form-item>
+        </div>
+        <div class="form-warp">
+          <span class="form-title">apiEmail</span>
+          <el-form-item>
+            <el-input :disabled="isEdit" v-model="serverData.extra_info.apiEmail" placeholder="请输入apiEmail" />
+          </el-form-item>
+        </div>
       </template>
       <div class="form-warp">
         <span class="form-title">标签</span>
