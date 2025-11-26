@@ -4,262 +4,298 @@
       <div class="dialog-title">脚本重复，请选择差异</div>
     </template>
 
+    <div class="dialog-actions">
+      <el-button size="small" @click="selectAll('right')">全选新</el-button>
+      <el-button size="small" @click="selectAll('left')">全选旧</el-button>
+      <el-button size="small" @click="expandAllCards">展开全部</el-button>
+      <el-button size="small" @click="collapseAllCards">收起全部</el-button>
+    </div>
     <div class="diff-container">
-      <div v-for="(root, idx) in diffRoots" :key="idx">
-        <div class="pair-row compare-header">
-          <div class="cell left"><span class="side-label">旧</span></div>
-          <div class="cell right"><span class="side-label">新</span></div>
+      <div v-for="(root, idx) in diffRoots" :key="idx" class="script-card">
+        <div class="script-title pair-row">
+          <div class="cell left">
+            <span class="title-label">{{ fieldValue(root, 'field:name', 'left') || '旧脚本' }}</span>
+          </div>
+          <div class="cell right">
+            <span class="title-label">{{ fieldValue(root, 'field:name', 'right') || '新脚本' }}</span>
+          </div>
         </div>
-
-        <div class="section-title section-basic" @click="toggleSection(idx, 'basic')">
-          <el-icon class="collapse-arrow">
-            <CaretBottom v-if="!isCollapsed(idx, 'basic')" />
-            <CaretRight v-else />
-          </el-icon>
-          <span>基本信息</span>
+        <div class="card-header">
+          <el-button type="primary" @click="toggleCard(idx)">
+            {{ isCardCollapsed(idx) ? '展开脚本' : '收起脚本' }}
+          </el-button>
         </div>
-        <div v-show="!isCollapsed(idx, 'basic')">
-          <div class="pair-row header">
-            <div class="cell left">
+        <div v-show="!isCardCollapsed(idx)">
+          <div class="pair-row compare-header">
+            <div class="cell left" style="display: flex; align-items: center; gap: 10px">
+              <span class="side-label">旧</span>
               <el-checkbox
-                :disabled="!fieldValue(root, 'field:name', 'left')"
-                :model-value="isSideChecked(root, 'field:name', 'left')"
-                @change="(v: boolean) => onToggle(root, 'field:name', 'left', v)"
-              >
-                <span class="label"><b>名称：</b>{{ fieldValue(root, 'field:name', 'left') }}</span>
-              </el-checkbox>
+                :model-value="cardSelectLeft[idx] || false"
+                @change="(v: boolean) => selectCardSide(idx, 'left', v)"
+                label="全选"
+                
+              />
             </div>
-            <div class="cell right">
+            <div class="cell right" style="display: flex; align-items: center; gap: 10px">
+              <span class="side-label">新</span>
               <el-checkbox
-                :disabled="!fieldValue(root, 'field:name', 'right')"
-                :model-value="isSideChecked(root, 'field:name', 'right')"
-                @change="(v: boolean) => onToggle(root, 'field:name', 'right', v)"
-              >
-                <span class="label"><b>名称：</b>{{ fieldValue(root, 'field:name', 'right') }}</span>
-              </el-checkbox>
+                :model-value="cardSelectRight[idx] || false"
+                @change="(v: boolean) => selectCardSide(idx, 'right', v)"
+                label="全选"
+              />
             </div>
           </div>
 
-          <div class="pair-row">
-            <div class="cell left">
-              <el-checkbox
-                :disabled="!fieldValue(root, 'field:script_type', 'left')"
-                :model-value="isSideChecked(root, 'field:script_type', 'left')"
-                @change="(v: boolean) => onToggle(root, 'field:script_type', 'left', v)"
-              >
-                <span class="label"><b>类型：</b>{{ fieldValue(root, 'field:script_type', 'left') }}</span>
-              </el-checkbox>
+          <div class="section-title section-basic" @click="toggleSection(idx, 'basic')">
+            <el-icon class="collapse-arrow">
+              <CaretBottom v-if="!isCollapsed(idx, 'basic')" />
+              <CaretRight v-else />
+            </el-icon>
+            <span>基本信息</span>
+          </div>
+          <div v-show="!isCollapsed(idx, 'basic')">
+            <div class="pair-row header">
+              <div class="cell left">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:name', 'left')"
+                  :model-value="isSideChecked(root, 'field:name', 'left')"
+                  @change="(v: boolean) => onToggle(root, 'field:name', 'left', v)"
+                >
+                  <span class="label"><b>名称：</b>{{ fieldValue(root, 'field:name', 'left') }}</span>
+                </el-checkbox>
+              </div>
+              <div class="cell right">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:name', 'right')"
+                  :model-value="isSideChecked(root, 'field:name', 'right')"
+                  @change="(v: boolean) => onToggle(root, 'field:name', 'right', v)"
+                >
+                  <span class="label"><b>名称：</b>{{ fieldValue(root, 'field:name', 'right') }}</span>
+                </el-checkbox>
+              </div>
             </div>
-            <div class="cell right">
-              <el-checkbox
-                :disabled="!fieldValue(root, 'field:script_type', 'right')"
-                :model-value="isSideChecked(root, 'field:script_type', 'right')"
-                @change="(v: boolean) => onToggle(root, 'field:script_type', 'right', v)"
-              >
-                <span class="label"><b>类型：</b>{{ fieldValue(root, 'field:script_type', 'right') }}</span>
-              </el-checkbox>
+
+            <div class="pair-row">
+              <div class="cell left">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:script_type', 'left')"
+                  :model-value="isSideChecked(root, 'field:script_type', 'left')"
+                  @change="(v: boolean) => onToggle(root, 'field:script_type', 'left', v)"
+                >
+                  <span class="label"><b>类型：</b>{{ fieldValue(root, 'field:script_type', 'left') }}</span>
+                </el-checkbox>
+              </div>
+              <div class="cell right">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:script_type', 'right')"
+                  :model-value="isSideChecked(root, 'field:script_type', 'right')"
+                  @change="(v: boolean) => onToggle(root, 'field:script_type', 'right', v)"
+                >
+                  <span class="label"><b>类型：</b>{{ fieldValue(root, 'field:script_type', 'right') }}</span>
+                </el-checkbox>
+              </div>
+            </div>
+
+            <div class="pair-row">
+              <div class="cell left">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:description', 'left')"
+                  :model-value="isSideChecked(root, 'field:description', 'left')"
+                  @change="(v: boolean) => onToggle(root, 'field:description', 'left', v)"
+                >
+                  <span class="label"><b>描述：</b>{{ fieldValue(root, 'field:description', 'left') }}</span>
+                </el-checkbox>
+              </div>
+              <div class="cell right">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:description', 'right')"
+                  :model-value="isSideChecked(root, 'field:description', 'right')"
+                  @change="(v: boolean) => onToggle(root, 'field:description', 'right', v)"
+                >
+                  <span class="label"><b>描述：</b>{{ fieldValue(root, 'field:description', 'right') }}</span>
+                </el-checkbox>
+              </div>
+            </div>
+
+            <div class="pair-row">
+              <div class="cell left">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:version', 'left')"
+                  :model-value="isSideChecked(root, 'field:version', 'left')"
+                  @change="(v: boolean) => onToggle(root, 'field:version', 'left', v)"
+                >
+                  <span class="label"><b>版本：</b>{{ fieldValue(root, 'field:version', 'left') }}</span>
+                </el-checkbox>
+              </div>
+              <div class="cell right">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:version', 'right')"
+                  :model-value="isSideChecked(root, 'field:version', 'right')"
+                  @change="(v: boolean) => onToggle(root, 'field:version', 'right', v)"
+                >
+                  <span class="label"><b>版本：</b>{{ fieldValue(root, 'field:version', 'right') }}</span>
+                </el-checkbox>
+              </div>
+            </div>
+          </div>
+          <div class="section-title section-param" @click="toggleSection(idx, 'param')">
+            <el-icon class="collapse-arrow">
+              <CaretBottom v-if="!isCollapsed(idx, 'param')" />
+              <CaretRight v-else />
+            </el-icon>
+            <span>参数</span>
+          </div>
+          <div v-show="!isCollapsed(idx, 'param')">
+            <div class="pair-row">
+              <div class="cell left start">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:form_str', 'left')"
+                  :model-value="isSideChecked(root, 'field:form_str', 'left')"
+                  @change="(v: boolean) => onToggle(root, 'field:form_str', 'left', v)"
+                  class="config-checkbox"
+                >
+                  <!-- <pre class="code-block">{{ fieldValue(root, 'field:form_str', 'left') }}</pre> -->
+                  <anylysisScript
+                    :typeObj="getTypeObj(root, 'field:form_str', 'left')"
+                    :model-value="root.leftParams"
+                    style="width: 100%"
+                  />
+                </el-checkbox>
+              </div>
+              <div class="cell right start">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:form_str', 'right')"
+                  :model-value="isSideChecked(root, 'field:form_str', 'right')"
+                  @change="(v: boolean) => onToggle(root, 'field:form_str', 'right', v)"
+                  class="config-checkbox"
+                >
+                  <anylysisScript
+                    :typeObj="getTypeObj(root, 'field:form_str', 'right')"
+                    :model-value="root.rightParams"
+                    style="width: 100%"
+                  />
+                  <!-- <pre class="code-block">{{ fieldValue(root, 'field:form_str', 'right') }}</pre> -->
+                </el-checkbox>
+              </div>
+            </div>
+          </div>
+          <div class="section-title section-cmd" @click="toggleSection(idx, 'cmd')">
+            <el-icon class="collapse-arrow">
+              <CaretBottom v-if="!isCollapsed(idx, 'cmd')" />
+              <CaretRight v-else />
+            </el-icon>
+            <span>cmd</span>
+          </div>
+          <div v-show="!isCollapsed(idx, 'cmd')">
+            <div class="pair-row">
+              <div class="cell left start">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:cmd', 'left')"
+                  :model-value="isSideChecked(root, 'field:cmd', 'left')"
+                  @change="(v: boolean) => onToggle(root, 'field:cmd', 'left', v)"
+                  class="config-checkbox"
+                >
+                  <pre class="code-block">{{ fieldValue(root, 'field:cmd', 'left') }}</pre>
+                </el-checkbox>
+              </div>
+              <div class="cell right start">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:cmd', 'right')"
+                  :model-value="isSideChecked(root, 'field:cmd', 'right')"
+                  @change="(v: boolean) => onToggle(root, 'field:cmd', 'right', v)"
+                  class="config-checkbox"
+                >
+                  <pre class="code-block">{{ fieldValue(root, 'field:cmd', 'right') }}</pre>
+                </el-checkbox>
+              </div>
             </div>
           </div>
 
-          <div class="pair-row">
-            <div class="cell left">
-              <el-checkbox
-                :disabled="!fieldValue(root, 'field:description', 'left')"
-                :model-value="isSideChecked(root, 'field:description', 'left')"
-                @change="(v: boolean) => onToggle(root, 'field:description', 'left', v)"
-              >
-                <span class="label"><b>描述：</b>{{ fieldValue(root, 'field:description', 'left') }}</span>
-              </el-checkbox>
-            </div>
-            <div class="cell right">
-              <el-checkbox
-                :disabled="!fieldValue(root, 'field:description', 'right')"
-                :model-value="isSideChecked(root, 'field:description', 'right')"
-                @change="(v: boolean) => onToggle(root, 'field:description', 'right', v)"
-              >
-                <span class="label"><b>描述：</b>{{ fieldValue(root, 'field:description', 'right') }}</span>
-              </el-checkbox>
-            </div>
+          <div class="section-title section-cloud" @click="toggleSection(idx, 'cloud')">
+            <el-icon class="collapse-arrow">
+              <CaretBottom v-if="!isCollapsed(idx, 'cloud')" />
+              <CaretRight v-else />
+            </el-icon>
+            <span>云参数</span>
           </div>
+          <div v-show="!isCollapsed(idx, 'cloud')">
+            <div class="pair-row">
+              <div class="cell left">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:cloud_name', 'left')"
+                  :model-value="isSideChecked(root, 'field:cloud_name', 'left')"
+                  @change="(v: boolean) => onToggle(root, 'field:cloud_name', 'left', v)"
+                >
+                  <span class="label"><b>云函数：</b>{{ fieldValue(root, 'field:cloud_name', 'left') }}</span>
+                </el-checkbox>
+              </div>
+              <div class="cell right">
+                <el-checkbox
+                  :disabled="!fieldValue(root, 'field:cloud_name', 'right')"
+                  :model-value="isSideChecked(root, 'field:cloud_name', 'right')"
+                  @change="(v: boolean) => onToggle(root, 'field:cloud_name', 'right', v)"
+                >
+                  <span class="label"><b>云函数：</b>{{ fieldValue(root, 'field:cloud_name', 'right') }}</span>
+                </el-checkbox>
+              </div>
+            </div>
 
-          <div class="pair-row">
-            <div class="cell left">
-              <el-checkbox
-                :disabled="!fieldValue(root, 'field:version', 'left')"
-                :model-value="isSideChecked(root, 'field:version', 'left')"
-                @change="(v: boolean) => onToggle(root, 'field:version', 'left', v)"
-              >
-                <span class="label"><b>版本：</b>{{ fieldValue(root, 'field:version', 'left') }}</span>
-              </el-checkbox>
-            </div>
-            <div class="cell right">
-              <el-checkbox
-                :disabled="!fieldValue(root, 'field:version', 'right')"
-                :model-value="isSideChecked(root, 'field:version', 'right')"
-                @change="(v: boolean) => onToggle(root, 'field:version', 'right', v)"
-              >
-                <span class="label"><b>版本：</b>{{ fieldValue(root, 'field:version', 'right') }}</span>
-              </el-checkbox>
-            </div>
-          </div>
-        </div>
-        <div class="section-title section-param" @click="toggleSection(idx, 'param')">
-          <el-icon class="collapse-arrow">
-            <CaretBottom v-if="!isCollapsed(idx, 'param')" />
-            <CaretRight v-else />
-          </el-icon>
-          <span>参数</span>
-        </div>
-        <div v-show="!isCollapsed(idx, 'param')">
-          <div class="pair-row">
-            <div class="cell left start">
-              <el-checkbox
-                :disabled="!fieldValue(root, 'field:form_str', 'left')"
-                :model-value="isSideChecked(root, 'field:form_str', 'left')"
-                @change="(v: boolean) => onToggle(root, 'field:form_str', 'left', v)"
-                class="config-checkbox"
-              >
-                <!-- <pre class="code-block">{{ fieldValue(root, 'field:form_str', 'left') }}</pre> -->
-                <anylysisScript
-                  :typeObj="getTypeObj(root, 'field:form_str', 'left')"
-                  :model-value="root.leftParams"
-                  style="width: 100%"
-                />
-              </el-checkbox>
-            </div>
-            <div class="cell right start">
-              <el-checkbox
-                :disabled="!fieldValue(root, 'field:form_str', 'right')"
-                :model-value="isSideChecked(root, 'field:form_str', 'right')"
-                @change="(v: boolean) => onToggle(root, 'field:form_str', 'right', v)"
-                class="config-checkbox"
-              >
-                <anylysisScript
-                  :typeObj="getTypeObj(root, 'field:form_str', 'right')"
-                  :model-value="root.rightParams"
-                  style="width: 100%"
-                />
-                <!-- <pre class="code-block">{{ fieldValue(root, 'field:form_str', 'right') }}</pre> -->
-              </el-checkbox>
-            </div>
-          </div>
-        </div>
-        <div class="section-title section-cmd" @click="toggleSection(idx, 'cmd')">
-          <el-icon class="collapse-arrow">
-            <CaretBottom v-if="!isCollapsed(idx, 'cmd')" />
-            <CaretRight v-else />
-          </el-icon>
-          <span>cmd</span>
-        </div>
-        <div v-show="!isCollapsed(idx, 'cmd')">
-          <div class="pair-row">
-            <div class="cell left start">
-              <el-checkbox
-                :disabled="!fieldValue(root, 'field:cmd', 'left')"
-                :model-value="isSideChecked(root, 'field:cmd', 'left')"
-                @change="(v: boolean) => onToggle(root, 'field:cmd', 'left', v)"
-                class="config-checkbox"
-              >
-                <pre class="code-block">{{ fieldValue(root, 'field:cmd', 'left') }}</pre>
-              </el-checkbox>
-            </div>
-            <div class="cell right start">
-              <el-checkbox
-                :disabled="!fieldValue(root, 'field:cmd', 'right')"
-                :model-value="isSideChecked(root, 'field:cmd', 'right')"
-                @change="(v: boolean) => onToggle(root, 'field:cmd', 'right', v)"
-                class="config-checkbox"
-              >
-                <pre class="code-block">{{ fieldValue(root, 'field:cmd', 'right') }}</pre>
-              </el-checkbox>
-            </div>
-          </div>
-        </div>
-
-        <div class="section-title section-cloud" @click="toggleSection(idx, 'cloud')">
-          <el-icon class="collapse-arrow">
-            <CaretBottom v-if="!isCollapsed(idx, 'cloud')" />
-            <CaretRight v-else />
-          </el-icon>
-          <span>云参数</span>
-        </div>
-        <div v-show="!isCollapsed(idx, 'cloud')">
-          <div class="pair-row">
-            <div class="cell left">
-              <el-checkbox
-                :disabled="!fieldValue(root, 'field:cloud_name', 'left')"
-                :model-value="isSideChecked(root, 'field:cloud_name', 'left')"
-                @change="(v: boolean) => onToggle(root, 'field:cloud_name', 'left', v)"
-              >
-                <span class="label"><b>云函数：</b>{{ fieldValue(root, 'field:cloud_name', 'left') }}</span>
-              </el-checkbox>
-            </div>
-            <div class="cell right">
-              <el-checkbox
-                :disabled="!fieldValue(root, 'field:cloud_name', 'right')"
-                :model-value="isSideChecked(root, 'field:cloud_name', 'right')"
-                @change="(v: boolean) => onToggle(root, 'field:cloud_name', 'right', v)"
-              >
-                <span class="label"><b>云函数：</b>{{ fieldValue(root, 'field:cloud_name', 'right') }}</span>
-              </el-checkbox>
-            </div>
-          </div>
-
-          <div v-for="p in cloudParamNodes(root)" :key="p.id" class="pair-row">
-            <div class="cell left start">
+            <div v-for="p in cloudParamNodes(root)" :key="p.id" class="pair-row">
+              <div class="cell left start">
               <el-checkbox
                 :disabled="!p.left"
                 :model-value="p.selection === 'left'"
-                @change="(v: boolean) => toggleLeft(p, v)"
+                @change="(v: boolean) => toggleLeftNode(idx, p, v)"
                 class="config-checkbox"
               >
-                <pre class="code-block">{{ (p.left as FieldNodeData)?.value }}</pre>
-              </el-checkbox>
-            </div>
-            <div class="cell right start">
+                  <pre class="code-block">{{ (p.left as FieldNodeData)?.value }}</pre>
+                </el-checkbox>
+              </div>
+              <div class="cell right start">
               <el-checkbox
                 :disabled="!p.right"
                 :model-value="p.selection === 'right'"
-                @change="(v: boolean) => toggleRight(p, v)"
+                @change="(v: boolean) => toggleRightNode(idx, p, v)"
                 class="config-checkbox"
               >
-                <pre class="code-block">{{ (p.right as FieldNodeData)?.value }}</pre>
-              </el-checkbox>
+                  <pre class="code-block">{{ (p.right as FieldNodeData)?.value }}</pre>
+                </el-checkbox>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="section-title section-tags" v-if="tagNodes(root).length > 0" @click="toggleSection(idx, 'tags')">
-          <el-icon class="collapse-arrow">
-            <CaretBottom v-if="!isCollapsed(idx, 'tags')" />
-            <CaretRight v-else />
-          </el-icon>
-          <span>标签</span>
-        </div>
-        <div v-if="tagNodes(root).length > 0" v-show="!isCollapsed(idx, 'tags')">
-          <div v-for="t in tagNodes(root)" :key="t.id" class="pair-row">
-            <div class="cell left">
+          <div class="section-title section-tags" v-if="tagNodes(root).length > 0" @click="toggleSection(idx, 'tags')">
+            <el-icon class="collapse-arrow">
+              <CaretBottom v-if="!isCollapsed(idx, 'tags')" />
+              <CaretRight v-else />
+            </el-icon>
+            <span>标签</span>
+          </div>
+          <div v-if="tagNodes(root).length > 0" v-show="!isCollapsed(idx, 'tags')">
+            <div v-for="t in tagNodes(root)" :key="t.id" class="pair-row">
+              <div class="cell left">
               <el-checkbox
                 :disabled="!t.left"
                 :model-value="t.selection === 'left'"
-                @change="(v: boolean) => toggleLeft(t, v)"
+                @change="(v: boolean) => toggleLeftNode(idx, t, v)"
               >
-                <span class="label">{{ displayLabel(t.left) }}</span>
-              </el-checkbox>
-            </div>
-            <div class="cell right">
+                  <span class="label">{{ displayLabel(t.left) }}</span>
+                </el-checkbox>
+              </div>
+              <div class="cell right">
               <el-checkbox
                 :disabled="!t.right"
                 :model-value="t.selection === 'right'"
-                @change="(v: boolean) => toggleRight(t, v)"
+                @change="(v: boolean) => toggleRightNode(idx, t, v)"
               >
-                <span class="label">{{ displayLabel(t.right) }}</span>
-              </el-checkbox>
+                  <span class="label">{{ displayLabel(t.right) }}</span>
+                </el-checkbox>
+              </div>
             </div>
           </div>
-        </div>
 
-        <el-divider />
+          <el-divider />
+        </div>
       </div>
     </div>
 
@@ -274,7 +310,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { CaretBottom, CaretRight } from '@element-plus/icons-vue';
 import { toggleLeft, toggleRight, displayLabel } from '@renderer/utils/diffTree';
 import type { DiffNode, FieldNodeData } from '@renderer/types/diff-model';
@@ -291,15 +327,17 @@ const visible = defineModel<boolean>('visible', { default: false });
 
 const importPairs = ref<ReadonlyArray<Param.ScriptImportResult>>([]);
 const diffRoots = ref<DiffNode[]>([]);
+const collapsedCardMap = ref<Record<number, boolean>>({});
+const cardSelectLeft = ref<Record<number, boolean>>({});
+const cardSelectRight = ref<Record<number, boolean>>({});
 
-const open =async (obj: ReadonlyArray<Param.ScriptImportResult> | Param.ScriptImportResult) => {
+const open = async (obj: ReadonlyArray<Param.ScriptImportResult> | Param.ScriptImportResult) => {
   importPairs.value = Array.isArray(obj) ? obj : [obj];
-  
+
   diffRoots.value = importPairs.value.map(p => buildScriptDiff(p.old, p.new, { prefer: 'right' }));
-  
+
   initSections(importPairs.value.length);
   visible.value = true;
-  
 };
 
 watch(
@@ -321,15 +359,89 @@ function initSections(count: number) {
     m[i] = { basic: false, cmd: false, param: false, cloud: false, tags: false };
   }
   collapsedSectionsMap.value = m;
+  const c: Record<number, boolean> = {};
+  for (let i = 0; i < count; i++) c[i] = false;
+  collapsedCardMap.value = c;
+  const l: Record<number, boolean> = {};
+  const r: Record<number, boolean> = {};
+  for (let i = 0; i < count; i++) { l[i] = false; r[i] = false; }
+  cardSelectLeft.value = l;
+  cardSelectRight.value = r;
 }
 const toggleSection = (idx: number, k: SectionKey) => {
   collapsedSectionsMap.value[idx][k] = !collapsedSectionsMap.value[idx][k];
 };
 const isCollapsed = (idx: number, k: SectionKey): boolean => collapsedSectionsMap.value[idx]?.[k] ?? false;
+const toggleCard = (idx: number) => {
+  collapsedCardMap.value[idx] = !collapsedCardMap.value[idx];
+};
+const isCardCollapsed = (idx: number): boolean => collapsedCardMap.value[idx] ?? false;
+const collapseAllCards = () => {
+  const c: Record<number, boolean> = {};
+  for (let i = 0; i < diffRoots.value.length; i++) c[i] = true;
+  collapsedCardMap.value = c;
+};
+const expandAllCards = () => {
+  const c: Record<number, boolean> = {};
+  for (let i = 0; i < diffRoots.value.length; i++) c[i] = false;
+  collapsedCardMap.value = c;
+};
+
+const applySelect = (root: DiffNode, side: 'left' | 'right') => {
+  for (const node of root.children) {
+    if (side === 'right') {
+      if (node.right) toggleRight(node, true);
+      else if (node.left) toggleLeft(node, true);
+    } else {
+      if (node.left) toggleLeft(node, true);
+      else if (node.right) toggleRight(node, true);
+    }
+  }
+};
+function updateCardSelectState(idx: number) {
+  const root = diffRoots.value[idx];
+  if (!root) return;
+  const allLeft = root.children.every(n => (!n.left && !n.right ? true : n.selection === 'left'));
+  const allRight = root.children.every(n => (!n.left && !n.right ? true : n.selection === 'right'));
+  cardSelectLeft.value[idx] = allLeft;
+  cardSelectRight.value[idx] = allRight;
+  if (allLeft) cardSelectRight.value[idx] = false;
+  if (allRight) cardSelectLeft.value[idx] = false;
+}
+const selectAll = (side: 'left' | 'right') => {
+  for (let i = 0; i < diffRoots.value.length; i++) {
+    const r = diffRoots.value[i];
+    applySelect(r, side);
+    updateCardSelectState(i);
+  }
+};
+const selectCardSide = (idx: number, side: 'left' | 'right', checked: boolean) => {
+  if (!checked) return;
+  const root = diffRoots.value[idx];
+  if (!root) return;
+  applySelect(root, side);
+  if (side === 'left') cardSelectLeft.value[idx] = true;
+  else cardSelectRight.value[idx] = true;
+  if (side === 'left') cardSelectRight.value[idx] = false; else cardSelectLeft.value[idx] = false;
+  updateCardSelectState(idx);
+};
+
+const toggleLeftNode = (idx: number, node: DiffNode, checked: boolean) => {
+  toggleLeft(node, checked);
+  updateCardSelectState(idx);
+};
+const toggleRightNode = (idx: number, node: DiffNode, checked: boolean) => {
+  toggleRight(node, checked);
+  updateCardSelectState(idx);
+};
 
 const getTypeObj = (root: DiffNode, fieldId: string, side: 'left' | 'right') => {
   const json = fieldValue(root, fieldId, side);
-  return TypeParser.parseType(json);
+  try {
+    return TypeParser.parseType(json);
+  } catch {
+    return {};
+  }
 };
 
 function safe(v: unknown): string {
@@ -456,13 +568,25 @@ function buildScriptDiff(
       selection: hasOld && hasNew ? prefer : 'none',
     });
   }
+  let leftForm;
+  let rightForm;
+  try {
+    leftForm = TypeParser.typeChange(TypeParser.parseType(oldData.form_str));
+  } catch {
+    leftForm = {};
+  }
+  try {
+    rightForm = TypeParser.typeChange(TypeParser.parseType(newData.form_str));
+  } catch {
+    rightForm = {};
+  }
   return {
     id: 'script:root',
     type: 'field',
     left: { label: 'root', value: '' },
     right: { label: 'root', value: '' },
-    leftParams: TypeParser.typeChange(TypeParser.parseType(oldData.form_str)),
-    rightParams: TypeParser.typeChange(TypeParser.parseType(newData.form_str)),
+    leftParams: leftForm,
+    rightParams: rightForm,
     children,
     selection: prefer,
   };
@@ -486,6 +610,8 @@ function onToggle(root: DiffNode, id: string, side: 'left' | 'right', checked: b
   if (!node) return;
   if (side === 'left') toggleLeft(node, checked);
   else toggleRight(node, checked);
+  const idx = diffRoots.value.findIndex(r => r === root);
+  if (idx >= 0) updateCardSelectState(idx);
 }
 function cloudParamNodes(root: DiffNode): ReadonlyArray<DiffNode> {
   return root.children.filter(c => c.id.startsWith('cloud_param:'));
@@ -521,17 +647,13 @@ const confirmSelection = async (isCreate = false) => {
         const v = (chosen as FieldNodeData).value;
         const obj = typeof v === 'string' ? JSON.parse(v) : (v as Record<string, unknown>);
         const label = (chosen as FieldNodeData).label;
+        const raw: { key?: unknown; desc?: unknown; type?: unknown; default?: unknown; required?: unknown } = obj;
         const item: Param.CloudParam = {
-          key: typeof (obj as any).key === 'string' ? ((obj as any).key as string) : label,
-          desc: typeof (obj as any).desc === 'string' ? ((obj as any).desc as string) : undefined,
-          type: typeof (obj as any).type === 'string' ? ((obj as any).type as string) : undefined,
-          default:
-            typeof (obj as any).default === 'string'
-              ? ((obj as any).default as string)
-              : typeof v === 'string'
-                ? v
-                : JSON.stringify(obj),
-          required: typeof (obj as any).required === 'boolean' ? ((obj as any).required as boolean) : undefined,
+          key: typeof raw.key === 'string' ? raw.key : label,
+          desc: typeof raw.desc === 'string' ? raw.desc : undefined,
+          type: typeof raw.type === 'string' ? raw.type : undefined,
+          default: typeof raw.default === 'string' ? raw.default : typeof v === 'string' ? v : JSON.stringify(obj),
+          required: typeof raw.required === 'boolean' ? raw.required : undefined,
         };
         cloud_params.push(item);
       } catch {
@@ -598,6 +720,35 @@ defineExpose({ open });
   overflow: auto;
   gap: 8px;
 }
+.dialog-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.script-card {
+  border: 1px solid #e4e7ed;
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: #fff;
+}
+.card-header {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+.script-title.pair-row {
+  padding: 6px 12px;
+  margin-bottom: 6px;
+  background: #f8f9fb;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  .title-label {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #303133;
+  }
+}
 .section-title {
   font-weight: 600;
   margin: 12px 0 4px;
@@ -643,6 +794,7 @@ defineExpose({ open });
 .config-checkbox {
   width: 100%;
 }
+
 .cell.start {
   align-items: start;
 }

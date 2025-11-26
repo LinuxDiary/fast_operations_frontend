@@ -24,7 +24,11 @@
       <div class="create_btn host-actions">
         <div class="left-actions">
           <el-button id="create-host-btn" type="primary" @click="createScriptHandler"> 创建脚本 </el-button>
-          <el-button id="import-host-btn" type="" @click="importScriptHandler"> 导入脚本 </el-button>
+          <el-button id="import-host-btn" type="" @click="importScriptHandler">
+            导入脚本
+            <el-tooltip class="item" effect="dark" content="可以导入单个脚本的json文件或多个脚本的zip文件" placement="top">
+              <el-icon><Warning /></el-icon> </el-tooltip
+          ></el-button>
         </div>
         <div class="right-actions">
           <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange">
@@ -460,12 +464,18 @@ const diffRef = useTemplateRef('diffRef');
 const importCodeSubmit = async (formData: FormData) => {
   // await importTemplate(code)
   const res = await script.import(formData);
-  console.log(res);
   if (Array.isArray(res) && res.length === 0) {
     ElMessage.success('导入脚本成功');
     getData();
   } else {
-    const payload = Array.isArray(res) ? (res as Param.ScriptImportResult[]) : [res as Param.ScriptImportResult];
+    const payload = Array.isArray(res)
+      ? (res as Param.ScriptImportResult[])
+      : (() => {
+          const maybe = res as unknown as { data?: unknown };
+          return Array.isArray(maybe.data)
+            ? (maybe.data as Param.ScriptImportResult[])
+            : [res as Param.ScriptImportResult];
+        })();
     diffRef.value?.open(payload);
   }
   importCodeDialogRef.value?.close();

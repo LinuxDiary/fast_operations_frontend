@@ -6,8 +6,20 @@
 
     <div class="diff-container">
       <div class="pair-row compare-header">
-        <div class="cell left"><span class="side-label">旧</span></div>
-        <div class="cell right"><span class="side-label">新</span></div>
+        <div class="cell left"><span class="side-label">旧</span>
+          <el-checkbox
+            :model-value="headerSelectLeft"
+            @change="(v: boolean) => onSelectAllSide('left', v)"
+            label="全选"
+          />
+        </div>
+        <div class="cell right"><span class="side-label">新</span>
+          <el-checkbox
+            :model-value="headerSelectRight"
+            @change="(v: boolean) => onSelectAllSide('right', v)"
+            label="全选"
+          />
+        </div>
       </div>
       <div class="section-title section-basic" @click="toggleSection('basic')">
         <el-icon class="collapse-arrow">
@@ -369,8 +381,10 @@ const visible = defineModel('visible', {
 const oldProject = ref<ProjectDiffData | null>(null);
 const newProject = ref<ProjectDiffData | null>(null);
 const diffRoot = ref<DiffNode | null>(null);
+const headerSelectLeft = ref<boolean>(false);
+const headerSelectRight = ref<boolean>(false);
 
-const open = async (obj: { oldData: any; newData: any }) => {
+const open = async (obj: { oldData: ProjectDiffData; newData: ProjectDiffData }) => {
   // const [oldRes, newRes] = (await Promise.all([project.detail(obj.old), project.detail(obj.new)])) as [
   //   ProjectDiffData,
   //   ProjectDiffData,
@@ -379,6 +393,7 @@ const open = async (obj: { oldData: any; newData: any }) => {
   console.log('oldProject.value', oldProject.value);
   newProject.value = obj.newData;
   diffRoot.value = buildProjectDiff(obj.oldData, obj.newData, { prefer: 'right' });
+  updateHeaderSelectState();
   visible.value = true;
 };
 
@@ -390,6 +405,50 @@ watch(
     }
   }
 );
+function updateHeaderSelectState(): void {
+  const root = diffRoot.value;
+  if (!root) {
+    headerSelectLeft.value = false;
+    headerSelectRight.value = false;
+    return;
+  }
+  const allLeft = root.children.every(n => (!n.left ? true : n.selection === 'left'));
+  const allRight = root.children.every(n => (!n.right ? true : n.selection === 'right'));
+  headerSelectLeft.value = allLeft;
+  headerSelectRight.value = allRight;
+  if (allLeft) headerSelectRight.value = false;
+  if (allRight) headerSelectLeft.value = false;
+}
+function applySelect(root: DiffNode, side: 'left' | 'right'): void {
+  for (const node of root.children) {
+    if (side === 'right') {
+      if (node.type === 'group') {
+        toggleRight(node, true);
+        for (const s of node.children) if (s.right) toggleRight(s, true);
+      } else if (node.right) {
+        toggleRight(node, true);
+      } else if (node.left) {
+        toggleLeft(node, true);
+      }
+    } else {
+      if (node.type === 'group') {
+        toggleLeft(node, true);
+        for (const s of node.children) if (s.left) toggleLeft(s, true);
+      } else if (node.left) {
+        toggleLeft(node, true);
+      } else if (node.right) {
+        toggleRight(node, true);
+      }
+    }
+  }
+}
+function onSelectAllSide(side: 'left' | 'right', checked: boolean): void {
+  if (!checked) return;
+  const root = diffRoot.value;
+  if (!root) return;
+  applySelect(root, side);
+  updateHeaderSelectState();
+}
 // 名称节点处理
 const nameNode = computed<DiffNode | null>(() => {
   return diffRoot.value?.children.find(c => c.id === 'field:name') ?? null;
@@ -406,10 +465,12 @@ const nameNodeSelection = computed<'left' | 'right' | 'none'>(() => nameNode.val
 const onToggleNameLeft = (checked: boolean): void => {
   if (!nameNode.value) return;
   toggleLeft(nameNode.value, checked);
+  updateHeaderSelectState();
 };
 const onToggleNameRight = (checked: boolean): void => {
   if (!nameNode.value) return;
   toggleRight(nameNode.value, checked);
+  updateHeaderSelectState();
 };
 
 // 描述节点处理
@@ -429,10 +490,12 @@ const descNodeSelection = computed<'left' | 'right' | 'none'>(() => descNode.val
 const onToggleDescLeft = (checked: boolean): void => {
   if (!descNode.value) return;
   toggleLeft(descNode.value, checked);
+  updateHeaderSelectState();
 };
 const onToggleDescRight = (checked: boolean): void => {
   if (!descNode.value) return;
   toggleRight(descNode.value, checked);
+  updateHeaderSelectState();
 };
 const cloudHostNodeLeft = computed<ReadonlyArray<number>>(() => {
   const payload = cloudHostNode.value?.left as FieldNodeData | undefined;
@@ -457,10 +520,12 @@ const cloudHostNode = computed<DiffNode | null>(() => {
 const onToggleCloudHostLeft = (checked: boolean): void => {
   if (!cloudHostNode.value) return;
   toggleLeft(cloudHostNode.value, checked);
+  updateHeaderSelectState();
 };
 const onToggleCloudHostRight = (checked: boolean): void => {
   if (!cloudHostNode.value) return;
   toggleRight(cloudHostNode.value, checked);
+  updateHeaderSelectState();
 };
 
 const serverNodeLeft = computed<ReadonlyArray<number>>(() => {
@@ -486,10 +551,12 @@ const serverNode = computed<DiffNode | null>(() => {
 const onToggleServerLeft = (checked: boolean): void => {
   if (!serverNode.value) return;
   toggleLeft(serverNode.value, checked);
+  updateHeaderSelectState();
 };
 const onToggleServerRight = (checked: boolean): void => {
   if (!serverNode.value) return;
   toggleRight(serverNode.value, checked);
+  updateHeaderSelectState();
 };
 
 // 分组与脚本
@@ -552,6 +619,7 @@ const onToggleGroupLeft = (g: DiffNode, checked: boolean): void => {
   for (const s of g.children) {
     if (s.left) toggleLeft(s, checked);
   }
+  updateHeaderSelectState();
 };
 
 const onToggleGroupRight = (g: DiffNode, checked: boolean): void => {
@@ -559,6 +627,7 @@ const onToggleGroupRight = (g: DiffNode, checked: boolean): void => {
   for (const s of g.children) {
     if (s.right) toggleRight(s, checked);
   }
+  updateHeaderSelectState();
 };
 
 const onToggleScriptLeft = (g: DiffNode, s: DiffNode, checked: boolean): void => {
@@ -569,6 +638,7 @@ const onToggleScriptLeft = (g: DiffNode, s: DiffNode, checked: boolean): void =>
   } else {
     toggleLeft(g, false);
   }
+  updateHeaderSelectState();
 };
 
 const onToggleScriptRight = (g: DiffNode, s: DiffNode, checked: boolean): void => {
@@ -579,6 +649,7 @@ const onToggleScriptRight = (g: DiffNode, s: DiffNode, checked: boolean): void =
   } else {
     toggleRight(g, false);
   }
+  updateHeaderSelectState();
 };
 
 const scriptTitle = (payload: NodePayload | undefined): string => {
@@ -589,9 +660,11 @@ const scriptTitle = (payload: NodePayload | undefined): string => {
 
 const onToggleLeft = (node: DiffNode, checked: boolean): void => {
   toggleLeft(node, checked);
+  updateHeaderSelectState();
 };
 const onToggleRight = (node: DiffNode, checked: boolean): void => {
   toggleRight(node, checked);
+  updateHeaderSelectState();
 };
 
 const displayPayload = (payload: NodePayload | undefined): string => displayLabel(payload);
@@ -780,6 +853,7 @@ defineExpose({
     font-size: 13px;
     font-weight: 600;
     color: #606266;
+    margin-right: 4px;
   }
 }
 .dialog-title {
