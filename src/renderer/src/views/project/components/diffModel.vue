@@ -202,26 +202,29 @@
         </div>
       </div>
       <div v-show="!collapsedSections.config">
-        <div v-for="cfg in configPairs" :key="cfg.id" class="pair-row">
-          <div class="cell left">
-            <el-checkbox
-              :disabled="!cfg.left"
-              :model-value="cfg.selection === 'left'"
-              @change="(val: boolean) => onToggleLeft(cfg, val)"
-              class="config-checkbox"
-            >
-              <DataEditor @click.stop displayModel :model-value="formatConfigLabel(cfg.left)" style="width: 100%" />
-            </el-checkbox>
-          </div>
-          <div class="cell right">
-            <el-checkbox
-              :disabled="!cfg.right"
-              :model-value="cfg.selection === 'right'"
-              @change="(val: boolean) => onToggleRight(cfg, val)"
-              class="config-checkbox"
-            >
-              <DataEditor displayModel :model-value="formatConfigLabel(cfg.right)" style="width: 100%" />
-            </el-checkbox>
+        <div v-for="grp in configGroupPairs" :key="grp.name" class="config-group-block">
+          <div class="config-group-title">分组：{{ grp.name }}</div>
+          <div v-for="cfg in grp.nodes" :key="cfg.id" class="pair-row">
+            <div class="cell left">
+              <el-checkbox
+                :disabled="!cfg.left"
+                :model-value="cfg.selection === 'left'"
+                @change="(val: boolean) => onToggleLeft(cfg, val)"
+                class="config-checkbox"
+              >
+                <DataEditor @click.stop displayModel :model-value="formatConfigForSide(cfg, 'left')" style="width: 100%" />
+              </el-checkbox>
+            </div>
+            <div class="cell right">
+              <el-checkbox
+                :disabled="!cfg.right"
+                :model-value="cfg.selection === 'right'"
+                @change="(val: boolean) => onToggleRight(cfg, val)"
+                class="config-checkbox"
+              >
+                <DataEditor displayModel :model-value="formatConfigForSide(cfg, 'right')" style="width: 100%" />
+              </el-checkbox>
+            </div>
           </div>
         </div>
       </div>
@@ -511,6 +514,24 @@ const resourcePairs = computed<ReadonlyArray<DiffNode>>(() => {
 const configPairs = computed<ReadonlyArray<DiffNode>>(() => {
   return diffRoot.value?.children.filter(c => c.id.startsWith('config:')) ?? [];
 });
+const configGroupPairs = computed<ReadonlyArray<{ name: string; order: number; nodes: ReadonlyArray<DiffNode> }>>(() => {
+  const nodes = diffRoot.value?.children.filter(c => c.id.startsWith('config:')) ?? [];
+  const groupMap = new Map<string, DiffNode[]>();
+  const orderMap = new Map<string, number>();
+  for (const n of nodes) {
+    const key = (n.left ?? n.right) && 'label' in (n.left ?? n.right as any) ? (n.left ?? n.right as FieldNodeData).label : '';
+    const rightItem = lookupParamItem('right', key);
+    const leftItem = lookupParamItem('left', key);
+    const gname = rightItem?.param_group || leftItem?.param_group || '默认分组';
+    const order = typeof (rightItem?.sort ?? leftItem?.sort) === 'number' ? (rightItem?.sort ?? leftItem?.sort) as number : 9999;
+    if (!groupMap.has(gname)) groupMap.set(gname, []);
+    groupMap.get(gname)!.push(n);
+    if (!orderMap.has(gname)) orderMap.set(gname, order);
+  }
+  return Array.from(groupMap.entries())
+    .map(([name, arr]) => ({ name, order: orderMap.get(name) ?? 9999, nodes: arr }))
+    .sort((a, b) => a.order - b.order);
+});
 
 type SectionKey = 'basic' | 'tags' | 'resources' | 'config' | 'groups';
 const collapsedSections = ref<Record<SectionKey, boolean>>({
@@ -617,15 +638,29 @@ const formatResourceLabel = (payload: NodePayload | undefined): string => {
   return `${p.label} -> ${String(p.value)}`;
 };
 
-const formatConfigLabel = (payload: NodePayload | undefined): Record<string, unknown> | undefined => {
+const lookupParamItem = (side: 'left' | 'right', key: string): ConfigParamItem | undefined => {
+  const arr = side === 'left' ? (oldProject.value?.params || []) : (newProject.value?.params || []);
+  return arr.find(x => x.param_key === key);
+};
+
+const formatConfigForSide = (node: DiffNode, side: 'left' | 'right'): Record<string, unknown> | undefined => {
+  const payload = side === 'left' ? node.left : node.right;
   if (!payload || !('label' in payload)) return undefined;
   const p = payload as FieldNodeData;
+  const item = lookupParamItem(side, p.label);
+  let value: unknown;
   try {
-    const obj = JSON.parse(String(p.value)) as Record<string, unknown>;
-    return { [p.label]: obj } as Record<string, unknown>;
+    value = JSON.parse(String(p.value)) as unknown;
   } catch {
-    return { [p.label]: p.value } as Record<string, unknown>;
+    value = p.value as unknown;
   }
+  return {
+    [p.label]: {
+      type: item?.param_type || 'constant',
+      content: value,
+      description: item?.description || '',
+    },
+  } as Record<string, unknown>;
 };
 
 function selectedFieldValue(root: DiffNode, fieldId: string): string {
@@ -650,7 +685,8 @@ function selectedArrayNumbers(root: DiffNode, fieldId: string): ReadonlyArray<nu
 function extractSelectedConfig(root: DiffNode): ReadonlyArray<ConfigParamItem> {
   const out: ConfigParamItem[] = [];
   for (const c of root.children.filter(n => n.id.startsWith('config:'))) {
-    const chosen = c.selection === 'left' ? c.left : c.right;
+    const side: 'left' | 'right' = c.selection === 'left' ? 'left' : c.selection === 'right' ? 'right' : 'left';
+    const chosen = side === 'left' ? c.left : c.right;
     if (!chosen) continue;
     const p = chosen as FieldNodeData;
     let val: unknown;
@@ -659,7 +695,16 @@ function extractSelectedConfig(root: DiffNode): ReadonlyArray<ConfigParamItem> {
     } catch {
       val = p.value as unknown;
     }
-    out.push({ param_key: p.label, param_value: val, security_level: 'NORMAL', sort: 0 });
+    const item = lookupParamItem(side, p.label);
+    out.push({
+      param_key: p.label,
+      param_value: val,
+      param_group: item?.param_group || '',
+      description: item?.description || '',
+      param_type: item?.param_type || 'constant',
+      security_level: item?.security_level || 'NORMAL',
+      sort: typeof item?.sort === 'number' ? (item?.sort as number) : 0,
+    });
   }
   return out;
 }
@@ -816,6 +861,17 @@ defineExpose({
 }
 .section-config {
   background: #eef3ff;
+}
+.config-group-title {
+  font-weight: 600;
+  margin: 8px 0 6px;
+  background: #f5f7fa;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  padding: 6px 10px;
+}
+.config-group-block {
+  margin-bottom: 8px;
 }
 .section-groups {
   background: #f5f3ff;
