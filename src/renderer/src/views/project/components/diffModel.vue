@@ -204,20 +204,52 @@
             </el-checkbox>
           </div>
         </div>
-
-        <div class="section-title section-config" @click="toggleSection('config')">
-          <el-icon class="collapse-arrow">
-            <CaretBottom v-if="!collapsedSections.config" />
-            <CaretRight v-else />
-          </el-icon>
-          <span>配置参数</span>
-        </div>
+      </div>
+      <div class="section-title section-config" @click="toggleSection('config')">
+        <el-icon class="collapse-arrow">
+          <CaretBottom v-if="!collapsedSections.config" />
+          <CaretRight v-else />
+        </el-icon>
+        <span>配置参数</span>
       </div>
       <div v-show="!collapsedSections.config">
-        <div v-for="grp in configGroupPairs" :key="grp.name" class="config-group-block">
-          <div class="config-group-title">分组：{{ grp.name }}</div>
-          <div v-for="cfg in grp.nodes" :key="cfg.id" class="pair-row">
+        <div v-for="grp in configGroupPairs" :key="grp.name" class="group-block">
+          <div class="pair-row group">
             <div class="cell left">
+              <span class="collapse-toggle" @click.stop="toggleConfigGroupCollapse(grp.name)">
+                <el-icon class="collapse-arrow small">
+                  <CaretBottom v-if="!isConfigGroupCollapsed(grp.name)" />
+                  <CaretRight v-else />
+                </el-icon>
+              </span>
+              <el-checkbox
+                :disabled="grp.nodes.every(n => !n.left)"
+                :model-value="isConfigGroupLeftChecked(grp)"
+                :indeterminate="isConfigGroupSideIndeterminate(grp, 'left')"
+                @change="(val: boolean) => onToggleConfigGroupLeft(grp, val)"
+              >
+                <span class="label">分组：{{ grp.name }}</span>
+              </el-checkbox>
+            </div>
+            <div class="cell right">
+              <span class="collapse-toggle" @click.stop="toggleConfigGroupCollapse(grp.name)">
+                <el-icon class="collapse-arrow small">
+                  <CaretBottom v-if="!isConfigGroupCollapsed(grp.name)" />
+                  <CaretRight v-else />
+                </el-icon>
+              </span>
+              <el-checkbox
+                :disabled="grp.nodes.every(n => !n.right)"
+                :model-value="isConfigGroupRightChecked(grp)"
+                :indeterminate="isConfigGroupSideIndeterminate(grp, 'right')"
+                @change="(val: boolean) => onToggleConfigGroupRight(grp, val)"
+              >
+                <span class="label">分组：{{ grp.name }}</span>
+              </el-checkbox>
+            </div>
+          </div>
+          <div v-for="cfg in grp.nodes" :key="cfg.id" class="pair-row script" v-show="!isConfigGroupCollapsed(grp.name)">
+            <div class="cell left start">
               <el-checkbox
                 :disabled="!cfg.left"
                 :model-value="cfg.selection === 'left'"
@@ -227,7 +259,7 @@
                 <DataEditor @click.stop displayModel :model-value="formatConfigForSide(cfg, 'left')" style="width: 100%" />
               </el-checkbox>
             </div>
-            <div class="cell right">
+            <div class="cell right start">
               <el-checkbox
                 :disabled="!cfg.right"
                 :model-value="cfg.selection === 'right'"
@@ -620,9 +652,64 @@ const toggleGroupCollapse = (id: string): void => {
 
 const collapsedScripts = ref<Record<string, boolean>>({});
 const isScriptCollapsed = (id: string): boolean => !!collapsedScripts.value[id];
-const toggleScriptCollapse = (id: string): void => {
-  collapsedScripts.value[id] = !collapsedScripts.value[id];
-};
+  const toggleScriptCollapse = (id: string): void => {
+    collapsedScripts.value[id] = !collapsedScripts.value[id];
+  };
+
+  const collapsedConfigGroups = ref<Record<string, boolean>>({});
+  const isConfigGroupCollapsed = (name: string): boolean => !!collapsedConfigGroups.value[name];
+  const toggleConfigGroupCollapse = (name: string): void => {
+    collapsedConfigGroups.value[name] = !collapsedConfigGroups.value[name];
+  };
+
+  const configGroupSideCounts = (
+    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
+    side: 'left' | 'right'
+  ): { total: number; selected: number } => {
+    const total = grp.nodes.filter(n => (side === 'left' ? !!n.left : !!n.right)).length;
+    const selected = grp.nodes.filter(n => n.selection === side && (side === 'left' ? !!n.left : !!n.right)).length;
+    return { total, selected };
+  };
+
+  const isConfigGroupSideIndeterminate = (
+    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
+    side: 'left' | 'right'
+  ): boolean => {
+    const { total, selected } = configGroupSideCounts(grp, side);
+    return selected > 0 && selected < total;
+  };
+
+  const isConfigGroupLeftChecked = (
+    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> }
+  ): boolean => {
+    const { total, selected } = configGroupSideCounts(grp, 'left');
+    return total > 0 && selected === total;
+  };
+
+  const isConfigGroupRightChecked = (
+    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> }
+  ): boolean => {
+    const { total, selected } = configGroupSideCounts(grp, 'right');
+    return total > 0 && selected === total;
+  };
+
+  const onToggleConfigGroupLeft = (
+    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
+    checked: boolean
+  ): void => {
+    for (const s of grp.nodes) {
+      if (s.left) toggleLeft(s, checked);
+    }
+  };
+
+  const onToggleConfigGroupRight = (
+    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
+    checked: boolean
+  ): void => {
+    for (const s of grp.nodes) {
+      if (s.right) toggleRight(s, checked);
+    }
+  };
 
 const groupSideCounts = (g: DiffNode, side: 'left' | 'right'): { total: number; selected: number } => {
   const total = g.children.filter(s => (side === 'left' ? !!s.left : !!s.right)).length;
