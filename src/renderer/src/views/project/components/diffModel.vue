@@ -339,7 +339,6 @@ import { buildProjectDiff, toggleLeft, toggleRight, displayLabel } from '@render
 import { CaretBottom, CaretRight } from '@element-plus/icons-vue';
 import type {
   ProjectDiffData,
-  ProjectDiffDataConfigItem,
   DiffNode,
   FieldNodeData,
   NodePayload,
@@ -348,6 +347,7 @@ import type {
   GroupNodeData,
   ScriptGroupData,
   ResourceMappingItem,
+  ConfigParamItem,
 } from '@renderer/types/diff-model';
 import DataEditor from '@/components/DataEditor/index.vue';
 import scriptItem from '@/views/templateManagement/components/scriptItem.vue';
@@ -647,19 +647,21 @@ function selectedArrayNumbers(root: DiffNode, fieldId: string): ReadonlyArray<nu
   }
 }
 
-function extractSelectedConfig(root: DiffNode): ReadonlyArray<ProjectDiffDataConfigItem> {
-  const params: Record<string, unknown> = {};
+function extractSelectedConfig(root: DiffNode): ReadonlyArray<ConfigParamItem> {
+  const out: ConfigParamItem[] = [];
   for (const c of root.children.filter(n => n.id.startsWith('config:'))) {
     const chosen = c.selection === 'left' ? c.left : c.right;
     if (!chosen) continue;
     const p = chosen as FieldNodeData;
+    let val: unknown;
     try {
-      params[p.label] = JSON.parse(String(p.value)) as unknown;
+      val = JSON.parse(String(p.value)) as unknown;
     } catch {
-      params[p.label] = p.value as unknown;
+      val = p.value as unknown;
     }
+    out.push({ param_key: p.label, param_value: val, security_level: 'NORMAL', sort: 0 });
   }
-  return Object.keys(params).length > 0 ? [{ params }] : [];
+  return out;
 }
 
 function extractSelectedResources(root: DiffNode): ReadonlyArray<ResourceMappingItem> {
@@ -733,14 +735,14 @@ const confirmSelection = async (isCreate = false): void => {
     .filter((p): p is FieldNodeData => !!p)
     .map(p => p.label);
   const resource_mapping = extractSelectedResources(root);
-  const config = extractSelectedConfig(root);
+  const paramsArr = extractSelectedConfig(root);
   const hosts = selectedArrayNumbers(root, 'field:host');
   const cloud_hosts = selectedArrayNumbers(root, 'field:cloud_host');
   const script_groups = extractSelectedGroups(root);
 
   const output: ProjectDiffData = {
     name: nameVal,
-    config,
+    params: paramsArr,
     hosts,
     cloud_hosts,
     script_groups,

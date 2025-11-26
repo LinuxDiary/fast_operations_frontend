@@ -1,0 +1,65 @@
+config:[
+  {
+    "params": {
+      "a1": {
+        "type": "constant",
+        "content": "a1",
+        "description": "aa",
+        "group": "组一",
+        "groupOrder": 0
+      },
+      "a2": {
+        "type": "constant",
+        "content": "a2",
+        "group": "组一",
+        "groupOrder": 0
+      },
+      "templateId": {
+        "type": "constant",
+        "content": "880d00ad-5486-4d5e-ba16-d045d833788b",
+        "group": "组一",
+        "groupOrder": 0
+      },
+      "templateName": {
+        "type": "constant",
+        "content": "默认账号",
+        "group": "组一",
+        "groupOrder": 0
+      },
+      "b1": {
+        "type": "constant",
+        "content": "b1",
+        "description": "1",
+        "group": "组2",
+        "groupOrder": 1
+      },
+      "b2": {
+        "type": "constant",
+        "content": "b2",
+        "group": "组2",
+        "groupOrder": 1
+      }
+    }
+  }
+]
+
+ "params": [
+    {
+      "param_key": "a1",
+      "param_value": "a1",
+      "param_group": "组一",
+      "description": "aa",
+      "param_type": "constant",
+      "security_level": "NORMAL",
+      "sort": 0
+    },
+    {
+      "param_key": "b1",
+      "param_value": "b1",
+      "param_group": "组2",
+      "description": "1",
+      "param_type": "constant",
+      "security_level": "NORMAL",
+      "sort": 1
+    }
+  ]
