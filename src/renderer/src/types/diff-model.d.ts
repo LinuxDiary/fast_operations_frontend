@@ -36,9 +36,17 @@ export interface ScriptGroupData {
   cloud_hosts_name?: ReadonlyArray<string>;
 }
 
-export interface ProjectDiffDataConfigItem {
-  params: Record<string, unknown>;
+export interface ConfigParamItem {
+  param_key: string;
+  param_value?: unknown;
+  param_group?: string;
+  description?: string;
+  param_type?: string;
+  security_level?: string;
+  sort?: number;
 }
+
+export type ProjectParamsArray = ReadonlyArray<ConfigParamItem>;
 
 export interface ResourceMappingItem {
   id: string | number;
@@ -50,7 +58,7 @@ export interface ResourceMappingItem {
 export interface ProjectDiffData {
   id?: string;
   name: string;
-  config?: ReadonlyArray<ProjectDiffDataConfigItem>;
+  params?: ProjectParamsArray;
   hosts?: ReadonlyArray<number>;
   cloud_hosts?: ReadonlyArray<number>;
   script_groups: ReadonlyArray<ScriptGroupData>;
@@ -155,7 +163,7 @@ export interface ProjectUpdateParams {
   tags?: ReadonlyArray<string>;
   hosts?: ReadonlyArray<number>;
   cloud_hosts?: ReadonlyArray<number>;
-  config: ReadonlyArray<ProjectDiffDataConfigItem>;
+  params: ProjectParamsArray;
   script_groups: ReadonlyArray<ProjectUpdateScriptGroup>;
   resource_mapping?: ReadonlyArray<ResourceMappingItem>;
 }

@@ -283,12 +283,12 @@ const initProjectDetail = async () => {
   try {
     const res = await project.detail(projectId);
     formData.value = res;
-    // formData.value.config=convertToPageFormat(res.config[0].params)
+    // formData.value.config=convertToPageFormat(res.config)
     if (res.script_groups && res.script_groups.length > 0) {
       rightGroup.value = res.script_groups[0];
       currentMenuIndex.value = 0;
     }
-    filedGruopRef.value?.initFieldGroups(res.config[0].params);
+    filedGruopRef.value?.initFieldGroups(res.params);
 
     // initFieldGroups();
 
@@ -312,7 +312,7 @@ const initProjectDetail = async () => {
 //   logStore.initSocket();
 
 //   const res = await project.detail(row.id);
-//   formData.value = { ...res, config: convertToPageFormat(res.config[0].params) };
+//   formData.value = { ...res, config: convertToPageFormat(res.params) };
 //   if (res.script_groups && res.script_groups.length > 0) {
 //     rightGroup.value = res.script_groups[0];
 //     currentMenuIndex.value = 0;

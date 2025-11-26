@@ -15,6 +15,7 @@ import type {
   ScriptGroupData,
   ScriptData,
   ResourceMappingItem,
+  ConfigParamItem,
 } from '@renderer/types/diff-model';
 import fieldGruop from '@renderer/views/project/components/fieldGruop.vue';
 
@@ -57,7 +58,7 @@ const getTemplateDetail = async (id: number) => {
       hosts: res.hosts,
     };
   }
-  fieldGroupRef.value?.initFieldGroups(res.config[0].params);
+  fieldGroupRef.value?.initFieldGroups(res.params);
 
   groupList.value = res.script_groups.map((item: any) => {
     return {
@@ -104,7 +105,7 @@ const getProjectDetail = async (id: number) => {
     cloudHosts: res.cloud_hosts,
     // artifact: res.artifact ? res.artifact : [{ artifact_path: '', scp_remote_path: '' }],
   };
-  fieldGroupRef.value?.initFieldGroups(res.config[0].params);
+  fieldGroupRef.value?.initFieldGroups(res.params);
 
   // const premissionRes =await project.permission({ project_id: id });
   // console.log(premissionRes)
@@ -295,7 +296,7 @@ const handleConfirm = async () => {
   const params = {
     ...formData.value,
     cloud_hosts: formData.value.cloudHosts,
-    config: [{ params: fieldGroupRef.value?.getBackendFormat() }],
+    params: fieldGroupRef.value?.getBackendFormat(),
     script_groups,
   };
   // console.log(params)
@@ -494,7 +495,7 @@ const buildProjectDataForDiff = (params: ProjectUpdateParams): ProjectDiffData =
     tags: formData.value.tags || [],
     hosts: formData.value.hosts || [],
     cloud_hosts: formData.value.cloudHosts || [],
-    config: [{ params: params.config[0]?.params || {} }],
+    params: (params.params as ReadonlyArray<ConfigParamItem>) || [],
     script_groups: buildScriptGroupsForDiffFromUI(),
     resource_mapping: ((params.resource_mapping || []) as ReadonlyArray<ResourceMappingItem>).map(r => ({
       id: r.id,
@@ -518,7 +519,7 @@ const buildProjectBaseForDiff = (): ProjectDiffData => {
   };
   return buildProjectDataForDiff({
     ...baseParams,
-    config: [{ params: fieldGroupRef.value?.getBackendFormat() || {} }],
+    params: (fieldGroupRef.value?.getBackendFormat() || []) as ReadonlyArray<ConfigParamItem>,
   });
 };
 
@@ -559,25 +560,27 @@ const buildEditDiffList = (oldData: ProjectDiffData | null, newData: ProjectDiff
     if (!arrayEqual(oldCloud, newCloud))
       list.push({ name: '云主机', oldList: oldCloud.map(x => String(x)), newList: newCloud.map(x => String(x)) });
 
-    const oldCfg: Record<string, unknown> = oldData.config && oldData.config[0] ? oldData.config[0].params : {};
-    const newCfg: Record<string, unknown> = newData.config && newData.config[0] ? newData.config[0].params : {};
-    const cfgKeys = Array.from(new Set<string>([...Object.keys(oldCfg), ...Object.keys(newCfg)]));
+    const oldCfgArr: ReadonlyArray<ConfigParamItem> = oldData.params || [];
+    const newCfgArr: ReadonlyArray<ConfigParamItem> = newData.params || [];
+    const oldMap = new Map<string, ConfigParamItem>((oldCfgArr || []).map(x => [x.param_key, x]));
+    const newMap = new Map<string, ConfigParamItem>((newCfgArr || []).map(x => [x.param_key, x]));
+    const cfgKeys = new Set<string>([...oldMap.keys(), ...newMap.keys()]);
     const cfgKeyList: { label: string; oldValue: string | number | boolean; newValue: string | number | boolean }[] =
       [];
     for (const k of cfgKeys) {
-      const ov = oldCfg[k];
-      const nv = newCfg[k];
+      const ov = oldMap.get(k)?.param_value as unknown;
+      const nv = newMap.get(k)?.param_value as unknown;
       const os =
         ov === undefined
           ? ''
           : typeof ov === 'string' || typeof ov === 'number' || typeof ov === 'boolean'
-            ? ov
+            ? (ov as string | number | boolean)
             : JSON.stringify(ov);
       const ns =
         nv === undefined
           ? ''
           : typeof nv === 'string' || typeof nv === 'number' || typeof nv === 'boolean'
-            ? nv
+            ? (nv as string | number | boolean)
             : JSON.stringify(nv);
       if (String(os) !== String(ns)) cfgKeyList.push({ label: k, oldValue: os as string, newValue: ns as string });
     }

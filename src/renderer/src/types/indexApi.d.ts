@@ -35,19 +35,19 @@ export namespace Param {
     mapping_target?: string;
     auto_sync?: boolean;
   }
-  interface ConfigParam {
-    type?: string;
-    content?: string;
-    group?: string;
-    groupOrder?: number;
+  interface ParamItem {
+    param_key: string;
+    param_value?: unknown;
+    param_group?: string;
+    description?: string;
+    param_type?: string;
+    security_level?: string;
+    sort?: number;
   }
-
-  interface ConfigItem {
-    params?: Record<string, ConfigParam>;
-  }
+  type ProjectParams = ReadonlyArray<ParamItem>;
   interface createProjectRequest {
     name: string;
-    config?: ConfigItem[];
+    params?: ProjectParams;
     hosts?: number[];
     cloud_hosts?: number[];
     form_str?: string;

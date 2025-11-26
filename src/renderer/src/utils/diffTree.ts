@@ -10,6 +10,8 @@ import type {
   ScriptNodeData,
   NodePayload,
   SelectedDiffResult,
+  ConfigParamItem,
+  ResourceMappingItem,
 } from '@renderer/types/diff-model';
 /*
   Reusable diff builder and selection helpers for project/group/script structures.
@@ -124,20 +126,21 @@ export function buildProjectDiff(
   };
   rootChildren.push(cloudHostNode);
 
-  // Config params (use first config item if present)
-  const oldParams: Record<string, unknown> = oldRes.config && oldRes.config[0]?.params ? oldRes.config[0].params : {};
-  const newParams: Record<string, unknown> = newRes.config && newRes.config[0]?.params ? newRes.config[0].params : {};
-  const cfgKeys = new Set<string>([...Object.keys(oldParams), ...Object.keys(newParams)]);
+  const oldCfgArr: ReadonlyArray<ConfigParamItem> = oldRes.params || [];
+  const newCfgArr: ReadonlyArray<ConfigParamItem> = newRes.params || [];
+  const oldMap = new Map<string, ConfigParamItem>((oldCfgArr || []).map(x => [x.param_key, x]));
+  const newMap = new Map<string, ConfigParamItem>((newCfgArr || []).map(x => [x.param_key, x]));
+  const cfgKeys = new Set<string>([...oldMap.keys(), ...newMap.keys()]);
   for (const key of cfgKeys) {
-    const hasOld = Object.prototype.hasOwnProperty.call(oldParams, key);
-    const hasNew = Object.prototype.hasOwnProperty.call(newParams, key);
+    const o = oldMap.get(key)?.param_value;
+    const n = newMap.get(key)?.param_value;
     const cfgNode: DiffNode = {
       id: `config:${key}`,
       type: 'field',
-      left: hasOld ? { label: key, value: safeString(oldParams[key]) } : undefined,
-      right: hasNew ? { label: key, value: safeString(newParams[key]) } : undefined,
+      left: oldMap.has(key) ? { label: key, value: safeString(o) } : undefined,
+      right: newMap.has(key) ? { label: key, value: safeString(n) } : undefined,
       children: [],
-      selection: hasOld && hasNew ? prefer : 'none',
+      selection: oldMap.has(key) && newMap.has(key) ? prefer : 'none',
     };
     rootChildren.push(cfgNode);
   }
