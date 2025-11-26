@@ -72,7 +72,7 @@ export interface ProjectDiffData {
 export type DiffNodeType = 'project' | 'group' | 'script' | 'field';
 
 export interface ProjectNodeData {
-  id: number;
+  id: number | string;
   name: string;
 }
 
@@ -92,11 +92,7 @@ export interface FieldNodeData {
   label: string;
   value: string | number | boolean;
 }
-export interface ScriptNodeData {
-  label: string;
-  value: string | number | boolean;
-  params: Record<string, unknown>;
-}
+//
 
 export type NodePayload = ProjectNodeData | GroupNodeData | ScriptNodeData | FieldNodeData | ScriptGroupData;
 

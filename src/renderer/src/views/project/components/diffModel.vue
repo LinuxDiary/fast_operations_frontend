@@ -797,13 +797,20 @@ const confirmSelection = async (isCreate = false): void => {
     files: base?.files ?? [],
     resource_mapping,
   };
+  const maybeCfg = (base as unknown as { config?: unknown })?.config;
+  const hasCfg = (() => {
+    if (!maybeCfg) return false;
+    if (Array.isArray(maybeCfg)) return maybeCfg.length > 0;
+    if (typeof maybeCfg === 'object') return Object.keys(maybeCfg as object).length > 0;
+    return true;
+  })();
+  const payload: Record<string, unknown> = hasCfg ? { ...output, config: maybeCfg } : { ...output };
 
   if (isCreate) {
-    await project.create(output as unknown as Param.createProjectRequest);
+    await project.create(payload as unknown as Param.createProjectRequest);
   } else {
-    // output.id = oldProject.value?.id
-    console.log('oldProject.value', oldProject.value);
-    await project.update({ ...output, id: oldProject.value?.id });
+    const upd: Record<string, unknown> = { ...payload, id: oldProject.value?.id ?? '' };
+    await project.update(upd as unknown as Param.updateProjectRequest);
   }
   visible.value = false;
   emit('confirm');
