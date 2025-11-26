@@ -204,36 +204,71 @@
             </el-checkbox>
           </div>
         </div>
-
-        <div class="section-title section-config" @click="toggleSection('config')">
-          <el-icon class="collapse-arrow">
-            <CaretBottom v-if="!collapsedSections.config" />
-            <CaretRight v-else />
-          </el-icon>
-          <span>配置参数</span>
-        </div>
+      </div>
+      <div class="section-title section-config" @click="toggleSection('config')">
+        <el-icon class="collapse-arrow">
+          <CaretBottom v-if="!collapsedSections.config" />
+          <CaretRight v-else />
+        </el-icon>
+        <span>配置参数</span>
       </div>
       <div v-show="!collapsedSections.config">
-        <div v-for="cfg in configPairs" :key="cfg.id" class="pair-row">
-          <div class="cell left">
-            <el-checkbox
-              :disabled="!cfg.left"
-              :model-value="cfg.selection === 'left'"
-              @change="(val: boolean) => onToggleLeft(cfg, val)"
-              class="config-checkbox"
-            >
-              <DataEditor @click.stop displayModel :model-value="formatConfigLabel(cfg.left)" style="width: 100%" />
-            </el-checkbox>
+        <div v-for="grp in configGroupPairs" :key="grp.name" class="group-block">
+          <div class="pair-row group">
+            <div class="cell left">
+              <span class="collapse-toggle" @click.stop="toggleConfigGroupCollapse(grp.name)">
+                <el-icon class="collapse-arrow small">
+                  <CaretBottom v-if="!isConfigGroupCollapsed(grp.name)" />
+                  <CaretRight v-else />
+                </el-icon>
+              </span>
+              <el-checkbox
+                :disabled="grp.nodes.every(n => !n.left)"
+                :model-value="isConfigGroupLeftChecked(grp)"
+                :indeterminate="isConfigGroupSideIndeterminate(grp, 'left')"
+                @change="(val: boolean) => onToggleConfigGroupLeft(grp, val)"
+              >
+                <span class="label">分组：{{ grp.name }}</span>
+              </el-checkbox>
+            </div>
+            <div class="cell right">
+              <span class="collapse-toggle" @click.stop="toggleConfigGroupCollapse(grp.name)">
+                <el-icon class="collapse-arrow small">
+                  <CaretBottom v-if="!isConfigGroupCollapsed(grp.name)" />
+                  <CaretRight v-else />
+                </el-icon>
+              </span>
+              <el-checkbox
+                :disabled="grp.nodes.every(n => !n.right)"
+                :model-value="isConfigGroupRightChecked(grp)"
+                :indeterminate="isConfigGroupSideIndeterminate(grp, 'right')"
+                @change="(val: boolean) => onToggleConfigGroupRight(grp, val)"
+              >
+                <span class="label">分组：{{ grp.name }}</span>
+              </el-checkbox>
+            </div>
           </div>
-          <div class="cell right">
-            <el-checkbox
-              :disabled="!cfg.right"
-              :model-value="cfg.selection === 'right'"
-              @change="(val: boolean) => onToggleRight(cfg, val)"
-              class="config-checkbox"
-            >
-              <DataEditor displayModel :model-value="formatConfigLabel(cfg.right)" style="width: 100%" />
-            </el-checkbox>
+          <div v-for="cfg in grp.nodes" :key="cfg.id" class="pair-row script" v-show="!isConfigGroupCollapsed(grp.name)">
+            <div class="cell left start">
+              <el-checkbox
+                :disabled="!cfg.left"
+                :model-value="cfg.selection === 'left'"
+                @change="(val: boolean) => onToggleLeft(cfg, val)"
+                class="config-checkbox"
+              >
+                <DataEditor @click.stop displayModel :model-value="formatConfigForSide(cfg, 'left')" style="width: 100%" />
+              </el-checkbox>
+            </div>
+            <div class="cell right start">
+              <el-checkbox
+                :disabled="!cfg.right"
+                :model-value="cfg.selection === 'right'"
+                @change="(val: boolean) => onToggleRight(cfg, val)"
+                class="config-checkbox"
+              >
+                <DataEditor displayModel :model-value="formatConfigForSide(cfg, 'right')" style="width: 100%" />
+              </el-checkbox>
+            </div>
           </div>
         </div>
       </div>
@@ -578,6 +613,24 @@ const resourcePairs = computed<ReadonlyArray<DiffNode>>(() => {
 const configPairs = computed<ReadonlyArray<DiffNode>>(() => {
   return diffRoot.value?.children.filter(c => c.id.startsWith('config:')) ?? [];
 });
+const configGroupPairs = computed<ReadonlyArray<{ name: string; order: number; nodes: ReadonlyArray<DiffNode> }>>(() => {
+  const nodes = diffRoot.value?.children.filter(c => c.id.startsWith('config:')) ?? [];
+  const groupMap = new Map<string, DiffNode[]>();
+  const orderMap = new Map<string, number>();
+  for (const n of nodes) {
+    const key = (n.left ?? n.right) && 'label' in (n.left ?? n.right as any) ? (n.left ?? n.right as FieldNodeData).label : '';
+    const rightItem = lookupParamItem('right', key);
+    const leftItem = lookupParamItem('left', key);
+    const gname = rightItem?.param_group || leftItem?.param_group || '默认分组';
+    const order = typeof (rightItem?.sort ?? leftItem?.sort) === 'number' ? (rightItem?.sort ?? leftItem?.sort) as number : 9999;
+    if (!groupMap.has(gname)) groupMap.set(gname, []);
+    groupMap.get(gname)!.push(n);
+    if (!orderMap.has(gname)) orderMap.set(gname, order);
+  }
+  return Array.from(groupMap.entries())
+    .map(([name, arr]) => ({ name, order: orderMap.get(name) ?? 9999, nodes: arr }))
+    .sort((a, b) => a.order - b.order);
+});
 
 type SectionKey = 'basic' | 'tags' | 'resources' | 'config' | 'groups';
 const collapsedSections = ref<Record<SectionKey, boolean>>({
@@ -599,9 +652,64 @@ const toggleGroupCollapse = (id: string): void => {
 
 const collapsedScripts = ref<Record<string, boolean>>({});
 const isScriptCollapsed = (id: string): boolean => !!collapsedScripts.value[id];
-const toggleScriptCollapse = (id: string): void => {
-  collapsedScripts.value[id] = !collapsedScripts.value[id];
-};
+  const toggleScriptCollapse = (id: string): void => {
+    collapsedScripts.value[id] = !collapsedScripts.value[id];
+  };
+
+  const collapsedConfigGroups = ref<Record<string, boolean>>({});
+  const isConfigGroupCollapsed = (name: string): boolean => !!collapsedConfigGroups.value[name];
+  const toggleConfigGroupCollapse = (name: string): void => {
+    collapsedConfigGroups.value[name] = !collapsedConfigGroups.value[name];
+  };
+
+  const configGroupSideCounts = (
+    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
+    side: 'left' | 'right'
+  ): { total: number; selected: number } => {
+    const total = grp.nodes.filter(n => (side === 'left' ? !!n.left : !!n.right)).length;
+    const selected = grp.nodes.filter(n => n.selection === side && (side === 'left' ? !!n.left : !!n.right)).length;
+    return { total, selected };
+  };
+
+  const isConfigGroupSideIndeterminate = (
+    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
+    side: 'left' | 'right'
+  ): boolean => {
+    const { total, selected } = configGroupSideCounts(grp, side);
+    return selected > 0 && selected < total;
+  };
+
+  const isConfigGroupLeftChecked = (
+    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> }
+  ): boolean => {
+    const { total, selected } = configGroupSideCounts(grp, 'left');
+    return total > 0 && selected === total;
+  };
+
+  const isConfigGroupRightChecked = (
+    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> }
+  ): boolean => {
+    const { total, selected } = configGroupSideCounts(grp, 'right');
+    return total > 0 && selected === total;
+  };
+
+  const onToggleConfigGroupLeft = (
+    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
+    checked: boolean
+  ): void => {
+    for (const s of grp.nodes) {
+      if (s.left) toggleLeft(s, checked);
+    }
+  };
+
+  const onToggleConfigGroupRight = (
+    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
+    checked: boolean
+  ): void => {
+    for (const s of grp.nodes) {
+      if (s.right) toggleRight(s, checked);
+    }
+  };
 
 const groupSideCounts = (g: DiffNode, side: 'left' | 'right'): { total: number; selected: number } => {
   const total = g.children.filter(s => (side === 'left' ? !!s.left : !!s.right)).length;
@@ -690,15 +798,29 @@ const formatResourceLabel = (payload: NodePayload | undefined): string => {
   return `${p.label} -> ${String(p.value)}`;
 };
 
-const formatConfigLabel = (payload: NodePayload | undefined): Record<string, unknown> | undefined => {
+const lookupParamItem = (side: 'left' | 'right', key: string): ConfigParamItem | undefined => {
+  const arr = side === 'left' ? (oldProject.value?.params || []) : (newProject.value?.params || []);
+  return arr.find(x => x.param_key === key);
+};
+
+const formatConfigForSide = (node: DiffNode, side: 'left' | 'right'): Record<string, unknown> | undefined => {
+  const payload = side === 'left' ? node.left : node.right;
   if (!payload || !('label' in payload)) return undefined;
   const p = payload as FieldNodeData;
+  const item = lookupParamItem(side, p.label);
+  let value: unknown;
   try {
-    const obj = JSON.parse(String(p.value)) as Record<string, unknown>;
-    return { [p.label]: obj } as Record<string, unknown>;
+    value = JSON.parse(String(p.value)) as unknown;
   } catch {
-    return { [p.label]: p.value } as Record<string, unknown>;
+    value = p.value as unknown;
   }
+  return {
+    [p.label]: {
+      type: item?.param_type || 'constant',
+      content: value,
+      description: item?.description || '',
+    },
+  } as Record<string, unknown>;
 };
 
 function selectedFieldValue(root: DiffNode, fieldId: string): string {
@@ -723,7 +845,8 @@ function selectedArrayNumbers(root: DiffNode, fieldId: string): ReadonlyArray<nu
 function extractSelectedConfig(root: DiffNode): ReadonlyArray<ConfigParamItem> {
   const out: ConfigParamItem[] = [];
   for (const c of root.children.filter(n => n.id.startsWith('config:'))) {
-    const chosen = c.selection === 'left' ? c.left : c.right;
+    const side: 'left' | 'right' = c.selection === 'left' ? 'left' : c.selection === 'right' ? 'right' : 'left';
+    const chosen = side === 'left' ? c.left : c.right;
     if (!chosen) continue;
     const p = chosen as FieldNodeData;
     let val: unknown;
@@ -732,7 +855,16 @@ function extractSelectedConfig(root: DiffNode): ReadonlyArray<ConfigParamItem> {
     } catch {
       val = p.value as unknown;
     }
-    out.push({ param_key: p.label, param_value: val, security_level: 'NORMAL', sort: 0 });
+    const item = lookupParamItem(side, p.label);
+    out.push({
+      param_key: p.label,
+      param_value: val,
+      param_group: item?.param_group || '',
+      description: item?.description || '',
+      param_type: item?.param_type || 'constant',
+      security_level: item?.security_level || 'NORMAL',
+      sort: typeof item?.sort === 'number' ? (item?.sort as number) : 0,
+    });
   }
   return out;
 }
@@ -825,13 +957,20 @@ const confirmSelection = async (isCreate = false): void => {
     files: base?.files ?? [],
     resource_mapping,
   };
+  const maybeCfg = (base as unknown as { config?: unknown })?.config;
+  const hasCfg = (() => {
+    if (!maybeCfg) return false;
+    if (Array.isArray(maybeCfg)) return maybeCfg.length > 0;
+    if (typeof maybeCfg === 'object') return Object.keys(maybeCfg as object).length > 0;
+    return true;
+  })();
+  const payload: Record<string, unknown> = hasCfg ? { ...output, config: maybeCfg } : { ...output };
 
   if (isCreate) {
-    await project.create(output as unknown as Param.createProjectRequest);
+    await project.create(payload as unknown as Param.createProjectRequest);
   } else {
-    // output.id = oldProject.value?.id
-    console.log('oldProject.value', oldProject.value);
-    await project.update({ ...output, id: oldProject.value?.id });
+    const upd: Record<string, unknown> = { ...payload, id: oldProject.value?.id ?? '' };
+    await project.update(upd as unknown as Param.updateProjectRequest);
   }
   visible.value = false;
   emit('confirm');
@@ -890,6 +1029,17 @@ defineExpose({
 }
 .section-config {
   background: #eef3ff;
+}
+.config-group-title {
+  font-weight: 600;
+  margin: 8px 0 6px;
+  background: #f5f7fa;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  padding: 6px 10px;
+}
+.config-group-block {
+  margin-bottom: 8px;
 }
 .section-groups {
   background: #f5f3ff;

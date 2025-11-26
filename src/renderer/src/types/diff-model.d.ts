@@ -72,7 +72,7 @@ export interface ProjectDiffData {
 export type DiffNodeType = 'project' | 'group' | 'script' | 'field';
 
 export interface ProjectNodeData {
-  id: number;
+  id: number | string;
   name: string;
 }
 
