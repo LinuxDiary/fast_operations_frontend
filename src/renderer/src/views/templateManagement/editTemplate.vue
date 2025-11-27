@@ -321,14 +321,15 @@ const handleConfirm = async () => {
         resource_mapping: resource_mapping,
       });
       if (isEdit.value) {
-        const oldData = originalProjectParams.value;
-        const newData = buildProjectDataForDiff(params);
-        editDiffList.value = buildEditDiffList(oldData, newData);
-        if (editDiffList.value.length > 0) {
-          pendingUpdateParams.value = params;
-          confirmDialogVisible.value = true;
-          return;
-        }
+        // 先注释
+        // const oldData = originalProjectParams.value;
+        // const newData = buildProjectDataForDiff(params);
+        // editDiffList.value = buildEditDiffList(oldData, newData);
+        // if (editDiffList.value.length > 0) {
+        //   pendingUpdateParams.value = params;
+        //   confirmDialogVisible.value = true;
+        //   return;
+        // }
         await project.update(params);
         ElMessage.success('项目更新成功');
       } else {
