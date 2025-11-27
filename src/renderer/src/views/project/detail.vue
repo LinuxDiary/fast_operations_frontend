@@ -37,7 +37,15 @@
       </div>
     </el-card>
     <div class="tabel-bottom">
-      <el-card header="项目参数配置">
+      <el-card>
+        <template #header>
+          <div style="display: flex; justify-content: space-between; align-items: center">
+            <span>项目参数配置</span>
+            <el-button type="primary" size="small" :loading="submitLoading" @click="handleConfirmParams"
+              >确定</el-button
+            >
+          </div>
+        </template>
         <filedGruop ref="filedGruopRef" />
       </el-card>
       <el-card header="项目执行按钮">
@@ -130,7 +138,7 @@
                     </el-form>
                   </template>
                   <template #reference>
-                    <el-button-group style="margin-bottom: 8px; margin-left: 10px">
+                    <el-button-group style="margin-bottom: 12px; margin-left: 12px">
                       <el-button
                         :loading="loadingButtion === item.id"
                         size="large"
@@ -184,6 +192,7 @@ import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/ind
 import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
 import { windowCommunication } from '@/utils/windowCommunication';
 import filedGruop from '@renderer/views/project/components/fieldGruop.vue';
+import type { Param } from '@/types/indexApi';
 // 定义Props
 interface Props {
   projectId?: string;
@@ -296,6 +305,51 @@ const initProjectDetail = async () => {
   } catch (error) {
     console.error('获取项目详情失败:', error);
     ElMessage.error('获取项目详情失败');
+  }
+};
+
+const submitLoading = ref(false);
+const handleConfirmParams = async () => {
+  if (submitLoading.value) return;
+  const id = Number(formData.value?.id);
+  if (!id) {
+    ElMessage.error('项目ID缺失');
+    return;
+  }
+  const raw = filedGruopRef.value?.getBackendFormat() ?? [];
+  if (raw.length === 0) {
+    ElMessage.warning('请配置项目参数');
+    return;
+  }
+  try {
+    submitLoading.value = true;
+
+    const params: Param.projectParam[] = raw.map(
+      (item: {
+        param_key: string;
+        param_value: unknown;
+        param_group: string;
+        description?: string;
+        param_type?: string;
+        security_level: string;
+        sort: number;
+      }) => ({
+        param_key: item.param_key,
+        param_value: typeof item.param_value === 'string' ? item.param_value : JSON.stringify(item.param_value),
+        param_group: item.param_group,
+        description: typeof item.description === 'string' ? item.description : undefined,
+        param_type: item.param_type,
+        security_level: item.security_level,
+        sort: item.sort,
+      })
+    );
+    await project.setProjectParams({ project_id: id, params });
+    ElMessage.success('参数已保存');
+    await initProjectDetail();
+  } catch (error) {
+    ElMessage.error('保存失败');
+  } finally {
+    submitLoading.value = false;
   }
 };
 

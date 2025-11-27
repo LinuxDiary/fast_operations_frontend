@@ -579,6 +579,10 @@ export const project = {
   permission: (data: Param.permissionProjectReq): Promise<any> => {
     return request.post('/project/permissions', data);
   },
+  // 设置项目的自定义参数
+  setProjectParams: (data: Param.setProjectParamsReq): Promise<any> => {
+    return request.post('/project/setProjectParams', data);
+  },
 };
 export const cronJob = {
   getList: (data: Param.cronJobGetListReq): Promise<any> => {
@@ -590,8 +594,8 @@ export const cronJob = {
   update: (data: Param.updateCronJobReq): Promise<any> => {
     return request.post(`/schedule-tasks/update/${data.schedule_id}`, data);
   },
-  delete: (data: string | number): Promise<any> => {
-    return request.post('/schedule-tasks/delete/' + data);
+  delete: (data: { ids: string[] | number[] }): Promise<any> => {
+    return request.post('/schedule-tasks/delete', data);
   },
   detail: (data: string | number): Promise<any> => {
     return request.post('/schedule-tasks/detail/' + data);
