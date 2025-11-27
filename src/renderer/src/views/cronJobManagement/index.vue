@@ -41,9 +41,15 @@
 
       <!-- 操作按钮区域 -->
       <div class="create_btn cron-job-actions">
-        <el-button id="create-cron-job-btn" type="primary" @click="createCronJobHandler" style="text-align: right">
-          创建定时任务
-        </el-button>
+        <div class="left-actions">
+          <el-button id="create-cron-job-btn" type="primary" @click="createCronJobHandler">创建定时任务</el-button>
+        </div>
+        <div class="right-actions">
+          <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAllChange">全选</el-checkbox>
+          <el-button type="danger" :disabled="selectedIds.length === 0" @click="handleBatchDelete">
+            批量删除 ({{ selectedIds.length }})
+          </el-button>
+        </div>
       </div>
 
       <!-- 任务列表 -->
@@ -52,11 +58,13 @@
           height="calc(100vh - 350px)"
           :data="listData"
           ref="tableRef"
-          row-key="id"
+          row-key="schedule_id"
           v-loading="tableLoading"
           class="cron-job-table"
           @cell-dblclick="viewCronJobHandler"
+          @selection-change="handleSelectionChange"
         >
+          <el-table-column type="selection" width="55"></el-table-column>
           <el-table-column prop="task_name" label="任务名称" width="200" show-overflow-tooltip>
             <template #default="{ row }">
               <span class="job-name">{{ row.task_name }}</span>
@@ -150,7 +158,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue';
+import { ref, onMounted, reactive, computed } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import TagSelector from '@/components/TagSelector/index.vue';
 import tooltipEasyTime from '@/components/tooltipEasyTime/index.vue';
@@ -175,7 +183,19 @@ const pagination = reactive({
 });
 
 // 表格数据
-const listData = ref<any[]>([]);
+interface CronJobItem {
+  schedule_id: string | number;
+  task_name: string;
+  description?: string;
+  schedule_config?: string;
+  type?: string;
+  tags?: string[];
+  enabled?: boolean;
+  lastExecutedAt?: number | string;
+  nextExecuteAt?: number | string;
+  status?: string;
+}
+const listData = ref<CronJobItem[]>([]);
 const tableLoading = ref(false);
 const tableRef = ref();
 
@@ -235,7 +255,7 @@ const handleSizeChange = (val: number) => {
   pagination.page = 1;
   getCronJobList();
 };
-const handleStatusChange = async (row: any) => {
+const handleStatusChange = async (row: CronJobItem) => {
   try {
     if (row.enabled) {
       await cronJob.enable(row.schedule_id);
@@ -270,7 +290,12 @@ const viewCronJobHandler = (row: any) => {
 };
 
 // 删除定时任务
-const deleteCronJobHandler = (row: any) => {
+const normalizeIds = (ids: Array<string | number>): string[] | number[] => {
+  const allNumber = ids.every(id => typeof id === 'number');
+  return allNumber ? (ids as number[]) : ids.map(id => String(id));
+};
+
+const deleteCronJobHandler = (row: CronJobItem) => {
   ElMessageBox.confirm(`确定要删除定时任务 "${row.task_name}" 吗？`, '删除确认', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -278,7 +303,7 @@ const deleteCronJobHandler = (row: any) => {
   })
     .then(async () => {
       try {
-        await cronJob.delete(row.schedule_id);
+        await cronJob.delete({ids:normalizeIds([row.schedule_id])});
         ElMessage.success('删除成功');
         getCronJobList();
       } catch (error) {
@@ -291,37 +316,62 @@ const deleteCronJobHandler = (row: any) => {
     });
 };
 
-// 获取任务类型标签类型
-const getTypeTagType = (type: string) => {
-  const typeMap: Record<string, string> = {
-    script: 'primary',
-    template: 'success',
-    api: 'warning',
-  };
-  return typeMap[type] || 'info';
+const selectedIds = ref<Array<string | number>>([]);
+const selectedJobs = ref<CronJobItem[]>([]);
+const isAllSelected = computed({
+  get() {
+    return listData.value.length > 0 && selectedIds.value.length === listData.value.length;
+  },
+  set(value: boolean) {
+    if (value) {
+      selectedIds.value = listData.value.map(item => item.schedule_id);
+      selectedJobs.value = [...listData.value];
+      tableRef.value?.toggleAllSelection();
+    } else {
+      selectedIds.value = [];
+      selectedJobs.value = [];
+      tableRef.value?.clearSelection();
+    }
+  },
+});
+const isIndeterminate = computed(() => {
+  return selectedIds.value.length > 0 && selectedIds.value.length < listData.value.length;
+});
+const handleSelectionChange = (selection: CronJobItem[]) => {
+  selectedJobs.value = selection;
+  selectedIds.value = selection.map(item => item.schedule_id);
+};
+const handleSelectAllChange = (value: boolean) => {
+  isAllSelected.value = value;
+};
+const handleBatchDelete = async () => {
+  if (selectedIds.value.length === 0) {
+    ElMessage.warning('请先选择要删除的定时任务');
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm(`确定要删除选中的 ${selectedIds.value.length} 个定时任务吗？`, '批量删除确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+
+    const ids = normalizeIds(selectedIds.value);
+    await cronJob.delete({ids});
+
+    ElMessage.success(`成功删除 ${selectedIds.value.length} 个定时任务`);
+
+    selectedIds.value = [];
+    selectedJobs.value = [];
+    getCronJobList();
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('批量删除失败，请重试');
+    }
+  }
 };
 
-// 获取任务类型标签文本
-const getTypeLabel = (type: string) => {
-  const labelMap: Record<string, string> = {
-    script: '脚本任务',
-    template: '模板任务',
-    api: 'API任务',
-  };
-  return labelMap[type] || type;
-};
-
-// 获取状态标签类型
-const getStatusTagType = (status: string) => {
-  const statusMap: Record<string, string> = {
-    pending: 'info',
-    running: 'warning',
-    success: 'success',
-    failed: 'danger',
-    disabled: 'info',
-  };
-  return statusMap[status] || 'info';
-};
 
 // 组件挂载时获取数据
 onMounted(() => {
@@ -342,6 +392,19 @@ onMounted(() => {
   .cron-job-actions {
     margin-bottom: 20px;
     text-align: left;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    .left-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .right-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
   }
 
   .cron-job-table {

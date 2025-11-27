@@ -799,6 +799,20 @@ export namespace Param {
     project_id: number;
     uid?: number[];
   }
+  // 设置项目自定义参数
+  interface projectParam {
+    param_key: string;
+    param_value?: string;
+    param_group: string;
+    description?: string;
+    param_type?: string;
+    security_level?: string;
+    sort?: number;
+  }
+  interface setProjectParamsReq {
+    project_id: number;
+    params: projectParam[];
+  }
 
   interface ProjectPermission {
     uid: string;
