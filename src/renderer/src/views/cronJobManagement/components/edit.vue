@@ -4,6 +4,7 @@
     :title="isEdit ? '编辑定时任务' : '创建定时任务'"
     size="100%"
     class="cron-job-edit-drawer"
+    @closed="handleDrawerClosed"
   >
     <el-row v-loading="editLoading">
       <el-col :span="12">
@@ -273,22 +274,22 @@ const formRef = ref();
 
 const emit = defineEmits(['callback']);
 
-// 表单数据
-const formData = reactive({
+const defaultFormData = {
   id: '',
   task_name: '',
   description: '',
   schedule_type: 'cron',
   schedule_config: '',
   enabled: true,
-  tags: [],
+  tags: [] as string[],
   template_id: '',
-  host_ids: [],
-  timeout: 0,
+  host_ids: [] as Array<string | number>,
+  timeout: 300,
   retry_count: 3,
   notify_on_failure: true,
   type: 'script',
-});
+};
+const formData = reactive({ ...defaultFormData });
 
 // 表单验证规则
 const formRules = {
@@ -373,21 +374,7 @@ const open = async (row?: any) => {
     }
   } else {
     // 创建模式
-    Object.assign(formData, {
-      id: '',
-      name: '',
-      description: '',
-      type: 'script',
-      cron_expression: '',
-      enabled: true,
-      tags: [],
-      script_id: '',
-      template_id: '',
-      host_ids: [],
-      timeout: 300,
-      retry_count: 3,
-      notify_on_failure: true,
-    });
+    Object.assign(formData, defaultFormData);
     scriptList.value.push({
       script_id: '',
       form_str: '',
@@ -431,6 +418,13 @@ const handleConfirm = async () => {
   } finally {
     loading.value = false;
   }
+};
+const handleDrawerClosed = () => {
+  Object.assign(formData, defaultFormData);
+  scriptList.value = [];
+  selectedIndex.value = -1;
+  showCronHelper.value = false;
+  formRef.value?.clearValidate?.();
 };
 
 const scriptList = ref<any>([]);
