@@ -594,8 +594,8 @@ export const cronJob = {
   update: (data: Param.updateCronJobReq): Promise<any> => {
     return request.post(`/schedule-tasks/update/${data.schedule_id}`, data);
   },
-  delete: (data: string | number): Promise<any> => {
-    return request.post('/schedule-tasks/delete/' + data);
+  delete: (data: { ids: string[] | number[] }): Promise<any> => {
+    return request.post('/schedule-tasks/delete', data);
   },
   detail: (data: string | number): Promise<any> => {
     return request.post('/schedule-tasks/detail/' + data);

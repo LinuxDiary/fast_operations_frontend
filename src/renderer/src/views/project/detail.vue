@@ -311,14 +311,19 @@ const initProjectDetail = async () => {
 const submitLoading = ref(false);
 const handleConfirmParams = async () => {
   if (submitLoading.value) return;
+  const id = Number(formData.value?.id);
+  if (!id) {
+    ElMessage.error('项目ID缺失');
+    return;
+  }
+  const raw = filedGruopRef.value?.getBackendFormat() ?? [];
+  if (raw.length === 0) {
+    ElMessage.warning('请配置项目参数');
+    return;
+  }
   try {
     submitLoading.value = true;
-    const id = Number(formData.value?.id);
-    if (!id) {
-      ElMessage.error('项目ID缺失');
-      return;
-    }
-    const raw = filedGruopRef.value?.getBackendFormat() ?? [];
+
     const params: Param.projectParam[] = raw.map(
       (item: {
         param_key: string;
