@@ -235,6 +235,8 @@ class TypeParser {
               customData[prop.key] = this.typeChange({ type: prop.type });
             });
             return customData;
+          } else if (customConfig.type === 'switch') {
+            return customConfig.default;
           }
         } catch (error) {
           // 解析失败时返回空对象

@@ -65,6 +65,7 @@ const open = async (config?: string) => {
     try {
       const parsedTypeObj = TypeParser.parseType(config);
       const initialFormData = TypeParser.typeChange(parsedTypeObj);
+      console.log('parsedTypeObj', parsedTypeObj,initialFormData);
       typeObj.value = parsedTypeObj;
       formData.value = initialFormData;
     } catch (error) {

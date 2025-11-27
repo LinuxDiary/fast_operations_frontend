@@ -160,7 +160,7 @@ interface LogData {
 
 // 窗口间通信消息类型
 interface LogWindowMessage {
-  type: 'LOG_UPDATE' | 'LOG_COMPLETE' | 'LOG_DELETED' | 'LOAD_HISTORY' | 'CLEAR_ALL';
+  type: 'LOG_UPDATE' | 'LOG_COMPLETE' | 'LOG_DELETED' | 'LOAD_HISTORY' | 'CLEAR_ALL' | 'LOG_SWITCH';
   data?: LogData | { log_id: string } | { logIds: string[] };
 }
 
@@ -394,6 +394,11 @@ const handleWindowMessage = (message: LogWindowMessage) => {
       }
       break;
 
+    case 'LOG_SWITCH':
+      if (message.data && 'log_id' in message.data) {
+        currentLogId.value = (message.data as { log_id: string }).log_id;
+      }
+      break;
     case 'CLEAR_ALL':
       clearAllLogData();
       break;

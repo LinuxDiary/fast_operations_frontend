@@ -938,3 +938,11 @@ export const cfRules = {
     return request.post('/cloudflare/waf/rule/delete', data);
   },
 };
+
+//工作流
+export const workflows = {
+  // 搜索工作流运行记录
+  searchRuns: (data: Param.workflowsSearchRunsReq): Promise<Param.workflowsSearchRunsResp> => {
+    return request.post('/workflows/runs/search', data);
+  },
+};

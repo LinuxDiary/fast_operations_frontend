@@ -52,7 +52,7 @@
       <h4 class="section-title">默认值</h4>
       <div class="config-item full-width">
         <template v-if="params.type === 'switch'">
-          <el-switch v-model="params.default" />
+          <el-switch v-model="params.default"  active-value="true" inactive-value="false" />
         </template>
         <template v-else-if="params.type === 'number'">
           <el-input-number v-model="params.default" style="width: 100%" />

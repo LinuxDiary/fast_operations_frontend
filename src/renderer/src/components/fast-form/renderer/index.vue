@@ -250,7 +250,7 @@ watch(
       model.value = {};
     } else if (!isJsonSchema.value && model.value === undefined) {
       const field = newFields[0];
-
+      console.log('field', field);
       // 优先使用字段配置中的默认值
       if (field.default !== undefined) {
         model.value = field.default;

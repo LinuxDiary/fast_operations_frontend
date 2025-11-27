@@ -1,38 +1,56 @@
 <template>
   <div class="table-warp">
-    <el-card >
+    <el-card>
       <div class="tabel-top">
         <div class="top-left">
-          <el-form label-suffix="：">
-            <el-form-item label="项目状态">
-              {{ formData.status }}
-            </el-form-item>
-            <el-form-item label="启动时间">
-              {{ formData.start_time || '-' }}
-            </el-form-item>
-            <el-form-item label="结束时间">
-              {{ formData.end_time || '-' }}
-            </el-form-item>
-          </el-form>
+          <div class="workflow-runs">
+            <template v-if="workflowRuns.length > 0">
+              <div v-for="run in workflowRuns" :key="run.runId" class="run-card">
+                <div class="run-header">
+                  <div class="left">
+                    <el-icon class="status" :class="wfStatusClass(run.status)">
+                      <component :is="wfStatusIcon(run.status)" />
+                    </el-icon>
+                    <el-link @click="handleWorkflowClick(run)">
+                      <span class="run-title">名称：{{ run.runName }}</span>
+                    </el-link>
+                    <el-tag size="small">{{ run.status }}</el-tag>
+                  </div>
+                  <div class="right">
+                    <span class="meta">创建：{{ formatTime(run.createdAt) }}</span>
+                    <span class="meta">更新：{{ formatTime(run.updatedAt) }}</span>
+                    <span class="meta">完成：{{ run.completedSteps }}/{{ run.totalSteps }}</span>
+                    <span class="meta error">失败：{{ run.failedSteps }}</span>
+                  </div>
+                </div>
+                <div class="steps-flow">
+                  <template v-for="(step, sidx) in run.steps" :key="step.stepId">
+                    <div class="flow-node">
+                      <div class="node-header">
+                        {{ step.stepName }}
+                      </div>
+
+                      <div class="node-content">
+                        <el-icon class="status" :class="wfStatusClass(step.status)">
+                          <component :is="wfStatusIcon(step.status)" />
+                        </el-icon>
+                        <span class="node-label">{{ step.stepId }}</span>
+                        <el-tooltip v-if="step.error" :content="`错误：${step.error}`" placement="top">
+                          <el-icon class="action"><Warning /></el-icon>
+                        </el-tooltip>
+                      </div>
+                    </div>
+                    <div v-if="sidx < run.steps.length - 1" class="flow-connector"></div>
+                  </template>
+                </div>
+              </div>
+            </template>
+            <el-empty v-else description="暂无运行任务" />
+          </div>
         </div>
         <div class="top-right">
           <el-button type="primary" @click="handleLogClick">执行日志</el-button>
-          <el-form-item label="当前正在执行任务："></el-form-item>
-          <div class="pipeline-flow" v-if="false">
-            <template v-for="(node, idx) in pipelineNodes" :key="node.id">
-              <div class="flow-node">
-                <div class="node-header">{{ node.name }}</div>
-                <div class="node-content">
-                  <el-icon class="status" :class="statusClass(node.status)">
-                    <component :is="statusIcon(node.status)" />
-                  </el-icon>
-                  <span class="node-label">{{ node.name }}</span>
-                  <el-icon size="18" class="action"><Refresh /></el-icon>
-                </div>
-              </div>
-              <div v-if="idx < pipelineNodes.length - 1" class="flow-connector"></div>
-            </template>
-          </div>
+          <!-- <el-form-item label="当前正在执行任务："></el-form-item> -->
         </div>
       </div>
     </el-card>
@@ -171,7 +189,7 @@
   <!-- <LogDrawer /> -->
 </template>
 <script setup lang="ts">
-import { getCommandLogs, getServerList, project, runProject } from '@/api';
+import { getCommandLogs, getServerList, project, runProject, workflows } from '@/api';
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import { useRoute } from 'vue-router';
@@ -184,6 +202,7 @@ import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/ind
 import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
 import { windowCommunication } from '@/utils/windowCommunication';
 import filedGruop from '@renderer/views/project/components/fieldGruop.vue';
+import type { Param } from '@renderer/types/indexApi';
 // 定义Props
 interface Props {
   projectId?: string;
@@ -238,27 +257,31 @@ const windowManagerStore = useWindowManagerStore();
 const formData = ref<any>({});
 const drawer = ref(false);
 const filedGruopRef = useTemplateRef('filedGruopRef');
-const pipelineNodes = ref<Array<{ id: string; name: string; status: Business.WorkflowStepExecution['status'] }>>([
-  { id: 'build', name: 'build', status: 'completed' },
-  { id: 'build', name: 'build', status: 'completed' },
-  { id: 'release', name: 'release', status: 'running' },
-]);
-const statusIcon = (s: Business.WorkflowStepExecution['status']): string => {
-  if (s === 'completed') return 'CircleCheckFilled';
-  if (s === 'running') return 'Loading';
-  if (s === 'failed') return 'CircleCloseFilled';
-  if (s === 'pending') return 'Clock';
-  if (s === 'skipped') return 'Minus';
-  return 'CloseBold';
+type WorkflowRun = Param.workflowsSearchRunsResp['runs'][number];
+type WorkflowStep = WorkflowRun['steps'][number];
+const workflowRuns = ref<ReadonlyArray<WorkflowRun>>([]);
+const statusIcon = (s: string): string => {
+  const v = String(s).toLowerCase();
+  if (v === 'success') return 'CircleCheckFilled';
+  if (v === 'running') return 'Loading';
+  if (v === 'failed') return 'CircleCloseFilled';
+  if (v === 'pending') return 'Clock';
+  if (v === 'cancelled') return 'CloseBold';
+  if (v === 'skipped') return 'Minus';
+  return 'Minus';
 };
-const statusClass = (s: Business.WorkflowStepExecution['status']): string => {
-  if (s === 'completed') return 'success';
-  if (s === 'running') return 'running';
-  if (s === 'failed') return 'error';
-  if (s === 'pending') return 'pending';
-  if (s === 'skipped') return 'skipped';
+const statusClass = (s: string): string => {
+  const v = String(s).toLowerCase();
+  if (v === 'success') return 'success';
+  if (v === 'running') return 'running';
+  if (v === 'failed') return 'error';
+  if (v === 'pending') return 'pending';
+  if (v === 'cancelled') return 'cancelled';
+  if (v === 'skipped') return 'skipped';
   return 'cancelled';
 };
+const wfStatusIcon = (s: WorkflowStep['status'] | WorkflowRun['status']): string => statusIcon(String(s));
+const wfStatusClass = (s: WorkflowStep['status'] | WorkflowRun['status']): string => statusClass(String(s));
 // 获取项目ID的函数
 const getProjectId = (): string => {
   // 优先使用props中的projectId
@@ -271,17 +294,17 @@ const getProjectId = (): string => {
   }
   return '';
 };
-
+const project_id = ref('');
 // 初始化项目详情
 const initProjectDetail = async () => {
-  const projectId = getProjectId();
-  if (!projectId) {
+  project_id.value = getProjectId();
+  if (!project_id.value) {
     ElMessage.error('项目ID不能为空');
     return;
   }
 
   try {
-    const res = await project.detail(projectId);
+    const res = await project.detail(project_id.value);
     formData.value = res;
     // formData.value.config=convertToPageFormat(res.config)
     if (res.script_groups && res.script_groups.length > 0) {
@@ -289,6 +312,8 @@ const initProjectDetail = async () => {
       currentMenuIndex.value = 0;
     }
     filedGruopRef.value?.initFieldGroups(res.params);
+
+    await initWorkflowRuns();
 
     // initFieldGroups();
 
@@ -298,7 +323,40 @@ const initProjectDetail = async () => {
     ElMessage.error('获取项目详情失败');
   }
 };
+const initWorkflowRuns = async () => {
+  if (!project_id.value) {
+    ElMessage.error('项目ID不能为空');
+    return;
+  }
 
+  try {
+    const runsResp = await workflows.searchRuns({
+      projectId: Number(project_id.value),
+    });
+    workflowRuns.value = runsResp?.runs ?? [];
+    console.log('workflow runs', runsResp);
+  } catch (error) {
+    console.error('获取工作流运行记录失败:', error);
+    ElMessage.error('获取工作流运行记录失败');
+  }
+};
+const handleWorkflowClick = (run: WorkflowRun) => {
+  console.log('点击了运行:', run);
+  // 切换到当前日志标签页
+
+  // 打开日志独立窗口
+  windowManagerStore.openDetailWindow({
+    windowId: `log-window`,
+    component: 'log-window',
+    title: `操作日志 - ${run.runName}`,
+    params: {
+      logId: run.runId,
+    },
+  });
+
+  logStore.switchToLog(run.runId);
+  // 这里可以添加点击运行后的逻辑，比如展开详情、滚动到位置等
+};
 // // 兼容原有的open方法
 // const open = async (row: any) => {
 //   rightGroup.value = undefined;
@@ -447,7 +505,6 @@ const buttonList = computed(() => {
 const hostId = ref<any>([]);
 const loadingButtion = ref<any>(false);
 const handleButtonClick = async (type: string, item?: any) => {
-  console.log(item, rightGroup.value);
   // return
   // if (!hostId.value) {
   //     ElMessage.error('请选择关联服务器')
@@ -486,7 +543,7 @@ const handleButtonClick = async (type: string, item?: any) => {
           type: 'warning',
         });
       }
-      runProjectLog(params, rightGroup.value.name);
+      runProjectLog(params, '分组（' + rightGroup.value.name + '）');
     });
   } else {
     loadingButtion.value = true;
@@ -538,7 +595,7 @@ const runProjectLog = async (params: any, name: any) => {
         });
         ElMessage.success('执行成功，日志将在主窗口显示');
         // 刷新日志列表
-        getLogList();
+        // getLogList();
         return;
       }
 
@@ -564,12 +621,13 @@ const runProjectLog = async (params: any, name: any) => {
       } else {
         ElMessage.warning('执行成功，但日志连接失败');
       }
+      await initWorkflowRuns();
     } else {
       ElMessage.success('执行成功');
     }
 
     // 刷新日志列表
-    getLogList();
+    // getLogList();
   } catch (error) {
     console.error('执行失败:', error);
     ElMessage.error('执行失败');
@@ -616,9 +674,16 @@ const getLogList = async () => {
   loading.value = false;
 };
 
-const formatTime = (time: string) => {
-  if (!time || time === '0') return '';
-  return dayjs(Number(time)).format('YYYY-MM-DD HH:mm:ss');
+const formatTime = (time: string | number): string => {
+  if (time === null || time === undefined) return '';
+  if (typeof time === 'number') {
+    const d = dayjs(time);
+    return d.isValid() ? d.format('YYYY-MM-DD HH:mm:ss') : String(time);
+  }
+  const s = String(time).trim();
+  if (!s || s === '0') return '';
+  const d = s.includes('T') ? dayjs(s) : dayjs(Number(s));
+  return d.isValid() ? d.format('YYYY-MM-DD HH:mm:ss') : s;
 };
 
 const rowDetail = ref<any>({});
@@ -666,6 +731,52 @@ const handleLogClick = async () => {
   align-items: center;
   gap: 12px;
   margin-top: 8px;
+}
+
+.workflow-runs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.run-card {
+  border: 1px solid #ebeef5;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fff;
+}
+
+.run-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.run-header .left {
+  .el-tag {
+    margin-bottom: 0;
+  }
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.run-header .right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.run-header .meta {
+  font-size: 12px;
+  color: #606266;
+}
+.run-header .meta.error {
+  color: #f56c6c;
+}
+
+.steps-flow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .flow-node {
@@ -753,7 +864,10 @@ const handleLogClick = async () => {
     display: flex;
     justify-content: space-between;
     .top-left {
-      flex: 1;
+      // flex: 1;
+      width: 70%;
+      overflow: auto;
+      height: 300px;
     }
     .top-right {
       max-width: 50%;

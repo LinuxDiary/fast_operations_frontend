@@ -50,7 +50,7 @@ const scrollEventManager = new ScrollEventManager();
  * 窗口间通信消息类型
  */
 interface LogWindowMessage {
-  type: 'LOG_UPDATE' | 'LOG_COMPLETE' | 'LOG_DELETED' | 'LOAD_HISTORY' | 'CLEAR_ALL';
+  type: 'LOG_UPDATE' | 'LOG_COMPLETE' | 'LOG_DELETED' | 'LOAD_HISTORY' | 'CLEAR_ALL' | 'LOG_SWITCH';
   data?: LogData | { log_id: string } | { logIds: string[] };
 }
 
@@ -316,9 +316,15 @@ export const useLogStore = defineStore('log', () => {
    * @param logId 日志ID
    */
   const switchToLog = (logId: string) => {
-    if (logs.has(logId)) {
-      currentLogId.value = logId;
-    }
+    // if (logs.has(logId)) {
+    console.log(`切换到日志: ${logId}`);
+    currentLogId.value = logId;
+    // 发送切换消息给日志窗口
+    sendMessageToLogWindow({
+      type: 'LOG_SWITCH',
+      data: { log_id: logId },
+    });
+    // }
   };
 
   /**
