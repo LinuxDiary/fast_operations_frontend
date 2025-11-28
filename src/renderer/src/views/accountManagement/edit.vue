@@ -42,11 +42,15 @@ const validateFormData = () => {
     ];
   } else if (serverData.value.type === 'cloudflare') {
     const ei = serverData.value?.extra_info ?? {};
+    const cfidOk = String((ei as Record<string, unknown>).cfid ?? '').trim().length > 0;
+    if (!cfidOk) {
+      ElMessage.warning('请输入 cloudflareID');
+      return false;
+    }
     if (cloudflareAuthTab.value === 'token') {
       const tokenOk = String((ei as Record<string, unknown>).token ?? '').trim().length > 0;
-      const cfidOk = String((ei as Record<string, unknown>).cfid ?? '').trim().length > 0 || isEdit.value;
-      if (!tokenOk || !cfidOk) {
-        ElMessage.warning('请输入 token 与 cloudflareID');
+      if (!tokenOk) {
+        ElMessage.warning('请输入 token');
         return false;
       }
     } else {
@@ -99,13 +103,15 @@ const handleConfirm = async () => {
     } as Record<string, unknown>;
     if (serverData.value.type === 'cloudflare') {
       const ei = serverData.value?.extra_info ?? {};
+      const cfid = (ei as Record<string, unknown>).cfid ?? '';
       if (cloudflareAuthTab.value === 'token') {
         data.extra_info = {
+          cfid,
           token: (ei as Record<string, unknown>).token ?? '',
-          cfid: (ei as Record<string, unknown>).cfid ?? '',
         };
       } else {
         data.extra_info = {
+          cfid,
           apiKey: (ei as Record<string, unknown>).apiKey ?? '',
           apiEmail: (ei as Record<string, unknown>).apiEmail ?? '',
         };
@@ -188,18 +194,18 @@ defineExpose({
         </div>
       </template>
       <template v-else-if="serverData.type === 'cloudflare'">
+        <div class="form-warp">
+          <span class="form-title required">cloudflareID</span>
+          <el-form-item>
+            <el-input :disabled="isEdit" v-model="serverData.extra_info.cfid" placeholder="请输入cloudflareID" />
+          </el-form-item>
+        </div>
         <el-tabs v-model="cloudflareAuthTab">
           <el-tab-pane label="Token验证" name="token">
             <div class="form-warp">
               <span class="form-title required">token</span>
               <el-form-item>
                 <el-input v-model="serverData.extra_info.token" placeholder="请输入token" />
-              </el-form-item>
-            </div>
-            <div class="form-warp">
-              <span class="form-title required">cloudflareID</span>
-              <el-form-item>
-                <el-input :disabled="isEdit" v-model="serverData.extra_info.cfid" placeholder="请输入cloudflareID" />
               </el-form-item>
             </div>
           </el-tab-pane>

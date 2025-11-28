@@ -162,6 +162,36 @@
               </div>
             </template>
           </el-table-column>
+          <el-table-column prop="name" label="域名" width="140">
+            <template #default="{ row }">
+              <el-tag
+                style="cursor: pointer"
+                size="small"
+                @click="handleCopyInstanceId(row.name)"
+                title="点击复制实例ID"
+              >
+                {{ row.name }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="name_servers" label="服务器名称" min-width="170">
+            <template #default="{ row }">
+              <div style="display: flex; flex-wrap: wrap; gap: 5px">
+                <el-tag v-for="item in row.name_servers" :key="item" @click="handleCopyInstanceId(item)">
+                  {{ item }}
+                </el-tag>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="original_name_servers" label="原始服务器名称" min-width="200">
+            <template #default="{ row }">
+              <div style="display: flex; flex-wrap: wrap; gap: 5px">
+                <el-tag v-for="item in row.original_name_servers" :key="item" @click="handleCopyInstanceId(item)">
+                  {{ item }}
+                </el-tag>
+              </div>
+            </template>
+          </el-table-column>
           <el-table-column prop="id" label="id" min-width="270" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.id)" title="点击复制实例ID">
@@ -193,18 +223,7 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="name" label="域名" width="140">
-            <template #default="{ row }">
-              <el-tag
-                style="cursor: pointer"
-                size="small"
-                @click="handleCopyInstanceId(row.name)"
-                title="点击复制实例ID"
-              >
-                {{ row.name }}
-              </el-tag>
-            </template>
-          </el-table-column>
+
           <el-table-column prop="status" label="是否可用" width="80">
             <template #default="{ row }">
               <el-tag :type="row.status == 'active' ? 'success' : 'danger'">
@@ -212,24 +231,7 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="name_servers" label="服务器名称" min-width="170">
-            <template #default="{ row }">
-              <div style="display: flex; flex-wrap: wrap; gap: 5px">
-                <el-tag v-for="item in row.name_servers" :key="item" @click="handleCopyInstanceId(item)">
-                  {{ item }}
-                </el-tag>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column prop="original_name_servers" label="原始服务器名称" min-width="200">
-            <template #default="{ row }">
-              <div style="display: flex; flex-wrap: wrap; gap: 5px">
-                <el-tag v-for="item in row.original_name_servers" :key="item" @click="handleCopyInstanceId(item)">
-                  {{ item }}
-                </el-tag>
-              </div>
-            </template>
-          </el-table-column>
+
           <el-table-column prop="create_time" label="注册时间" min-width="110">
             <template #default="{ row }">
               {{ new Date(Number(row.create_time)).toLocaleString() }}
@@ -532,7 +534,7 @@ const createDnsHandler = () => {
  * 编辑页面关闭回调
  */
 const getCloseCallBack = () => {
-  // getData();
+  getData();
 };
 /**
  * 复制实例ID到剪贴板
