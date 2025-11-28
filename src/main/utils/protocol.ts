@@ -44,6 +44,14 @@ export function ensureDevProtocolRegistration(): void {
         `"${electronPath}" "${scriptPath}" "%1"`,
       ]);
 
+      // 设置友好应用名称，影响浏览器外部协议弹窗显示
+      const exeName = path.basename(electronPath);
+      const appKey = `HKCU\\Software\\Classes\\Applications\\${exeName}`;
+      try {
+        spawnSync('reg', ['add', appKey, '/f']);
+        spawnSync('reg', ['add', appKey, '/f', '/v', 'FriendlyAppName', '/t', 'REG_SZ', '/d', '快速运维']);
+      } catch {}
+
       console.log('[fastops] 尝试通过注册表手动注册完成');
     }
   } catch (e) {

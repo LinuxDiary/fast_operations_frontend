@@ -111,6 +111,7 @@ try {
     // 终端连接相关API
     connectTerminal: config => ipcRenderer.invoke('connect-terminal', config),
     sendTerminalData: data => ipcRenderer.invoke('send-terminal-data', data),
+    resizeTerminal: size => ipcRenderer.invoke('resize-terminal', size),
     disconnectTerminal: () => ipcRenderer.invoke('disconnect-terminal'),
 
     // 监听终端数据
