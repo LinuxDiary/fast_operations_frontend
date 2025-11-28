@@ -15,7 +15,7 @@ class AutoUpdaterManager {
   private isUpdateDownloaded = false;
   private hasShownUpdateDialog = false;
   private readonly INTERNAL_FEED_URL = 'http://192.168.3.37/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-N6Jcw3t9er86BsxfQwBN';
-  private readonly PUBLIC_FEED_URL = 'https://team.superbullb.com/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-dXwsKG4BpNHGgDWEg4Bb';
+  private readonly PUBLIC_FEED_URL = 'https://team.superbullb.com/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-UAzVnsm7bnwrLGhPV-mj';
   private currentFeedUrl: string | null = null;
 
   constructor() {
