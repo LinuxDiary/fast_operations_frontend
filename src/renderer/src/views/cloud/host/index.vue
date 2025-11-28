@@ -202,11 +202,7 @@
               </template>
             </vxe-column>
             <vxe-column field="ssh_user" title="ssh_user" sortable width="120"></vxe-column>
-            <vxe-column field="region" title="地区" width="140">
-              <template #default="{ row }">
-                {{ getRegionDisplayName(row.region) }}
-              </template>
-            </vxe-column>
+
             <vxe-column field="account_name" title="账户名" width="150" sortable>
               <template #default="{ row }">
                 <div class="account-name">
@@ -219,6 +215,43 @@
                 </div>
               </template>
             </vxe-column>
+            <vxe-column
+              field="instance.PublicIpAddress"
+              title="公有IPv4 地址"
+              width="140"
+              show-overflow="tooltip"
+              sortable
+            >
+              <template #default="{ row }">
+                <el-tag
+                  style="cursor: pointer"
+                  size="small"
+                  @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
+                  title="点击复制ID"
+                  type="primary"
+                  >{{ row.instance.PublicIpAddress || '-' }}</el-tag
+                >
+              </template>
+            </vxe-column>
+            <vxe-column
+              field="instance.PrivateIpAddress"
+              title="私有IPv4 地址"
+              width="140"
+              show-overflow="tooltip"
+              sortable
+            >
+              <template #default="{ row }">
+                <el-tag
+                  style="cursor: pointer"
+                  size="small"
+                  @click="handleCopyInstanceId(row.instance.PrivateIpAddress)"
+                  title="点击复制ID"
+                  type="primary"
+                  >{{ row.instance.PrivateIpAddress || '-' }}</el-tag
+                >
+              </template>
+            </vxe-column>
+            <vxe-column field="instance.KeyName" title="密钥名称" sortable width="110"></vxe-column>
             <vxe-column field="security_gate" title="安全门" width="100">
               <template #default="{ row }">
                 <el-switch v-model="row.has_22" @change="handleSecurityGroupsChange(row)" />
@@ -240,6 +273,11 @@
               <template #default="{ row }">
                 <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
                 {{ formatDate(row.update_time) }}
+              </template>
+            </vxe-column>
+            <vxe-column field="region" title="地区" width="140">
+              <template #default="{ row }">
+                {{ getRegionDisplayName(row.region) }}
               </template>
             </vxe-column>
             <vxe-column field="instance.InstanceType" title="实例" sortable width="100"></vxe-column>
@@ -299,24 +337,6 @@
             </vxe-column>
 
             <vxe-column
-              field="instance.PublicIpAddress"
-              title="公有IPv4 地址"
-              width="140"
-              show-overflow="tooltip"
-              sortable
-            >
-              <template #default="{ row }">
-                <el-tag
-                  style="cursor: pointer"
-                  size="small"
-                  @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
-                  title="点击复制ID"
-                  type="primary"
-                  >{{ row.instance.PublicIpAddress || '-' }}</el-tag
-                >
-              </template>
-            </vxe-column>
-            <vxe-column
               field="instance.PrivateDnsName"
               title="私有IPv4 DNS"
               width="320"
@@ -334,25 +354,7 @@
                 >
               </template>
             </vxe-column>
-            <vxe-column
-              field="instance.PrivateIpAddress"
-              title="私有IPv4 地址"
-              width="140"
-              show-overflow="tooltip"
-              sortable
-            >
-              <template #default="{ row }">
-                <el-tag
-                  style="cursor: pointer"
-                  size="small"
-                  @click="handleCopyInstanceId(row.instance.PrivateIpAddress)"
-                  title="点击复制ID"
-                  type="primary"
-                  >{{ row.instance.PrivateIpAddress || '-' }}</el-tag
-                >
-              </template>
-            </vxe-column>
-            <vxe-column field="instance.KeyName" title="密钥名称" sortable width="110"></vxe-column>
+
             <vxe-column field="instance.LaunchTime" title="启动时间" sortable width="110">
               <template #default="{ row }">
                 <!-- {{ row.instance.LaunchTime === '0' ? '' : formatTime(row.instance.LaunchTime,0,6,'-') }} -->
