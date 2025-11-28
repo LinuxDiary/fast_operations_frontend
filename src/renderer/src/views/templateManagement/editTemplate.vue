@@ -18,6 +18,7 @@ import type {
   ConfigParamItem,
 } from '@renderer/types/diff-model';
 import fieldGruop from '@renderer/views/project/components/fieldGruop.vue';
+import DataEditor from '@/components/DataEditor/index.vue';
 
 const isProject = ref(false);
 const rulesDataRules = {
@@ -322,14 +323,14 @@ const handleConfirm = async () => {
       });
       if (isEdit.value) {
         // 先注释
-        // const oldData = originalProjectParams.value;
-        // const newData = buildProjectDataForDiff(params);
-        // editDiffList.value = buildEditDiffList(oldData, newData);
-        // if (editDiffList.value.length > 0) {
-        //   pendingUpdateParams.value = params;
-        //   confirmDialogVisible.value = true;
-        //   return;
-        // }
+        const oldData = originalProjectParams.value;
+        const newData = buildProjectDataForDiff(params);
+        editDiffList.value = buildEditDiffList(oldData, newData);
+        if (editDiffList.value.length > 0) {
+          pendingUpdateParams.value = params;
+          confirmDialogVisible.value = true;
+          return;
+        }
         await project.update(params);
         ElMessage.success('项目更新成功');
       } else {
@@ -522,6 +523,51 @@ const buildProjectBaseForDiff = (): ProjectDiffData => {
     ...baseParams,
     params: (fieldGroupRef.value?.getBackendFormat() || []) as ReadonlyArray<ConfigParamItem>,
   });
+};
+
+const toNumberArray = (arr: ReadonlyArray<unknown>): number[] => {
+  return (arr || []).map(x => Number(x)).filter(n => !Number.isNaN(n));
+};
+const tryParseJson = (s: unknown): unknown => {
+  const str = String(s ?? '').trim();
+  if (!str) return '';
+  try {
+    return JSON.parse(str);
+  } catch {
+    return str;
+  }
+};
+const buildEditorModel = (
+  keyList: ReadonlyArray<{ label: string; oldValue: string | number | boolean; newValue: string | number | boolean }>,
+  side: 'old' | 'new'
+): Record<string, { type: 'constant'; content: unknown; description?: string }> => {
+  const out: Record<string, { type: 'constant'; content: unknown; description?: string }> = {};
+  for (const k of keyList) {
+    const content = side === 'old' ? tryParseJson(k.oldValue) : tryParseJson(k.newValue);
+    out[k.label] = { type: 'constant', content };
+  }
+  return out;
+};
+
+const buildEditorModelSubset = (
+  keyList: ReadonlyArray<{ label: string; oldValue: string | number | boolean; newValue: string | number | boolean }>,
+  side: 'old' | 'new',
+  substrings: ReadonlyArray<string>
+): Record<string, { type: 'constant'; content: unknown; description?: string }> => {
+  const out: Record<string, { type: 'constant'; content: unknown; description?: string }> = {};
+  for (const k of keyList) {
+    if (!substrings.some(sub => k.label.includes(sub))) continue;
+    const content = side === 'old' ? tryParseJson(k.oldValue) : tryParseJson(k.newValue);
+    out[k.label] = { type: 'constant', content };
+  }
+  return out;
+};
+
+const parseCSVNumberArray = (v: unknown): number[] => {
+  return String(v ?? '')
+    .split(',')
+    .map(s => Number(s.trim()))
+    .filter(n => !Number.isNaN(n));
 };
 
 const arrayEqual = (a: ReadonlyArray<unknown>, b: ReadonlyArray<unknown>): boolean => {
@@ -763,6 +809,7 @@ const confirmUpdate = async () => {
   ElMessage.success('项目更新成功');
 };
 
+
 // 处理资源配置变化事件
 const handleResourceConfigChange = (resources: any[]) => {
   console.log('资源配置变化事件:', resources);
@@ -943,8 +990,87 @@ const handleResourceConfigChange = (resources: any[]) => {
       <el-row :gutter="24" style="width: 98%; margin: 0 auto">
         <el-col :span="24" class="edit-list-bg" v-for="(item, index) in editDiffList" :key="index">
           <el-card :header="item.name">
-            <div v-if="item.keyList && item.keyList.length > 0">
-              <el-row :gutter="24">
+            <template v-if="item.keyList && item.keyList.length > 0">
+              <!-- 配置参数与脚本参数等：左/右并列 DataEditor 展示 -->
+              <el-row :gutter="24" v-if="item.name === '配置参数'">
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
+                  <DataEditor displayModel :model-value="buildEditorModel(item.keyList, 'old')" />
+                </el-col>
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
+                  <DataEditor displayModel :model-value="buildEditorModel(item.keyList, 'new')" />
+                </el-col>
+              </el-row>
+
+              <!-- 脚本修改：参数与表单结构结构化展示，服务器/云主机专用控件展示，其余键值对标签展示 -->
+              <template v-else-if="item.name === '脚本修改'">
+                <el-row :gutter="24">
+                  <el-col :span="12">
+                    <div style="text-align: center; font-weight: bold; margin-bottom: 5px">脚本参数/表单(修改前)</div>
+                    <DataEditor
+                      displayModel
+                      :model-value="buildEditorModelSubset(item.keyList, 'old', ['脚本参数', '脚本表单结构'])"
+                    />
+                  </el-col>
+                  <el-col :span="12">
+                    <div style="text-align: center; font-weight: bold; margin-bottom: 5px">脚本参数/表单(修改后)</div>
+                    <DataEditor
+                      displayModel
+                      :model-value="buildEditorModelSubset(item.keyList, 'new', ['脚本参数', '脚本表单结构'])"
+                    />
+                  </el-col>
+                </el-row>
+
+                <el-row :gutter="24" style="margin-top: 10px">
+                  <el-col :span="12">
+                    <div style="text-align: center; font-weight: bold; margin-bottom: 5px">脚本服务器(修改前)</div>
+                    <selectHost
+                      disabled
+                      :model-value="parseCSVNumberArray(item.keyList.find(k => k.label.includes('脚本服务器'))?.oldValue)"
+                      style="width: 100%"
+                    />
+                  </el-col>
+                  <el-col :span="12">
+                    <div style="text-align: center; font-weight: bold; margin-bottom: 5px">脚本服务器(修改后)</div>
+                    <selectHost
+                      disabled
+                      :model-value="parseCSVNumberArray(item.keyList.find(k => k.label.includes('脚本服务器'))?.newValue)"
+                      style="width: 100%"
+                    />
+                  </el-col>
+                </el-row>
+                <el-row :gutter="24" style="margin-top: 10px">
+                  <el-col :span="12">
+                    <div style="text-align: center; font-weight: bold; margin-bottom: 5px">脚本云主机(修改前)</div>
+                    <selectCloudHost
+                      disabled
+                      :model-value="parseCSVNumberArray(item.keyList.find(k => k.label.includes('脚本云主机'))?.oldValue)"
+                      style="width: 100%"
+                    />
+                  </el-col>
+                  <el-col :span="12">
+                    <div style="text-align: center; font-weight: bold; margin-bottom: 5px">脚本云主机(修改后)</div>
+                    <selectCloudHost
+                      disabled
+                      :model-value="parseCSVNumberArray(item.keyList.find(k => k.label.includes('脚本云主机'))?.newValue)"
+                      style="width: 100%"
+                    />
+                  </el-col>
+                </el-row>
+
+                <el-row :gutter="24" style="margin-top: 10px">
+                  <el-col :span="12" v-for="(arr, i) in item.keyList.filter(k => !k.label.includes('脚本参数') && !k.label.includes('脚本表单结构') && !k.label.includes('脚本服务器') && !k.label.includes('脚本云主机'))" :key="i">
+                    {{ arr.label }}:
+                    <el-tag type="info">{{ arr.oldValue }}</el-tag>
+                    →
+                    <el-tag type="success">{{ arr.newValue }}</el-tag>
+                  </el-col>
+                </el-row>
+              </template>
+
+              <!-- 默认键值对展示 -->
+              <el-row :gutter="24" v-else>
                 <el-col :span="12" v-for="(arr, i) in item.keyList" :key="i">
                   {{ arr.label }}:
                   <el-tag type="info">{{ arr.oldValue }}</el-tag>
@@ -952,29 +1078,56 @@ const handleResourceConfigChange = (resources: any[]) => {
                   <el-tag type="success">{{ arr.newValue }}</el-tag>
                 </el-col>
               </el-row>
-            </div>
-            <div v-if="item.oldList && item.newList">
-              <el-row :gutter="24">
+            </template>
+
+            <!-- 旧/新列表类：服务器/云主机采用只读选择器展示 -->
+            <template v-if="item.oldList && item.newList">
+              <el-row :gutter="24" v-if="item.name === '服务器'">
                 <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
-                  <el-input
-                    type="textarea"
-                    :model-value="item.oldList.join('\n')"
-                    disabled
-                    :autosize="{ minRows: 5 }"
-                  />
+                  <selectHost disabled :model-value="toNumberArray(item.oldList)" style="width: 100%" />
                 </el-col>
                 <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
-                  <el-input
-                    type="textarea"
-                    :model-value="item.newList.join('\n')"
-                    disabled
-                    :autosize="{ minRows: 5 }"
-                  />
+                  <selectHost disabled :model-value="toNumberArray(item.newList)" style="width: 100%" />
                 </el-col>
               </el-row>
-            </div>
+
+              <el-row :gutter="24" v-else-if="item.name === '云主机'">
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
+                  <selectCloudHost disabled :model-value="toNumberArray(item.oldList)" style="width: 100%" />
+                </el-col>
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
+                  <selectCloudHost disabled :model-value="toNumberArray(item.newList)" style="width: 100%" />
+                </el-col>
+              </el-row>
+
+              <!-- 分组新增/删除/脚本新增/删除采用列表文本提示 -->
+              <el-row :gutter="24" v-else-if="item.name.startsWith('新增分组') || item.name.startsWith('删除分组') || item.name.startsWith('新增脚本') || item.name.startsWith('删除脚本')">
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
+                  <el-input type="textarea" :model-value="(item.oldList || []).join('\n')" disabled :autosize="{ minRows: 3 }" />
+                </el-col>
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
+                  <el-input type="textarea" :model-value="(item.newList || []).join('\n')" disabled :autosize="{ minRows: 3 }" />
+                </el-col>
+              </el-row>
+
+              <!-- 默认文本对比展示 -->
+              <el-row :gutter="24" v-else>
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
+                  <el-input type="textarea" :model-value="item.oldList.join('\n')" disabled :autosize="{ minRows: 5 }" />
+                </el-col>
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
+                  <el-input type="textarea" :model-value="item.newList.join('\n')" disabled :autosize="{ minRows: 5 }" />
+                </el-col>
+              </el-row>
+            </template>
           </el-card>
         </el-col>
       </el-row>

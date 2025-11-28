@@ -94,7 +94,7 @@
           <el-main style="padding: 16px; border-left: 1px solid #eee" @click="poppverId = ''">
             <template v-if="rightGroup">
               <p>
-                指令<el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('group')"
+                指令<el-button style="margin-left: 8px" size="small" type="primary" @click="handleButtonClick('group')"
                   >执行分组所有脚本</el-button
                 >
               </p>
