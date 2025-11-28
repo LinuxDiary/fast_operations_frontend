@@ -2316,6 +2316,22 @@ ipcMain.handle('send-terminal-data', async (event, data) => {
   }
 });
 
+// 调整终端窗口大小
+ipcMain.handle('resize-terminal', async (_event, size) => {
+  try {
+    if (terminalConnection && terminalConnection.shellStream) {
+      const s = size as { rows: number; cols: number; height: number; width: number };
+      terminalConnection.shellStream.setWindow(s.rows, s.cols, s.height, s.width);
+      return { success: true };
+    } else {
+      return { success: false, error: '终端未连接' };
+    }
+  } catch (error) {
+    console.error('调整终端大小失败:', error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
 // 断开终端连接
 ipcMain.handle('disconnect-terminal', async () => {
   try {

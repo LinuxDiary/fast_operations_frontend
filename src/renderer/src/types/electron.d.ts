@@ -58,6 +58,13 @@ interface TerminalConfig {
   keyFile: string;
 }
 
+interface TerminalSize {
+  rows: number;
+  cols: number;
+  height: number;
+  width: number;
+}
+
 interface TerminalResult {
   success: boolean;
   message?: string;
@@ -268,6 +275,7 @@ interface ElectronAPI {
   // 终端连接相关API
   connectTerminal: (config: TerminalConfig) => Promise<TerminalResult>;
   sendTerminalData: (data: string) => Promise<TerminalResult>;
+  resizeTerminal: (size: TerminalSize) => Promise<TerminalResult>;
   disconnectTerminal: () => Promise<TerminalResult>;
   onTerminalData: (callback: (data: string) => void) => void;
   onTerminalDisconnected: (callback: () => void) => void;

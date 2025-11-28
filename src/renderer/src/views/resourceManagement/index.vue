@@ -1335,7 +1335,7 @@ onUnmounted(() => {
 
 // 接收项目选择弹窗同步完成事件，仅关闭弹窗并刷新当前页面
 const handleSyncFromPicker = (_path: string): void => {
-  showProjectPicker.value = false;
+  // showProjectPicker.value = false;
   getMaterialList(true);
 };
 </script>

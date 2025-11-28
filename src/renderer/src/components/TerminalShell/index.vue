@@ -225,9 +225,12 @@ const pasteFromClipboard = async () => {
       if (isSSHReady && socket) {
         socket.emit('ssh_input', text);
       } else {
-        // 否则写入终端
-        terminal.write(text);
+        // 本地输入模式：将粘贴内容插入当前行的光标位置并重绘
+        currentLine = currentLine.slice(0, cursorPosition) + text + currentLine.slice(cursorPosition);
+        cursorPosition += text.length;
+        redrawCurrentLine();
       }
+      terminal.focus();
     }
   } catch (error) {
     console.error('从剪贴板粘贴失败:', error);
@@ -302,6 +305,9 @@ const showContextMenu = (event: MouseEvent) => {
     copyItem.addEventListener('click', () => {
       copyToClipboard(selection);
       removeContextMenu();
+      if (terminal) {
+        terminal.focus();
+      }
     });
     menu.appendChild(copyItem);
   }
@@ -324,6 +330,9 @@ const showContextMenu = (event: MouseEvent) => {
   pasteItem.addEventListener('click', () => {
     pasteFromClipboard();
     removeContextMenu();
+    if (terminal) {
+      terminal.focus();
+    }
   });
   menu.appendChild(pasteItem);
 
