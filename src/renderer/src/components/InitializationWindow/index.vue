@@ -279,7 +279,7 @@ const executionLogs = ref<Array<{ time: string; message: string; type: 'info' | 
 // 下载相关状态
 const versionNumber = ref('latest'); // 版本号输入
 // 快速运维后端产物获取令牌 有效期一年 至2026年11月12号失效
-const git_token = 'glpat-c4Py3Rs-2xYS4jcvWFSc';
+const git_token = 'glpat-cjbT5yc3HFtYszDKA2D1';
 const downloadUrlTemplate = `https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=${git_token}`; // 下载链接模板
 const releaseUrlTemplate = `https://team.superbullb.com/api/v4/projects/36/releases?private_token=${git_token}`; // 发布版本链接模板
 const downloadUrl = ref(downloadUrlTemplate); // 实际下载链接

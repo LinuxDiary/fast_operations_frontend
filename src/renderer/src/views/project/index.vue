@@ -66,6 +66,15 @@
             </template>
           </el-table-column>
           <el-table-column prop="name" label="项目名称"></el-table-column>
+          <el-table-column label="标签">
+            <template #default="{ row }">
+              <div>
+                <el-tag v-for="tag in row.tags" :key="tag">
+                  {{ tag }}
+                </el-tag>
+              </div>
+            </template>
+          </el-table-column>
           <!-- <el-table-column prop="desc" label="项目描述"></el-table-column> -->
           <el-table-column prop="createdAt" label="创建时间" sortable>
             <template #default="{ row }">

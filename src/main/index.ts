@@ -1685,7 +1685,7 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
     const fs = await import('fs');
     const path = await import('path');
     // 快速运维后端产物获取令牌 有效期一年 至2026年11月12号失效
-    const git_token='glpat-c4Py3Rs-2xYS4jcvWFSc'
+    const git_token = 'glpat-cjbT5yc3HFtYszDKA2D1';
     // 使用自定义URL或默认URL
     const downloadUrl =
       customUrl ||

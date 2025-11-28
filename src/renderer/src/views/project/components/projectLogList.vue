@@ -4,7 +4,7 @@
       <el-button type="primary" @click="handleRefesh">刷新</el-button>
     </el-form-item>
   </el-form>
-  <el-table :data="logList" v-loading="loading" height="100%" @cell-dblclick="handleDetail" show-overflow-tooltip>
+  <el-table :data="logList" v-loading="loading" height="calc(100vh - 170px)" @cell-dblclick="handleDetail" show-overflow-tooltip>
     <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
     <el-table-column prop="id" label="ID" fixed="left">
       <template #default="{ row }">
@@ -12,6 +12,7 @@
       </template>
     </el-table-column>
     <el-table-column prop="script_name" label="脚本名称" show-overflow-tooltip></el-table-column>
+    <el-table-column prop="admin_name" label="执行人" show-overflow-tooltip></el-table-column>
     <!-- <el-table-column prop="cmd" label="cmd" show-overflow-tooltip></el-table-column> -->
     <el-table-column prop="start_time" label="开始时间">
       <template #default="{ row }">
@@ -48,16 +49,14 @@
       <el-card header="执行信息">
         <el-form>
           <el-form-item label="开始时间" prop="start_time">
-            {{ formatTime(currentButton.start_time) }}
+            {{ formatTime(rowDetail.start_time) }}
           </el-form-item>
           <el-form-item label="结束时间" prop="end_time">
-            {{ formatTime(currentButton.end_time) }}
+            {{ formatTime(rowDetail.end_time) }}
           </el-form-item>
-          <el-form-item label="当前状态" prop="status">
-            {{ currentButton.status }}
-          </el-form-item>
-          <el-form-item label="执行人" prop="executor">
-            {{ currentButton.executor }}
+
+          <el-form-item label="执行人" prop="admin_name">
+            {{ rowDetail.admin_name }}
           </el-form-item>
         </el-form>
       </el-card>
@@ -67,24 +66,26 @@
             <el-form-item label="执行详情" prop="start_time"> </el-form-item>
             <el-radio-group v-model="status" @change="getLogList">
               <el-radio label="all">全部</el-radio>
-              <el-radio label="errout">errout</el-radio>
-              <el-radio label="normal">正常</el-radio>
               <el-radio label="stdout">stdout</el-radio>
+              <el-radio label="errout">errout</el-radio>
+              <!-- <el-radio label="normal">正常</el-radio> -->
             </el-radio-group>
-            
           </el-form>
         </template>
-        <pre style="width: 750px" class="stdout-pre">
+        <pre style="width: 750px" class="stdout-pre" v-if="status === 'stdout' || status === 'all'">
+          {{ rowDetail.stdout }}
+        </pre>
+        <pre style="width: 750px;color: red" class="stdout-pre" v-if="status === 'errout' || status === 'all'">
           {{ rowDetail.errout }}
         </pre>
       </el-card>
-      <el-descriptions :column="1" :border="true" label-width="100px" style="width: 100%">
+      <!-- <el-descriptions :column="1" :border="true" label-width="100px" style="width: 100%">
         <el-descriptions-item label="cmd">
           <template #label>
             <span>cmd</span>
             <el-button size="small" @click="handleCopyClick(rowDetail.cmd)">复制</el-button>
           </template>
-          <!-- {{ rowDetail.cmd || '' }} -->
+      
           <pre style="width: 750px" class="stdout-pre"> {{ rowDetail.cmd }}</pre>
         </el-descriptions-item>
         <el-descriptions-item label="开始时间">
@@ -116,7 +117,7 @@
         </pre
           >
         </el-descriptions-item>
-      </el-descriptions>
+      </el-descriptions> -->
     </div>
   </el-dialog>
 </template>
@@ -153,7 +154,7 @@ const rowDetail = ref<any>({});
 const loading = ref(false);
 const query = ref({
   page: 1,
-  size: 10,
+  size: 20,
   total: 0,
 });
 const getLogList = async () => {
@@ -211,11 +212,11 @@ const handleDetail = async (row: any) => {
 }
 .stdout-pre {
   white-space: pre-wrap;
-  height: 200px;
+  // height: 200px;
   overflow: auto;
 }
-.log-filter-form{
-  .el-form-item{
+.log-filter-form {
+  .el-form-item {
     margin-bottom: 0;
   }
 }

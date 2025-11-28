@@ -50,7 +50,7 @@ const scrollEventManager = new ScrollEventManager();
  * 窗口间通信消息类型
  */
 interface LogWindowMessage {
-  type: 'LOG_UPDATE' | 'LOG_COMPLETE' | 'LOG_DELETED' | 'LOAD_HISTORY' | 'CLEAR_ALL';
+  type: 'LOG_UPDATE' | 'LOG_COMPLETE' | 'LOG_DELETED' | 'LOAD_HISTORY' | 'CLEAR_ALL' | 'LOG_SWITCH';
   data?: LogData | { log_id: string } | { logIds: string[] };
 }
 
@@ -97,8 +97,8 @@ export const useLogStore = defineStore('log', () => {
     socketManager.on(
       NAMESPACE,
       'complete',
-      (data: { log_id: string; time: string }) => {
-        completeLog(data.log_id, data.time);
+      (data: { log_id: string; time: string; result_status?: string }) => {
+        completeLog(data.log_id, data.time, data.result_status || '');
       },
       `${HANDLER_ID}_complete`
     );
@@ -261,19 +261,26 @@ export const useLogStore = defineStore('log', () => {
     // 触发滚动到底部事件
     triggerScrollToBottom(data.log_id);
   };
-
+  const getLogStatus = (status: string): LogData['status'] => {
+    if (status === 'success') {
+      return 'completed';
+    } else if (status === 'failed') {
+      return 'failed';
+    }
+    return 'completed';
+  };
   /**
    * 完成日志记录
    * @param logId 日志ID
    * @param endTime 完成时间
    */
-  const completeLog = async (logId: string, endTime: string) => {
+  const completeLog = async (logId: string, endTime: string, resultStatus?: string) => {
     const existingLog = logs.get(logId);
     if (existingLog) {
       const updatedLog = {
         ...existingLog,
         end_time: endTime,
-        status: 'completed' as const,
+        status: getLogStatus(resultStatus || ''),
       };
       logs.set(logId, updatedLog);
 
@@ -316,9 +323,15 @@ export const useLogStore = defineStore('log', () => {
    * @param logId 日志ID
    */
   const switchToLog = (logId: string) => {
-    if (logs.has(logId)) {
-      currentLogId.value = logId;
-    }
+    // if (logs.has(logId)) {
+    console.log(`切换到日志: ${logId}`);
+    currentLogId.value = logId;
+    // 发送切换消息给日志窗口
+    sendMessageToLogWindow({
+      type: 'LOG_SWITCH',
+      data: { log_id: logId },
+    });
+    // }
   };
 
   /**

@@ -202,6 +202,24 @@
               </template>
             </vxe-column>
             <vxe-column field="ssh_user" title="ssh_user" sortable width="120"></vxe-column>
+            <vxe-column
+              field="instance.PublicIpAddress"
+              title="公有IPv4 地址"
+              width="140"
+              show-overflow="tooltip"
+              sortable
+            >
+              <template #default="{ row }">
+                <el-tag
+                  style="cursor: pointer"
+                  size="small"
+                  @click="handleCopyInstanceId(row.instance.PublicIpAddress)"
+                  title="点击复制ID"
+                  type="primary"
+                  >{{ row.instance.PublicIpAddress || '-' }}</el-tag
+                >
+              </template>
+            </vxe-column>
 
             <vxe-column field="account_name" title="账户名" width="150" sortable>
               <template #default="{ row }">
@@ -255,6 +273,11 @@
             <vxe-column field="security_gate" title="安全门" width="100">
               <template #default="{ row }">
                 <el-switch v-model="row.has_22" @change="handleSecurityGroupsChange(row)" />
+              </template>
+            </vxe-column>
+            <vxe-column field="region" title="地区" width="140">
+              <template #default="{ row }">
+                {{ getRegionDisplayName(row.region) }}
               </template>
             </vxe-column>
             <!-- <vxe-column field="active" title="可用状态" sortable width="110">

@@ -861,6 +861,42 @@ export namespace Param {
     new: ScriptImportItem;
     old: ScriptImportItem;
   }
+
+  interface workflowsSearchRunsReq {
+    status?: string;
+    projectId: number;
+    projectName?: string;
+    groupName?: string;
+    limit?: number;
+    offset?: number;
+  }
+
+  interface workflowsSearchRunsResp {
+    runs: Array<{
+      runId: string;
+      runName: string;
+      status: string;
+      projectId: number;
+      creatorId: number;
+      creatorName: string;
+      timeout: number;
+      createdAt: string;
+      updatedAt: string;
+      steps: [
+        {
+          stepId: string;
+          stepName: string;
+          status: string;
+          exitCode: number;
+          error: string;
+        },
+      ];
+      totalSteps: number;
+      completedSteps: number;
+      failedSteps: number;
+    }>;
+    total: number;
+  }
 }
 
 // Cloudflare WAF 动作参数类型（全部可选）
