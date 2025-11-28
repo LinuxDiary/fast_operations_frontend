@@ -328,6 +328,24 @@ const fitAddon = ref<FitAddon | null>(null);
 const terminalDataHandler = ref<((data: string) => void) | null>(null);
 const resizeHandler = ref<(() => void) | null>(null);
 const contextMenuHandler = ref<((event: MouseEvent) => void) | null>(null);
+type HTMLElementWithResizeObserver = HTMLElement & { _resizeObserver?: ResizeObserver };
+
+const getTerminalSize = (): TerminalSize | null => {
+  if (!terminal.value || !terminalElement.value) return null;
+  const rect = terminalElement.value.getBoundingClientRect();
+  return {
+    rows: terminal.value.rows,
+    cols: terminal.value.cols,
+    height: Math.floor(rect.height),
+    width: Math.floor(rect.width),
+  };
+};
+
+const sendTerminalSize = async (size: TerminalSize) => {
+  if (window.electronAPI && terminalConnected.value) {
+    await window.electronAPI.resizeTerminal(size);
+  }
+};
 
 // 引用
 const codeEditRef = ref();
@@ -766,10 +784,21 @@ const initTerminal = () => {
     if (fitAddon.value) {
       fitAddon.value.fit();
     }
+    const size = getTerminalSize();
+    if (size) {
+      void sendTerminalSize(size);
+    }
   };
 
   // 监听窗口大小变化
   window.addEventListener('resize', resizeHandler.value);
+  if (terminalElement.value) {
+    const resizeObserver = new ResizeObserver(() => {
+      if (resizeHandler.value) resizeHandler.value();
+    });
+    resizeObserver.observe(terminalElement.value);
+    (terminalElement.value as HTMLElementWithResizeObserver)._resizeObserver = resizeObserver;
+  }
   const copySelection = async () => {
     const selection = terminal.value?.getSelection() || '';
     if (!selection) {
@@ -851,6 +880,13 @@ const connectTerminal = async () => {
           terminal.value?.write(data);
         });
       }
+
+      nextTick(() => {
+        const size = getTerminalSize();
+        if (size) {
+          void sendTerminalSize(size);
+        }
+      });
 
       ElMessage.success('终端连接成功');
     } else {
@@ -971,6 +1007,9 @@ onUnmounted(() => {
   if (resizeHandler.value) {
     window.removeEventListener('resize', resizeHandler.value);
     resizeHandler.value = null;
+  }
+  if (terminalElement.value && (terminalElement.value as HTMLElementWithResizeObserver)._resizeObserver) {
+    (terminalElement.value as HTMLElementWithResizeObserver)._resizeObserver!.disconnect();
   }
 
   // 清理终端实例
