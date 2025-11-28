@@ -260,19 +260,23 @@ watch(
       //   await initTerminal();
       // }
 
-      if (newLog.stdout !== oldLog.stdout) {
-        useDebounceFn(() => {
-          terminal?.clear();
+      // if (newLog.stdout !== oldLog.stdout) {
+      useDebounceFn(() => {
+        terminal?.clear();
+        setTimeout(() => {
           terminal?.write(newLog.stdout);
-        }, 120)();
-      }
+        }, 20);
+      }, 120)();
+      // }
       // 检查 stderr 是否有新内容
-      if (newLog.stderr !== oldLog.stderr) {
-        useDebounceFn(() => {
-          stderrTerminal?.clear();
+      // if (newLog.stderr !== oldLog.stderr) {
+      useDebounceFn(() => {
+        stderrTerminal?.clear();
+        setTimeout(() => {
           stderrTerminal?.write(newLog.stderr);
-        }, 120)();
-      }
+        }, 20);
+      }, 120)();
+      // }
     }
   },
   { deep: true }
@@ -559,11 +563,13 @@ watch(logTabs, async newTabs => {
 // 组件挂载时初始化
 onMounted(async () => {
   console.log('日志窗口组件挂载');
+  console.log('路由参数:', route.query);
 
   // 从URL参数获取初始日志ID
   const logId = route.query.logId as string;
   if (logId) {
     initLogId.value = logId;
+    // currentLogId.value = logId;
   }
 
   // 设置窗口间通信监听
@@ -576,7 +582,7 @@ onMounted(async () => {
   await loadHistoryLogs(logId);
 
   // 初始化终端并写入初始内容
-  initTerminal();
+  await initTerminal();
   const initialLog = getCurrentLog();
   if (initialLog) {
     if (initialLog.stdout) {

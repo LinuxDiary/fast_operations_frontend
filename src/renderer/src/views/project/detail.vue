@@ -1,59 +1,62 @@
 <template>
   <div class="table-warp">
-    <el-card>
-      <div class="tabel-top">
-        <div class="top-left">
-          <div class="workflow-runs">
-            <template v-if="workflowRuns.length > 0">
-              <div v-for="run in workflowRuns" :key="run.runId" class="run-card">
-                <div class="run-header">
-                  <div class="left">
-                    <el-icon class="status" :class="wfStatusClass(run.status)">
-                      <component :is="wfStatusIcon(run.status)" />
-                    </el-icon>
-                    <el-link @click="handleWorkflowClick(run)">
-                      <span class="run-title">名称：{{ run.runName }}</span>
-                    </el-link>
-                    <el-tag size="small">{{ run.status }}</el-tag>
-                  </div>
-                  <div class="right">
-                    <span class="meta">创建：{{ formatTime(run.createdAt) }}</span>
-                    <span class="meta">更新：{{ formatTime(run.updatedAt) }}</span>
-                    <span class="meta">完成：{{ run.completedSteps }}/{{ run.totalSteps }}</span>
-                    <span class="meta error">失败：{{ run.failedSteps }}</span>
-                  </div>
-                </div>
-                <div class="steps-flow">
-                  <template v-for="(step, sidx) in run.steps" :key="step.stepId">
-                    <div class="flow-node">
-                      <div class="node-header">
-                        {{ step.stepName }}
-                      </div>
-
-                      <div class="node-content">
-                        <el-icon class="status" :class="wfStatusClass(step.status)">
-                          <component :is="wfStatusIcon(step.status)" />
-                        </el-icon>
-                        <span class="node-label">{{ step.stepId }}</span>
-                        <el-tooltip v-if="step.error" :content="`错误：${step.error}`" placement="top">
-                          <el-icon class="action"><Warning /></el-icon>
-                        </el-tooltip>
-                      </div>
+    <div class="tabel-top">
+      <el-card style="width: 100%">
+        <div class="top-content">
+          <div class="top-left">
+            <div class="workflow-runs" v-loading="initWorkLoading">
+              <template v-if="workflowRuns.length > 0">
+                <div v-for="run in workflowRuns" :key="run.runId" class="run-card">
+                  <div class="run-header">
+                    <div class="left">
+                      <el-icon class="status" :class="wfStatusClass(run.status)">
+                        <component :is="wfStatusIcon(run.status)" />
+                      </el-icon>
+                      <el-link @click="handleWorkflowClick(run)" underline="always" type="primary">
+                        <span class="run-title">名称：{{ run.runName }}</span>
+                      </el-link>
+                      <el-tag size="small">{{ run.status }}</el-tag>
                     </div>
-                    <div v-if="sidx < run.steps.length - 1" class="flow-connector"></div>
-                  </template>
+                    <div class="right">
+                      <span class="meta">创建：{{ formatTime(run.createdAt) }}</span>
+                      <span class="meta">更新：{{ formatTime(run.updatedAt) }}</span>
+                      <span class="meta">完成：{{ run.completedSteps }}/{{ run.totalSteps }}</span>
+                      <span class="meta error">失败：{{ run.failedSteps }}</span>
+                    </div>
+                  </div>
+                  <div class="steps-flow">
+                    <template v-for="(step, sidx) in run.steps" :key="step.stepId">
+                      <div class="flow-node">
+                        <div class="node-header">
+                          {{ step.stepName }}
+                        </div>
+
+                        <div class="node-content">
+                          <el-icon class="status" :class="wfStatusClass(step.status)">
+                            <component :is="wfStatusIcon(step.status)" />
+                          </el-icon>
+                          <span class="node-label">{{ step.stepId }}</span>
+                          <el-tooltip v-if="step.error" :content="`错误：${step.error}`" placement="top">
+                            <el-icon class="action"><Warning /></el-icon>
+                          </el-tooltip>
+                        </div>
+                      </div>
+                      <div v-if="sidx < run.steps.length - 1" class="flow-connector"></div>
+                    </template>
+                  </div>
                 </div>
-              </div>
-            </template>
-            <el-empty v-else description="暂无运行任务" />
+              </template>
+              <el-empty v-else description="暂无运行任务" />
+            </div>
+          </div>
+          <div class="top-right">
+            <el-button type="primary" @click="initWorkflowRuns" icon="refresh">刷新工作流</el-button>
+            <el-button type="primary" @click="handleLogClick" icon="document">执行日志</el-button>
+            <!-- <el-form-item label="当前正在执行任务："></el-form-item> -->
           </div>
         </div>
-        <div class="top-right">
-          <el-button type="primary" @click="handleLogClick">执行日志</el-button>
-          <!-- <el-form-item label="当前正在执行任务："></el-form-item> -->
-        </div>
-      </div>
-    </el-card>
+      </el-card>
+    </div>
     <div class="tabel-bottom">
       <el-card>
         <template #header>
@@ -71,9 +74,9 @@
           <el-aside width="300px" v-loading="loadingButtion">
             <p>
               分组列表
-              <el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('all')"
+              <!-- <el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('all')"
                 >执行项目所有任务</el-button
-              >
+              > -->
             </p>
             <el-menu class="project-menu" active-text-color="#000" :default-active="currentMenuIndex">
               <el-menu-item
@@ -331,6 +334,7 @@ const initProjectDetail = async () => {
     ElMessage.error('获取项目详情失败');
   }
 };
+const initWorkLoading = ref(false);
 const initWorkflowRuns = async () => {
   if (!project_id.value) {
     ElMessage.error('项目ID不能为空');
@@ -338,6 +342,7 @@ const initWorkflowRuns = async () => {
   }
 
   try {
+    initWorkLoading.value = true;
     const runsResp = await workflows.searchRuns({
       projectId: Number(project_id.value),
     });
@@ -346,12 +351,14 @@ const initWorkflowRuns = async () => {
   } catch (error) {
     console.error('获取工作流运行记录失败:', error);
     ElMessage.error('获取工作流运行记录失败');
+  } finally {
+    initWorkLoading.value = false;
   }
 };
 const handleWorkflowClick = (run: WorkflowRun) => {
   console.log('点击了运行:', run);
   // 切换到当前日志标签页
-
+  logStore.switchToLog(run.runId);
   // 打开日志独立窗口
   windowManagerStore.openDetailWindow({
     windowId: `log-window`,
@@ -361,8 +368,9 @@ const handleWorkflowClick = (run: WorkflowRun) => {
       logId: run.runId,
     },
   });
-
-  logStore.switchToLog(run.runId);
+  setTimeout(() => {
+    logStore.switchToLog(run.runId);
+  }, 200);
   // 这里可以添加点击运行后的逻辑，比如展开详情、滚动到位置等
 };
 const submitLoading = ref(false);
@@ -661,6 +669,7 @@ const runProjectLog = async (params: any, name: any) => {
       if (success) {
         // 切换到当前日志标签页
         logStore.switchToLog(result.runId);
+
         // 打开日志独立窗口
         windowManagerStore.openDetailWindow({
           windowId: `log-window`,
@@ -670,6 +679,10 @@ const runProjectLog = async (params: any, name: any) => {
             logId: result.runId,
           },
         });
+        setTimeout(() => {
+          logStore.switchToLog(result.runId);
+        }, 200);
+
         ElMessage.success('执行成功，日志窗口已打开');
       } else {
         ElMessage.warning('执行成功，但日志连接失败');
@@ -790,6 +803,7 @@ const handleLogClick = async () => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding-right: 12px;
 }
 
 .run-card {
@@ -913,17 +927,27 @@ const handleLogClick = async () => {
   // flex-direction: column;
   height: 100%;
   .tabel-top {
-    height: 50%;
-    display: flex;
-    justify-content: space-between;
+    width: 100%;
+    height: calc(50vh - 60px);
+    .top-content {
+      display: flex;
+    }
     .top-left {
-      // flex: 1;
-      width: 70%;
+      flex: 1;
+      height: calc(50vh - 100px);
       overflow: auto;
-      height: 300px;
+      // width: 70%;
     }
     .top-right {
       max-width: 50%;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding-left: 10px;
+      .el-button {
+        width: 100%;
+        margin: 0;
+      }
     }
   }
 

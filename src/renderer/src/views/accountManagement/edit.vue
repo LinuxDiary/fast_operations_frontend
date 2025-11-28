@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { ElMessage } from 'element-plus';
 import { account } from '@/api';
 import { deepClone } from '@/utils';
@@ -31,7 +31,7 @@ const validateFormData = () => {
   const commonFields = [{ key: 'name', label: '名称' }];
 
   // 根据账号类型定义不同的必填字段
-  let typeSpecificFields: any = [];
+  let typeSpecificFields = [] as ReadonlyArray<{ key: string; label: string; path?: string }>;
 
   if (serverData.value.type === 'aws') {
     typeSpecificFields = [
@@ -40,10 +40,17 @@ const validateFormData = () => {
       { key: 'secret_access_key', label: 'secret_access_key', path: 'extra_info' },
     ];
   } else if (serverData.value.type === 'cloudflare') {
-    typeSpecificFields = [
-      { key: 'token', label: 'token', path: 'extra_info' },
-      { key: 'cfid', label: 'cloudflareID', path: 'extra_info' },
-    ];
+    const ei = serverData.value?.extra_info ?? {};
+    const tokenOk = String(ei.token ?? '').trim().length > 0;
+    const cfidOk = String(ei.cfid ?? '').trim().length > 0 || isEdit.value;
+    const apiKeyOk = String(ei.apiKey ?? '').trim().length > 0;
+    const apiEmailOk = String(ei.apiEmail ?? '').trim().length > 0;
+    const tokenGroupOk = tokenOk && cfidOk;
+    const apiGroupOk = apiKeyOk && apiEmailOk;
+    if (!tokenGroupOk && !apiGroupOk) {
+      ElMessage.warning('请输入 token+cloudflareID 或 apiKey+apiEmail 任意一组');
+      return false;
+    }
   }
 
   // 校验通用字段
@@ -71,6 +78,24 @@ const validateFormData = () => {
 
   return true;
 };
+
+// Cloudflare 组间必填状态，用于交互提示
+const tokenGroupComplete = computed<boolean>(() => {
+  const ei = serverData.value?.extra_info ?? {};
+  const tokenOk = String((ei as Record<string, unknown>).token ?? '').trim().length > 0;
+  const cfidOk = String((ei as Record<string, unknown>).cfid ?? '').trim().length > 0 || isEdit.value;
+  return tokenOk && cfidOk;
+});
+const apiGroupComplete = computed<boolean>(() => {
+  const ei = serverData.value?.extra_info ?? {};
+  const apiKeyOk = String((ei as Record<string, unknown>).apiKey ?? '').trim().length > 0;
+  const apiEmailOk = String((ei as Record<string, unknown>).apiEmail ?? '').trim().length > 0;
+  return apiKeyOk && apiEmailOk;
+});
+const tokenLabelRequired = computed<boolean>(() => !apiGroupComplete.value);
+const cfidLabelRequired = computed<boolean>(() => !apiGroupComplete.value);
+const apiKeyLabelRequired = computed<boolean>(() => !tokenGroupComplete.value);
+const apiEmailLabelRequired = computed<boolean>(() => !tokenGroupComplete.value);
 
 // 确认提交
 const handleConfirm = async () => {
@@ -162,25 +187,25 @@ defineExpose({
       </template>
       <template v-else-if="serverData.type === 'cloudflare'">
         <div class="form-warp">
-          <span class="form-title required">token</span>
+          <span class="form-title" :class="{ required: tokenLabelRequired }">token</span>
           <el-form-item>
             <el-input v-model="serverData.extra_info.token" placeholder="请输入token" />
           </el-form-item>
         </div>
         <div class="form-warp">
-          <span class="form-title required">cloudflareID</span>
+          <span class="form-title" :class="{ required: cfidLabelRequired }">cloudflareID</span>
           <el-form-item>
             <el-input :disabled="isEdit" v-model="serverData.extra_info.cfid" placeholder="请输入cloudflareID" />
           </el-form-item>
         </div>
         <div class="form-warp">
-          <span class="form-title">apiKey</span>
+          <span class="form-title" :class="{ required: apiKeyLabelRequired }">apiKey</span>
           <el-form-item>
             <el-input :disabled="isEdit" v-model="serverData.extra_info.apiKey" placeholder="请输入apiKey" />
           </el-form-item>
         </div>
         <div class="form-warp">
-          <span class="form-title">apiEmail</span>
+          <span class="form-title" :class="{ required: apiEmailLabelRequired }">apiEmail</span>
           <el-form-item>
             <el-input :disabled="isEdit" v-model="serverData.extra_info.apiEmail" placeholder="请输入apiEmail" />
           </el-form-item>

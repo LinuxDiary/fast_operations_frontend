@@ -4,7 +4,7 @@
       <el-button type="primary" @click="handleRefesh">刷新</el-button>
     </el-form-item>
   </el-form>
-  <el-table :data="logList" v-loading="loading" height="100%" @cell-dblclick="handleDetail" show-overflow-tooltip>
+  <el-table :data="logList" v-loading="loading" height="calc(100vh - 170px)" @cell-dblclick="handleDetail" show-overflow-tooltip>
     <el-table-column type="index" width="55" label="序号" fixed="left"></el-table-column>
     <el-table-column prop="id" label="ID" fixed="left">
       <template #default="{ row }">
@@ -154,7 +154,7 @@ const rowDetail = ref<any>({});
 const loading = ref(false);
 const query = ref({
   page: 1,
-  size: 10,
+  size: 20,
   total: 0,
 });
 const getLogList = async () => {
