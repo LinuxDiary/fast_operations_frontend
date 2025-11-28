@@ -802,8 +802,7 @@ const initTerminal = () => {
   const copySelection = async () => {
     const selection = terminal.value?.getSelection() || '';
     if (!selection) {
-      ElMessage.warning('请先选中要复制的内容');
-      return;
+      return false;
     }
     try {
       if (navigator.clipboard && window.isSecureContext) {
@@ -821,14 +820,38 @@ const initTerminal = () => {
         textArea.remove();
       }
       ElMessage.success('已复制到剪贴板');
+      terminal.value?.focus();
+      return true;
     } catch {
       ElMessage.error('复制失败');
+      return false;
+    }
+  };
+  const pasteFromClipboard = async () => {
+    try {
+      let text = '';
+      if (navigator.clipboard && window.isSecureContext) {
+        text = await navigator.clipboard.readText();
+      }
+      if (text) {
+        if (terminalConnected.value) {
+          await window.electronAPI?.sendTerminalData(text);
+        } else {
+          terminal.value?.write(text);
+        }
+        terminal.value?.focus();
+      }
+    } catch {
+      ElMessage.error('粘贴失败');
     }
   };
   contextMenuHandler.value = async event => {
     event.preventDefault();
     event.stopPropagation();
-    await copySelection();
+    const didCopy = await copySelection();
+    if (!didCopy) {
+      await pasteFromClipboard();
+    }
   };
   terminalElement.value.addEventListener('contextmenu', contextMenuHandler.value);
 };
