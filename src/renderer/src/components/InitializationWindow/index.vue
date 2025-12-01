@@ -35,7 +35,7 @@
                 </el-form-item>
               </el-form>
               <template v-if="healthError">
-                <el-empty description="连接失败" :image-size="120" />
+                <el-empty description="服务器未初始化" :image-size="120" />
               </template>
               <template v-else>
                 <el-card class="health-card" shadow="never" v-if="serverHealth">
