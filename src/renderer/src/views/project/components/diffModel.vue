@@ -928,6 +928,12 @@ function extractSelectedGroups(root: DiffNode): ReadonlyArray<ScriptGroupData> {
     if (g.selection === 'none') continue;
     const groupPayload = (g.selection === 'left' ? g.left : g.right) as GroupNodeData | undefined;
     if (!groupPayload) continue;
+    const side: 'left' | 'right' = g.selection === 'left' ? 'left' : 'right';
+    const proj = side === 'left' ? oldProject.value : newProject.value;
+    const fromGroups = (proj?.script_groups ?? []) as ReadonlyArray<ScriptGroupData>;
+    const groupFull =
+      fromGroups.find(it => (groupPayload.uuid ? it._uuid === groupPayload.uuid : it.name === groupPayload.name)) ||
+      null;
     const scripts: ScriptData[] = [];
     for (const s of g.children) {
       const chosen = s.selection === 'left' ? s.left : s.right;
@@ -947,10 +953,37 @@ function extractSelectedGroups(root: DiffNode): ReadonlyArray<ScriptGroupData> {
       new Set(scripts.flatMap(sc => (Array.isArray(sc.cloud_hosts_name) ? sc.cloud_hosts_name : [])))
     );
 
-    const hosts = scriptHosts;
-    const cloud_hosts = scriptCloudHosts;
-    const hosts_name = scriptHostsName.length > 0 ? scriptHostsName : [];
-    const cloud_hosts_name = scriptCloudHostsName.length > 0 ? scriptCloudHostsName : [];
+    const groupHosts = Array.isArray(groupFull?.hosts)
+      ? ((groupFull?.hosts ?? []).filter(v => typeof v === 'number') as number[])
+      : [];
+    const groupCloudHosts = Array.isArray(groupFull?.cloud_hosts)
+      ? ((groupFull?.cloud_hosts ?? []).filter(v => typeof v === 'number') as number[])
+      : [];
+    const groupHostsName = Array.isArray(groupFull?.hosts_name)
+      ? ((groupFull?.hosts_name ?? []).filter(v => typeof v === 'string') as string[])
+      : [];
+    const groupCloudHostsName = Array.isArray(groupFull?.cloud_hosts_name)
+      ? ((groupFull?.cloud_hosts_name ?? []).filter(v => typeof v === 'string') as string[])
+      : [];
+
+    const hosts = groupHosts.length > 0 ? groupHosts : scriptHosts;
+    const cloud_hosts = groupCloudHosts.length > 0 ? groupCloudHosts : scriptCloudHosts;
+    const hosts_name =
+      hosts.length > 0
+        ? groupHostsName.length > 0
+          ? groupHostsName
+          : scriptHostsName.length > 0
+            ? scriptHostsName
+            : []
+        : [];
+    const cloud_hosts_name =
+      cloud_hosts.length > 0
+        ? groupCloudHostsName.length > 0
+          ? groupCloudHostsName
+          : scriptCloudHostsName.length > 0
+            ? scriptCloudHostsName
+            : []
+        : [];
     out.push({
       name: groupPayload.name,
       _uuid: groupPayload.uuid,
