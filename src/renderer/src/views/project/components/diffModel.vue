@@ -947,16 +947,10 @@ function extractSelectedGroups(root: DiffNode): ReadonlyArray<ScriptGroupData> {
       new Set(scripts.flatMap(sc => (Array.isArray(sc.cloud_hosts_name) ? sc.cloud_hosts_name : [])))
     );
 
-    const projectHosts = selectedArrayNumbers(root, 'field:host');
-    const projectCloudHosts = selectedArrayNumbers(root, 'field:cloud_host');
-    const projectHostsName = selectedHostNames(root);
-    const projectCloudHostsName = selectedCloudHostNames(root);
-
-    const hosts = scriptHosts.length > 0 ? scriptHosts : projectHosts;
-    const cloud_hosts = scriptCloudHosts.length > 0 ? scriptCloudHosts : projectCloudHosts;
-    const hosts_name = scriptHostsName.length > 0 ? scriptHostsName : hosts.length > 0 ? projectHostsName : [];
-    const cloud_hosts_name =
-      scriptCloudHostsName.length > 0 ? scriptCloudHostsName : cloud_hosts.length > 0 ? projectCloudHostsName : [];
+    const hosts = scriptHosts;
+    const cloud_hosts = scriptCloudHosts;
+    const hosts_name = scriptHostsName.length > 0 ? scriptHostsName : [];
+    const cloud_hosts_name = scriptCloudHostsName.length > 0 ? scriptCloudHostsName : [];
     out.push({
       name: groupPayload.name,
       _uuid: groupPayload.uuid,
