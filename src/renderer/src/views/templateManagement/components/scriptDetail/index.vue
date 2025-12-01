@@ -96,6 +96,7 @@
 </template>
 <script setup lang="ts">
 import { ref, nextTick } from 'vue';
+import type { ComponentPublicInstance } from 'vue';
 import TypeParser from '@/components/fast-form/utils/analysis';
 import SelectScript from '@/components/selectScript/index.vue';
 import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue';
@@ -123,8 +124,8 @@ const scriptRefs = ref<(HTMLElement | null)[]>([]);
 const isScrolling = ref(false);
 
 // 设置脚本元素ref
-const setScriptRef = (el: HTMLElement | null, index: number) => {
-  if (el) {
+const setScriptRef = (el: Element | ComponentPublicInstance | null, index: number) => {
+  if (el && el instanceof HTMLElement) {
     scriptRefs.value[index] = el;
   }
 };
@@ -191,26 +192,34 @@ const scrollToScript = async (index: number) => {
     }, 500);
   }
 };
+const focusField = async (index: number, key: string) => {
+  await nextTick();
+  const container = scriptsContainerRef.value;
+  const card = scriptRefs.value[index];
+  if (!container || !card) return;
+  const labels = card.querySelectorAll('label');
+  let target: HTMLElement | null = null;
+  for (let i = 0; i < labels.length; i++) {
+    const el = labels[i] as HTMLElement;
+    const text = (el.textContent || '').trim();
+    if (text.startsWith(key) || text.startsWith(`${key}:`)) {
+      target = el;
+      break;
+    }
+  }
+  if (target) {
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target.classList.add('field-highlight');
+    setTimeout(() => {
+      target && target.classList.remove('field-highlight');
+    }, 1800);
+  }
+};
 // 设置脚本元素ref
 const selectedIndex = defineModel<number>('selectedIndex', {
   default: () => -1,
 });
-function updateParameters(parameters: any, formStr: string) {
-  // 解析 form_str 为对象数组
-  const formFields = JSON.parse(formStr);
 
-  // 遍历 formFields 来更新 parameters
-  for (const field of formFields) {
-    const { key, defaultValue } = field;
-
-    // 如果 parameters 中的 key 是空字符串，则使用 defaultValue
-    if (!parameters[key] || parameters[key] === '') {
-      parameters[key] = defaultValue;
-    }
-  }
-
-  return parameters;
-}
 const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].form_str = value.form_str;
   scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str));
@@ -224,6 +233,7 @@ const handleScriptChange = (index: number, value: any) => {
 };
 defineExpose({
   scrollToScript,
+  focusField,
 });
 </script>
 <style scoped lang="scss">
@@ -289,5 +299,9 @@ defineExpose({
       }
     }
   }
+}
+.field-highlight {
+  background-color: #fff5f5;
+  transition: background-color 0.8s ease;
 }
 </style>

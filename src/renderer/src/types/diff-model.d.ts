@@ -167,3 +167,23 @@ export interface ProjectUpdateParams {
   script_groups: ReadonlyArray<ProjectUpdateScriptGroup>;
   resource_mapping?: ReadonlyArray<ResourceMappingItem>;
 }
+
+export interface ProjectValidationResult {
+  check: boolean;
+  unresolved: ReadonlyArray<string>;
+  id?: string | number;
+}
+
+export interface UnresolvedItem {
+  groupIndex: number;
+  scriptIndex: number;
+  fields: ReadonlyArray<string>;
+}
+
+export interface UnresolvedDisplayItem {
+  groupIndex: number;
+  groupName: string;
+  scriptIndex: number;
+  scriptTitle: string;
+  fields: ReadonlyArray<string>;
+}

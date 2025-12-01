@@ -21,3 +21,15 @@ export interface ResourceNode {
   /** 子节点 */
   children?: ResourceNode[];
 }
+
+export interface SelectResourceTagNode {
+  value: string;
+  label: string;
+  type: ResourceType;
+  level: number;
+  path: string;
+  expanded: boolean;
+  loading: boolean;
+  children?: SelectResourceTagNode[];
+  parent?: SelectResourceTagNode;
+}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick, useTemplateRef } from 'vue';
+import { ref, onMounted, nextTick, useTemplateRef, computed } from 'vue';
 import { getCloudFuncs, project, template } from '@/api';
 import type { Param } from '@/types/indexApi';
 
@@ -12,13 +12,19 @@ import type {
   ProjectDiffData,
   EditChangeItem,
   ProjectUpdateParams,
+  ProjectUpdateScriptItem,
   ScriptGroupData,
   ScriptData,
   ResourceMappingItem,
   ConfigParamItem,
+  ProjectValidationResult,
+  UnresolvedItem,
+  UnresolvedDisplayItem,
 } from '@renderer/types/diff-model';
 import fieldGruop from '@renderer/views/project/components/fieldGruop.vue';
 import DataEditor from '@/components/DataEditor/index.vue';
+import { CaretBottom, CaretRight } from '@element-plus/icons-vue';
+import scriptItem from '@/views/templateManagement/components/scriptItem.vue';
 
 const isProject = ref(false);
 const rulesDataRules = {
@@ -273,25 +279,28 @@ const handleConfirm = async () => {
       _uuid: item._uuid,
       hosts: item.hosts || [],
       cloud_hosts: item.cloudHosts || [],
-      scripts: item.scripts.map((script: any, scriptIndex: number) => {
-        script.hosts =
-          script.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? [];
-        script.cloudHosts =
-          script.cloudHosts?.filter((host: any) => formData.value.cloudHosts.findIndex((i: any) => i === host) > -1) ??
-          [];
-        if (script.script_id) {
-          return {
-            params: script.parameters === '' ? {} : script.parameters,
-            script_id: script.script_id,
-            index: scriptIndex,
-            _uuid: script._uuid,
-            hosts: script.run_env === 2 ? script.hosts : [],
-            cloud_hosts: script.run_env === 2 ? script.cloudHosts : [],
-            remark: script.remark,
-            name: script.name,
-          };
-        }
-      }),
+      scripts: item.scripts
+        .map((script: any, scriptIndex: number) => {
+          script.hosts =
+            script.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? [];
+          script.cloudHosts =
+            script.cloudHosts?.filter(
+              (host: any) => formData.value.cloudHosts.findIndex((i: any) => i === host) > -1
+            ) ?? [];
+          return script.script_id
+            ? ({
+                params: script.parameters === '' ? {} : script.parameters,
+                script_id: script.script_id,
+                index: scriptIndex,
+                _uuid: script._uuid,
+                hosts: script.run_env === 2 ? script.hosts : [],
+                cloud_hosts: script.run_env === 2 ? script.cloudHosts : [],
+                remark: script.remark,
+                name: script.name,
+              } as ProjectUpdateScriptItem)
+            : undefined;
+        })
+        .filter((s: ProjectUpdateScriptItem | undefined): s is ProjectUpdateScriptItem => !!s),
     };
   });
   const params = {
@@ -307,22 +316,17 @@ const handleConfirm = async () => {
     if (isProject.value) {
       // params.config = [{ params: params.config }]
       // 构建resource_mapping字段
-      const resource_mapping = selectedResources.value.map(
-        (item: { id: any; inputValue: any; mapping_target: any; auto_sync: any }) => {
-          return {
-            id: item.id,
-            mapping_path: item.inputValue,
-            mapping_target: item.mapping_target,
-            auto_sync: item.auto_sync,
-          };
-        }
-      );
+      const resource_mapping = selectedResources.value.map(item => ({
+        id: item.id,
+        mapping_path: String(item.inputValue ?? ''),
+        mapping_target: String(item.mapping_target ?? ''),
+        auto_sync: Boolean(item.auto_sync),
+      }));
 
       Object.assign(params, {
         resource_mapping: resource_mapping,
       });
       if (isEdit.value) {
-        // 先注释
         const oldData = originalProjectParams.value;
         const newData = buildProjectDataForDiff(params);
         editDiffList.value = buildEditDiffList(oldData, newData);
@@ -331,11 +335,25 @@ const handleConfirm = async () => {
           confirmDialogVisible.value = true;
           return;
         }
-        await project.update(params);
+        const res = (await project.update(
+          params as unknown as Param.updateProjectRequest
+        )) as unknown as ProjectValidationResult;
+        if (res && res.check === false) {
+          ElMessage.warning('脚本参数需完善配置');
+          showUnresolvedDialog(res);
+          return;
+        }
         ElMessage.success('项目更新成功');
       } else {
-        const res = await project.create(params);
-        formData.value.id = res.id;
+        const res = (await project.create(
+          params as unknown as Param.createProjectRequest
+        )) as unknown as ProjectValidationResult;
+        if (res && res.check === false) {
+          ElMessage.warning('脚本参数需完善配置');
+          showUnresolvedDialog(res);
+          return;
+        }
+        formData.value.id = (res as { id?: string | number }).id as string | number;
         ElMessage.success('项目创建成功');
         isEdit.value = true;
       }
@@ -357,7 +375,6 @@ const handleConfirm = async () => {
         };
         await project.grant(grantParams);
       }
-      // project-save
       windowCommunication.sendOperationComplete('main', 'project-save', true, {
         operation: isEdit.value ? 'update' : 'create',
       });
@@ -367,10 +384,10 @@ const handleConfirm = async () => {
       windowCommunication.sendOperationComplete(`project-detail-${formData.value.id}`, 'project-save', true, {});
     } else {
       if (isEdit.value) {
-        await template.update(params);
+        await template.update(params as unknown as Param.updateProjectRequest);
         ElMessage.success('模板更新成功');
       } else {
-        const res = await template.create(params);
+        const res = await template.create(params as unknown as Param.createProjectRequest);
         formData.value.id = res.id;
         isEdit.value = true;
         ElMessage.success('模板创建成功');
@@ -448,11 +465,76 @@ import selectResource from '@/components/selectResource/index.vue';
 import ResourceConfig from './components/resourceConfig/index.vue';
 import { useRoute } from 'vue-router';
 import { windowCommunication } from '@renderer/utils/windowCommunication';
+import type { ResourceConfigItem } from '@/types/typeTeam/resource-config';
+import type { SelectResourceTagNode } from '@/types/typeTeam/select-resource';
 import { ElMessage } from 'element-plus';
 
-const selectedResourceId = ref<any>([]);
-const selectedResources = ref<any>([]);
-const selectResourceRef = ref();
+const selectedResourceId = ref<Array<string | number>>([]);
+const selectedResources = ref<ResourceConfigItem[]>([]);
+const selectResourceRef = ref<{ syncSelectedTags: (nodes: SelectResourceTagNode[]) => void }>();
+
+const unresolvedDialogVisible = ref(false);
+const unresolvedDisplayItems = ref<ReadonlyArray<UnresolvedDisplayItem>>([]);
+
+const parseUnresolvedItem = (line: string): UnresolvedItem | null => {
+  const m = line.match(/^(\s*\d+)\s*>>\s*(\d+)\s*>>\s*(.+)$/);
+  if (!m) return null;
+  const gi = Number(m[1].trim());
+  const si = Number(m[2].trim());
+  if (Number.isNaN(gi) || Number.isNaN(si)) return null;
+  const fields = m[3]
+    .split(',')
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+  return { groupIndex: gi, scriptIndex: si, fields };
+};
+
+const buildUnresolvedDisplay = (items: ReadonlyArray<string>): ReadonlyArray<UnresolvedDisplayItem> => {
+  const out: UnresolvedDisplayItem[] = [];
+  for (const line of items) {
+    const it = parseUnresolvedItem(line);
+    if (!it) continue;
+    const group = (groupList.value || [])[it.groupIndex];
+    const script = group && (group.scripts || [])[it.scriptIndex];
+    const groupName = group ? String(group.name || '') : `分组#${it.groupIndex + 1}`;
+    const scriptTitle = script ? String(script.script_name || script.name || '') : `脚本#${it.scriptIndex + 1}`;
+    out.push({
+      groupIndex: it.groupIndex,
+      scriptIndex: it.scriptIndex,
+      groupName,
+      scriptTitle,
+      fields: it.fields,
+    });
+  }
+  return out;
+};
+
+const showUnresolvedDialog = (res: ProjectValidationResult): void => {
+  unresolvedDisplayItems.value = buildUnresolvedDisplay(res.unresolved || []);
+  unresolvedDialogVisible.value = true;
+};
+const navigateToGroup = async (groupIndex: number): Promise<void> => {
+  unresolvedDialogVisible.value = false;
+  const group = (groupList.value || [])[groupIndex];
+  if (!group) return;
+  currentGroupIndex.value = groupIndex;
+  rightScript.value = group;
+  scriptList.value = group.scripts || [];
+  await nextTick();
+};
+const navigateToScript = async (groupIndex: number, scriptIndex: number): Promise<void> => {
+  unresolvedDialogVisible.value = false;
+  await navigateToGroup(groupIndex);
+  selectedIndex.value = scriptIndex;
+  await nextTick();
+  scriptDetailRef.value?.scrollToScript(scriptIndex);
+};
+const navigateToField = async (groupIndex: number, scriptIndex: number, key: string): Promise<void> => {
+  unresolvedDialogVisible.value = false;
+  await navigateToScript(groupIndex, scriptIndex);
+  await nextTick();
+  scriptDetailRef.value?.focusField(scriptIndex, key);
+};
 
 const buildScriptGroupsForDiffFromUI = (): ScriptGroupData[] => {
   return (groupList.value || []).map((group, gIndex) => {
@@ -510,18 +592,17 @@ const buildProjectDataForDiff = (params: ProjectUpdateParams): ProjectDiffData =
 
 const buildProjectBaseForDiff = (): ProjectDiffData => {
   const baseParams: { resource_mapping: ReadonlyArray<ResourceMappingItem> } = {
-    resource_mapping: selectedResources.value.map(
-      (item: { id: string | number; inputValue: string; mapping_target: string; auto_sync: boolean }) => ({
-        id: item.id,
-        mapping_path: item.inputValue,
-        mapping_target: item.mapping_target,
-        auto_sync: item.auto_sync,
-      })
-    ),
+    resource_mapping: selectedResources.value.map(item => ({
+      id: item.id,
+      mapping_path: String(item.inputValue ?? ''),
+      mapping_target: String(item.mapping_target ?? ''),
+      auto_sync: Boolean(item.auto_sync),
+    })),
   };
   return buildProjectDataForDiff({
     ...baseParams,
     params: (fieldGroupRef.value?.getBackendFormat() || []) as ReadonlyArray<ConfigParamItem>,
+    script_groups: buildScriptGroupsForDiffFromUI(),
   });
 };
 
@@ -679,7 +760,7 @@ const joinArr = (a: ReadonlyArray<number>): string => {
 };
 
 const scriptDisplayName = (s: ScriptData): string => {
-  return s.name || s.script_entity?.name || '';
+  return s.script_entity?.name || '';
 };
 
 const buildGroupScriptDiff = (
@@ -748,8 +829,8 @@ const buildGroupScriptDiff = (
         oldValue: string | number | boolean;
         newValue: string | number | boolean;
       }[] = [];
-      const oldTitle = os.name || os.script_entity?.name || '';
-      const newTitle = ns.name || ns.script_entity?.name || '';
+      const oldTitle = os.script_entity?.name || '';
+      const newTitle = ns.script_entity?.name || '';
       if (String(oldTitle) !== String(newTitle)) {
         scriptKeyList.push({ label: `脚本名称(${og.name})`, oldValue: oldTitle, newValue: newTitle });
       }
@@ -800,18 +881,82 @@ const buildGroupScriptDiff = (
 
 const confirmUpdate = async () => {
   const params = pendingUpdateParams.value;
+  if (!params) return;
   confirmDialogVisible.value = false;
   pendingUpdateParams.value = null;
-  await project.update(params);
+  const res = (await project.update(
+    params as unknown as Param.updateProjectRequest
+  )) as unknown as ProjectValidationResult;
+  if (res && res.check === false) {
+    ElMessage.warning('脚本参数需完善配置');
+    showUnresolvedDialog(res);
+    return;
+  }
   windowCommunication.sendOperationComplete('main', 'project-save', true, { operation: 'update' });
   windowCommunication.sendOperationComplete('project-manage', 'project-save', true, { operation: 'update' });
   windowCommunication.sendOperationComplete(`project-detail-${formData.value.id}`, 'project-save', true, {});
   ElMessage.success('项目更新成功');
 };
 
+// 确认弹窗中的“分组与脚本”详细对比视图数据
+const newProjectForDiff = computed<ProjectDiffData | null>(() => {
+  const p = pendingUpdateParams.value;
+  if (!p) return null;
+  return buildProjectDataForDiff(p);
+});
+
+const groupPairsForConfirm = computed<
+  ReadonlyArray<{
+    id: string;
+    left?: ScriptGroupData;
+    right?: ScriptGroupData;
+    children: ReadonlyArray<{ id: string; left?: ScriptData; right?: ScriptData }>;
+  }>
+>(() => {
+  const oldGroups = (originalProjectParams.value?.script_groups || []) as ReadonlyArray<ScriptGroupData>;
+  const newGroups = (newProjectForDiff.value?.script_groups || []) as ReadonlyArray<ScriptGroupData>;
+  const oldMap = new Map<string, ScriptGroupData>(oldGroups.map(g => [groupKeyId(g), g]));
+  const newMap = new Map<string, ScriptGroupData>(newGroups.map(g => [groupKeyId(g), g]));
+  const keys = Array.from(new Set<string>([...oldMap.keys(), ...newMap.keys()]));
+  return keys.map(k => {
+    const left = oldMap.get(k);
+    const right = newMap.get(k);
+    const oScriptMap = new Map<string, ScriptData>((left?.scripts || []).map(s => [scriptKeyId(s), s]));
+    const nScriptMap = new Map<string, ScriptData>((right?.scripts || []).map(s => [scriptKeyId(s), s]));
+    const skeys = Array.from(new Set<string>([...oScriptMap.keys(), ...nScriptMap.keys()]));
+    const children = skeys.map(sk => ({ id: sk, left: oScriptMap.get(sk), right: nScriptMap.get(sk) }));
+    return { id: k, left, right, children };
+  });
+});
+
+const collapsedSectionsConfirm = ref<{ groups: boolean }>({ groups: false });
+const toggleConfirmSection = (key: 'groups'): void => {
+  collapsedSectionsConfirm.value[key] = !collapsedSectionsConfirm.value[key];
+};
+const collapsedGroupsConfirm = ref<Record<string, boolean>>({});
+const isGroupCollapsedConfirm = (id: string): boolean => !!collapsedGroupsConfirm.value[id];
+const toggleGroupCollapseConfirm = (id: string): void => {
+  collapsedGroupsConfirm.value[id] = !collapsedGroupsConfirm.value[id];
+};
+const collapsedScriptsConfirm = ref<Record<string, boolean>>({});
+const isScriptCollapsedConfirm = (id: string): boolean => !!collapsedScriptsConfirm.value[id];
+const toggleScriptCollapseConfirm = (id: string): void => {
+  collapsedScriptsConfirm.value[id] = !collapsedScriptsConfirm.value[id];
+};
+
+const scriptTitleConfirm = (s?: ScriptData): string => {
+  if (!s) return '';
+  return s.script_entity?.name || '';
+};
+
+// 过滤掉分组/脚本类的条目，使用树形视图展示
+const diffItemsForList = computed<ReadonlyArray<EditChangeItem>>(() => {
+  const namesToSkip = new Set<string>(['分组修改', '新增分组', '删除分组', '新增脚本', '删除脚本', '脚本修改']);
+  return (editDiffList.value || []).filter(it => !namesToSkip.has(it.name));
+});
 
 // 处理资源配置变化事件
-const handleResourceConfigChange = (resources: any[]) => {
+const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>): void => {
   console.log('资源配置变化事件:', resources);
 
   // 更新selectedResourceId以同步selectResource组件的选中状态
@@ -819,15 +964,15 @@ const handleResourceConfigChange = (resources: any[]) => {
 
   // 直接从resources构建TreeNode数据传递给selectResource组件，避免API请求
   if (selectResourceRef.value && resources.length > 0) {
-    const treeNodeData = resources.map((resource: any) => ({
-      value: resource.id,
+    const treeNodeData: SelectResourceTagNode[] = resources.map(resource => ({
+      value: String(resource.id),
       label: resource.label,
       path: resource.path,
       type: resource.type,
       level: 0,
       expanded: false,
       loading: false,
-      children: resource.type === 'directory' ? [] : undefined,
+      children: resource.type === 'directory' ? ([] as SelectResourceTagNode[]) : undefined,
       parent: undefined,
     }));
 
@@ -988,7 +1133,7 @@ const handleResourceConfigChange = (resources: any[]) => {
   <el-dialog v-model="confirmDialogVisible" title="确认修改内容" width="70%" align-center>
     <el-scrollbar max-height="75vh">
       <el-row :gutter="24" style="width: 98%; margin: 0 auto">
-        <el-col :span="24" class="edit-list-bg" v-for="(item, index) in editDiffList" :key="index">
+        <el-col :span="24" class="edit-list-bg" v-for="(item, index) in diffItemsForList" :key="index">
           <el-card :header="item.name">
             <template v-if="item.keyList && item.keyList.length > 0">
               <!-- 配置参数与脚本参数等：左/右并列 DataEditor 展示 -->
@@ -1027,7 +1172,11 @@ const handleResourceConfigChange = (resources: any[]) => {
                     <div style="text-align: center; font-weight: bold; margin-bottom: 5px">脚本服务器(修改前)</div>
                     <selectHost
                       disabled
-                      :model-value="parseCSVNumberArray(item.keyList.find(k => k.label.includes('脚本服务器'))?.oldValue)"
+                      :model-value="
+                        parseCSVNumberArray(item.keyList.find(k => k.label.includes('脚本服务器'))?.oldValue).map(n =>
+                          String(n)
+                        )
+                      "
                       style="width: 100%"
                     />
                   </el-col>
@@ -1035,7 +1184,11 @@ const handleResourceConfigChange = (resources: any[]) => {
                     <div style="text-align: center; font-weight: bold; margin-bottom: 5px">脚本服务器(修改后)</div>
                     <selectHost
                       disabled
-                      :model-value="parseCSVNumberArray(item.keyList.find(k => k.label.includes('脚本服务器'))?.newValue)"
+                      :model-value="
+                        parseCSVNumberArray(item.keyList.find(k => k.label.includes('脚本服务器'))?.newValue).map(n =>
+                          String(n)
+                        )
+                      "
                       style="width: 100%"
                     />
                   </el-col>
@@ -1045,7 +1198,11 @@ const handleResourceConfigChange = (resources: any[]) => {
                     <div style="text-align: center; font-weight: bold; margin-bottom: 5px">脚本云主机(修改前)</div>
                     <selectCloudHost
                       disabled
-                      :model-value="parseCSVNumberArray(item.keyList.find(k => k.label.includes('脚本云主机'))?.oldValue)"
+                      :model-value="
+                        parseCSVNumberArray(item.keyList.find(k => k.label.includes('脚本云主机'))?.oldValue).map(n =>
+                          String(n)
+                        )
+                      "
                       style="width: 100%"
                     />
                   </el-col>
@@ -1053,14 +1210,28 @@ const handleResourceConfigChange = (resources: any[]) => {
                     <div style="text-align: center; font-weight: bold; margin-bottom: 5px">脚本云主机(修改后)</div>
                     <selectCloudHost
                       disabled
-                      :model-value="parseCSVNumberArray(item.keyList.find(k => k.label.includes('脚本云主机'))?.newValue)"
+                      :model-value="
+                        parseCSVNumberArray(item.keyList.find(k => k.label.includes('脚本云主机'))?.newValue).map(n =>
+                          String(n)
+                        )
+                      "
                       style="width: 100%"
                     />
                   </el-col>
                 </el-row>
 
                 <el-row :gutter="24" style="margin-top: 10px">
-                  <el-col :span="12" v-for="(arr, i) in item.keyList.filter(k => !k.label.includes('脚本参数') && !k.label.includes('脚本表单结构') && !k.label.includes('脚本服务器') && !k.label.includes('脚本云主机'))" :key="i">
+                  <el-col
+                    :span="12"
+                    v-for="(arr, i) in item.keyList.filter(
+                      k =>
+                        !k.label.includes('脚本参数') &&
+                        !k.label.includes('脚本表单结构') &&
+                        !k.label.includes('脚本服务器') &&
+                        !k.label.includes('脚本云主机')
+                    )"
+                    :key="i"
+                  >
                     {{ arr.label }}:
                     <el-tag type="info">{{ arr.oldValue }}</el-tag>
                     →
@@ -1085,34 +1256,68 @@ const handleResourceConfigChange = (resources: any[]) => {
               <el-row :gutter="24" v-if="item.name === '服务器'">
                 <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
-                  <selectHost disabled :model-value="toNumberArray(item.oldList)" style="width: 100%" />
+                  <selectHost
+                    disabled
+                    :model-value="toNumberArray(item.oldList).map(n => String(n))"
+                    style="width: 100%"
+                  />
                 </el-col>
                 <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
-                  <selectHost disabled :model-value="toNumberArray(item.newList)" style="width: 100%" />
+                  <selectHost
+                    disabled
+                    :model-value="toNumberArray(item.newList).map(n => String(n))"
+                    style="width: 100%"
+                  />
                 </el-col>
               </el-row>
 
               <el-row :gutter="24" v-else-if="item.name === '云主机'">
                 <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
-                  <selectCloudHost disabled :model-value="toNumberArray(item.oldList)" style="width: 100%" />
+                  <selectCloudHost
+                    disabled
+                    :model-value="toNumberArray(item.oldList).map(n => String(n))"
+                    style="width: 100%"
+                  />
                 </el-col>
                 <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
-                  <selectCloudHost disabled :model-value="toNumberArray(item.newList)" style="width: 100%" />
+                  <selectCloudHost
+                    disabled
+                    :model-value="toNumberArray(item.newList).map(n => String(n))"
+                    style="width: 100%"
+                  />
                 </el-col>
               </el-row>
 
               <!-- 分组新增/删除/脚本新增/删除采用列表文本提示 -->
-              <el-row :gutter="24" v-else-if="item.name.startsWith('新增分组') || item.name.startsWith('删除分组') || item.name.startsWith('新增脚本') || item.name.startsWith('删除脚本')">
+              <el-row
+                :gutter="24"
+                v-else-if="
+                  item.name.startsWith('新增分组') ||
+                  item.name.startsWith('删除分组') ||
+                  item.name.startsWith('新增脚本') ||
+                  item.name.startsWith('删除脚本')
+                "
+              >
                 <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
-                  <el-input type="textarea" :model-value="(item.oldList || []).join('\n')" disabled :autosize="{ minRows: 3 }" />
+                  <el-input
+                    type="textarea"
+                    :model-value="(item.oldList || []).join('\n')"
+                    disabled
+                    :autosize="{ minRows: 3 }"
+                  />
                 </el-col>
                 <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
-                  <el-input type="textarea" :model-value="(item.newList || []).join('\n')" disabled :autosize="{ minRows: 3 }" />
+                  <el-input
+                    type="textarea"
+                    :model-value="(item.newList || []).join('\n')"
+                    disabled
+                    :autosize="{ minRows: 3 }"
+                  />
                 </el-col>
               </el-row>
 
@@ -1120,14 +1325,98 @@ const handleResourceConfigChange = (resources: any[]) => {
               <el-row :gutter="24" v-else>
                 <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
-                  <el-input type="textarea" :model-value="item.oldList.join('\n')" disabled :autosize="{ minRows: 5 }" />
+                  <el-input
+                    type="textarea"
+                    :model-value="item.oldList.join('\n')"
+                    disabled
+                    :autosize="{ minRows: 5 }"
+                  />
                 </el-col>
                 <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
-                  <el-input type="textarea" :model-value="item.newList.join('\n')" disabled :autosize="{ minRows: 5 }" />
+                  <el-input
+                    type="textarea"
+                    :model-value="item.newList.join('\n')"
+                    disabled
+                    :autosize="{ minRows: 5 }"
+                  />
                 </el-col>
               </el-row>
             </template>
+          </el-card>
+        </el-col>
+
+        <!-- 分组与脚本详细对比（采用项目导入的样式） -->
+        <el-col :span="24" class="edit-list-bg">
+          <el-card header="分组与脚本">
+            <div class="section-title section-groups" @click="toggleConfirmSection('groups')">
+              <el-icon class="collapse-arrow">
+                <CaretBottom v-if="!collapsedSectionsConfirm.groups" />
+                <CaretRight v-else />
+              </el-icon>
+              <span>分组与脚本</span>
+            </div>
+            <div v-show="!collapsedSectionsConfirm.groups">
+              <div v-for="group in groupPairsForConfirm" :key="group.id" class="group-block">
+                <div class="pair-row group">
+                  <div class="cell left">
+                    <span class="collapse-toggle" @click.stop="toggleGroupCollapseConfirm(group.id)">
+                      <el-icon class="collapse-arrow small">
+                        <CaretBottom v-if="!isGroupCollapsedConfirm(group.id)" />
+                        <CaretRight v-else />
+                      </el-icon>
+                    </span>
+                    <span class="label">分组名称：{{ group.left ? group.left.name : '' }}</span>
+                  </div>
+                  <div class="cell right">
+                    <span class="collapse-toggle" @click.stop="toggleGroupCollapseConfirm(group.id)">
+                      <el-icon class="collapse-arrow small">
+                        <CaretBottom v-if="!isGroupCollapsedConfirm(group.id)" />
+                        <CaretRight v-else />
+                      </el-icon>
+                    </span>
+                    <span class="label">分组名称：{{ group.right ? group.right.name : '' }}</span>
+                  </div>
+                </div>
+
+                <!-- 脚本列表 -->
+                <div
+                  v-for="script in group.children"
+                  :key="script.id"
+                  class="pair-row script"
+                  v-show="!isGroupCollapsedConfirm(group.id)"
+                >
+                  <div class="cell left start">
+                    <span class="collapse-toggle" @click.stop="toggleScriptCollapseConfirm(script.id)">
+                      <el-icon class="collapse-arrow small">
+                        <CaretBottom v-if="!isScriptCollapsedConfirm(script.id)" />
+                        <CaretRight v-else />
+                      </el-icon>
+                    </span>
+                    <template v-if="script.left">
+                      <span class="label" v-if="isScriptCollapsedConfirm(script.id)"
+                        >脚本：{{ scriptTitleConfirm(script.left) }}</span
+                      >
+                      <scriptItem v-else :script="script.left as unknown as Record<string, unknown>" />
+                    </template>
+                  </div>
+                  <div class="cell right start">
+                    <span class="collapse-toggle" @click.stop="toggleScriptCollapseConfirm(script.id)">
+                      <el-icon class="collapse-arrow small">
+                        <CaretBottom v-if="!isScriptCollapsedConfirm(script.id)" />
+                        <CaretRight v-else />
+                      </el-icon>
+                    </span>
+                    <template v-if="script.right">
+                      <span class="label" v-if="isScriptCollapsedConfirm(script.id)"
+                        >脚本：{{ scriptTitleConfirm(script.right) }}</span
+                      >
+                      <scriptItem v-else :script="script.right as unknown as Record<string, unknown>" />
+                    </template>
+                  </div>
+                </div>
+              </div>
+            </div>
           </el-card>
         </el-col>
       </el-row>
@@ -1139,6 +1428,48 @@ const handleResourceConfigChange = (resources: any[]) => {
       </div>
     </template>
   </el-dialog>
+  <el-dialog v-model="unresolvedDialogVisible" title="脚本参数校验未通过" width="60%" align-center>
+    <el-scrollbar max-height="60vh">
+      <el-row :gutter="24" style="width: 98%; margin: 0 auto">
+        <el-col :span="24" class="edit-list-bg">
+          <el-card header="未通过项">
+            <el-row :gutter="12">
+              <el-col :span="24" v-for="(item, idx) in unresolvedDisplayItems" :key="idx" style="margin-bottom: 10px">
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+                  <el-tag type="info" class="clickable-tag" @click="navigateToGroup(item.groupIndex)"
+                    >分组：{{ item.groupName }}</el-tag
+                  >
+                  <el-tag
+                    type="warning"
+                    class="clickable-tag"
+                    @click="navigateToScript(item.groupIndex, item.scriptIndex)"
+                    >步骤：{{ item.scriptTitle }}</el-tag
+                  >
+                  <span>字段：</span>
+                  <span>
+                    <el-tag
+                      v-for="f in item.fields"
+                      :key="f"
+                      style="margin-right: 6px"
+                      type="danger"
+                      class="clickable-tag"
+                      @click="navigateToField(item.groupIndex, item.scriptIndex, f)"
+                      >{{ f }}</el-tag
+                    >
+                  </span>
+                </div>
+              </el-col>
+            </el-row>
+          </el-card>
+        </el-col>
+      </el-row>
+    </el-scrollbar>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="unresolvedDialogVisible = false">关闭</el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 <style lang="scss">
 .row-box {
@@ -1147,6 +1478,9 @@ const handleResourceConfigChange = (resources: any[]) => {
 .dialog-footer {
   display: flex;
   justify-content: end;
+}
+.clickable-tag {
+  cursor: pointer;
 }
 .tmp-drawer {
   .el-drawer__header {
@@ -1478,5 +1812,63 @@ const handleResourceConfigChange = (resources: any[]) => {
     border: 2px dashed #03bf8a;
     transform: rotate(2deg);
   }
+}
+
+/* 确认弹窗分组与脚本对比样式 */
+.section-title {
+  font-weight: 600;
+  margin: 12px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.section-title .collapse-arrow {
+  color: var(--el-text-color-regular);
+}
+.section-groups {
+  background: #f5f3ff;
+}
+.group-block {
+  margin-bottom: 12px;
+}
+.pair-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.pair-row.group {
+  background-color: var(--el-fill-color-light);
+  padding: 8px 6px;
+}
+.pair-row.script .label {
+  padding-left: 16px;
+}
+.collapse-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 14px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.collapse-arrow.small {
+  font-size: 14px;
+}
+.cell {
+  display: flex;
+  align-items: center;
+}
+.cell.start {
+  align-items: start;
+}
+.label {
+  margin-left: 6px;
+  word-break: break-all;
 }
 </style>

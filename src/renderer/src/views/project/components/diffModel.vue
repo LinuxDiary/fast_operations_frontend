@@ -6,14 +6,16 @@
 
     <div class="diff-container">
       <div class="pair-row compare-header">
-        <div class="cell left"><span class="side-label">旧</span>
+        <div class="cell left">
+          <span class="side-label">旧</span>
           <el-checkbox
             :model-value="headerSelectLeft"
             @change="(v: boolean) => onSelectAllSide('left', v)"
             label="全选"
           />
         </div>
-        <div class="cell right"><span class="side-label">新</span>
+        <div class="cell right">
+          <span class="side-label">新</span>
           <el-checkbox
             :model-value="headerSelectRight"
             @change="(v: boolean) => onSelectAllSide('right', v)"
@@ -248,7 +250,12 @@
               </el-checkbox>
             </div>
           </div>
-          <div v-for="cfg in grp.nodes" :key="cfg.id" class="pair-row script" v-show="!isConfigGroupCollapsed(grp.name)">
+          <div
+            v-for="cfg in grp.nodes"
+            :key="cfg.id"
+            class="pair-row script"
+            v-show="!isConfigGroupCollapsed(grp.name)"
+          >
             <div class="cell left start">
               <el-checkbox
                 :disabled="!cfg.left"
@@ -256,7 +263,12 @@
                 @change="(val: boolean) => onToggleLeft(cfg, val)"
                 class="config-checkbox"
               >
-                <DataEditor @click.stop displayModel :model-value="formatConfigForSide(cfg, 'left')" style="width: 100%" />
+                <DataEditor
+                  @click.stop
+                  displayModel
+                  :model-value="formatConfigForSide(cfg, 'left')"
+                  style="width: 100%"
+                />
               </el-checkbox>
             </div>
             <div class="cell right start">
@@ -374,8 +386,12 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="visible = false">取消</el-button>
-        <el-button @click="confirmSelection(false)">覆盖旧项目</el-button>
-        <el-button type="primary" @click="confirmSelection(true)">新建项目</el-button>
+        <el-button :loading="overrideLoading" :disabled="isProcessing" @click="confirmSelection(false)"
+          >覆盖旧项目</el-button
+        >
+        <el-button type="primary" :loading="createLoading" :disabled="isProcessing" @click="confirmSelection(true)"
+          >新建项目</el-button
+        >
       </div>
     </template>
   </el-dialog>
@@ -402,6 +418,7 @@ import selectHost from '@/components/selectHost/index.vue';
 import selectCloudHost from '@/components/selectCloudHost/index.vue';
 
 import { project } from '@renderer/api';
+import { ElMessage } from 'element-plus';
 import { Param } from '@renderer/types/indexApi';
 
 const emit = defineEmits<{
@@ -613,24 +630,32 @@ const resourcePairs = computed<ReadonlyArray<DiffNode>>(() => {
 const configPairs = computed<ReadonlyArray<DiffNode>>(() => {
   return diffRoot.value?.children.filter(c => c.id.startsWith('config:')) ?? [];
 });
-const configGroupPairs = computed<ReadonlyArray<{ name: string; order: number; nodes: ReadonlyArray<DiffNode> }>>(() => {
-  const nodes = diffRoot.value?.children.filter(c => c.id.startsWith('config:')) ?? [];
-  const groupMap = new Map<string, DiffNode[]>();
-  const orderMap = new Map<string, number>();
-  for (const n of nodes) {
-    const key = (n.left ?? n.right) && 'label' in (n.left ?? n.right as any) ? (n.left ?? n.right as FieldNodeData).label : '';
-    const rightItem = lookupParamItem('right', key);
-    const leftItem = lookupParamItem('left', key);
-    const gname = rightItem?.param_group || leftItem?.param_group || '默认分组';
-    const order = typeof (rightItem?.sort ?? leftItem?.sort) === 'number' ? (rightItem?.sort ?? leftItem?.sort) as number : 9999;
-    if (!groupMap.has(gname)) groupMap.set(gname, []);
-    groupMap.get(gname)!.push(n);
-    if (!orderMap.has(gname)) orderMap.set(gname, order);
+const configGroupPairs = computed<ReadonlyArray<{ name: string; order: number; nodes: ReadonlyArray<DiffNode> }>>(
+  () => {
+    const nodes = diffRoot.value?.children.filter(c => c.id.startsWith('config:')) ?? [];
+    const groupMap = new Map<string, DiffNode[]>();
+    const orderMap = new Map<string, number>();
+    for (const n of nodes) {
+      const key =
+        (n.left ?? n.right) && 'label' in (n.left ?? (n.right as any))
+          ? (n.left ?? (n.right as FieldNodeData)).label
+          : '';
+      const rightItem = lookupParamItem('right', key);
+      const leftItem = lookupParamItem('left', key);
+      const gname = rightItem?.param_group || leftItem?.param_group || '默认分组';
+      const order =
+        typeof (rightItem?.sort ?? leftItem?.sort) === 'number'
+          ? ((rightItem?.sort ?? leftItem?.sort) as number)
+          : 9999;
+      if (!groupMap.has(gname)) groupMap.set(gname, []);
+      groupMap.get(gname)!.push(n);
+      if (!orderMap.has(gname)) orderMap.set(gname, order);
+    }
+    return Array.from(groupMap.entries())
+      .map(([name, arr]) => ({ name, order: orderMap.get(name) ?? 9999, nodes: arr }))
+      .sort((a, b) => a.order - b.order);
   }
-  return Array.from(groupMap.entries())
-    .map(([name, arr]) => ({ name, order: orderMap.get(name) ?? 9999, nodes: arr }))
-    .sort((a, b) => a.order - b.order);
-});
+);
 
 type SectionKey = 'basic' | 'tags' | 'resources' | 'config' | 'groups';
 const collapsedSections = ref<Record<SectionKey, boolean>>({
@@ -652,64 +677,64 @@ const toggleGroupCollapse = (id: string): void => {
 
 const collapsedScripts = ref<Record<string, boolean>>({});
 const isScriptCollapsed = (id: string): boolean => !!collapsedScripts.value[id];
-  const toggleScriptCollapse = (id: string): void => {
-    collapsedScripts.value[id] = !collapsedScripts.value[id];
-  };
+const toggleScriptCollapse = (id: string): void => {
+  collapsedScripts.value[id] = !collapsedScripts.value[id];
+};
 
-  const collapsedConfigGroups = ref<Record<string, boolean>>({});
-  const isConfigGroupCollapsed = (name: string): boolean => !!collapsedConfigGroups.value[name];
-  const toggleConfigGroupCollapse = (name: string): void => {
-    collapsedConfigGroups.value[name] = !collapsedConfigGroups.value[name];
-  };
+const collapsedConfigGroups = ref<Record<string, boolean>>({});
+const isConfigGroupCollapsed = (name: string): boolean => !!collapsedConfigGroups.value[name];
+const toggleConfigGroupCollapse = (name: string): void => {
+  collapsedConfigGroups.value[name] = !collapsedConfigGroups.value[name];
+};
 
-  const configGroupSideCounts = (
-    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
-    side: 'left' | 'right'
-  ): { total: number; selected: number } => {
-    const total = grp.nodes.filter(n => (side === 'left' ? !!n.left : !!n.right)).length;
-    const selected = grp.nodes.filter(n => n.selection === side && (side === 'left' ? !!n.left : !!n.right)).length;
-    return { total, selected };
-  };
+const configGroupSideCounts = (
+  grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
+  side: 'left' | 'right'
+): { total: number; selected: number } => {
+  const total = grp.nodes.filter(n => (side === 'left' ? !!n.left : !!n.right)).length;
+  const selected = grp.nodes.filter(n => n.selection === side && (side === 'left' ? !!n.left : !!n.right)).length;
+  return { total, selected };
+};
 
-  const isConfigGroupSideIndeterminate = (
-    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
-    side: 'left' | 'right'
-  ): boolean => {
-    const { total, selected } = configGroupSideCounts(grp, side);
-    return selected > 0 && selected < total;
-  };
+const isConfigGroupSideIndeterminate = (
+  grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
+  side: 'left' | 'right'
+): boolean => {
+  const { total, selected } = configGroupSideCounts(grp, side);
+  return selected > 0 && selected < total;
+};
 
-  const isConfigGroupLeftChecked = (
-    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> }
-  ): boolean => {
-    const { total, selected } = configGroupSideCounts(grp, 'left');
-    return total > 0 && selected === total;
-  };
+const isConfigGroupLeftChecked = (grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> }): boolean => {
+  const { total, selected } = configGroupSideCounts(grp, 'left');
+  return total > 0 && selected === total;
+};
 
-  const isConfigGroupRightChecked = (
-    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> }
-  ): boolean => {
-    const { total, selected } = configGroupSideCounts(grp, 'right');
-    return total > 0 && selected === total;
-  };
+const isConfigGroupRightChecked = (grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> }): boolean => {
+  const { total, selected } = configGroupSideCounts(grp, 'right');
+  return total > 0 && selected === total;
+};
 
-  const onToggleConfigGroupLeft = (
-    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
-    checked: boolean
-  ): void => {
-    for (const s of grp.nodes) {
-      if (s.left) toggleLeft(s, checked);
-    }
-  };
+const onToggleConfigGroupLeft = (
+  grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
+  checked: boolean
+): void => {
+  for (const s of grp.nodes) {
+    if (s.left) toggleLeft(s, checked);
+  }
+};
 
-  const onToggleConfigGroupRight = (
-    grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
-    checked: boolean
-  ): void => {
-    for (const s of grp.nodes) {
-      if (s.right) toggleRight(s, checked);
-    }
-  };
+const onToggleConfigGroupRight = (
+  grp: { name: string; order: number; nodes: ReadonlyArray<DiffNode> },
+  checked: boolean
+): void => {
+  for (const s of grp.nodes) {
+    if (s.right) toggleRight(s, checked);
+  }
+};
+
+const isProcessing = ref<boolean>(false);
+const overrideLoading = ref<boolean>(false);
+const createLoading = ref<boolean>(false);
 
 const groupSideCounts = (g: DiffNode, side: 'left' | 'right'): { total: number; selected: number } => {
   const total = g.children.filter(s => (side === 'left' ? !!s.left : !!s.right)).length;
@@ -799,7 +824,7 @@ const formatResourceLabel = (payload: NodePayload | undefined): string => {
 };
 
 const lookupParamItem = (side: 'left' | 'right', key: string): ConfigParamItem | undefined => {
-  const arr = side === 'left' ? (oldProject.value?.params || []) : (newProject.value?.params || []);
+  const arr = side === 'left' ? oldProject.value?.params || [] : newProject.value?.params || [];
   return arr.find(x => x.param_key === key);
 };
 
@@ -925,6 +950,7 @@ const cloudHostNodeRightStr = computed<number[]>(() => cloudHostNodeRight.value.
 
 // 输出选择结果（保持与原始项目数据结构一致）
 const confirmSelection = async (isCreate = false): void => {
+  if (isProcessing.value) return;
   if (!diffRoot.value) {
     visible.value = false;
     return;
@@ -966,14 +992,26 @@ const confirmSelection = async (isCreate = false): void => {
   })();
   const payload: Record<string, unknown> = hasCfg ? { ...output, config: maybeCfg } : { ...output };
 
-  if (isCreate) {
-    await project.create(payload as unknown as Param.createProjectRequest);
-  } else {
-    const upd: Record<string, unknown> = { ...payload, id: oldProject.value?.id ?? '' };
-    await project.update(upd as unknown as Param.updateProjectRequest);
+  try {
+    isProcessing.value = true;
+    if (isCreate) {
+      createLoading.value = true;
+      await project.create(payload as unknown as Param.createProjectRequest);
+    } else {
+      overrideLoading.value = true;
+      const upd: Record<string, unknown> = { ...payload, id: oldProject.value?.id ?? '' };
+      await project.update(upd as unknown as Param.updateProjectRequest);
+    }
+    visible.value = false;
+    emit('confirm');
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    ElMessage.error(message || '操作失败');
+  } finally {
+    isProcessing.value = false;
+    overrideLoading.value = false;
+    createLoading.value = false;
   }
-  visible.value = false;
-  emit('confirm');
 };
 
 defineExpose({
