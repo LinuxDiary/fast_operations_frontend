@@ -405,7 +405,12 @@ import { isValidHttpUrl } from '@/utils/url';
 import type { DeepLinkPayload } from '@/types/deeplink';
 import request from '@/api/request';
 import { toFormUrlEncoded } from '@/utils/form';
-import type { OAuthTokenRequestParams, OAuthTokenResponse } from '@/types/oauth';
+import type {
+  OAuthTokenRequestParams,
+  OAuthTokenResponse,
+  OAuthRefreshTokenRequestParams,
+  OAuthStoredToken,
+} from '@/types/oauth';
 import { loadRememberedForm, saveRememberedForm, clearRememberedForm } from '@/utils/persist';
 import { normalizePath } from '@/utils/path';
 import type { ProjectLinkForm } from '@/types/typeTeam/resource-from';
@@ -461,6 +466,7 @@ const projectLinkForm = reactive<ProjectLinkForm>({
   remember: false,
 });
 const PROJECT_LINK_REMEMBER_KEY = 'resourceManagement.projectLink';
+const PROJECT_LINK_TOKEN_KEY = 'resourceManagement.oauthToken';
 // GitLab 项目选择弹窗状态（令牌成功后打开）
 const showProjectPicker = ref<boolean>(false);
 const gitlabBaseUrl = ref<string>('');
@@ -510,8 +516,111 @@ const submitProjectLink = (): void => {
   });
 
   try {
-    // 在基础地址后追加 /oauth/authorize
     const base = gitlabUrl.replace(/\/+$/, '');
+    const saved = loadRememberedForm<OAuthStoredToken>(PROJECT_LINK_TOKEN_KEY);
+    const token = saved.data as Partial<OAuthStoredToken>;
+    const match =
+      token && token.base_url === base && token.client_id === clientId ? (token as OAuthStoredToken) : undefined;
+    const valid = match ? Date.now() < match.expires_at - 5000 : false;
+    if (match && valid) {
+      oauthAccessToken.value = match.access_token;
+      gitlabBaseUrl.value = base;
+      showProjectPicker.value = true;
+      projectLinkDialogVisible.value = false;
+      projectLinkForm.syncRootPath = syncRootPath;
+      if (projectLinkForm.remember) {
+        saveRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId' | 'syncRootPath'>>(
+          PROJECT_LINK_REMEMBER_KEY,
+          true,
+          { gitlabUrl, clientId, syncRootPath }
+        );
+      } else {
+        clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
+      }
+      return;
+    }
+    if (match && match.refresh_token) {
+      const paramsObj: OAuthRefreshTokenRequestParams = {
+        client_id: clientId,
+        grant_type: 'refresh_token',
+        refresh_token: match.refresh_token,
+      };
+      const parameters = toFormUrlEncoded(paramsObj);
+      const tokenUrl = `${base}/oauth/token`;
+      request
+        .post(tokenUrl, parameters, {
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            token: '',
+          },
+          transformResponse: [
+            data => {
+              try {
+                const parsed = typeof data === 'string' ? JSON.parse(data) : data;
+                return { code: 200, data: parsed };
+              } catch {
+                return { code: 200, data } as { code: number; data: unknown };
+              }
+            },
+          ],
+        })
+        .then((data: OAuthTokenResponse) => {
+          const created = data.created_at ?? Math.floor(Date.now() / 1000);
+          const stored: OAuthStoredToken = {
+            base_url: base,
+            client_id: clientId,
+            access_token: data.access_token,
+            token_type: data.token_type,
+            expires_in: data.expires_in,
+            created_at: created,
+            expires_at: (created + data.expires_in) * 1000,
+            refresh_token: data.refresh_token,
+            scope: data.scope,
+          };
+          saveRememberedForm<OAuthStoredToken>(PROJECT_LINK_TOKEN_KEY, true, stored);
+          oauthAccessToken.value = data.access_token;
+          gitlabBaseUrl.value = base;
+          showProjectPicker.value = true;
+          projectLinkDialogVisible.value = false;
+          projectLinkForm.syncRootPath = syncRootPath;
+          if (projectLinkForm.remember) {
+            saveRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId' | 'syncRootPath'>>(
+              PROJECT_LINK_REMEMBER_KEY,
+              true,
+              { gitlabUrl, clientId, syncRootPath }
+            );
+          } else {
+            clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
+          }
+        })
+        .catch(() => {
+          const authBase = `${base}/oauth/authorize`;
+          const authUrl = new URL(authBase);
+          const state = Math.random().toString(36).substring(2);
+          authUrl.searchParams.set('client_id', clientId);
+          authUrl.searchParams.set('redirect_uri', 'fastops://oauth/gitlab');
+          authUrl.searchParams.set('response_type', 'code');
+          authUrl.searchParams.set('state', state);
+          authUrl.searchParams.set('scope', 'api');
+          if (window.electronAPI && window.electronAPI.openExternal) {
+            if (projectLinkForm.remember) {
+              saveRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId' | 'syncRootPath'>>(
+                PROJECT_LINK_REMEMBER_KEY,
+                true,
+                { gitlabUrl, clientId, syncRootPath }
+              );
+            } else {
+              clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
+            }
+            window.electronAPI.openExternal(authUrl.toString());
+            projectLinkDialogVisible.value = false;
+            projectLinkForm.syncRootPath = syncRootPath;
+          } else {
+            ElMessage.error('Electron环境未检测到，无法打开外部链接');
+          }
+        });
+      return;
+    }
     const authBase = `${base}/oauth/authorize`;
     const authUrl = new URL(authBase);
     const state = Math.random().toString(36).substring(2);
@@ -519,24 +628,13 @@ const submitProjectLink = (): void => {
     authUrl.searchParams.set('redirect_uri', 'fastops://oauth/gitlab');
     authUrl.searchParams.set('response_type', 'code');
     authUrl.searchParams.set('state', state);
-    // authUrl.searchParams.set('scope', 'read_api');
     authUrl.searchParams.set('scope', 'api');
-    // authUrl.searchParams.set('code_challenge', 'CODE_CHALLENGE');
-    // authUrl.searchParams.set('code_challenge_method', 'S256');
-
-    // 仅考虑Electron环境，使用preload暴露的安全API
     if (window.electronAPI && window.electronAPI.openExternal) {
-      console.log(authUrl.toString());
-      // 记住或清理账号信息
       if (projectLinkForm.remember) {
         saveRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId' | 'syncRootPath'>>(
           PROJECT_LINK_REMEMBER_KEY,
           true,
-          {
-            gitlabUrl,
-            clientId,
-            syncRootPath,
-          }
+          { gitlabUrl, clientId, syncRootPath }
         );
       } else {
         clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
@@ -1286,10 +1384,22 @@ function handleDeepLink(payload: DeepLinkPayload): void {
           ],
         })
         .then((data: OAuthTokenResponse) => {
-          console.log('[GitLab OAuth] token response:', data);
-          // 打开项目选择弹窗，并传入 baseUrl 与 accessToken
+          const baseSaved = projectLinkForm.gitlabUrl.trim();
+          const created = data.created_at ?? Math.floor(Date.now() / 1000);
+          const stored: OAuthStoredToken = {
+            base_url: baseSaved,
+            client_id: APP_ID,
+            access_token: data.access_token,
+            token_type: data.token_type,
+            expires_in: data.expires_in,
+            created_at: created,
+            expires_at: (created + data.expires_in) * 1000,
+            refresh_token: data.refresh_token,
+            scope: data.scope,
+          };
+          saveRememberedForm<OAuthStoredToken>(PROJECT_LINK_TOKEN_KEY, true, stored);
           oauthAccessToken.value = data.access_token;
-          gitlabBaseUrl.value = projectLinkForm.gitlabUrl.trim();
+          gitlabBaseUrl.value = baseSaved;
           showProjectPicker.value = true;
         })
         .catch((err: unknown) => {
