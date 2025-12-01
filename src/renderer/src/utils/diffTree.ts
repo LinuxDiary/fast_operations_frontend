@@ -41,7 +41,6 @@ function toGroupNodeData(g: ScriptGroupData): GroupNodeData {
 }
 
 function toScriptNodeData(s: ScriptData): ScriptNodeData {
-  console.log(s)
   return { uuid: s._uuid, script_id: s.script_id, name: s.script_entity.name, json: JSON.stringify(s) };
 }
 
@@ -104,13 +103,13 @@ export function buildProjectDiff(
     };
     rootChildren.push(tagNode);
   }
-  //  
+
   // Field: Project Host
   const hostNode: DiffNode = {
     id: 'field:host',
     type: 'field',
-    left: { label: '项目主机', value: JSON.stringify( oldRes.hosts )},
-    right: { label: '项目主机', value: JSON.stringify( newRes.hosts )},
+    left: { label: '项目主机', value: JSON.stringify(oldRes.hosts) },
+    right: { label: '项目主机', value: JSON.stringify(newRes.hosts) },
     children: [],
     selection: prefer,
   };
@@ -119,8 +118,8 @@ export function buildProjectDiff(
   const cloudHostNode: DiffNode = {
     id: 'field:cloud_host',
     type: 'field',
-    left: { label: '项目云主机', value: JSON.stringify( oldRes.cloud_hosts )},
-    right: { label: '项目云主机', value: JSON.stringify( newRes.cloud_hosts )},
+    left: { label: '项目云主机', value: JSON.stringify(oldRes.cloud_hosts) },
+    right: { label: '项目云主机', value: JSON.stringify(newRes.cloud_hosts) },
     children: [],
     selection: prefer,
   };
@@ -180,22 +179,38 @@ export function buildProjectDiff(
 
     // Build script pairs when both exist
     if (oldG && newG) {
-      const oldScriptMap = new Map<string, ScriptData>(oldG.scripts.map(s => [scriptKey(s), s]));
-      const newScriptMap = new Map<string, ScriptData>(newG.scripts.map(s => [scriptKey(s), s]));
-      const sKeys = new Set<string>([...oldScriptMap.keys(), ...newScriptMap.keys()]);
+      const oldBuckets = new Map<string, ScriptData[]>();
+      for (const s of oldG.scripts) {
+        const sk = scriptKey(s);
+        const arr = oldBuckets.get(sk) ?? [];
+        arr.push(s);
+        oldBuckets.set(sk, arr);
+      }
+      const newBuckets = new Map<string, ScriptData[]>();
+      for (const s of newG.scripts) {
+        const sk = scriptKey(s);
+        const arr = newBuckets.get(sk) ?? [];
+        arr.push(s);
+        newBuckets.set(sk, arr);
+      }
+      const sKeys = new Set<string>([...oldBuckets.keys(), ...newBuckets.keys()]);
       for (const sk of sKeys) {
-        const os = oldScriptMap.get(sk);
-        const ns = newScriptMap.get(sk);
-        console.log(os, ns)
-        const scriptNode: DiffNode = {
-          id: `script:${k}:${sk}`,
-          type: 'script',
-          left: os ? toScriptNodeData(os) : undefined,
-          right: ns ? toScriptNodeData(ns) : undefined,
-          children: [],
-          selection: os && ns ? prefer : os ? 'none' : 'none',
-        };
-        groupChildren.push(scriptNode);
+        const oArr = oldBuckets.get(sk) ?? [];
+        const nArr = newBuckets.get(sk) ?? [];
+        const m = Math.max(oArr.length, nArr.length);
+        for (let i = 0; i < m; i++) {
+          const os = oArr[i];
+          const ns = nArr[i];
+          const scriptNode: DiffNode = {
+            id: `script:${k}:${sk}:${i}`,
+            type: 'script',
+            left: os ? toScriptNodeData(os) : undefined,
+            right: ns ? toScriptNodeData(ns) : undefined,
+            children: [],
+            selection: os && ns ? prefer : 'none',
+          };
+          groupChildren.push(scriptNode);
+        }
       }
     } else if (oldG && !newG) {
       // Only old group: add its scripts as unmatched children
