@@ -17,6 +17,9 @@ import type {
   ScriptData,
   ResourceMappingItem,
   ConfigParamItem,
+  ProjectValidationResult,
+  UnresolvedItem,
+  UnresolvedDisplayItem,
 } from '@renderer/types/diff-model';
 import fieldGruop from '@renderer/views/project/components/fieldGruop.vue';
 import DataEditor from '@/components/DataEditor/index.vue';
@@ -313,22 +316,17 @@ const handleConfirm = async () => {
     if (isProject.value) {
       // params.config = [{ params: params.config }]
       // 构建resource_mapping字段
-      const resource_mapping = selectedResources.value.map(
-        (item: { id: any; inputValue: any; mapping_target: any; auto_sync: any }) => {
-          return {
-            id: item.id,
-            mapping_path: item.inputValue,
-            mapping_target: item.mapping_target,
-            auto_sync: item.auto_sync,
-          };
-        }
-      );
+      const resource_mapping = selectedResources.value.map(item => ({
+        id: item.id,
+        mapping_path: String(item.inputValue ?? ''),
+        mapping_target: String(item.mapping_target ?? ''),
+        auto_sync: Boolean(item.auto_sync),
+      }));
 
       Object.assign(params, {
         resource_mapping: resource_mapping,
       });
       if (isEdit.value) {
-        // 先注释
         const oldData = originalProjectParams.value;
         const newData = buildProjectDataForDiff(params);
         editDiffList.value = buildEditDiffList(oldData, newData);
@@ -337,11 +335,25 @@ const handleConfirm = async () => {
           confirmDialogVisible.value = true;
           return;
         }
-        await project.update(params as unknown as Param.updateProjectRequest);
+        const res = (await project.update(
+          params as unknown as Param.updateProjectRequest
+        )) as unknown as ProjectValidationResult;
+        if (res && res.check === false) {
+          ElMessage.warning('脚本参数需完善配置');
+          showUnresolvedDialog(res);
+          return;
+        }
         ElMessage.success('项目更新成功');
       } else {
-        const res = await project.create(params as unknown as Param.createProjectRequest);
-        formData.value.id = res.id;
+        const res = (await project.create(
+          params as unknown as Param.createProjectRequest
+        )) as unknown as ProjectValidationResult;
+        if (res && res.check === false) {
+          ElMessage.warning('脚本参数需完善配置');
+          showUnresolvedDialog(res);
+          return;
+        }
+        formData.value.id = (res as { id?: string | number }).id as string | number;
         ElMessage.success('项目创建成功');
         isEdit.value = true;
       }
@@ -363,7 +375,6 @@ const handleConfirm = async () => {
         };
         await project.grant(grantParams);
       }
-      // project-save
       windowCommunication.sendOperationComplete('main', 'project-save', true, {
         operation: isEdit.value ? 'update' : 'create',
       });
@@ -454,11 +465,76 @@ import selectResource from '@/components/selectResource/index.vue';
 import ResourceConfig from './components/resourceConfig/index.vue';
 import { useRoute } from 'vue-router';
 import { windowCommunication } from '@renderer/utils/windowCommunication';
+import type { ResourceConfigItem } from '@/types/typeTeam/resource-config';
+import type { SelectResourceTagNode } from '@/types/typeTeam/select-resource';
 import { ElMessage } from 'element-plus';
 
-const selectedResourceId = ref<ReadonlyArray<string | number>>([]);
-const selectedResources = ref<ReadonlyArray<UI.ResourceConfigItem>>([]);
-const selectResourceRef = ref<{ syncSelectedTags: (nodes: ReadonlyArray<UI.SelectResourceNode>) => void }>();
+const selectedResourceId = ref<Array<string | number>>([]);
+const selectedResources = ref<ResourceConfigItem[]>([]);
+const selectResourceRef = ref<{ syncSelectedTags: (nodes: SelectResourceTagNode[]) => void }>();
+
+const unresolvedDialogVisible = ref(false);
+const unresolvedDisplayItems = ref<ReadonlyArray<UnresolvedDisplayItem>>([]);
+
+const parseUnresolvedItem = (line: string): UnresolvedItem | null => {
+  const m = line.match(/^(\s*\d+)\s*>>\s*(\d+)\s*>>\s*(.+)$/);
+  if (!m) return null;
+  const gi = Number(m[1].trim());
+  const si = Number(m[2].trim());
+  if (Number.isNaN(gi) || Number.isNaN(si)) return null;
+  const fields = m[3]
+    .split(',')
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+  return { groupIndex: gi, scriptIndex: si, fields };
+};
+
+const buildUnresolvedDisplay = (items: ReadonlyArray<string>): ReadonlyArray<UnresolvedDisplayItem> => {
+  const out: UnresolvedDisplayItem[] = [];
+  for (const line of items) {
+    const it = parseUnresolvedItem(line);
+    if (!it) continue;
+    const group = (groupList.value || [])[it.groupIndex];
+    const script = group && (group.scripts || [])[it.scriptIndex];
+    const groupName = group ? String(group.name || '') : `分组#${it.groupIndex + 1}`;
+    const scriptTitle = script ? String(script.script_name || script.name || '') : `脚本#${it.scriptIndex + 1}`;
+    out.push({
+      groupIndex: it.groupIndex,
+      scriptIndex: it.scriptIndex,
+      groupName,
+      scriptTitle,
+      fields: it.fields,
+    });
+  }
+  return out;
+};
+
+const showUnresolvedDialog = (res: ProjectValidationResult): void => {
+  unresolvedDisplayItems.value = buildUnresolvedDisplay(res.unresolved || []);
+  unresolvedDialogVisible.value = true;
+};
+const navigateToGroup = async (groupIndex: number): Promise<void> => {
+  unresolvedDialogVisible.value = false;
+  const group = (groupList.value || [])[groupIndex];
+  if (!group) return;
+  currentGroupIndex.value = groupIndex;
+  rightScript.value = group;
+  scriptList.value = group.scripts || [];
+  await nextTick();
+};
+const navigateToScript = async (groupIndex: number, scriptIndex: number): Promise<void> => {
+  unresolvedDialogVisible.value = false;
+  await navigateToGroup(groupIndex);
+  selectedIndex.value = scriptIndex;
+  await nextTick();
+  scriptDetailRef.value?.scrollToScript(scriptIndex);
+};
+const navigateToField = async (groupIndex: number, scriptIndex: number, key: string): Promise<void> => {
+  unresolvedDialogVisible.value = false;
+  await navigateToScript(groupIndex, scriptIndex);
+  await nextTick();
+  scriptDetailRef.value?.focusField(scriptIndex, key);
+};
 
 const buildScriptGroupsForDiffFromUI = (): ScriptGroupData[] => {
   return (groupList.value || []).map((group, gIndex) => {
@@ -516,14 +592,12 @@ const buildProjectDataForDiff = (params: ProjectUpdateParams): ProjectDiffData =
 
 const buildProjectBaseForDiff = (): ProjectDiffData => {
   const baseParams: { resource_mapping: ReadonlyArray<ResourceMappingItem> } = {
-    resource_mapping: selectedResources.value.map(
-      (item: { id: string | number; inputValue: string; mapping_target: string; auto_sync: boolean }) => ({
-        id: item.id,
-        mapping_path: item.inputValue,
-        mapping_target: item.mapping_target,
-        auto_sync: item.auto_sync,
-      })
-    ),
+    resource_mapping: selectedResources.value.map(item => ({
+      id: item.id,
+      mapping_path: String(item.inputValue ?? ''),
+      mapping_target: String(item.mapping_target ?? ''),
+      auto_sync: Boolean(item.auto_sync),
+    })),
   };
   return buildProjectDataForDiff({
     ...baseParams,
@@ -810,7 +884,14 @@ const confirmUpdate = async () => {
   if (!params) return;
   confirmDialogVisible.value = false;
   pendingUpdateParams.value = null;
-  await project.update(params as unknown as Param.updateProjectRequest);
+  const res = (await project.update(
+    params as unknown as Param.updateProjectRequest
+  )) as unknown as ProjectValidationResult;
+  if (res && res.check === false) {
+    ElMessage.warning('脚本参数需完善配置');
+    showUnresolvedDialog(res);
+    return;
+  }
   windowCommunication.sendOperationComplete('main', 'project-save', true, { operation: 'update' });
   windowCommunication.sendOperationComplete('project-manage', 'project-save', true, { operation: 'update' });
   windowCommunication.sendOperationComplete(`project-detail-${formData.value.id}`, 'project-save', true, {});
@@ -875,7 +956,7 @@ const diffItemsForList = computed<ReadonlyArray<EditChangeItem>>(() => {
 });
 
 // 处理资源配置变化事件
-const handleResourceConfigChange = (resources: ReadonlyArray<UI.ResourceConfigItem>): void => {
+const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>): void => {
   console.log('资源配置变化事件:', resources);
 
   // 更新selectedResourceId以同步selectResource组件的选中状态
@@ -883,15 +964,15 @@ const handleResourceConfigChange = (resources: ReadonlyArray<UI.ResourceConfigIt
 
   // 直接从resources构建TreeNode数据传递给selectResource组件，避免API请求
   if (selectResourceRef.value && resources.length > 0) {
-    const treeNodeData: ReadonlyArray<UI.SelectResourceNode> = resources.map(resource => ({
-      value: resource.id,
+    const treeNodeData: SelectResourceTagNode[] = resources.map(resource => ({
+      value: String(resource.id),
       label: resource.label,
       path: resource.path,
       type: resource.type,
       level: 0,
       expanded: false,
       loading: false,
-      children: resource.type === 'directory' ? [] : undefined,
+      children: resource.type === 'directory' ? ([] as SelectResourceTagNode[]) : undefined,
       parent: undefined,
     }));
 
@@ -1347,6 +1428,48 @@ const handleResourceConfigChange = (resources: ReadonlyArray<UI.ResourceConfigIt
       </div>
     </template>
   </el-dialog>
+  <el-dialog v-model="unresolvedDialogVisible" title="脚本参数校验未通过" width="60%" align-center>
+    <el-scrollbar max-height="60vh">
+      <el-row :gutter="24" style="width: 98%; margin: 0 auto">
+        <el-col :span="24" class="edit-list-bg">
+          <el-card header="未通过项">
+            <el-row :gutter="12">
+              <el-col :span="24" v-for="(item, idx) in unresolvedDisplayItems" :key="idx" style="margin-bottom: 10px">
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+                  <el-tag type="info" class="clickable-tag" @click="navigateToGroup(item.groupIndex)"
+                    >分组：{{ item.groupName }}</el-tag
+                  >
+                  <el-tag
+                    type="warning"
+                    class="clickable-tag"
+                    @click="navigateToScript(item.groupIndex, item.scriptIndex)"
+                    >步骤：{{ item.scriptTitle }}</el-tag
+                  >
+                  <span>字段：</span>
+                  <span>
+                    <el-tag
+                      v-for="f in item.fields"
+                      :key="f"
+                      style="margin-right: 6px"
+                      type="danger"
+                      class="clickable-tag"
+                      @click="navigateToField(item.groupIndex, item.scriptIndex, f)"
+                      >{{ f }}</el-tag
+                    >
+                  </span>
+                </div>
+              </el-col>
+            </el-row>
+          </el-card>
+        </el-col>
+      </el-row>
+    </el-scrollbar>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="unresolvedDialogVisible = false">关闭</el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 <style lang="scss">
 .row-box {
@@ -1355,6 +1478,9 @@ const handleResourceConfigChange = (resources: ReadonlyArray<UI.ResourceConfigIt
 .dialog-footer {
   display: flex;
   justify-content: end;
+}
+.clickable-tag {
+  cursor: pointer;
 }
 .tmp-drawer {
   .el-drawer__header {
