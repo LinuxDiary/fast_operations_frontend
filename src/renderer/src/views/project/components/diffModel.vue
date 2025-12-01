@@ -867,6 +867,22 @@ function selectedArrayNumbers(root: DiffNode, fieldId: string): ReadonlyArray<nu
   }
 }
 
+function selectedHostNames(root: DiffNode): ReadonlyArray<string> {
+  const node = root.children.find(c => c.id === 'field:host');
+  const side = node?.selection === 'left' ? 'left' : node?.selection === 'right' ? 'right' : 'right';
+  const proj = side === 'left' ? oldProject.value : newProject.value;
+  const arr = (proj as unknown as { hosts_name?: ReadonlyArray<string> })?.hosts_name;
+  return Array.isArray(arr) ? arr : [];
+}
+
+function selectedCloudHostNames(root: DiffNode): ReadonlyArray<string> {
+  const node = root.children.find(c => c.id === 'field:cloud_host');
+  const side = node?.selection === 'left' ? 'left' : node?.selection === 'right' ? 'right' : 'right';
+  const proj = side === 'left' ? oldProject.value : newProject.value;
+  const arr = (proj as unknown as { cloud_hosts_name?: ReadonlyArray<string> })?.cloud_hosts_name;
+  return Array.isArray(arr) ? arr : [];
+}
+
 function extractSelectedConfig(root: DiffNode): ReadonlyArray<ConfigParamItem> {
   const out: ConfigParamItem[] = [];
   for (const c of root.children.filter(n => n.id.startsWith('config:'))) {
@@ -920,14 +936,27 @@ function extractSelectedGroups(root: DiffNode): ReadonlyArray<ScriptGroupData> {
       if (sd) scripts.push(sd);
     }
     if (scripts.length === 0) continue;
-    const hosts = Array.from(new Set(scripts.flatMap(sc => (Array.isArray(sc.hosts) ? sc.hosts : []))));
-    const cloud_hosts = Array.from(
+    const scriptHosts = Array.from(new Set(scripts.flatMap(sc => (Array.isArray(sc.hosts) ? sc.hosts : []))));
+    const scriptCloudHosts = Array.from(
       new Set(scripts.flatMap(sc => (Array.isArray(sc.cloud_hosts) ? sc.cloud_hosts : [])))
     );
-    const hosts_name = Array.from(new Set(scripts.flatMap(sc => (Array.isArray(sc.hosts_name) ? sc.hosts_name : []))));
-    const cloud_hosts_name = Array.from(
+    const scriptHostsName = Array.from(
+      new Set(scripts.flatMap(sc => (Array.isArray(sc.hosts_name) ? sc.hosts_name : [])))
+    );
+    const scriptCloudHostsName = Array.from(
       new Set(scripts.flatMap(sc => (Array.isArray(sc.cloud_hosts_name) ? sc.cloud_hosts_name : [])))
     );
+
+    const projectHosts = selectedArrayNumbers(root, 'field:host');
+    const projectCloudHosts = selectedArrayNumbers(root, 'field:cloud_host');
+    const projectHostsName = selectedHostNames(root);
+    const projectCloudHostsName = selectedCloudHostNames(root);
+
+    const hosts = scriptHosts.length > 0 ? scriptHosts : projectHosts;
+    const cloud_hosts = scriptCloudHosts.length > 0 ? scriptCloudHosts : projectCloudHosts;
+    const hosts_name = scriptHostsName.length > 0 ? scriptHostsName : hosts.length > 0 ? projectHostsName : [];
+    const cloud_hosts_name =
+      scriptCloudHostsName.length > 0 ? scriptCloudHostsName : cloud_hosts.length > 0 ? projectCloudHostsName : [];
     out.push({
       name: groupPayload.name,
       _uuid: groupPayload.uuid,
