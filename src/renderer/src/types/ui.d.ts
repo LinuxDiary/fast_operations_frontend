@@ -335,4 +335,28 @@ declare namespace UI {
     beforeLeave?: (activeName: string, oldActiveName: string) => boolean | Promise<boolean>;
     [key: string]: any;
   }
+
+  // 资源选择器节点
+  interface SelectResourceNode {
+    value: string | number;
+    label: string;
+    path: string;
+    type: string;
+    level: number;
+    expanded: boolean;
+    loading: boolean;
+    children?: SelectResourceNode[];
+    parent?: SelectResourceNode | undefined;
+  }
+
+  // 资源配置项（来自 ResourceConfig 组件）
+  interface ResourceConfigItem {
+    id: string | number;
+    label: string;
+    path: string;
+    type: string;
+    auto_sync?: boolean;
+    mapping_target?: string;
+    inputValue?: string;
+  }
 }
