@@ -259,6 +259,7 @@ const updateClientConfigHandler = (row: any) => {
       params: {
         id: row.id,
         isProject: true,
+        tags: Array.isArray(row.tags) ? row.tags : row.tags ? [row.tags] : [],
       },
     });
   } catch (error) {

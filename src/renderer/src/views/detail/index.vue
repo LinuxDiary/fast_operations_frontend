@@ -2,7 +2,14 @@
   <div class="detail-window">
     <!-- 窗口控制栏 -->
     <div class="window-controls">
-      <div class="window-title">{{ windowTitle }}</div>
+      <div class="window-title">
+        <span class="title-text">{{ windowTitle }}</span>
+        <div class="title-tags" v-if="tags.length > 0">
+          <el-tag v-for="t in tags" :key="t" class="title-tag" size="small" type="success" effect="light" round>
+            {{ t }}
+          </el-tag>
+        </div>
+      </div>
       <WindowControls :showSettingButton="false" />
     </div>
 
@@ -38,6 +45,7 @@ const windowTitle = ref('详情窗口');
 const projectId = ref('');
 const scriptId = ref('');
 const windowId = ref('');
+const tags = ref<string[]>([]);
 
 // 使用统一的动态组件映射
 const componentMap = dynamicComponentMap;
@@ -75,6 +83,16 @@ onMounted(async () => {
   }
   console.log('wid:', route.query);
   windowId.value = wId || '';
+
+  const tp = route.query.tags as unknown;
+  if (Array.isArray(tp)) {
+    tags.value = tp.filter(t => typeof t === 'string') as string[];
+  } else if (typeof tp === 'string') {
+    tags.value = tp
+      .split(',')
+      .map(s => s.trim())
+      .filter(s => s.length > 0);
+  }
 
   // 动态加载组件
   if (component && componentMap[component]) {
@@ -132,6 +150,28 @@ onUnmounted(() => {
     font-weight: 500;
     flex: 1;
     -webkit-app-region: drag;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .title-text {
+    white-space: nowrap;
+  }
+  .title-tags {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 8px;
+  }
+  .title-tags .el-tag {
+    margin-bottom: 0;
+  }
+  .title-tags .title-tag {
+    color: #03bf8a !important;
+    background-color: rgba(3, 191, 138, 0.12) !important;
+    border-color: rgba(3, 191, 138, 0.25) !important;
+    border-radius: 4px;
+    padding: 0 8px;
   }
 }
 
