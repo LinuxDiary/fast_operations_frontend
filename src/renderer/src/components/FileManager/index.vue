@@ -257,7 +257,7 @@ const handleBatchDownload = () => {
 };
 
 // 响应式数据
-const currentPath = ref<string>('/home');
+const currentPath = ref<string>('.');
 const fileList = ref<FileItem[]>([]);
 const selectedItems = ref<FileItem[]>([]);
 const hasSelection = computed(() => selectedItems.value.length > 0);
@@ -999,10 +999,11 @@ onMounted(() => {
     // 设置初始路径为用户home目录，优先使用username
     const userForPath = props.serverData.username || props.serverData.ssh_user;
     if (userForPath) {
-      currentPath.value = `/home/${userForPath}`;
+      // currentPath.value = `./${userForPath}`;
+      currentPath.value = '.';
     } else {
       console.warn('username和ssh_user参数均缺失，使用默认路径');
-      currentPath.value = '/home';
+      currentPath.value = '.';
     }
 
     // 获取文件列表

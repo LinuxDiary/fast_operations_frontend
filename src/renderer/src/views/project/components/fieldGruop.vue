@@ -48,6 +48,10 @@
                 确认
               </el-button>
             </div>
+            <el-button size="small" text @click="copyGroupJson(index)"
+              ><el-icon size="14" style="margin-right: 4px"> <DocumentCopy /> </el-icon
+              ><span style="transform: translateY(1px)">复制</span></el-button
+            >
             <el-button size="small" type="danger" @click="handleRemoveFieldGroup(index)" class="remove-group-btn">
               <el-icon size="12" style="margin-right: 4px; transform: translateY(-1px)"> <Delete /> </el-icon>删除
             </el-button>
@@ -71,6 +75,8 @@
 import DataEditor from '@/components/DataEditor/index.vue';
 import { nextTick, ref } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
+import { ArrowDown, ArrowRight, Edit, Delete, DocumentCopy } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
 
 interface Props {
   formData: any;
@@ -151,6 +157,34 @@ const handleCancelGroupNameChange = (index: number) => {
 // 切换分组折叠状态
 const toggleGroupCollapse = (index: number) => {
   fieldGroups.value[index].isCollapsed = !fieldGroups.value[index].isCollapsed;
+};
+
+const copyGroupJson = async (index: number) => {
+  const group = fieldGroups.value[index];
+  const name = group?.name?.trim();
+  if (!name) {
+    ElMessage.error('分组名为空，无法复制');
+    return;
+  }
+  const groupData = formData.value.config?.[name] ?? {};
+  const jsonStr = JSON.stringify({ [name]: groupData }, null, 2);
+  try {
+    await navigator.clipboard.writeText(jsonStr);
+    ElMessage.success('分组JSON已复制');
+  } catch {
+    const textArea = document.createElement('textarea');
+    textArea.value = jsonStr;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      ElMessage.success('分组JSON已复制');
+    } catch {
+      ElMessage.error('复制失败，请手动复制');
+    } finally {
+      document.body.removeChild(textArea);
+    }
+  }
 };
 
 // 处理分组名称变化

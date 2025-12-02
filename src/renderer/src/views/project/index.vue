@@ -206,6 +206,7 @@ const handleOpenDetail = async (row: any) => {
       component: 'project-detail',
       params: {
         id: row.id,
+        tags: Array.isArray(row.tags) ? row.tags : row.tags ? [row.tags] : [],
       },
     });
 
@@ -259,6 +260,7 @@ const updateClientConfigHandler = (row: any) => {
       params: {
         id: row.id,
         isProject: true,
+        tags: Array.isArray(row.tags) ? row.tags : row.tags ? [row.tags] : [],
       },
     });
   } catch (error) {
