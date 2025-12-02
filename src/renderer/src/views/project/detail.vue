@@ -63,7 +63,7 @@
           <div style="display: flex; justify-content: space-between; align-items: center">
             <span>项目参数配置</span>
             <el-button type="primary" size="small" :loading="submitLoading" @click="handleConfirmParams"
-              >确定</el-button
+              >保存</el-button
             >
           </div>
         </template>
