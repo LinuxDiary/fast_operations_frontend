@@ -50,7 +50,7 @@
             </div>
           </div>
           <div class="top-right">
-            <el-button type="primary" @click="initWorkflowRuns" icon="refresh">刷新工作流</el-button>
+            <el-button type="primary" @click="() => initWorkflowRuns(true)" icon="refresh">刷新工作流</el-button>
             <el-button type="primary" @click="handleLogClick" icon="document">执行日志</el-button>
             <!-- <el-form-item label="当前正在执行任务："></el-form-item> -->
           </div>
@@ -336,14 +336,14 @@ const initProjectDetail = async () => {
   }
 };
 const initWorkLoading = ref(false);
-const initWorkflowRuns = async () => {
+const initWorkflowRuns = async (showLoading = false) => {
   if (!project_id.value) {
     ElMessage.error('项目ID不能为空');
     return;
   }
 
   try {
-    initWorkLoading.value = true;
+    if (showLoading) initWorkLoading.value = true;
     const runsResp = await workflows.searchRuns({
       projectId: Number(project_id.value),
     });
@@ -353,7 +353,7 @@ const initWorkflowRuns = async () => {
     console.error('获取工作流运行记录失败:', error);
     ElMessage.error('获取工作流运行记录失败');
   } finally {
-    initWorkLoading.value = false;
+    if (showLoading) initWorkLoading.value = false;
   }
 };
 // 轮询工作流：使用 setTimeout，每次完成后再计划下一次

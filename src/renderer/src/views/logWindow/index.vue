@@ -1087,6 +1087,8 @@ const setupSelectionCopy = (term: Terminal | null, container: HTMLElement): void
   display: flex;
   flex-direction: column;
   white-space: wrap;
+  word-wrap: break-word;
+  word-break: break-all;
   .el-tag {
     margin-bottom: 0;
   }
