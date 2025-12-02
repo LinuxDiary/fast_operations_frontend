@@ -206,6 +206,7 @@ const handleOpenDetail = async (row: any) => {
       component: 'project-detail',
       params: {
         id: row.id,
+        tags: Array.isArray(row.tags) ? row.tags : row.tags ? [row.tags] : [],
       },
     });
 
