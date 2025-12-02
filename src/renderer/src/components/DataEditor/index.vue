@@ -12,12 +12,19 @@
               style="color: #2495ff; transform: translateY(2px); transition: none"
               >{{ getTypeLabel(field.type) }}</el-tag
             >
-            <span class="field-key">{{ field.content || '未命名值' }}</span>
+            <span class="field-key" style="cursor: pointer" @click.stop="copyFieldContent(index)"
+              ><el-icon size="14" style="margin-right: 4px; transform: translateY(2px)"> <DocumentCopy /> </el-icon
+              >{{ field.content || '未命名值' }}</span
+            >
             <el-tooltip v-if="field.description" :content="field.description" placement="top">
               <span class="field-desc"> 描述：{{ field.description || '' }} </span>
             </el-tooltip>
           </div>
           <div class="field-actions" @click.stop v-if="!displayModel">
+            <el-button size="small" text @click="copyFieldJson(index)"
+              ><el-icon size="14" style="margin-right: 4px"> <DocumentCopy /> </el-icon
+              ><span style="transform: translateY(1px)">复制</span></el-button
+            >
             <el-button type="primary" size="small" text @click="toggleEdit(index)">
               <el-icon color="#03bf8a" size="14" style="margin-right: 4px"> <Edit /> </el-icon
               ><span> {{ field.isEditing ? '收起' : '编辑' }}</span>
@@ -152,7 +159,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
-import { Plus, Close } from '@element-plus/icons-vue';
+import { Plus, Close, Edit, Delete, DocumentCopy } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
 import selectField from '@/views/cloud/build/components/selectField.vue';
 const handleFieldConfirm = (field: any) => {
   if (field) {
@@ -245,6 +253,65 @@ const addField = () => {
 const toggleEdit = (index: number) => {
   if (props.displayModel) return;
   fields.value[index].isEditing = !fields.value[index].isEditing;
+};
+
+const copyFieldContent = async (index: number) => {
+  const content = fields.value[index]?.content;
+  const text = typeof content === 'string' ? content : content ? JSON.stringify(content) : '';
+  if (!text || text.trim().length === 0) {
+    ElMessage.error('内容为空，无法复制');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    ElMessage.success('内容已复制');
+  } catch {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      ElMessage.success('内容已复制');
+    } catch {
+      ElMessage.error('复制失败，请手动复制');
+    } finally {
+      document.body.removeChild(textArea);
+    }
+  }
+};
+
+const copyFieldJson = async (index: number) => {
+  const field = fields.value[index];
+  const key = field?.key?.trim();
+  if (!key) {
+    ElMessage.error('字段名为空，无法复制');
+    return;
+  }
+  const data = generateData();
+  const fieldData = data[key];
+  if (!fieldData) {
+    ElMessage.error('字段数据为空，无法复制');
+    return;
+  }
+  const jsonStr = JSON.stringify({ [key]: fieldData }, null, 2);
+  try {
+    await navigator.clipboard.writeText(jsonStr);
+    ElMessage.success('已复制字段JSON');
+  } catch {
+    const textArea = document.createElement('textarea');
+    textArea.value = jsonStr;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      ElMessage.success('已复制字段JSON');
+    } catch {
+      ElMessage.error('复制失败，请手动复制');
+    } finally {
+      document.body.removeChild(textArea);
+    }
+  }
 };
 
 // 获取类型标签类型
@@ -504,7 +571,7 @@ defineExpose({
             color: #303133;
             font-size: 14px;
             min-width: 50px;
-            max-width: 300px;
+            max-width: 200px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -521,7 +588,7 @@ defineExpose({
 
         .field-actions {
           display: flex;
-          gap: 8px;
+          gap: 2px;
         }
       }
 
