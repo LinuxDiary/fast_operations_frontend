@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick, useTemplateRef, computed } from 'vue';
+import { ref, onMounted, onUnmounted, nextTick, useTemplateRef, computed } from 'vue';
 import { getCloudFuncs, project, template } from '@/api';
 import type { Param } from '@/types/indexApi';
 
@@ -418,6 +418,20 @@ onMounted(() => {
   // 初始化类型选项
   getCloudeFuncs();
   initData();
+  unsubscribeOperationComplete = windowCommunication.onOperationComplete((operation, success) => {
+    if (operation === 'project-save' && success && isProject.value) {
+      const id = Number(formData.value?.id ?? (route.query.id as string));
+      if (id) {
+        getProjectDetail(id);
+      }
+    }
+  });
+});
+let unsubscribeOperationComplete: (() => void) | null = null;
+onUnmounted(() => {
+  if (unsubscribeOperationComplete) {
+    unsubscribeOperationComplete();
+  }
 });
 const rightScript = ref<any>({});
 

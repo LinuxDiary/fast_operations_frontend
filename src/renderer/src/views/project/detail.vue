@@ -430,6 +430,9 @@ const handleConfirmParams = async () => {
     await project.setProjectParams({ project_id: id, params });
     ElMessage.success('参数已保存');
     await initProjectDetail();
+    windowCommunication.sendOperationComplete(`project-create-${id}`, 'project-save', true, {
+      operation: 'update',
+    });
   } catch (error) {
     ElMessage.error('保存失败');
   } finally {
