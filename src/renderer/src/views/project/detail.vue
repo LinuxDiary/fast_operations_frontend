@@ -53,6 +53,7 @@
             <el-button type="primary" @click="() => initWorkflowRuns(true)" icon="refresh">刷新工作流</el-button>
             <el-button type="primary" @click="handleLogClick" icon="document">执行日志</el-button>
             <!-- <el-form-item label="当前正在执行任务："></el-form-item> -->
+            <el-button type="primary" icon="scaleToOriginal" @click="openIpDialog">查看绑定IP</el-button>
           </div>
         </div>
       </el-card>
@@ -198,6 +199,11 @@
 
   <!-- 实时日志抽屉 -->
   <!-- <LogDrawer /> -->
+  <IpBindingsDialog
+    v-model="ipDialogVisible"
+    :server-ids="Array.isArray(formData.hosts) ? formData.hosts : []"
+    :cloud-host-ids="Array.isArray(formData.cloud_hosts) ? formData.cloud_hosts : []"
+  />
 </template>
 <script setup lang="ts">
 import { getCommandLogs, getServerList, project, runProject, workflows } from '@/api';
@@ -213,6 +219,7 @@ import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/ind
 import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
 import { windowCommunication } from '@/utils/windowCommunication';
 import filedGruop from '@renderer/views/project/components/fieldGruop.vue';
+import IpBindingsDialog from '@renderer/views/project/components/IpBindingsDialog.vue';
 import type { Param } from '@/types/indexApi';
 // 定义Props
 interface Props {
@@ -252,6 +259,10 @@ const handleEditClick = item => {
   }
 };
 const poppverId = ref('');
+const ipDialogVisible = ref(false);
+const openIpDialog = (): void => {
+  ipDialogVisible.value = true;
+};
 // 定义Emits
 interface Emits {
   (e: 'send-message', message: any): void;
