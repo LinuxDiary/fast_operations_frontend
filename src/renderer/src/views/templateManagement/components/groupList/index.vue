@@ -220,6 +220,7 @@ const handleAddTaskConfirm = async () => {
       return {
         index_id: script.index_id || Math.random().toString(36).slice(2, 11),
         name: script.name,
+        script_name: script.scriptEntity.name,
         parameters: script.params,
         form_str: script.scriptEntity.form_str,
         script_type: script.scriptEntity.script_type,

@@ -27,12 +27,18 @@
           </el-tabs> -->
           <el-menu class="log-menu" :default-active="currentLogId">
             <el-menu-item v-for="logId in logTabs" :key="logId" :index="logId" @click="currentLogId = logId">
-              <el-tag :type="getStatusType(getLogById(logId)?.status)" size="small">
-                {{ getStatusText(getLogById(logId)?.status) }}
-              </el-tag>
-              <el-tooltip :content="getTabLabel(logId)" placement="top" show-after="300">
-                {{ getTabLabel(logId) }}
-              </el-tooltip>
+              <div class="log-menu-item">
+                <div>
+                  <el-tag :type="getStatusType(getLogById(logId)?.status)" size="small">
+                    {{ getStatusText(getLogById(logId)?.status) }}
+                  </el-tag>
+                  <!-- <el-tooltip :content="getTabLabel(logId)" placement="top" show-after="300"> -->
+                  {{ getTabLabel(logId) }}
+                  <!-- </el-tooltip> -->
+                </div>
+                <div class="log-menu-item-content">时间:{{ formatTimeSimple(getLogById(logId)?.start_time) }}</div>
+                <div class="log-menu-item-content">ID:{{ logId }}</div>
+              </div>
             </el-menu-item>
           </el-menu>
           <!-- 日志详情 -->
@@ -137,7 +143,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, onUnmounted, watch, onMounted, reactive, useTemplateRef } from 'vue';
 import { Document, Warning, DocumentCopy } from '@element-plus/icons-vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
 import { useRoute } from 'vue-router';
 import { Terminal } from 'xterm';
 import { FitAddon } from 'xterm-addon-fit';
@@ -351,7 +357,14 @@ const getStatusText = (status?: string) => {
       return '未知';
   }
 };
-
+const formatTimeSimple = (tiem?: string) => {
+  if (!tiem) return '';
+  try {
+    return dayjs(tiem).format('MM/DD HH:mm');
+  } catch {
+    return tiem;
+  }
+};
 /**
  * 格式化时间
  * @param time 时间字符串
@@ -890,9 +903,13 @@ const setupSelectionCopy = (term: Terminal | null, container: HTMLElement): void
     .el-menu-item {
       width: 220px;
       display: block;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      // overflow: hidden;
+      // text-overflow: ellipsis;
+      // white-space: nowrap;
+      line-height: 24px;
+      padding-top: 8px;
+      padding-bottom: 8px;
+      height: auto;
     }
   }
 }
@@ -1064,6 +1081,20 @@ const setupSelectionCopy = (term: Terminal | null, container: HTMLElement): void
     &:hover {
       background: #a8a8a8;
     }
+  }
+}
+.log-menu-item {
+  display: flex;
+  flex-direction: column;
+  white-space: wrap;
+  .el-tag {
+    margin-bottom: 0;
+  }
+  &-content {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    // color: #606266;
   }
 }
 </style>
