@@ -137,7 +137,7 @@ const handleRegionChange = (val: any) => {
   if (val) {
     serverData.value.subnet_id = '';
     serverData.value.security_group_ids = [];
-    serverData.value.key_id = '';
+    // serverData.value.key_id = '';
   }
 };
 const createLoading = ref(false);
@@ -152,7 +152,10 @@ const handleConfirm = async () => {
     const data = {
       ...serverData.value,
       min_count: serverData.value.max_count || 1,
+      subnet_id: serverData.value.subnet_id || null,
+      boot_task_id: serverData.value.boot_task_id || null,
     };
+
     if (serverData.value.id) {
       await hostTemplate.update(data);
       ElMessage.success('修改成功');

@@ -1,0 +1,340 @@
+{
+  "code": 200,
+  "message": "请求成功",
+  "data": {
+    "new": {
+      "create_time": "1764556898409",
+      "update_time": "1764585537552",
+      "id": 65,
+      "name": "test1201",
+      "config": [],
+      "hosts": [25],
+      "cloud_hosts": [307704],
+      "script_groups": [
+        {
+          "name": "环境部署",
+          "_uuid": "7b74f0d4-343c-4b7f-9a24-333023a64254",
+          "hosts": [],
+          "index": 0,
+          "scripts": [
+            {
+              "name": "pgsql安装",
+              "_uuid": "2e4de5ed-8044-4348-b67a-d7a801379f5e",
+              "hosts": [],
+              "index": 0,
+              "params": {
+                "PG_DB": "{{PG_PROFILE.db}}",
+                "PG_PASS": "{{PG_PROFILE.password}}",
+                "PG_USER": "{{PG_PROFILE.user}}",
+                "PG_VERSION": "17"
+              },
+              "script_id": 271,
+              "cloud_hosts": [],
+              "script_entity": {
+                "create_time": "1762916387262",
+                "update_time": "1764051475367",
+                "id": 271,
+                "name": "公共-pgsql安装-通用",
+                "script_type": "shell",
+                "description": "适配Ubuntu和aws，含uuid-ossp和vector插件",
+                "cmd": "#!/bin/bash\r\n#=========================================================\r\n# 一键常规安装 PostgreSQL (Ubuntu 24.04)\r\n# 自动启用远程访问\r\n# 默认配置：\r\n#   PostgreSQL 版本: 默认16\r\n#   用户名: postgres\r\n#   密码: QwEr12.3df\r\n#   数据库: postgres\r\n#=========================================================\r\n\r\n\r\n#---------------------------------------------------------\r\n# 1. 参数设置（可修改）\r\n#---------------------------------------------------------\r\nPG_VERSION=${PG_VERSION:-16}\r\nPG_USER=${PG_USER:-postgres}\r\nPG_PASS=${PG_PASS:-QwEr12.3df}\r\nPG_PORT=${PG_PORT:-5432}\r\nPG_DB=${PG_DB:-quick_order}\r\n\r\nPGVECTOR_VERSION=\"0.8.1\"\r\n\r\n# 使用 ss 命令检查端口\r\nif command -v ss &> /dev/null && ss -tlnp | grep -q \":${PG_PORT} \"; then\r\n    echo \"❌ 端口 ${PG_PORT} 已被占用:\"\r\n    ss -tlnp | grep \":${PG_PORT} \"\r\n    echo \"💡 请检查数据库是否已存在\"\r\n    exit 1\r\nfi\r\n\r\nif grep -q \"Ubuntu\" /etc/os-release 2>/dev/null; then\r\n    # 系统准备\r\n    echo \"🔧 更新系统依赖...\"\r\n    sudo apt-get update -y \r\n    sudo DEBIAN_FRONTEND=\"noninteractive\" apt-get install -y git curl wget gnupg2 build-essential libpq-dev git ca-certificates\r\n\r\n    # 安装 PostgreSQL\r\n    echo \"🐘 安装 PostgreSQL ${PG_VERSION}...\"\r\n    sudo rm -rf /etc/apt/trusted.gpg.d/postgresql.gpg\r\n    sudo sh -c 'echo \"deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main\" > /etc/apt/sources.list.d/pgdg.list'\r\n    curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/postgresql.gpg\r\n    sudo apt-get update -y\r\n    sudo DEBIAN_FRONTEND=\"noninteractive\" apt-get install -y postgresql-${PG_VERSION} postgresql-contrib-${PG_VERSION} postgresql-server-dev-${PG_VERSION}\r\nelif grep -q \"Amazon Linux\" /etc/os-release 2>/dev/null; then\r\n    echo \"🐘 安装 PostgreSQL ${PG_VERSION}...\"\r\n    sudo dnf install -y git postgresql${PG_VERSION}-server postgresql${PG_VERSION}-server-devel postgresql${PG_VERSION}-contrib\r\n    sudo /usr/bin/postgresql-setup --initdb\r\nelse\r\n    echo \"❌ 不支持的操作系统,仅支持 Ubuntu 24.04 和 Amazon Linux 2023\"\r\n    exit 1\r\nfi\r\n\r\n#---------------------------------------------------------\r\n# 4. 安装 pgvector\r\n#---------------------------------------------------------\r\necho \"🧩 安装 pgvector v${PGVECTOR_VERSION}...\"\r\ncd /tmp\r\nsudo rm -rf pgvector\r\ngit clone -b \"v${PGVECTOR_VERSION}\" https://github.com/pgvector/pgvector.git\r\ncd pgvector\r\nmake\r\nsudo make install\r\n\r\n#---------------------------------------------------------\r\n# 4. 启动 PostgreSQL\r\n#---------------------------------------------------------\r\necho \"🚀 启动 PostgreSQL...\"\r\nsudo systemctl enable --now postgresql\r\n\r\n#---------------------------------------------------------\r\n# 5. 配置远程访问\r\n#---------------------------------------------------------\r\nif grep -q \"Ubuntu\" /etc/os-release 2>/dev/null; then\r\n    PG_CONF_DIR=\"/etc/postgresql/${PG_VERSION}/main\"\r\nelif grep -q \"Amazon Linux\" /etc/os-release 2>/dev/null; then\r\n    PG_CONF_DIR=\"/var/lib/pgsql/data\"\r\nelse\r\n    echo \"❌ 不支持的操作系统,仅支持 Ubuntu 24.04 和 Amazon Linux 2023\"\r\n    exit 1\r\nfi\r\nPG_CONF_FILE=\"${PG_CONF_DIR}/postgresql.conf\"\r\nPG_HBA_FILE=\"${PG_CONF_DIR}/pg_hba.conf\"\r\n\r\necho \"🌐 启用远程访问...\"\r\nsudo sed -i \"s/#listen_addresses = 'localhost'/listen_addresses = '*'/g\" \"${PG_CONF_FILE}\"\r\nsudo sed -i \"s|^log_timezone .*|log_timezone = 'Asia/Shanghai'|g\" \"${PG_CONF_FILE}\"\r\nsudo sed -i '/^host/s/ident/md5/' \"${PG_HBA_FILE}\"\r\nsudo sed -i '/^local/s/peer/trust/' \"${PG_HBA_FILE}\"\r\necho \"host all all 0.0.0.0/0 md5\" | sudo tee -a \"${PG_HBA_FILE}\"\r\nsudo systemctl restart postgresql\r\n\r\n\r\n#---------------------------------------------------------\r\n# 7. 设置用户密码与数据库\r\n#---------------------------------------------------------\r\necho \"🔑 设置数据库用户和密码...\"\r\nsudo -u postgres psql -c \"ALTER USER ${PG_USER} WITH PASSWORD '${PG_PASS}';\" || true\r\nsudo -u postgres psql -tc \"SELECT 1 FROM pg_database WHERE datname='${PG_DB}'\" | grep -q 1 || \\\r\nsudo -u postgres psql -c \"CREATE DATABASE ${PG_DB};\"\r\n\r\n#---------------------------------------------------------\r\n# 10. 输出安装信息\r\n#---------------------------------------------------------\r\necho \"✅ PostgreSQL 安装完成\"\r\necho \"-------------------------------------------------------\"\r\necho \"PostgreSQL 版本: $(psql --version)\"\r\necho \"数据库名: ${PG_DB}\"\r\necho \"账号: ${PG_USER}\"\r\necho \"密码: ${PG_PASS}\"\r\necho \"远程访问: 已启用 (0.0.0.0/0)\"\r\necho \"端口: 5432\"\r\necho \"-------------------------------------------------------\"\r\necho \"👉 远程连接示例：\"\r\necho \"  psql -h <服务器IP> -U ${PG_USER} -d ${PG_DB}\"\r\necho \"-------------------------------------------------------\"\r\n",
+                "form_str": "{PG_VERSION:<{\"type\":\"select\",\"default\":\"16\",\"description\":\"版本\",\"required\":true,\"options\":[{\"label\":\"16\",\"value\":\"16\"},{\"label\":\"17\",\"value\":\"17\"}]}>, PG_USER:<{\"type\":\"string\",\"default\":\"{{PG_PROFILE.user}}\",\"description\":\"用户\"}>, PG_PASS:<{\"type\":\"string\",\"default\":\"{{PG_PROFILE.password}}\",\"description\":\"密码\"}>, PG_DB:<{\"type\":\"string\",\"default\":\"{{PG_PROFILE.db}}\",\"description\":\"数据库\"}>}",
+                "cloud_name": "",
+                "cloud_params": [],
+                "tags": ["stj"],
+                "version": 19
+              },
+              "hosts_name": [],
+              "cloud_hosts_name": []
+            },
+            {
+              "_uuid": "cf54b142-f7f6-4f13-9f92-69d131e5a8ef",
+              "hosts": [],
+              "index": 1,
+              "params": {
+                "REDIS_VERSION": "7.4.7",
+                "REDIS_PASSWORD": "{{REDIS_PROFILE.password}}"
+              },
+              "script_id": 254,
+              "cloud_hosts": [],
+              "script_entity": {
+                "create_time": "1762423350011",
+                "update_time": "1764219196330",
+                "id": 254,
+                "name": "公共-redis安装-通用",
+                "script_type": "shell",
+                "description": "适配Ubuntu和aws",
+                "cmd": "#!/bin/bash\r\n#=========================================================\r\n# 一键安装 redis\r\n# 自动启用远程访问\r\n# 默认配置：\r\n#   redis 版本: 默认7.4.7\r\n#   密码: QwEr12.3df\r\n#=========================================================\r\n\r\n\r\n#---------------------------------------------------------\r\n# 1. 参数设置（可修改）\r\n#---------------------------------------------------------\r\nREDIS_VERSION=${REDIS_VERSION:-7.4.7}\r\nREDIS_PASSWORD=${REDIS_PASSWORD:-QwEr12.3df}\r\n\r\nREDIS_PORT=6379\r\nDOWNLOAD_URL=\"https://download.redis.io/releases/redis-${REDIS_VERSION}.tar.gz\"\r\nBASE_DIR=/opt/project\r\n# REDIS_DIR=$HOME/redis\r\nREDIS_DIR=$BASE_DIR/redis\r\n\r\n# ---- 加载环境变量 ----\r\n. /etc/profile\r\n\r\n# ---- 日志函数 ----\r\nlog()  { echo -e \"\\033[1;32m[INFO]\\033[0m $*\"; }\r\nerr()  { echo -e \"\\033[1;31m[ERROR]\\033[0m $*\" >&2; }\r\n\r\n[ -d \"$BASE_DIR\" ] || sudo mkdir -p $BASE_DIR\r\nsudo chown \"$(id -un)\":\"$(id -gn)\" $BASE_DIR\r\ncd $BASE_DIR\r\nlog \"切换目录 $BASE_DIR\"\r\n\r\ninstall_dependencies() {\r\n    if command -v apt-get &> /dev/null; then\r\n        # Ubuntu/Debian\r\n        sudo apt-get update\r\n        sudo apt-get install -y iproute2 libpcre3 libpcre3-dev gcc g++ make libicu-dev libssl-dev libreadline-dev libsystemd-dev bison flex zlib1g-dev wget libxml2-dev libxslt1-dev perl libicu-dev pkg-config python-is-python3 net-tools \r\n    elif command -v dnf &> /dev/null; then\r\n        # Fedora/Rocky Linux\r\n        sudo dnf install -y iproute pcre pcre-devel openssl openssl-devel gcc gcc-c++ make libicu-devel readline-devel systemd-devel bison flex zlib-devel wget libxml2-devel libxslt-devel perl perl-core python-unversioned-command net-tools \r\n    elif command -v yum &> /dev/null; then\r\n        # Amazon Linux/CentOS/RHEL\r\n        sudo yum install -y iproute pcre pcre-devel openssl openssl-devel policycoreutils-python gcc gcc-c++ make libicu-devel readline-devel systemd-devel bison flex zlib-devel wget libxml2-devel libxslt-devel perl perl-core python-unversioned-command net-tools \r\n    else\r\n        echo \"❌ 不支持的操作系统包管理器\"\r\n        exit 1\r\n    fi\r\n}\r\n\r\n\r\n\r\n\r\n#---------------------------------------------------------\r\n# 2. 系统准备\r\n#---------------------------------------------------------\r\necho \"🔧 安装系统依赖...\"\r\ninstall_dependencies\r\n\r\n#---------------------------------------------------------\r\n# 3. 安装 Redis\r\n#---------------------------------------------------------\r\necho \"🐘 安装 Redis ${REDIS_VERSION}...\"\r\n\r\n# 检查是否已安装\r\nif [ -d \"$REDIS_DIR\" ]; then\r\n    echo \"❌ 目录 $REDIS_DIR 已存在，请先删除\"\r\n    exit 1\r\nfi\r\n\r\n# 使用 ss 命令检查端口\r\nif command -v ss &> /dev/null && ss -tlnp | grep -q \":${REDIS_PORT} \"; then\r\n    echo \"❌ 端口 ${REDIS_PORT} 已被占用:\"\r\n    ss -tlnp | grep \":${REDIS_PORT} \"\r\n    echo \"💡 请先关闭后再试\"\r\n    exit 1\r\nfi\r\n\r\n\r\nrm -rf \"redis-${REDIS_VERSION}\"*\r\ncurl -O -k \"${DOWNLOAD_URL}\" || { echo \"下载失败: ${DOWNLOAD_URL}\"; exit 1; }\r\ntar xf \"redis-${REDIS_VERSION}\".tar.gz\r\ncd \"redis-${REDIS_VERSION}\" || { echo \"进入目录失败\"; exit 1; }\r\nmkdir -p \"$REDIS_DIR/data\"\r\ncp redis.conf \"$REDIS_DIR/redis.conf\"\r\n\r\nmake MALLOC=jemalloc > /dev/null 2>&1\r\nif [ $? -ne 0 ]; then\r\n    echo \"❌ Redis 编译失败\"\r\n    exit 1\r\nelse\r\n    make PREFIX=$REDIS_DIR install\r\n    cd \"$BASE_DIR\" || { echo \"无法返回用户主目录\"; exit 1; }\r\n    rm -rf \"$BASE_DIR/redis-${REDIS_VERSION}\"\r\nfi\r\n\r\n\r\n# 配置环境变量\r\nsudo tee /etc/profile.d/redis.sh << EOF > /dev/null\r\nexport PATH=\\$PATH:${REDIS_DIR}/bin\r\nEOF\r\n\r\n# 添加sysctl配置\r\nsudo tee /etc/sysctl.d/99-redis.conf << EOF > /dev/null\r\nvm.overcommit_memory = 1\r\nnet.core.somaxconn = 65535\r\nEOF\r\nsudo sysctl --system\r\n\r\n#---------------------------------------------------------\r\n# 4. 配置redis.conf\r\n#---------------------------------------------------------\r\necho \"🌐 配置redis.conf...\"\r\nsed -i 's/^bind 127.0.0.1 .*/bind 0.0.0.0/' \"${REDIS_DIR}/redis.conf\"\r\nsed -i 's/^protected-mode yes/protected-mode no/' \"${REDIS_DIR}/redis.conf\"\r\n# sed -i 's/^daemonize no/daemonize yes/' \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s|^dir \\./|dir ${REDIS_DIR}/data|\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s|^logfile \\\"\\\"|logfile \\\"${REDIS_DIR}/redis.log\\\"|\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s/^# requirepass .*/requirepass $REDIS_PASSWORD/\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s/^# masterauth .*/masterauth $REDIS_PASSWORD/\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s|^pidfile .*|pidfile ${REDIS_DIR}/redis_${REDIS_PORT}.pid|\" \"${REDIS_DIR}/redis.conf\"\r\n\r\n#---------------------------------------------------------\r\n# 9. systemd 管理脚本\r\n#---------------------------------------------------------\r\nsudo tee /usr/lib/systemd/system/redis.service << EOF >/dev/null\r\n[Unit]\r\nDescription=Redis ${REDIS_VERSION} In-Memory Data Store\r\nAfter=network.target\r\n\r\n[Service]\r\nUser=$(id -un)\r\nGroup=$(id -gn)\r\nType=simple\r\nExecStart=$REDIS_DIR/bin/redis-server $REDIS_DIR/redis.conf\r\nExecStop=$REDIS_DIR/bin/redis-cli -a $REDIS_PASSWORD shutdown\r\nRestart=always\r\n\r\nLimitNOFILE=10032\r\n[Install]\r\nWantedBy=multi-user.target\r\nEOF\r\n\r\nsudo systemctl daemon-reload\r\nsudo systemctl enable redis.service\r\n\r\n#---------------------------------------------------------\r\n# 5. 启动 Redis\r\n#---------------------------------------------------------\r\necho \"🚀 启动 Redis...\"\r\n# \"$REDIS_DIR/bin/redis-server\" \"$REDIS_DIR/redis.conf\"\r\nsudo systemctl start redis.service\r\n\r\n#---------------------------------------------------------\r\n# 6. 启动关闭脚本\r\n#---------------------------------------------------------\r\n# tee $REDIS_DIR/bin/redis-start << EOF > /dev/null\r\n# #!/bin/bash\r\n# $REDIS_DIR/bin/redis-server $REDIS_DIR/redis.conf\r\n# EOF\r\n\r\n# tee $REDIS_DIR/bin/redis-stop << EOF > /dev/null\r\n# #!/bin/bash\r\n# $REDIS_DIR/bin/redis-cli -a $REDIS_PASSWORD shutdown >/dev/null 2>&1 \r\n# EOF\r\n\r\n# tee $REDIS_DIR/bin/redis-restart << EOF > /dev/null\r\n# #!/bin/bash\r\n# $REDIS_DIR/bin/redis-cli -a $REDIS_PASSWORD shutdown >/dev/null 2>&1\r\n# sleep 2\r\n# $REDIS_DIR/bin/redis-server $REDIS_DIR/redis.conf\r\n# EOF\r\n\r\n# chmod +x $REDIS_DIR/bin/redis-start\r\n# chmod +x $REDIS_DIR/bin/redis-stop\r\n# chmod +x $REDIS_DIR/bin/redis-restart\r\n\r\n#---------------------------------------------------------\r\n# 10. 输出安装信息\r\n#---------------------------------------------------------\r\necho \"✅ Redis ${REDIS_VERSION} 安装完成\"\r\necho \"-------------------------------------------------------\"\r\necho \"密码: ${REDIS_PASSWORD}\"\r\necho \"远程访问: 已启用 (0.0.0.0/0)\"\r\necho \"端口: ${REDIS_PORT}\"\r\necho \"启动/关闭/重启: sudo systemctl start/stop/restart redis.service\"\r\necho \"-------------------------------------------------------\"\r\necho \"👉 远程连接示例：\"\r\necho \"  redis-cli -h <服务器IP> -p ${REDIS_PORT} -a ${REDIS_PASSWORD}\"\r\necho \"-------------------------------------------------------\"\r\n",
+                "form_str": "{REDIS_VERSION:<{\"type\":\"select\",\"default\":\"7.4.7\",\"description\":\"redis版本\",\"required\":true,\"options\":[{\"label\":\"7.4.7\",\"value\":\"7.4.7\"},{\"label\":\"8.0.5\",\"value\":\"8.0.5\"},{\"label\":\"8.2.3\",\"value\":\"8.2.3\"},{\"label\":\"8.4.0\",\"value\":\"8.4.0\"}]}>, REDIS_PASSWORD:<{\"type\":\"string\",\"default\":\"{{REDIS_PROFILE.password}}\",\"description\":\"redis密码\"}>}",
+                "cloud_name": "",
+                "cloud_params": [],
+                "tags": ["stj"],
+                "version": 9
+              },
+              "hosts_name": [],
+              "cloud_hosts_name": []
+            }
+          ],
+          "cloud_hosts": [307704],
+          "hosts_name": [],
+          "cloud_hosts_name": ["he-test-11.8"]
+        }
+      ],
+      "form_str": "",
+      "description": "",
+      "tags": [],
+      "files": [],
+      "resource_mapping": [],
+      "workflow_script_ids": [],
+      "workflow_definitions": [],
+      "creator": 1,
+      "params": [
+        {
+          "create_time": "1764576243897",
+          "update_time": "1764576243897",
+          "project_param_id": 121,
+          "project_id": 65,
+          "param_key": "PG_PROFILE",
+          "param_value": {
+            "db": "quick_order",
+            "user": "postgres",
+            "password": "QwEr12.3df"
+          },
+          "param_description": "",
+          "param_type": "constant",
+          "param_group": "数据库",
+          "securityLevel": "NORMAL",
+          "sort": 0,
+          "requiredPermission": null
+        },
+        {
+          "create_time": "1764576243905",
+          "update_time": "1764576243905",
+          "project_param_id": 122,
+          "project_id": 65,
+          "param_key": "REDIS_PROFILE",
+          "param_value": {
+            "password": "QwEr12.3df"
+          },
+          "param_description": "",
+          "param_type": "constant",
+          "param_group": "数据库",
+          "securityLevel": "NORMAL",
+          "sort": 0,
+          "requiredPermission": null
+        },
+        {
+          "create_time": "1764585053697",
+          "update_time": "1764585077736",
+          "project_param_id": 272,
+          "project_id": 65,
+          "param_key": "aasss",
+          "param_value": "aa111",
+          "param_description": "",
+          "param_type": "constant",
+          "param_group": "数据库",
+          "securityLevel": "NORMAL",
+          "sort": 0,
+          "requiredPermission": null
+        }
+      ],
+      "script_entities": [
+        {
+          "create_time": "1762916387262",
+          "update_time": "1764051475367",
+          "id": 271,
+          "name": "公共-pgsql安装-通用",
+          "script_type": "shell",
+          "description": "适配Ubuntu和aws，含uuid-ossp和vector插件",
+          "cmd": "#!/bin/bash\r\n#=========================================================\r\n# 一键常规安装 PostgreSQL (Ubuntu 24.04)\r\n# 自动启用远程访问\r\n# 默认配置：\r\n#   PostgreSQL 版本: 默认16\r\n#   用户名: postgres\r\n#   密码: QwEr12.3df\r\n#   数据库: postgres\r\n#=========================================================\r\n\r\n\r\n#---------------------------------------------------------\r\n# 1. 参数设置（可修改）\r\n#---------------------------------------------------------\r\nPG_VERSION=${PG_VERSION:-16}\r\nPG_USER=${PG_USER:-postgres}\r\nPG_PASS=${PG_PASS:-QwEr12.3df}\r\nPG_PORT=${PG_PORT:-5432}\r\nPG_DB=${PG_DB:-quick_order}\r\n\r\nPGVECTOR_VERSION=\"0.8.1\"\r\n\r\n# 使用 ss 命令检查端口\r\nif command -v ss &> /dev/null && ss -tlnp | grep -q \":${PG_PORT} \"; then\r\n    echo \"❌ 端口 ${PG_PORT} 已被占用:\"\r\n    ss -tlnp | grep \":${PG_PORT} \"\r\n    echo \"💡 请检查数据库是否已存在\"\r\n    exit 1\r\nfi\r\n\r\nif grep -q \"Ubuntu\" /etc/os-release 2>/dev/null; then\r\n    # 系统准备\r\n    echo \"🔧 更新系统依赖...\"\r\n    sudo apt-get update -y \r\n    sudo DEBIAN_FRONTEND=\"noninteractive\" apt-get install -y git curl wget gnupg2 build-essential libpq-dev git ca-certificates\r\n\r\n    # 安装 PostgreSQL\r\n    echo \"🐘 安装 PostgreSQL ${PG_VERSION}...\"\r\n    sudo rm -rf /etc/apt/trusted.gpg.d/postgresql.gpg\r\n    sudo sh -c 'echo \"deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main\" > /etc/apt/sources.list.d/pgdg.list'\r\n    curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/postgresql.gpg\r\n    sudo apt-get update -y\r\n    sudo DEBIAN_FRONTEND=\"noninteractive\" apt-get install -y postgresql-${PG_VERSION} postgresql-contrib-${PG_VERSION} postgresql-server-dev-${PG_VERSION}\r\nelif grep -q \"Amazon Linux\" /etc/os-release 2>/dev/null; then\r\n    echo \"🐘 安装 PostgreSQL ${PG_VERSION}...\"\r\n    sudo dnf install -y git postgresql${PG_VERSION}-server postgresql${PG_VERSION}-server-devel postgresql${PG_VERSION}-contrib\r\n    sudo /usr/bin/postgresql-setup --initdb\r\nelse\r\n    echo \"❌ 不支持的操作系统,仅支持 Ubuntu 24.04 和 Amazon Linux 2023\"\r\n    exit 1\r\nfi\r\n\r\n#---------------------------------------------------------\r\n# 4. 安装 pgvector\r\n#---------------------------------------------------------\r\necho \"🧩 安装 pgvector v${PGVECTOR_VERSION}...\"\r\ncd /tmp\r\nsudo rm -rf pgvector\r\ngit clone -b \"v${PGVECTOR_VERSION}\" https://github.com/pgvector/pgvector.git\r\ncd pgvector\r\nmake\r\nsudo make install\r\n\r\n#---------------------------------------------------------\r\n# 4. 启动 PostgreSQL\r\n#---------------------------------------------------------\r\necho \"🚀 启动 PostgreSQL...\"\r\nsudo systemctl enable --now postgresql\r\n\r\n#---------------------------------------------------------\r\n# 5. 配置远程访问\r\n#---------------------------------------------------------\r\nif grep -q \"Ubuntu\" /etc/os-release 2>/dev/null; then\r\n    PG_CONF_DIR=\"/etc/postgresql/${PG_VERSION}/main\"\r\nelif grep -q \"Amazon Linux\" /etc/os-release 2>/dev/null; then\r\n    PG_CONF_DIR=\"/var/lib/pgsql/data\"\r\nelse\r\n    echo \"❌ 不支持的操作系统,仅支持 Ubuntu 24.04 和 Amazon Linux 2023\"\r\n    exit 1\r\nfi\r\nPG_CONF_FILE=\"${PG_CONF_DIR}/postgresql.conf\"\r\nPG_HBA_FILE=\"${PG_CONF_DIR}/pg_hba.conf\"\r\n\r\necho \"🌐 启用远程访问...\"\r\nsudo sed -i \"s/#listen_addresses = 'localhost'/listen_addresses = '*'/g\" \"${PG_CONF_FILE}\"\r\nsudo sed -i \"s|^log_timezone .*|log_timezone = 'Asia/Shanghai'|g\" \"${PG_CONF_FILE}\"\r\nsudo sed -i '/^host/s/ident/md5/' \"${PG_HBA_FILE}\"\r\nsudo sed -i '/^local/s/peer/trust/' \"${PG_HBA_FILE}\"\r\necho \"host all all 0.0.0.0/0 md5\" | sudo tee -a \"${PG_HBA_FILE}\"\r\nsudo systemctl restart postgresql\r\n\r\n\r\n#---------------------------------------------------------\r\n# 7. 设置用户密码与数据库\r\n#---------------------------------------------------------\r\necho \"🔑 设置数据库用户和密码...\"\r\nsudo -u postgres psql -c \"ALTER USER ${PG_USER} WITH PASSWORD '${PG_PASS}';\" || true\r\nsudo -u postgres psql -tc \"SELECT 1 FROM pg_database WHERE datname='${PG_DB}'\" | grep -q 1 || \\\r\nsudo -u postgres psql -c \"CREATE DATABASE ${PG_DB};\"\r\n\r\n#---------------------------------------------------------\r\n# 10. 输出安装信息\r\n#---------------------------------------------------------\r\necho \"✅ PostgreSQL 安装完成\"\r\necho \"-------------------------------------------------------\"\r\necho \"PostgreSQL 版本: $(psql --version)\"\r\necho \"数据库名: ${PG_DB}\"\r\necho \"账号: ${PG_USER}\"\r\necho \"密码: ${PG_PASS}\"\r\necho \"远程访问: 已启用 (0.0.0.0/0)\"\r\necho \"端口: 5432\"\r\necho \"-------------------------------------------------------\"\r\necho \"👉 远程连接示例：\"\r\necho \"  psql -h <服务器IP> -U ${PG_USER} -d ${PG_DB}\"\r\necho \"-------------------------------------------------------\"\r\n",
+          "form_str": "{PG_VERSION:<{\"type\":\"select\",\"default\":\"16\",\"description\":\"版本\",\"required\":true,\"options\":[{\"label\":\"16\",\"value\":\"16\"},{\"label\":\"17\",\"value\":\"17\"}]}>, PG_USER:<{\"type\":\"string\",\"default\":\"{{PG_PROFILE.user}}\",\"description\":\"用户\"}>, PG_PASS:<{\"type\":\"string\",\"default\":\"{{PG_PROFILE.password}}\",\"description\":\"密码\"}>, PG_DB:<{\"type\":\"string\",\"default\":\"{{PG_PROFILE.db}}\",\"description\":\"数据库\"}>}",
+          "cloud_name": "",
+          "cloud_params": [],
+          "tags": ["stj"],
+          "version": 19
+        },
+        {
+          "create_time": "1762423350011",
+          "update_time": "1764219196330",
+          "id": 254,
+          "name": "公共-redis安装-通用",
+          "script_type": "shell",
+          "description": "适配Ubuntu和aws",
+          "cmd": "#!/bin/bash\r\n#=========================================================\r\n# 一键安装 redis\r\n# 自动启用远程访问\r\n# 默认配置：\r\n#   redis 版本: 默认7.4.7\r\n#   密码: QwEr12.3df\r\n#=========================================================\r\n\r\n\r\n#---------------------------------------------------------\r\n# 1. 参数设置（可修改）\r\n#---------------------------------------------------------\r\nREDIS_VERSION=${REDIS_VERSION:-7.4.7}\r\nREDIS_PASSWORD=${REDIS_PASSWORD:-QwEr12.3df}\r\n\r\nREDIS_PORT=6379\r\nDOWNLOAD_URL=\"https://download.redis.io/releases/redis-${REDIS_VERSION}.tar.gz\"\r\nBASE_DIR=/opt/project\r\n# REDIS_DIR=$HOME/redis\r\nREDIS_DIR=$BASE_DIR/redis\r\n\r\n# ---- 加载环境变量 ----\r\n. /etc/profile\r\n\r\n# ---- 日志函数 ----\r\nlog()  { echo -e \"\\033[1;32m[INFO]\\033[0m $*\"; }\r\nerr()  { echo -e \"\\033[1;31m[ERROR]\\033[0m $*\" >&2; }\r\n\r\n[ -d \"$BASE_DIR\" ] || sudo mkdir -p $BASE_DIR\r\nsudo chown \"$(id -un)\":\"$(id -gn)\" $BASE_DIR\r\ncd $BASE_DIR\r\nlog \"切换目录 $BASE_DIR\"\r\n\r\ninstall_dependencies() {\r\n    if command -v apt-get &> /dev/null; then\r\n        # Ubuntu/Debian\r\n        sudo apt-get update\r\n        sudo apt-get install -y iproute2 libpcre3 libpcre3-dev gcc g++ make libicu-dev libssl-dev libreadline-dev libsystemd-dev bison flex zlib1g-dev wget libxml2-dev libxslt1-dev perl libicu-dev pkg-config python-is-python3 net-tools \r\n    elif command -v dnf &> /dev/null; then\r\n        # Fedora/Rocky Linux\r\n        sudo dnf install -y iproute pcre pcre-devel openssl openssl-devel gcc gcc-c++ make libicu-devel readline-devel systemd-devel bison flex zlib-devel wget libxml2-devel libxslt-devel perl perl-core python-unversioned-command net-tools \r\n    elif command -v yum &> /dev/null; then\r\n        # Amazon Linux/CentOS/RHEL\r\n        sudo yum install -y iproute pcre pcre-devel openssl openssl-devel policycoreutils-python gcc gcc-c++ make libicu-devel readline-devel systemd-devel bison flex zlib-devel wget libxml2-devel libxslt-devel perl perl-core python-unversioned-command net-tools \r\n    else\r\n        echo \"❌ 不支持的操作系统包管理器\"\r\n        exit 1\r\n    fi\r\n}\r\n\r\n\r\n\r\n\r\n#---------------------------------------------------------\r\n# 2. 系统准备\r\n#---------------------------------------------------------\r\necho \"🔧 安装系统依赖...\"\r\ninstall_dependencies\r\n\r\n#---------------------------------------------------------\r\n# 3. 安装 Redis\r\n#---------------------------------------------------------\r\necho \"🐘 安装 Redis ${REDIS_VERSION}...\"\r\n\r\n# 检查是否已安装\r\nif [ -d \"$REDIS_DIR\" ]; then\r\n    echo \"❌ 目录 $REDIS_DIR 已存在，请先删除\"\r\n    exit 1\r\nfi\r\n\r\n# 使用 ss 命令检查端口\r\nif command -v ss &> /dev/null && ss -tlnp | grep -q \":${REDIS_PORT} \"; then\r\n    echo \"❌ 端口 ${REDIS_PORT} 已被占用:\"\r\n    ss -tlnp | grep \":${REDIS_PORT} \"\r\n    echo \"💡 请先关闭后再试\"\r\n    exit 1\r\nfi\r\n\r\n\r\nrm -rf \"redis-${REDIS_VERSION}\"*\r\ncurl -O -k \"${DOWNLOAD_URL}\" || { echo \"下载失败: ${DOWNLOAD_URL}\"; exit 1; }\r\ntar xf \"redis-${REDIS_VERSION}\".tar.gz\r\ncd \"redis-${REDIS_VERSION}\" || { echo \"进入目录失败\"; exit 1; }\r\nmkdir -p \"$REDIS_DIR/data\"\r\ncp redis.conf \"$REDIS_DIR/redis.conf\"\r\n\r\nmake MALLOC=jemalloc > /dev/null 2>&1\r\nif [ $? -ne 0 ]; then\r\n    echo \"❌ Redis 编译失败\"\r\n    exit 1\r\nelse\r\n    make PREFIX=$REDIS_DIR install\r\n    cd \"$BASE_DIR\" || { echo \"无法返回用户主目录\"; exit 1; }\r\n    rm -rf \"$BASE_DIR/redis-${REDIS_VERSION}\"\r\nfi\r\n\r\n\r\n# 配置环境变量\r\nsudo tee /etc/profile.d/redis.sh << EOF > /dev/null\r\nexport PATH=\\$PATH:${REDIS_DIR}/bin\r\nEOF\r\n\r\n# 添加sysctl配置\r\nsudo tee /etc/sysctl.d/99-redis.conf << EOF > /dev/null\r\nvm.overcommit_memory = 1\r\nnet.core.somaxconn = 65535\r\nEOF\r\nsudo sysctl --system\r\n\r\n#---------------------------------------------------------\r\n# 4. 配置redis.conf\r\n#---------------------------------------------------------\r\necho \"🌐 配置redis.conf...\"\r\nsed -i 's/^bind 127.0.0.1 .*/bind 0.0.0.0/' \"${REDIS_DIR}/redis.conf\"\r\nsed -i 's/^protected-mode yes/protected-mode no/' \"${REDIS_DIR}/redis.conf\"\r\n# sed -i 's/^daemonize no/daemonize yes/' \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s|^dir \\./|dir ${REDIS_DIR}/data|\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s|^logfile \\\"\\\"|logfile \\\"${REDIS_DIR}/redis.log\\\"|\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s/^# requirepass .*/requirepass $REDIS_PASSWORD/\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s/^# masterauth .*/masterauth $REDIS_PASSWORD/\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s|^pidfile .*|pidfile ${REDIS_DIR}/redis_${REDIS_PORT}.pid|\" \"${REDIS_DIR}/redis.conf\"\r\n\r\n#---------------------------------------------------------\r\n# 9. systemd 管理脚本\r\n#---------------------------------------------------------\r\nsudo tee /usr/lib/systemd/system/redis.service << EOF >/dev/null\r\n[Unit]\r\nDescription=Redis ${REDIS_VERSION} In-Memory Data Store\r\nAfter=network.target\r\n\r\n[Service]\r\nUser=$(id -un)\r\nGroup=$(id -gn)\r\nType=simple\r\nExecStart=$REDIS_DIR/bin/redis-server $REDIS_DIR/redis.conf\r\nExecStop=$REDIS_DIR/bin/redis-cli -a $REDIS_PASSWORD shutdown\r\nRestart=always\r\n\r\nLimitNOFILE=10032\r\n[Install]\r\nWantedBy=multi-user.target\r\nEOF\r\n\r\nsudo systemctl daemon-reload\r\nsudo systemctl enable redis.service\r\n\r\n#---------------------------------------------------------\r\n# 5. 启动 Redis\r\n#---------------------------------------------------------\r\necho \"🚀 启动 Redis...\"\r\n# \"$REDIS_DIR/bin/redis-server\" \"$REDIS_DIR/redis.conf\"\r\nsudo systemctl start redis.service\r\n\r\n#---------------------------------------------------------\r\n# 6. 启动关闭脚本\r\n#---------------------------------------------------------\r\n# tee $REDIS_DIR/bin/redis-start << EOF > /dev/null\r\n# #!/bin/bash\r\n# $REDIS_DIR/bin/redis-server $REDIS_DIR/redis.conf\r\n# EOF\r\n\r\n# tee $REDIS_DIR/bin/redis-stop << EOF > /dev/null\r\n# #!/bin/bash\r\n# $REDIS_DIR/bin/redis-cli -a $REDIS_PASSWORD shutdown >/dev/null 2>&1 \r\n# EOF\r\n\r\n# tee $REDIS_DIR/bin/redis-restart << EOF > /dev/null\r\n# #!/bin/bash\r\n# $REDIS_DIR/bin/redis-cli -a $REDIS_PASSWORD shutdown >/dev/null 2>&1\r\n# sleep 2\r\n# $REDIS_DIR/bin/redis-server $REDIS_DIR/redis.conf\r\n# EOF\r\n\r\n# chmod +x $REDIS_DIR/bin/redis-start\r\n# chmod +x $REDIS_DIR/bin/redis-stop\r\n# chmod +x $REDIS_DIR/bin/redis-restart\r\n\r\n#---------------------------------------------------------\r\n# 10. 输出安装信息\r\n#---------------------------------------------------------\r\necho \"✅ Redis ${REDIS_VERSION} 安装完成\"\r\necho \"-------------------------------------------------------\"\r\necho \"密码: ${REDIS_PASSWORD}\"\r\necho \"远程访问: 已启用 (0.0.0.0/0)\"\r\necho \"端口: ${REDIS_PORT}\"\r\necho \"启动/关闭/重启: sudo systemctl start/stop/restart redis.service\"\r\necho \"-------------------------------------------------------\"\r\necho \"👉 远程连接示例：\"\r\necho \"  redis-cli -h <服务器IP> -p ${REDIS_PORT} -a ${REDIS_PASSWORD}\"\r\necho \"-------------------------------------------------------\"\r\n",
+          "form_str": "{REDIS_VERSION:<{\"type\":\"select\",\"default\":\"7.4.7\",\"description\":\"redis版本\",\"required\":true,\"options\":[{\"label\":\"7.4.7\",\"value\":\"7.4.7\"},{\"label\":\"8.0.5\",\"value\":\"8.0.5\"},{\"label\":\"8.2.3\",\"value\":\"8.2.3\"},{\"label\":\"8.4.0\",\"value\":\"8.4.0\"}]}>, REDIS_PASSWORD:<{\"type\":\"string\",\"default\":\"{{REDIS_PROFILE.password}}\",\"description\":\"redis密码\"}>}",
+          "cloud_name": "",
+          "cloud_params": [],
+          "tags": ["stj"],
+          "version": 9
+        }
+      ]
+    },
+    "old": {
+      "create_time": "1764556898409",
+      "update_time": "1764585537552",
+      "id": 65,
+      "name": "test1201",
+      "config": [],
+      "hosts": [25],
+      "cloud_hosts": [307704],
+      "script_groups": [
+        {
+          "name": "环境部署",
+          "_uuid": "7b74f0d4-343c-4b7f-9a24-333023a64254",
+          "hosts": [],
+          "index": 0,
+          "scripts": [
+            {
+              "name": "pgsql安装",
+              "_uuid": "2e4de5ed-8044-4348-b67a-d7a801379f5e",
+              "hosts": [],
+              "index": 0,
+              "params": {
+                "PG_DB": "{{PG_PROFILE.db}}",
+                "PG_PASS": "{{PG_PROFILE.password}}",
+                "PG_USER": "{{PG_PROFILE.user}}",
+                "PG_VERSION": "17"
+              },
+              "script_id": 271,
+              "cloud_hosts": [],
+              "script_entity": {
+                "create_time": "1762916387262",
+                "update_time": "1764051475367",
+                "id": 271,
+                "name": "公共-pgsql安装-通用",
+                "script_type": "shell",
+                "description": "适配Ubuntu和aws，含uuid-ossp和vector插件",
+                "cmd": "#!/bin/bash\r\n#=========================================================\r\n# 一键常规安装 PostgreSQL (Ubuntu 24.04)\r\n# 自动启用远程访问\r\n# 默认配置：\r\n#   PostgreSQL 版本: 默认16\r\n#   用户名: postgres\r\n#   密码: QwEr12.3df\r\n#   数据库: postgres\r\n#=========================================================\r\n\r\n\r\n#---------------------------------------------------------\r\n# 1. 参数设置（可修改）\r\n#---------------------------------------------------------\r\nPG_VERSION=${PG_VERSION:-16}\r\nPG_USER=${PG_USER:-postgres}\r\nPG_PASS=${PG_PASS:-QwEr12.3df}\r\nPG_PORT=${PG_PORT:-5432}\r\nPG_DB=${PG_DB:-quick_order}\r\n\r\nPGVECTOR_VERSION=\"0.8.1\"\r\n\r\n# 使用 ss 命令检查端口\r\nif command -v ss &> /dev/null && ss -tlnp | grep -q \":${PG_PORT} \"; then\r\n    echo \"❌ 端口 ${PG_PORT} 已被占用:\"\r\n    ss -tlnp | grep \":${PG_PORT} \"\r\n    echo \"💡 请检查数据库是否已存在\"\r\n    exit 1\r\nfi\r\n\r\nif grep -q \"Ubuntu\" /etc/os-release 2>/dev/null; then\r\n    # 系统准备\r\n    echo \"🔧 更新系统依赖...\"\r\n    sudo apt-get update -y \r\n    sudo DEBIAN_FRONTEND=\"noninteractive\" apt-get install -y git curl wget gnupg2 build-essential libpq-dev git ca-certificates\r\n\r\n    # 安装 PostgreSQL\r\n    echo \"🐘 安装 PostgreSQL ${PG_VERSION}...\"\r\n    sudo rm -rf /etc/apt/trusted.gpg.d/postgresql.gpg\r\n    sudo sh -c 'echo \"deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main\" > /etc/apt/sources.list.d/pgdg.list'\r\n    curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/postgresql.gpg\r\n    sudo apt-get update -y\r\n    sudo DEBIAN_FRONTEND=\"noninteractive\" apt-get install -y postgresql-${PG_VERSION} postgresql-contrib-${PG_VERSION} postgresql-server-dev-${PG_VERSION}\r\nelif grep -q \"Amazon Linux\" /etc/os-release 2>/dev/null; then\r\n    echo \"🐘 安装 PostgreSQL ${PG_VERSION}...\"\r\n    sudo dnf install -y git postgresql${PG_VERSION}-server postgresql${PG_VERSION}-server-devel postgresql${PG_VERSION}-contrib\r\n    sudo /usr/bin/postgresql-setup --initdb\r\nelse\r\n    echo \"❌ 不支持的操作系统,仅支持 Ubuntu 24.04 和 Amazon Linux 2023\"\r\n    exit 1\r\nfi\r\n\r\n#---------------------------------------------------------\r\n# 4. 安装 pgvector\r\n#---------------------------------------------------------\r\necho \"🧩 安装 pgvector v${PGVECTOR_VERSION}...\"\r\ncd /tmp\r\nsudo rm -rf pgvector\r\ngit clone -b \"v${PGVECTOR_VERSION}\" https://github.com/pgvector/pgvector.git\r\ncd pgvector\r\nmake\r\nsudo make install\r\n\r\n#---------------------------------------------------------\r\n# 4. 启动 PostgreSQL\r\n#---------------------------------------------------------\r\necho \"🚀 启动 PostgreSQL...\"\r\nsudo systemctl enable --now postgresql\r\n\r\n#---------------------------------------------------------\r\n# 5. 配置远程访问\r\n#---------------------------------------------------------\r\nif grep -q \"Ubuntu\" /etc/os-release 2>/dev/null; then\r\n    PG_CONF_DIR=\"/etc/postgresql/${PG_VERSION}/main\"\r\nelif grep -q \"Amazon Linux\" /etc/os-release 2>/dev/null; then\r\n    PG_CONF_DIR=\"/var/lib/pgsql/data\"\r\nelse\r\n    echo \"❌ 不支持的操作系统,仅支持 Ubuntu 24.04 和 Amazon Linux 2023\"\r\n    exit 1\r\nfi\r\nPG_CONF_FILE=\"${PG_CONF_DIR}/postgresql.conf\"\r\nPG_HBA_FILE=\"${PG_CONF_DIR}/pg_hba.conf\"\r\n\r\necho \"🌐 启用远程访问...\"\r\nsudo sed -i \"s/#listen_addresses = 'localhost'/listen_addresses = '*'/g\" \"${PG_CONF_FILE}\"\r\nsudo sed -i \"s|^log_timezone .*|log_timezone = 'Asia/Shanghai'|g\" \"${PG_CONF_FILE}\"\r\nsudo sed -i '/^host/s/ident/md5/' \"${PG_HBA_FILE}\"\r\nsudo sed -i '/^local/s/peer/trust/' \"${PG_HBA_FILE}\"\r\necho \"host all all 0.0.0.0/0 md5\" | sudo tee -a \"${PG_HBA_FILE}\"\r\nsudo systemctl restart postgresql\r\n\r\n\r\n#---------------------------------------------------------\r\n# 7. 设置用户密码与数据库\r\n#---------------------------------------------------------\r\necho \"🔑 设置数据库用户和密码...\"\r\nsudo -u postgres psql -c \"ALTER USER ${PG_USER} WITH PASSWORD '${PG_PASS}';\" || true\r\nsudo -u postgres psql -tc \"SELECT 1 FROM pg_database WHERE datname='${PG_DB}'\" | grep -q 1 || \\\r\nsudo -u postgres psql -c \"CREATE DATABASE ${PG_DB};\"\r\n\r\n#---------------------------------------------------------\r\n# 10. 输出安装信息\r\n#---------------------------------------------------------\r\necho \"✅ PostgreSQL 安装完成\"\r\necho \"-------------------------------------------------------\"\r\necho \"PostgreSQL 版本: $(psql --version)\"\r\necho \"数据库名: ${PG_DB}\"\r\necho \"账号: ${PG_USER}\"\r\necho \"密码: ${PG_PASS}\"\r\necho \"远程访问: 已启用 (0.0.0.0/0)\"\r\necho \"端口: 5432\"\r\necho \"-------------------------------------------------------\"\r\necho \"👉 远程连接示例：\"\r\necho \"  psql -h <服务器IP> -U ${PG_USER} -d ${PG_DB}\"\r\necho \"-------------------------------------------------------\"\r\n",
+                "form_str": "{PG_VERSION:<{\"type\":\"select\",\"default\":\"16\",\"description\":\"版本\",\"required\":true,\"options\":[{\"label\":\"16\",\"value\":\"16\"},{\"label\":\"17\",\"value\":\"17\"}]}>, PG_USER:<{\"type\":\"string\",\"default\":\"{{PG_PROFILE.user}}\",\"description\":\"用户\"}>, PG_PASS:<{\"type\":\"string\",\"default\":\"{{PG_PROFILE.password}}\",\"description\":\"密码\"}>, PG_DB:<{\"type\":\"string\",\"default\":\"{{PG_PROFILE.db}}\",\"description\":\"数据库\"}>}",
+                "cloud_name": "",
+                "cloud_params": [],
+                "tags": ["stj"],
+                "version": 19
+              },
+              "hosts_name": [],
+              "cloud_hosts_name": []
+            },
+            {
+              "_uuid": "cf54b142-f7f6-4f13-9f92-69d131e5a8ef",
+              "hosts": [],
+              "index": 1,
+              "params": {
+                "REDIS_VERSION": "7.4.7",
+                "REDIS_PASSWORD": "{{REDIS_PROFILE.password}}"
+              },
+              "script_id": 254,
+              "cloud_hosts": [],
+              "script_entity": {
+                "create_time": "1762423350011",
+                "update_time": "1764219196330",
+                "id": 254,
+                "name": "公共-redis安装-通用",
+                "script_type": "shell",
+                "description": "适配Ubuntu和aws",
+                "cmd": "#!/bin/bash\r\n#=========================================================\r\n# 一键安装 redis\r\n# 自动启用远程访问\r\n# 默认配置：\r\n#   redis 版本: 默认7.4.7\r\n#   密码: QwEr12.3df\r\n#=========================================================\r\n\r\n\r\n#---------------------------------------------------------\r\n# 1. 参数设置（可修改）\r\n#---------------------------------------------------------\r\nREDIS_VERSION=${REDIS_VERSION:-7.4.7}\r\nREDIS_PASSWORD=${REDIS_PASSWORD:-QwEr12.3df}\r\n\r\nREDIS_PORT=6379\r\nDOWNLOAD_URL=\"https://download.redis.io/releases/redis-${REDIS_VERSION}.tar.gz\"\r\nBASE_DIR=/opt/project\r\n# REDIS_DIR=$HOME/redis\r\nREDIS_DIR=$BASE_DIR/redis\r\n\r\n# ---- 加载环境变量 ----\r\n. /etc/profile\r\n\r\n# ---- 日志函数 ----\r\nlog()  { echo -e \"\\033[1;32m[INFO]\\033[0m $*\"; }\r\nerr()  { echo -e \"\\033[1;31m[ERROR]\\033[0m $*\" >&2; }\r\n\r\n[ -d \"$BASE_DIR\" ] || sudo mkdir -p $BASE_DIR\r\nsudo chown \"$(id -un)\":\"$(id -gn)\" $BASE_DIR\r\ncd $BASE_DIR\r\nlog \"切换目录 $BASE_DIR\"\r\n\r\ninstall_dependencies() {\r\n    if command -v apt-get &> /dev/null; then\r\n        # Ubuntu/Debian\r\n        sudo apt-get update\r\n        sudo apt-get install -y iproute2 libpcre3 libpcre3-dev gcc g++ make libicu-dev libssl-dev libreadline-dev libsystemd-dev bison flex zlib1g-dev wget libxml2-dev libxslt1-dev perl libicu-dev pkg-config python-is-python3 net-tools \r\n    elif command -v dnf &> /dev/null; then\r\n        # Fedora/Rocky Linux\r\n        sudo dnf install -y iproute pcre pcre-devel openssl openssl-devel gcc gcc-c++ make libicu-devel readline-devel systemd-devel bison flex zlib-devel wget libxml2-devel libxslt-devel perl perl-core python-unversioned-command net-tools \r\n    elif command -v yum &> /dev/null; then\r\n        # Amazon Linux/CentOS/RHEL\r\n        sudo yum install -y iproute pcre pcre-devel openssl openssl-devel policycoreutils-python gcc gcc-c++ make libicu-devel readline-devel systemd-devel bison flex zlib-devel wget libxml2-devel libxslt-devel perl perl-core python-unversioned-command net-tools \r\n    else\r\n        echo \"❌ 不支持的操作系统包管理器\"\r\n        exit 1\r\n    fi\r\n}\r\n\r\n\r\n\r\n\r\n#---------------------------------------------------------\r\n# 2. 系统准备\r\n#---------------------------------------------------------\r\necho \"🔧 安装系统依赖...\"\r\ninstall_dependencies\r\n\r\n#---------------------------------------------------------\r\n# 3. 安装 Redis\r\n#---------------------------------------------------------\r\necho \"🐘 安装 Redis ${REDIS_VERSION}...\"\r\n\r\n# 检查是否已安装\r\nif [ -d \"$REDIS_DIR\" ]; then\r\n    echo \"❌ 目录 $REDIS_DIR 已存在，请先删除\"\r\n    exit 1\r\nfi\r\n\r\n# 使用 ss 命令检查端口\r\nif command -v ss &> /dev/null && ss -tlnp | grep -q \":${REDIS_PORT} \"; then\r\n    echo \"❌ 端口 ${REDIS_PORT} 已被占用:\"\r\n    ss -tlnp | grep \":${REDIS_PORT} \"\r\n    echo \"💡 请先关闭后再试\"\r\n    exit 1\r\nfi\r\n\r\n\r\nrm -rf \"redis-${REDIS_VERSION}\"*\r\ncurl -O -k \"${DOWNLOAD_URL}\" || { echo \"下载失败: ${DOWNLOAD_URL}\"; exit 1; }\r\ntar xf \"redis-${REDIS_VERSION}\".tar.gz\r\ncd \"redis-${REDIS_VERSION}\" || { echo \"进入目录失败\"; exit 1; }\r\nmkdir -p \"$REDIS_DIR/data\"\r\ncp redis.conf \"$REDIS_DIR/redis.conf\"\r\n\r\nmake MALLOC=jemalloc > /dev/null 2>&1\r\nif [ $? -ne 0 ]; then\r\n    echo \"❌ Redis 编译失败\"\r\n    exit 1\r\nelse\r\n    make PREFIX=$REDIS_DIR install\r\n    cd \"$BASE_DIR\" || { echo \"无法返回用户主目录\"; exit 1; }\r\n    rm -rf \"$BASE_DIR/redis-${REDIS_VERSION}\"\r\nfi\r\n\r\n\r\n# 配置环境变量\r\nsudo tee /etc/profile.d/redis.sh << EOF > /dev/null\r\nexport PATH=\\$PATH:${REDIS_DIR}/bin\r\nEOF\r\n\r\n# 添加sysctl配置\r\nsudo tee /etc/sysctl.d/99-redis.conf << EOF > /dev/null\r\nvm.overcommit_memory = 1\r\nnet.core.somaxconn = 65535\r\nEOF\r\nsudo sysctl --system\r\n\r\n#---------------------------------------------------------\r\n# 4. 配置redis.conf\r\n#---------------------------------------------------------\r\necho \"🌐 配置redis.conf...\"\r\nsed -i 's/^bind 127.0.0.1 .*/bind 0.0.0.0/' \"${REDIS_DIR}/redis.conf\"\r\nsed -i 's/^protected-mode yes/protected-mode no/' \"${REDIS_DIR}/redis.conf\"\r\n# sed -i 's/^daemonize no/daemonize yes/' \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s|^dir \\./|dir ${REDIS_DIR}/data|\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s|^logfile \\\"\\\"|logfile \\\"${REDIS_DIR}/redis.log\\\"|\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s/^# requirepass .*/requirepass $REDIS_PASSWORD/\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s/^# masterauth .*/masterauth $REDIS_PASSWORD/\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s|^pidfile .*|pidfile ${REDIS_DIR}/redis_${REDIS_PORT}.pid|\" \"${REDIS_DIR}/redis.conf\"\r\n\r\n#---------------------------------------------------------\r\n# 9. systemd 管理脚本\r\n#---------------------------------------------------------\r\nsudo tee /usr/lib/systemd/system/redis.service << EOF >/dev/null\r\n[Unit]\r\nDescription=Redis ${REDIS_VERSION} In-Memory Data Store\r\nAfter=network.target\r\n\r\n[Service]\r\nUser=$(id -un)\r\nGroup=$(id -gn)\r\nType=simple\r\nExecStart=$REDIS_DIR/bin/redis-server $REDIS_DIR/redis.conf\r\nExecStop=$REDIS_DIR/bin/redis-cli -a $REDIS_PASSWORD shutdown\r\nRestart=always\r\n\r\nLimitNOFILE=10032\r\n[Install]\r\nWantedBy=multi-user.target\r\nEOF\r\n\r\nsudo systemctl daemon-reload\r\nsudo systemctl enable redis.service\r\n\r\n#---------------------------------------------------------\r\n# 5. 启动 Redis\r\n#---------------------------------------------------------\r\necho \"🚀 启动 Redis...\"\r\n# \"$REDIS_DIR/bin/redis-server\" \"$REDIS_DIR/redis.conf\"\r\nsudo systemctl start redis.service\r\n\r\n#---------------------------------------------------------\r\n# 6. 启动关闭脚本\r\n#---------------------------------------------------------\r\n# tee $REDIS_DIR/bin/redis-start << EOF > /dev/null\r\n# #!/bin/bash\r\n# $REDIS_DIR/bin/redis-server $REDIS_DIR/redis.conf\r\n# EOF\r\n\r\n# tee $REDIS_DIR/bin/redis-stop << EOF > /dev/null\r\n# #!/bin/bash\r\n# $REDIS_DIR/bin/redis-cli -a $REDIS_PASSWORD shutdown >/dev/null 2>&1 \r\n# EOF\r\n\r\n# tee $REDIS_DIR/bin/redis-restart << EOF > /dev/null\r\n# #!/bin/bash\r\n# $REDIS_DIR/bin/redis-cli -a $REDIS_PASSWORD shutdown >/dev/null 2>&1\r\n# sleep 2\r\n# $REDIS_DIR/bin/redis-server $REDIS_DIR/redis.conf\r\n# EOF\r\n\r\n# chmod +x $REDIS_DIR/bin/redis-start\r\n# chmod +x $REDIS_DIR/bin/redis-stop\r\n# chmod +x $REDIS_DIR/bin/redis-restart\r\n\r\n#---------------------------------------------------------\r\n# 10. 输出安装信息\r\n#---------------------------------------------------------\r\necho \"✅ Redis ${REDIS_VERSION} 安装完成\"\r\necho \"-------------------------------------------------------\"\r\necho \"密码: ${REDIS_PASSWORD}\"\r\necho \"远程访问: 已启用 (0.0.0.0/0)\"\r\necho \"端口: ${REDIS_PORT}\"\r\necho \"启动/关闭/重启: sudo systemctl start/stop/restart redis.service\"\r\necho \"-------------------------------------------------------\"\r\necho \"👉 远程连接示例：\"\r\necho \"  redis-cli -h <服务器IP> -p ${REDIS_PORT} -a ${REDIS_PASSWORD}\"\r\necho \"-------------------------------------------------------\"\r\n",
+                "form_str": "{REDIS_VERSION:<{\"type\":\"select\",\"default\":\"7.4.7\",\"description\":\"redis版本\",\"required\":true,\"options\":[{\"label\":\"7.4.7\",\"value\":\"7.4.7\"},{\"label\":\"8.0.5\",\"value\":\"8.0.5\"},{\"label\":\"8.2.3\",\"value\":\"8.2.3\"},{\"label\":\"8.4.0\",\"value\":\"8.4.0\"}]}>, REDIS_PASSWORD:<{\"type\":\"string\",\"default\":\"{{REDIS_PROFILE.password}}\",\"description\":\"redis密码\"}>}",
+                "cloud_name": "",
+                "cloud_params": [],
+                "tags": ["stj"],
+                "version": 9
+              },
+              "hosts_name": [],
+              "cloud_hosts_name": []
+            }
+          ],
+          "cloud_hosts": [307704],
+          "hosts_name": [],
+          "cloud_hosts_name": ["he-test-11.8"]
+        }
+      ],
+      "form_str": "",
+      "description": "",
+      "tags": [],
+      "files": [],
+      "resource_mapping": [],
+      "workflow_script_ids": [],
+      "workflow_definitions": [],
+      "creator": 1,
+      "params": [
+        {
+          "create_time": "1764576243897",
+          "update_time": "1764576243897",
+          "project_param_id": 121,
+          "project_id": 65,
+          "param_key": "PG_PROFILE",
+          "param_value": {
+            "db": "quick_order",
+            "user": "postgres",
+            "password": "QwEr12.3df"
+          },
+          "param_description": "",
+          "param_type": "constant",
+          "param_group": "数据库",
+          "securityLevel": "NORMAL",
+          "sort": 0,
+          "requiredPermission": null
+        },
+        {
+          "create_time": "1764576243905",
+          "update_time": "1764576243905",
+          "project_param_id": 122,
+          "project_id": 65,
+          "param_key": "REDIS_PROFILE",
+          "param_value": {
+            "password": "QwEr12.3df"
+          },
+          "param_description": "",
+          "param_type": "constant",
+          "param_group": "数据库",
+          "securityLevel": "NORMAL",
+          "sort": 0,
+          "requiredPermission": null
+        },
+        {
+          "create_time": "1764585053697",
+          "update_time": "1764585077736",
+          "project_param_id": 272,
+          "project_id": 65,
+          "param_key": "aasss",
+          "param_value": "aa111",
+          "param_description": "",
+          "param_type": "constant",
+          "param_group": "数据库",
+          "securityLevel": "NORMAL",
+          "sort": 0,
+          "requiredPermission": null
+        }
+      ],
+      "script_entities": [
+        {
+          "create_time": "1762916387262",
+          "update_time": "1764051475367",
+          "id": 271,
+          "name": "公共-pgsql安装-通用",
+          "script_type": "shell",
+          "description": "适配Ubuntu和aws，含uuid-ossp和vector插件",
+          "cmd": "#!/bin/bash\r\n#=========================================================\r\n# 一键常规安装 PostgreSQL (Ubuntu 24.04)\r\n# 自动启用远程访问\r\n# 默认配置：\r\n#   PostgreSQL 版本: 默认16\r\n#   用户名: postgres\r\n#   密码: QwEr12.3df\r\n#   数据库: postgres\r\n#=========================================================\r\n\r\n\r\n#---------------------------------------------------------\r\n# 1. 参数设置（可修改）\r\n#---------------------------------------------------------\r\nPG_VERSION=${PG_VERSION:-16}\r\nPG_USER=${PG_USER:-postgres}\r\nPG_PASS=${PG_PASS:-QwEr12.3df}\r\nPG_PORT=${PG_PORT:-5432}\r\nPG_DB=${PG_DB:-quick_order}\r\n\r\nPGVECTOR_VERSION=\"0.8.1\"\r\n\r\n# 使用 ss 命令检查端口\r\nif command -v ss &> /dev/null && ss -tlnp | grep -q \":${PG_PORT} \"; then\r\n    echo \"❌ 端口 ${PG_PORT} 已被占用:\"\r\n    ss -tlnp | grep \":${PG_PORT} \"\r\n    echo \"💡 请检查数据库是否已存在\"\r\n    exit 1\r\nfi\r\n\r\nif grep -q \"Ubuntu\" /etc/os-release 2>/dev/null; then\r\n    # 系统准备\r\n    echo \"🔧 更新系统依赖...\"\r\n    sudo apt-get update -y \r\n    sudo DEBIAN_FRONTEND=\"noninteractive\" apt-get install -y git curl wget gnupg2 build-essential libpq-dev git ca-certificates\r\n\r\n    # 安装 PostgreSQL\r\n    echo \"🐘 安装 PostgreSQL ${PG_VERSION}...\"\r\n    sudo rm -rf /etc/apt/trusted.gpg.d/postgresql.gpg\r\n    sudo sh -c 'echo \"deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main\" > /etc/apt/sources.list.d/pgdg.list'\r\n    curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/postgresql.gpg\r\n    sudo apt-get update -y\r\n    sudo DEBIAN_FRONTEND=\"noninteractive\" apt-get install -y postgresql-${PG_VERSION} postgresql-contrib-${PG_VERSION} postgresql-server-dev-${PG_VERSION}\r\nelif grep -q \"Amazon Linux\" /etc/os-release 2>/dev/null; then\r\n    echo \"🐘 安装 PostgreSQL ${PG_VERSION}...\"\r\n    sudo dnf install -y git postgresql${PG_VERSION}-server postgresql${PG_VERSION}-server-devel postgresql${PG_VERSION}-contrib\r\n    sudo /usr/bin/postgresql-setup --initdb\r\nelse\r\n    echo \"❌ 不支持的操作系统,仅支持 Ubuntu 24.04 和 Amazon Linux 2023\"\r\n    exit 1\r\nfi\r\n\r\n#---------------------------------------------------------\r\n# 4. 安装 pgvector\r\n#---------------------------------------------------------\r\necho \"🧩 安装 pgvector v${PGVECTOR_VERSION}...\"\r\ncd /tmp\r\nsudo rm -rf pgvector\r\ngit clone -b \"v${PGVECTOR_VERSION}\" https://github.com/pgvector/pgvector.git\r\ncd pgvector\r\nmake\r\nsudo make install\r\n\r\n#---------------------------------------------------------\r\n# 4. 启动 PostgreSQL\r\n#---------------------------------------------------------\r\necho \"🚀 启动 PostgreSQL...\"\r\nsudo systemctl enable --now postgresql\r\n\r\n#---------------------------------------------------------\r\n# 5. 配置远程访问\r\n#---------------------------------------------------------\r\nif grep -q \"Ubuntu\" /etc/os-release 2>/dev/null; then\r\n    PG_CONF_DIR=\"/etc/postgresql/${PG_VERSION}/main\"\r\nelif grep -q \"Amazon Linux\" /etc/os-release 2>/dev/null; then\r\n    PG_CONF_DIR=\"/var/lib/pgsql/data\"\r\nelse\r\n    echo \"❌ 不支持的操作系统,仅支持 Ubuntu 24.04 和 Amazon Linux 2023\"\r\n    exit 1\r\nfi\r\nPG_CONF_FILE=\"${PG_CONF_DIR}/postgresql.conf\"\r\nPG_HBA_FILE=\"${PG_CONF_DIR}/pg_hba.conf\"\r\n\r\necho \"🌐 启用远程访问...\"\r\nsudo sed -i \"s/#listen_addresses = 'localhost'/listen_addresses = '*'/g\" \"${PG_CONF_FILE}\"\r\nsudo sed -i \"s|^log_timezone .*|log_timezone = 'Asia/Shanghai'|g\" \"${PG_CONF_FILE}\"\r\nsudo sed -i '/^host/s/ident/md5/' \"${PG_HBA_FILE}\"\r\nsudo sed -i '/^local/s/peer/trust/' \"${PG_HBA_FILE}\"\r\necho \"host all all 0.0.0.0/0 md5\" | sudo tee -a \"${PG_HBA_FILE}\"\r\nsudo systemctl restart postgresql\r\n\r\n\r\n#---------------------------------------------------------\r\n# 7. 设置用户密码与数据库\r\n#---------------------------------------------------------\r\necho \"🔑 设置数据库用户和密码...\"\r\nsudo -u postgres psql -c \"ALTER USER ${PG_USER} WITH PASSWORD '${PG_PASS}';\" || true\r\nsudo -u postgres psql -tc \"SELECT 1 FROM pg_database WHERE datname='${PG_DB}'\" | grep -q 1 || \\\r\nsudo -u postgres psql -c \"CREATE DATABASE ${PG_DB};\"\r\n\r\n#---------------------------------------------------------\r\n# 10. 输出安装信息\r\n#---------------------------------------------------------\r\necho \"✅ PostgreSQL 安装完成\"\r\necho \"-------------------------------------------------------\"\r\necho \"PostgreSQL 版本: $(psql --version)\"\r\necho \"数据库名: ${PG_DB}\"\r\necho \"账号: ${PG_USER}\"\r\necho \"密码: ${PG_PASS}\"\r\necho \"远程访问: 已启用 (0.0.0.0/0)\"\r\necho \"端口: 5432\"\r\necho \"-------------------------------------------------------\"\r\necho \"👉 远程连接示例：\"\r\necho \"  psql -h <服务器IP> -U ${PG_USER} -d ${PG_DB}\"\r\necho \"-------------------------------------------------------\"\r\n",
+          "form_str": "{PG_VERSION:<{\"type\":\"select\",\"default\":\"16\",\"description\":\"版本\",\"required\":true,\"options\":[{\"label\":\"16\",\"value\":\"16\"},{\"label\":\"17\",\"value\":\"17\"}]}>, PG_USER:<{\"type\":\"string\",\"default\":\"{{PG_PROFILE.user}}\",\"description\":\"用户\"}>, PG_PASS:<{\"type\":\"string\",\"default\":\"{{PG_PROFILE.password}}\",\"description\":\"密码\"}>, PG_DB:<{\"type\":\"string\",\"default\":\"{{PG_PROFILE.db}}\",\"description\":\"数据库\"}>}",
+          "cloud_name": "",
+          "cloud_params": [],
+          "tags": ["stj"],
+          "version": 19
+        },
+        {
+          "create_time": "1762423350011",
+          "update_time": "1764219196330",
+          "id": 254,
+          "name": "公共-redis安装-通用",
+          "script_type": "shell",
+          "description": "适配Ubuntu和aws",
+          "cmd": "#!/bin/bash\r\n#=========================================================\r\n# 一键安装 redis\r\n# 自动启用远程访问\r\n# 默认配置：\r\n#   redis 版本: 默认7.4.7\r\n#   密码: QwEr12.3df\r\n#=========================================================\r\n\r\n\r\n#---------------------------------------------------------\r\n# 1. 参数设置（可修改）\r\n#---------------------------------------------------------\r\nREDIS_VERSION=${REDIS_VERSION:-7.4.7}\r\nREDIS_PASSWORD=${REDIS_PASSWORD:-QwEr12.3df}\r\n\r\nREDIS_PORT=6379\r\nDOWNLOAD_URL=\"https://download.redis.io/releases/redis-${REDIS_VERSION}.tar.gz\"\r\nBASE_DIR=/opt/project\r\n# REDIS_DIR=$HOME/redis\r\nREDIS_DIR=$BASE_DIR/redis\r\n\r\n# ---- 加载环境变量 ----\r\n. /etc/profile\r\n\r\n# ---- 日志函数 ----\r\nlog()  { echo -e \"\\033[1;32m[INFO]\\033[0m $*\"; }\r\nerr()  { echo -e \"\\033[1;31m[ERROR]\\033[0m $*\" >&2; }\r\n\r\n[ -d \"$BASE_DIR\" ] || sudo mkdir -p $BASE_DIR\r\nsudo chown \"$(id -un)\":\"$(id -gn)\" $BASE_DIR\r\ncd $BASE_DIR\r\nlog \"切换目录 $BASE_DIR\"\r\n\r\ninstall_dependencies() {\r\n    if command -v apt-get &> /dev/null; then\r\n        # Ubuntu/Debian\r\n        sudo apt-get update\r\n        sudo apt-get install -y iproute2 libpcre3 libpcre3-dev gcc g++ make libicu-dev libssl-dev libreadline-dev libsystemd-dev bison flex zlib1g-dev wget libxml2-dev libxslt1-dev perl libicu-dev pkg-config python-is-python3 net-tools \r\n    elif command -v dnf &> /dev/null; then\r\n        # Fedora/Rocky Linux\r\n        sudo dnf install -y iproute pcre pcre-devel openssl openssl-devel gcc gcc-c++ make libicu-devel readline-devel systemd-devel bison flex zlib-devel wget libxml2-devel libxslt-devel perl perl-core python-unversioned-command net-tools \r\n    elif command -v yum &> /dev/null; then\r\n        # Amazon Linux/CentOS/RHEL\r\n        sudo yum install -y iproute pcre pcre-devel openssl openssl-devel policycoreutils-python gcc gcc-c++ make libicu-devel readline-devel systemd-devel bison flex zlib-devel wget libxml2-devel libxslt-devel perl perl-core python-unversioned-command net-tools \r\n    else\r\n        echo \"❌ 不支持的操作系统包管理器\"\r\n        exit 1\r\n    fi\r\n}\r\n\r\n\r\n\r\n\r\n#---------------------------------------------------------\r\n# 2. 系统准备\r\n#---------------------------------------------------------\r\necho \"🔧 安装系统依赖...\"\r\ninstall_dependencies\r\n\r\n#---------------------------------------------------------\r\n# 3. 安装 Redis\r\n#---------------------------------------------------------\r\necho \"🐘 安装 Redis ${REDIS_VERSION}...\"\r\n\r\n# 检查是否已安装\r\nif [ -d \"$REDIS_DIR\" ]; then\r\n    echo \"❌ 目录 $REDIS_DIR 已存在，请先删除\"\r\n    exit 1\r\nfi\r\n\r\n# 使用 ss 命令检查端口\r\nif command -v ss &> /dev/null && ss -tlnp | grep -q \":${REDIS_PORT} \"; then\r\n    echo \"❌ 端口 ${REDIS_PORT} 已被占用:\"\r\n    ss -tlnp | grep \":${REDIS_PORT} \"\r\n    echo \"💡 请先关闭后再试\"\r\n    exit 1\r\nfi\r\n\r\n\r\nrm -rf \"redis-${REDIS_VERSION}\"*\r\ncurl -O -k \"${DOWNLOAD_URL}\" || { echo \"下载失败: ${DOWNLOAD_URL}\"; exit 1; }\r\ntar xf \"redis-${REDIS_VERSION}\".tar.gz\r\ncd \"redis-${REDIS_VERSION}\" || { echo \"进入目录失败\"; exit 1; }\r\nmkdir -p \"$REDIS_DIR/data\"\r\ncp redis.conf \"$REDIS_DIR/redis.conf\"\r\n\r\nmake MALLOC=jemalloc > /dev/null 2>&1\r\nif [ $? -ne 0 ]; then\r\n    echo \"❌ Redis 编译失败\"\r\n    exit 1\r\nelse\r\n    make PREFIX=$REDIS_DIR install\r\n    cd \"$BASE_DIR\" || { echo \"无法返回用户主目录\"; exit 1; }\r\n    rm -rf \"$BASE_DIR/redis-${REDIS_VERSION}\"\r\nfi\r\n\r\n\r\n# 配置环境变量\r\nsudo tee /etc/profile.d/redis.sh << EOF > /dev/null\r\nexport PATH=\\$PATH:${REDIS_DIR}/bin\r\nEOF\r\n\r\n# 添加sysctl配置\r\nsudo tee /etc/sysctl.d/99-redis.conf << EOF > /dev/null\r\nvm.overcommit_memory = 1\r\nnet.core.somaxconn = 65535\r\nEOF\r\nsudo sysctl --system\r\n\r\n#---------------------------------------------------------\r\n# 4. 配置redis.conf\r\n#---------------------------------------------------------\r\necho \"🌐 配置redis.conf...\"\r\nsed -i 's/^bind 127.0.0.1 .*/bind 0.0.0.0/' \"${REDIS_DIR}/redis.conf\"\r\nsed -i 's/^protected-mode yes/protected-mode no/' \"${REDIS_DIR}/redis.conf\"\r\n# sed -i 's/^daemonize no/daemonize yes/' \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s|^dir \\./|dir ${REDIS_DIR}/data|\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s|^logfile \\\"\\\"|logfile \\\"${REDIS_DIR}/redis.log\\\"|\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s/^# requirepass .*/requirepass $REDIS_PASSWORD/\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s/^# masterauth .*/masterauth $REDIS_PASSWORD/\" \"${REDIS_DIR}/redis.conf\"\r\nsed -i \"s|^pidfile .*|pidfile ${REDIS_DIR}/redis_${REDIS_PORT}.pid|\" \"${REDIS_DIR}/redis.conf\"\r\n\r\n#---------------------------------------------------------\r\n# 9. systemd 管理脚本\r\n#---------------------------------------------------------\r\nsudo tee /usr/lib/systemd/system/redis.service << EOF >/dev/null\r\n[Unit]\r\nDescription=Redis ${REDIS_VERSION} In-Memory Data Store\r\nAfter=network.target\r\n\r\n[Service]\r\nUser=$(id -un)\r\nGroup=$(id -gn)\r\nType=simple\r\nExecStart=$REDIS_DIR/bin/redis-server $REDIS_DIR/redis.conf\r\nExecStop=$REDIS_DIR/bin/redis-cli -a $REDIS_PASSWORD shutdown\r\nRestart=always\r\n\r\nLimitNOFILE=10032\r\n[Install]\r\nWantedBy=multi-user.target\r\nEOF\r\n\r\nsudo systemctl daemon-reload\r\nsudo systemctl enable redis.service\r\n\r\n#---------------------------------------------------------\r\n# 5. 启动 Redis\r\n#---------------------------------------------------------\r\necho \"🚀 启动 Redis...\"\r\n# \"$REDIS_DIR/bin/redis-server\" \"$REDIS_DIR/redis.conf\"\r\nsudo systemctl start redis.service\r\n\r\n#---------------------------------------------------------\r\n# 6. 启动关闭脚本\r\n#---------------------------------------------------------\r\n# tee $REDIS_DIR/bin/redis-start << EOF > /dev/null\r\n# #!/bin/bash\r\n# $REDIS_DIR/bin/redis-server $REDIS_DIR/redis.conf\r\n# EOF\r\n\r\n# tee $REDIS_DIR/bin/redis-stop << EOF > /dev/null\r\n# #!/bin/bash\r\n# $REDIS_DIR/bin/redis-cli -a $REDIS_PASSWORD shutdown >/dev/null 2>&1 \r\n# EOF\r\n\r\n# tee $REDIS_DIR/bin/redis-restart << EOF > /dev/null\r\n# #!/bin/bash\r\n# $REDIS_DIR/bin/redis-cli -a $REDIS_PASSWORD shutdown >/dev/null 2>&1\r\n# sleep 2\r\n# $REDIS_DIR/bin/redis-server $REDIS_DIR/redis.conf\r\n# EOF\r\n\r\n# chmod +x $REDIS_DIR/bin/redis-start\r\n# chmod +x $REDIS_DIR/bin/redis-stop\r\n# chmod +x $REDIS_DIR/bin/redis-restart\r\n\r\n#---------------------------------------------------------\r\n# 10. 输出安装信息\r\n#---------------------------------------------------------\r\necho \"✅ Redis ${REDIS_VERSION} 安装完成\"\r\necho \"-------------------------------------------------------\"\r\necho \"密码: ${REDIS_PASSWORD}\"\r\necho \"远程访问: 已启用 (0.0.0.0/0)\"\r\necho \"端口: ${REDIS_PORT}\"\r\necho \"启动/关闭/重启: sudo systemctl start/stop/restart redis.service\"\r\necho \"-------------------------------------------------------\"\r\necho \"👉 远程连接示例：\"\r\necho \"  redis-cli -h <服务器IP> -p ${REDIS_PORT} -a ${REDIS_PASSWORD}\"\r\necho \"-------------------------------------------------------\"\r\n",
+          "form_str": "{REDIS_VERSION:<{\"type\":\"select\",\"default\":\"7.4.7\",\"description\":\"redis版本\",\"required\":true,\"options\":[{\"label\":\"7.4.7\",\"value\":\"7.4.7\"},{\"label\":\"8.0.5\",\"value\":\"8.0.5\"},{\"label\":\"8.2.3\",\"value\":\"8.2.3\"},{\"label\":\"8.4.0\",\"value\":\"8.4.0\"}]}>, REDIS_PASSWORD:<{\"type\":\"string\",\"default\":\"{{REDIS_PROFILE.password}}\",\"description\":\"redis密码\"}>}",
+          "cloud_name": "",
+          "cloud_params": [],
+          "tags": ["stj"],
+          "version": 9
+        }
+      ]
+    }
+  }
+}
