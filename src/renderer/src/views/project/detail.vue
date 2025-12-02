@@ -325,6 +325,7 @@ const initProjectDetail = async () => {
     filedGruopRef.value?.initFieldGroups(res.params);
 
     await initWorkflowRuns();
+    startWorkflowPoll();
 
     // initFieldGroups();
 
@@ -353,6 +354,24 @@ const initWorkflowRuns = async () => {
     ElMessage.error('获取工作流运行记录失败');
   } finally {
     initWorkLoading.value = false;
+  }
+};
+// 轮询工作流：使用 setTimeout，每次完成后再计划下一次
+const workflowPollTimer = ref<number | null>(null);
+const startWorkflowPoll = () => {
+  if (workflowPollTimer.value !== null) {
+    clearTimeout(workflowPollTimer.value);
+    workflowPollTimer.value = null;
+  }
+  workflowPollTimer.value = window.setTimeout(async () => {
+    await initWorkflowRuns();
+    startWorkflowPoll();
+  }, 3000);
+};
+const stopWorkflowPoll = () => {
+  if (workflowPollTimer.value !== null) {
+    clearTimeout(workflowPollTimer.value);
+    workflowPollTimer.value = null;
   }
 };
 const handleWorkflowClick = (run: WorkflowRun) => {
@@ -551,6 +570,8 @@ onUnmounted(() => {
 
   // 断开日志store连接
   logStore.disconnect();
+  // 停止工作流轮询
+  stopWorkflowPoll();
 });
 const buttonList = computed(() => {
   if (rightGroup.value) {
