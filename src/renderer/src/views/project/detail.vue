@@ -4,7 +4,7 @@
       <el-card style="width: 100%">
         <div class="top-content">
           <div class="top-left">
-            <div class="workflow-runs" v-loading="initWorkLoading">
+            <!-- <div class="workflow-runs" v-loading="initWorkLoading">
               <template v-if="workflowRuns.length > 0">
                 <div v-for="run in workflowRuns" :key="run.runId" class="run-card">
                   <div class="run-header">
@@ -47,10 +47,10 @@
                 </div>
               </template>
               <el-empty v-else description="暂无运行任务" />
-            </div>
+            </div> -->
           </div>
           <div class="top-right">
-            <el-button type="primary" @click="() => initWorkflowRuns(true)" icon="refresh">刷新工作流</el-button>
+            <!-- <el-button type="primary" @click="() => initWorkflowRuns(true)" icon="refresh">刷新工作流</el-button> -->
             <el-button type="primary" @click="handleLogClick" icon="document">执行日志</el-button>
             <!-- <el-form-item label="当前正在执行任务："></el-form-item> -->
             <el-button type="primary" icon="scaleToOriginal" @click="openIpDialog">查看绑定IP</el-button>
@@ -95,7 +95,7 @@
           <el-main style="padding: 16px; border-left: 1px solid #eee" @click="poppverId = ''">
             <template v-if="rightGroup">
               <p>
-                指令<el-button style="margin-left: 8px" size="small" type="primary" @click="handleButtonClick('group')"
+                指令<el-button style="margin-left: 8px" size="" type="primary" @click="handleButtonClick('group')"
                   >执行分组所有脚本</el-button
                 >
               </p>
@@ -334,9 +334,9 @@ const initProjectDetail = async () => {
       currentMenuIndex.value = 0;
     }
     filedGruopRef.value?.initFieldGroups(res.params);
-
-    await initWorkflowRuns();
-    startWorkflowPoll();
+    // 注释掉工作流逻辑
+    // await initWorkflowRuns();
+    // startWorkflowPoll();
 
     // initFieldGroups();
 
@@ -963,20 +963,19 @@ const handleLogClick = async () => {
   height: 100%;
   .tabel-top {
     width: 100%;
-    height: calc(50vh - 60px);
+    // height: calc(50vh - 60px);
     .top-content {
       display: flex;
     }
     .top-left {
-      flex: 1;
-      height: calc(50vh - 100px);
+      // flex: 1;
+      // height: calc(50vh - 100px);
       overflow: auto;
-      // width: 70%;
     }
     .top-right {
       max-width: 50%;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       gap: 20px;
       padding-left: 10px;
       .el-button {
@@ -987,7 +986,7 @@ const handleLogClick = async () => {
   }
 
   .tabel-bottom {
-    height: 50%;
+    height: 80%;
     display: flex;
     gap: 20px;
     width: 100%;

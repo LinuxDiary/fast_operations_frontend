@@ -44,15 +44,20 @@
           </el-tooltip>
         </div>
       </template>
-      <el-checkbox-group
-        :disabled="disabled"
-        v-model="checkedHosts"
-        @change="handleHostChange"
-        v-if="hostCheckList.length > 0"
-      >
-        <el-checkbox v-for="host in hostCheckList" :label="host.id" :key="host.id">{{ host.name }}</el-checkbox>
-      </el-checkbox-group>
-      <div v-else class="empty-tip">暂无选择的服务器</div>
+      <template v-if="!dataBind">
+        <el-checkbox-group
+          :disabled="disabled"
+          v-model="hostsCheckboxModel"
+          @change="handleHostChange"
+          v-if="hostCheckList.length > 0"
+        >
+          <el-checkbox v-for="host in hostCheckList" :label="host.id" :key="host.id">{{ host.name }}</el-checkbox>
+        </el-checkbox-group>
+        <div v-else class="empty-tip">暂无选择的服务器</div>
+      </template>
+      <template v-else>
+        <el-input v-model="hostsInputModel" placeholder="请输入绑定字段" />
+      </template>
     </el-form-item>
     <el-form-item label="云主机:" prop="cloudHosts">
       <template #label>
@@ -65,22 +70,27 @@
           </el-tooltip>
         </div>
       </template>
-      <el-checkbox-group
-        :disabled="disabled"
-        v-model="checkedCloudHosts"
-        @change="handleCloudHostChange"
-        v-if="CloudCheckList.length > 0"
-      >
-        <el-checkbox v-for="host in CloudCheckList" :label="host.id" :key="host.id">{{
-          host.name || host.instance_id
-        }}</el-checkbox>
-      </el-checkbox-group>
-      <div v-else class="empty-tip">暂无选择的云主机</div>
+      <template v-if="!dataBind">
+        <el-checkbox-group
+          :disabled="disabled"
+          v-model="cloudCheckboxModel"
+          @change="handleCloudHostChange"
+          v-if="CloudCheckList.length > 0"
+        >
+          <el-checkbox v-for="host in CloudCheckList" :label="host.id" :key="host.id">{{
+            host.name || host.instance_id
+          }}</el-checkbox>
+        </el-checkbox-group>
+        <div v-else class="empty-tip">暂无选择的云主机</div>
+      </template>
+      <template v-else>
+        <el-input v-model="cloudInputModel" placeholder="请输入绑定字段" />
+      </template>
     </el-form-item>
   </div>
 </template>
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, PropType } from 'vue';
 import { Monitor, Warning } from '@element-plus/icons-vue';
 import { useHostCacheStore } from '@/stores/hostCache';
 
@@ -101,48 +111,34 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  dataBind: {
+    type: Boolean,
+    default: false,
+  },
 });
 const checkedHosts = defineModel('checkedHosts', {
-  type: Array,
+  type: [Array, String] as unknown as PropType<ReadonlyArray<number> | string>,
   default: () => [],
 });
 const checkedCloudHosts = defineModel('checkedCloudHosts', {
-  type: Array,
+  type: [Array, String] as unknown as PropType<ReadonlyArray<number> | string>,
   default: () => [],
 });
 
 // 使用缓存store
 const hostCacheStore = useHostCacheStore();
-const hostList = ref<any[]>([]);
-const CloudList = ref<any[]>([]);
-const hostCheckList = computed(() => {
-  return hostList.value.filter((item: any) => {
-    return props.hosts.includes(item.id);
-  });
-});
-const CloudCheckList = computed(() => {
-  return CloudList.value.filter((item: any) => {
-    return props.cloudHosts.includes(item.id);
-  });
-});
+const hostList = ref<ReadonlyArray<{ id: number; name: string }>>([]);
+const CloudList = ref<ReadonlyArray<{ id: number; name?: string; instance_id?: string }>>([]);
+const hostCheckList = computed(() => hostList.value.filter(item => props.hosts.includes(item.id)));
+const CloudCheckList = computed(() => CloudList.value.filter(item => props.cloudHosts.includes(item.id)));
 
 // 已选择的主机列表
-const selectedHostList = computed(() => {
-  // return hostList.value.filter((item: any) => {
-  //   return checkedHosts.value.includes(item.id);
-  // });
-  return hostCheckList.value.filter((item: any) => {
-    return checkedHosts.value.includes(item.id);
-  });
-});
-const selectedCloudHostList = computed(() => {
-  // return CloudList.value.filter((item: any) => {
-  //   return checkedCloudHosts.value.includes(item.id);
-  // });
-  return CloudCheckList.value.filter((item: any) => {
-    return checkedCloudHosts.value.includes(item.id);
-  });
-});
+const toArrayOfIds = (v: unknown): ReadonlyArray<number> => {
+  if (Array.isArray(v)) return (v as ReadonlyArray<number | string>).map(x => Number(x)).filter(n => !Number.isNaN(n));
+  return [];
+};
+const selectedHostList = computed(() => hostCheckList.value.filter(item => toArrayOfIds(checkedHosts.value).includes(item.id)));
+const selectedCloudHostList = computed(() => CloudCheckList.value.filter(item => toArrayOfIds(checkedCloudHosts.value).includes(item.id)));
 
 // 计算总数量
 const totalCount = computed(() => {
@@ -151,8 +147,8 @@ const totalCount = computed(() => {
 const getAllList = async () => {
   try {
     const { hostList: hosts, cloudHostList: cloudHosts } = await hostCacheStore.getAllHostData();
-    hostList.value = hosts;
-    CloudList.value = cloudHosts;
+    hostList.value = hosts as ReadonlyArray<{ id: number; name: string }>;
+    CloudList.value = cloudHosts as ReadonlyArray<{ id: number; name?: string; instance_id?: string }>;
   } catch (error) {
     console.error('获取主机数据失败:', error);
   }
@@ -165,13 +161,38 @@ const handleDisplayModeClick = () => {
   emit('modeClick');
 };
 // 处理服务器选择变化
-const handleHostChange = (val: string[]) => {
-  checkedHosts.value = val;
+const hostsCheckboxModel = computed<ReadonlyArray<number>>({
+  get: () => toArrayOfIds(checkedHosts.value),
+  set: v => {
+    checkedHosts.value = v as unknown as ReadonlyArray<number> | string;
+  },
+});
+const hostsInputModel = computed<string>({
+  get: () => (typeof checkedHosts.value === 'string' ? (checkedHosts.value as string) : (checkedHosts.value as ReadonlyArray<number>).join(',')),
+  set: v => {
+    checkedHosts.value = v as unknown as ReadonlyArray<number> | string;
+  },
+});
+const handleHostChange = (val: ReadonlyArray<number>) => {
+  console.log('handleHostChange', val);
+  checkedHosts.value = val as unknown as ReadonlyArray<number> | string;
 };
 
 // 处理云主机选择变化
-const handleCloudHostChange = (val: string[]) => {
-  checkedCloudHosts.value = val;
+const cloudCheckboxModel = computed<ReadonlyArray<number>>({
+  get: () => toArrayOfIds(checkedCloudHosts.value),
+  set: v => {
+    checkedCloudHosts.value = v as unknown as ReadonlyArray<number> | string;
+  },
+});
+const cloudInputModel = computed<string>({
+  get: () => (typeof checkedCloudHosts.value === 'string' ? (checkedCloudHosts.value as string) : (checkedCloudHosts.value as ReadonlyArray<number>).join(',')),
+  set: v => {
+    checkedCloudHosts.value = v as unknown as ReadonlyArray<number> | string;
+  },
+});
+const handleCloudHostChange = (val: ReadonlyArray<number>) => {
+  checkedCloudHosts.value = val as unknown as ReadonlyArray<number> | string;
 };
 </script>
 <style scoped lang="scss">

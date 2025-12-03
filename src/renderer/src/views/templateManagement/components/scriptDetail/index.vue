@@ -52,11 +52,13 @@
                 <el-radio-group v-model="script.run_env">
                   <el-radio :label="1">本地执行/继承分组配置</el-radio>
                   <el-radio :label="2">线上执行</el-radio>
+                  <el-radio :label="3">绑定字段</el-radio>
                 </el-radio-group>
               </el-form-item>
               <hostCheckBox
                 :hosts="hosts"
-                v-if="script.run_env === 2"
+                v-if="script.run_env !== 1"
+                :dataBind="script.run_env === 3"
                 :cloudHosts="cloudHosts"
                 v-model:checkedHosts="script.hosts"
                 v-model:checkedCloudHosts="script.cloudHosts"
