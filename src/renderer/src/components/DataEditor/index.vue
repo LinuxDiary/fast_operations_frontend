@@ -22,15 +22,15 @@
           </div>
           <div class="field-actions" @click.stop v-if="!displayModel">
             <el-button size="small" text @click="copyFieldJson(index)"
-              ><el-icon size="14" style="margin-right: 4px"> <DocumentCopy /> </el-icon
+              ><el-icon size="14"> <DocumentCopy /> </el-icon
               ><span style="transform: translateY(1px)">复制</span></el-button
             >
             <el-button type="primary" size="small" text @click="toggleEdit(index)">
-              <el-icon color="#03bf8a" size="14" style="margin-right: 4px"> <Edit /> </el-icon
+              <el-icon color="#03bf8a" size="14"> <Edit /> </el-icon
               ><span> {{ field.isEditing ? '收起' : '编辑' }}</span>
             </el-button>
             <el-button type="danger" size="small" text @click="removeField(index)">
-              <el-icon color="#ff4949" size="14" style="margin-right: 4px"> <Delete /> </el-icon
+              <el-icon color="#ff4949" size="14"> <Delete /> </el-icon
               ><span style="transform: translateY(1px)">删除</span></el-button
             >
           </div>
@@ -550,7 +550,7 @@ defineExpose({
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 12px 16px;
+        padding: 12px;
         cursor: pointer;
         transition: background-color 0.2s;
         width: 100%;
@@ -559,7 +559,7 @@ defineExpose({
         }
 
         .field-info {
-          max-width: 70%;
+          max-width: 65%;
           display: flex;
           align-items: center;
           gap: 12px;
@@ -571,7 +571,7 @@ defineExpose({
             color: #303133;
             font-size: 14px;
             min-width: 50px;
-            max-width: 200px;
+            max-width: 180px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -588,7 +588,6 @@ defineExpose({
 
         .field-actions {
           display: flex;
-          gap: 2px;
         }
       }
 
