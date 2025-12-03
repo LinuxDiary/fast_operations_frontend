@@ -224,10 +224,10 @@
             </template>
           </el-table-column>
 
-          <el-table-column prop="status" label="是否可用" width="80">
+          <el-table-column prop="status" label="是否可用" width="85">
             <template #default="{ row }">
               <el-tag :type="row.status == 'active' ? 'success' : 'danger'">
-                {{ row.status ? '可用' : '不可用' }}
+                {{ row.status == 'active' ? '可用' : '不可用' }}
               </el-tag>
             </template>
           </el-table-column>
@@ -290,7 +290,14 @@
                 <el-button type="primary" plain size="small" @click.stop="openClientCertDialog(row)"
                   >创建客户端证书</el-button
                 >
-                <el-button type="danger" plain size="small" @click.stop="clearCacheHandler(row)">清缓存</el-button>
+                <el-button
+                  v-if="row.status == 'active'"
+                  type="danger"
+                  plain
+                  size="small"
+                  @click.stop="clearCacheHandler(row)"
+                  >清缓存</el-button
+                >
                 <el-button type="danger" plain size="small" @click.stop="handleDeleteDomain(row)">删除</el-button>
               </div>
             </template>

@@ -110,6 +110,7 @@ interface TemplateItem {
   status?: string;
   tags?: string[];
   description?: string;
+  key_id?: number;
   [key: string]: any;
 }
 

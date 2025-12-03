@@ -23,6 +23,8 @@ export interface ScriptData {
   script_entity: ScriptEntity;
   hosts_name?: ReadonlyArray<string>;
   cloud_hosts_name?: ReadonlyArray<string>;
+  name?: string;
+  remark?: string;
 }
 
 export interface ScriptGroupData {
