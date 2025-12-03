@@ -11,6 +11,7 @@ import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import SecurityGroupSelector from '@/views/cloud/host/components/SecurityGroupSelector.vue';
 import SubnetSelector from '@/views/cloud/host/components/SubnetSelector.vue';
 import SelectStartupTask from '@/components/selectStartupTask/index.vue';
+import KeyPairSelector from '@/views/cloud/host/components/KeyPairSelector.vue';
 
 onMounted(() => {});
 
@@ -137,7 +138,7 @@ const handleRegionChange = (val: any) => {
   if (val) {
     serverData.value.subnet_id = '';
     serverData.value.security_group_ids = [];
-    // serverData.value.key_id = '';
+    serverData.value.key_id = '';
   }
 };
 const createLoading = ref(false);
@@ -264,6 +265,17 @@ defineExpose({
             v-model="serverData.subnet_id"
             :aws_account_id="serverData.account_id"
             :region="serverData.region"
+          />
+        </el-form-item>
+      </div>
+      <div class="form-warp" v-if="serverData.region">
+        <span class="form-title">密钥</span>
+        <el-form-item label="密钥：">
+          <KeyPairSelector
+            v-model="serverData.key_id"
+            :aws_account_id="serverData.account_id"
+            :region="serverData.region"
+            hasSecret
           />
         </el-form-item>
       </div>
