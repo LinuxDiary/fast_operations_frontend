@@ -41,11 +41,15 @@ const buildSingleCondition = (c: WafCondition, defMap: Map<string, WafRuleDefIte
 
   // select/number/string use direct syntax
   if (op === 'wildcard') {
+    if (def.keyName === 'IP 源地址') {
+      return `${def.ruleKey} wildcard ${String(val)}`;
+    }
     const noRawPrefix = def.keyName === '主机名' || def.keyName === 'IP 源地址';
     const vStr = noRawPrefix ? quote(String(val)) : `r${quote(String(val))}`;
     return `${def.ruleKey} wildcard ${vStr}`;
   }
-  const formattedVal = def.ruleValueType === 'number' ? String(val) : quote(val as string | number);
+  const formattedVal =
+    def.ruleValueType === 'number' || def.keyName === 'IP 源地址' ? String(val) : quote(val as string | number);
   return `${def.ruleKey} ${op} ${formattedVal}`;
 };
 
@@ -165,7 +169,13 @@ export const parseWafExpression = (expr: string, defs: WafRuleDefItem[]): WafCon
             if (def) {
               if (def.ruleValueType === 'number') {
                 const n = Number(stripQuotes(valRaw));
-                cond = { ruleKey: rk, operator: op, value: Number.isFinite(n) ? n : undefined, joiner: 'and', locked: false };
+                cond = {
+                  ruleKey: rk,
+                  operator: op,
+                  value: Number.isFinite(n) ? n : undefined,
+                  joiner: 'and',
+                  locked: false,
+                };
               } else if (def.ruleValueType === 'boolean') {
                 cond = { ruleKey: rk, operator: undefined, value: rk === 'ssl', joiner: 'and', locked: false };
               } else {

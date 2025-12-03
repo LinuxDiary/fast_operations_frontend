@@ -295,6 +295,12 @@ const formRules = {
   // ],
 };
 
+const clearAllValidations = async () => {
+  await nextTick();
+  formRef.value?.clearValidate?.();
+  ruleFormRef.value?.clearValidate?.();
+};
+
 watch(
   () => props.visible,
   async v => {
@@ -445,6 +451,7 @@ const openForm = async (mode: 'add' | 'edit', row?: WafRuleItem) => {
     showExprBuilder.value = false;
   }
   formVisible.value = true;
+  await clearAllValidations();
 };
 
 const onAddClick = () => {
@@ -473,12 +480,21 @@ const onBuildExpressionClick = () => {
 const handleFormClose = () => {
   formVisible.value = false;
   formRef.value?.resetFields?.();
-  // 关闭对话框时关闭并重置构建器，清空表达式
   showExprBuilder.value = false;
   if (form.value.rule) {
     form.value.rule.expression = '';
   }
+  ruleFormRef.value?.clearValidate?.();
 };
+
+watch(
+  () => formVisible.value,
+  async v => {
+    if (v) {
+      await clearAllValidations();
+    }
+  }
+);
 
 const submit = async () => {
   if (!formRef.value) return;
