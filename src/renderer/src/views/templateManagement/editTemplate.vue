@@ -934,15 +934,46 @@ const groupPairsForConfirm = computed<
   const oldMap = new Map<string, ScriptGroupData>(oldGroups.map(g => [groupKeyId(g), g]));
   const newMap = new Map<string, ScriptGroupData>(newGroups.map(g => [groupKeyId(g), g]));
   const keys = Array.from(new Set<string>([...oldMap.keys(), ...newMap.keys()]));
-  return keys.map(k => {
+  const equalString = (a?: string, b?: string): boolean => String(a ?? '') === String(b ?? '');
+  const tagsEqual = (a?: ReadonlyArray<string>, b?: ReadonlyArray<string>): boolean => {
+    const aa = [...(a || [])].sort().join(',');
+    const bb = [...(b || [])].sort().join(',');
+    return aa === bb;
+  };
+  const paramsEqual = (a?: Record<string, unknown>, b?: Record<string, unknown>): boolean => {
+    const sa = JSON.stringify(a || {});
+    const sb = JSON.stringify(b || {});
+    return sa === sb;
+  };
+  const scriptEqual = (l?: ScriptData, r?: ScriptData): boolean => {
+    if (!l && !r) return true;
+    if (!l || !r) return false;
+    if (String(l.script_id ?? '') !== String(r.script_id ?? '')) return false;
+    if (!equalString(l.script_entity?.name, r.script_entity?.name)) return false;
+    if (!equalString(l.script_entity?.form_str, r.script_entity?.form_str)) return false;
+    if (!equalString(l.script_entity?.script_type, r.script_entity?.script_type)) return false;
+    if (!equalString(l.script_entity?.description, r.script_entity?.description)) return false;
+    if (!tagsEqual(l.script_entity?.tags, r.script_entity?.tags)) return false;
+    if (!paramsEqual(l.params, r.params)) return false;
+    if (!arrayEqual(l.hosts || [], r.hosts || [])) return false;
+    if (!arrayEqual(l.cloud_hosts || [], r.cloud_hosts || [])) return false;
+    if (!equalString(l.name, r.name)) return false;
+    if (!equalString(l.remark, r.remark)) return false;
+    return true;
+  };
+
+  const out = keys.map(k => {
     const left = oldMap.get(k);
     const right = newMap.get(k);
     const oScriptMap = new Map<string, ScriptData>((left?.scripts || []).map(s => [scriptKeyId(s), s]));
     const nScriptMap = new Map<string, ScriptData>((right?.scripts || []).map(s => [scriptKeyId(s), s]));
     const skeys = Array.from(new Set<string>([...oScriptMap.keys(), ...nScriptMap.keys()]));
-    const children = skeys.map(sk => ({ id: sk, left: oScriptMap.get(sk), right: nScriptMap.get(sk) }));
+    const children = skeys
+      .map(sk => ({ id: sk, left: oScriptMap.get(sk), right: nScriptMap.get(sk) }))
+      .filter(c => !scriptEqual(c.left, c.right));
     return { id: k, left, right, children };
   });
+  return out.filter(it => it.children.length > 0);
 });
 
 const collapsedSectionsConfirm = ref<{ groups: boolean }>({ groups: false });
@@ -1369,8 +1400,8 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
           </el-card>
         </el-col>
 
-        <!-- 分组与脚本详细对比（采用项目导入的样式） -->
-        <el-col :span="24" class="edit-list-bg">
+        <!-- 分组与脚本详细对比（仅在存在变更时显示） -->
+        <el-col :span="24" class="edit-list-bg" v-if="groupPairsForConfirm.length > 0">
           <el-card header="分组与脚本">
             <div class="section-title section-groups" @click="toggleConfirmSection('groups')">
               <el-icon class="collapse-arrow">
@@ -1380,7 +1411,7 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
               <span>分组与脚本</span>
             </div>
             <div v-show="!collapsedSectionsConfirm.groups">
-              <div class="pair-row group" style="background-color: white;margin-bottom: 5px;">
+              <div class="pair-row group" style="background-color: white; margin-bottom: 5px">
                 <div class="cell left">
                   <div style="text-align: center; font-weight: bold; width: 100%">修改前</div>
                 </div>
