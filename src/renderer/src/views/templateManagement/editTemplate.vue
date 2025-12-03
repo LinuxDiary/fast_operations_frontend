@@ -572,6 +572,8 @@ const buildScriptGroupsForDiffFromUI = (): ScriptGroupData[] => {
         script_id: script.script_id,
         cloud_hosts: cloudHosts,
         script_entity: entity,
+        name: script.name || '',
+        remark: script.remark || '',
       };
     });
     return {
@@ -965,8 +967,15 @@ const scriptTitleConfirm = (s?: ScriptData): string => {
 
 // 过滤掉分组/脚本类的条目，使用树形视图展示
 const diffItemsForList = computed<ReadonlyArray<EditChangeItem>>(() => {
-  const namesToSkip = new Set<string>(['分组修改', '新增分组', '删除分组', '新增脚本', '删除脚本', '脚本修改']);
-  return (editDiffList.value || []).filter(it => !namesToSkip.has(it.name));
+  const prefixesToSkip: ReadonlyArray<string> = [
+    '分组修改',
+    '新增分组',
+    '删除分组',
+    '新增脚本',
+    '删除脚本',
+    '脚本修改',
+  ];
+  return (editDiffList.value || []).filter(it => !prefixesToSkip.some(p => it.name.startsWith(p)));
 });
 
 // 处理资源配置变化事件
@@ -1371,6 +1380,14 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
               <span>分组与脚本</span>
             </div>
             <div v-show="!collapsedSectionsConfirm.groups">
+              <div class="pair-row group" style="background-color: white;margin-bottom: 5px;">
+                <div class="cell left">
+                  <div style="text-align: center; font-weight: bold; width: 100%">修改前</div>
+                </div>
+                <div class="cell right">
+                  <div style="text-align: center; font-weight: bold; width: 100%">修改后</div>
+                </div>
+              </div>
               <div v-for="group in groupPairsForConfirm" :key="group.id" class="group-block">
                 <div class="pair-row group">
                   <div class="cell left">
