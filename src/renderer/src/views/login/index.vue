@@ -191,6 +191,16 @@ const handleLogin = async () => {
     userStore.useTokenForRoute(activeId);
     userStore.setUsername(res.username);
 
+    // 保存与线路绑定的第三方登录凭据（仅保存有值的）
+    userStore.setAuthArtifactsForRoute(activeId, {
+      openObserveAuthToken: res.cookies?.auth_tokens ?? '',
+      rainbondToken: res.cookies?.token ?? '',
+      userInfo:
+        typeof res.localStorage?.userInfo === 'string'
+          ? (res.localStorage?.userInfo ?? '')
+          : JSON.stringify(res.localStorage?.userInfo ?? {}),
+    });
+
     // 登录成功后处理记住密码
     handleRememberPassword();
 

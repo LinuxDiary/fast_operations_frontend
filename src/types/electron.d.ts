@@ -149,6 +149,17 @@ interface ElectronAPI {
 
     // 打开外部链接
     openExternal: (url: string) => Promise<void>;
+
+    // Cookies 设置
+    setCookie: (cookie: CookieParams) => Promise<void>;
+
+    // 远程页面 LocalStorage 预置
+    seedLocalStorage: (params: SeedLocalStorageParams) => Promise<SeedLocalStorageResult>;
+
+    // 在嵌入的 iframe 中预置 LocalStorage（第三方分区）
+    seedLocalStorageInEmbeddedFrame: (
+      params: SeedLocalStorageParams & { timeoutMs?: number }
+    ) => Promise<SeedLocalStorageInFrameResult>;
 }
 
 declare global {
@@ -156,4 +167,41 @@ declare global {
     // 通过preload暴露的API
     electronAPI: ElectronAPI;
   }
+}
+
+// Electron Cookie 参数类型（简化版）
+interface CookieParams {
+  url: string;
+  name: string;
+  value: string;
+  domain?: string;
+  path?: string;
+  secure?: boolean;
+  httpOnly?: boolean;
+  sameSite?: 'unspecified' | 'no_restriction' | 'lax' | 'strict';
+}
+
+interface LocalStorageItem {
+  key: string;
+  value: string;
+}
+
+interface SeedLocalStorageParams {
+  url: string;
+  items: ReadonlyArray<LocalStorageItem>;
+}
+
+interface SeedLocalStorageResult {
+  success: boolean;
+  error?: string;
+}
+
+// 在嵌入 iframe 的分区内写入 LocalStorage 的结果
+interface SeedLocalStorageInFrameResult {
+  success: boolean;
+  error?: string;
+  values?: ReadonlyArray<{ key: string; ok: boolean; value?: string | null; error?: string }>;
+  info?: { href: string; origin: string };
+  targetFrameId?: number;
+  framesChecked?: number;
 }

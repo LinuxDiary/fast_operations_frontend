@@ -105,7 +105,7 @@ export const getFileList = (data: string | number): Promise<any> => {
 export const getProjectFileList = (data: string | number): Promise<any> => {
   return request.post(`/project/files/${data}`);
 };
-export const Login = (data: Param.LoginRequest): Promise<any> => {
+export const Login = (data: Param.LoginRequest): Promise<Param.LoginResponse> => {
   return request.post(`/login`, data);
 };
 export const getCommandLogs = (data: Param.getCommandLogsRequest): Promise<any> => {

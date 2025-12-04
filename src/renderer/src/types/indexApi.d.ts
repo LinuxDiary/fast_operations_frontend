@@ -897,6 +897,19 @@ export namespace Param {
     }>;
     total: number;
   }
+
+  interface LoginResponse {
+    token: string;
+    user_id: number;
+    username: string;
+    cookies: {
+      auth_tokens: string;
+      token: string;
+    };
+    localStorage: {
+      userInfo: string;
+    };
+  }
 }
 
 // Cloudflare WAF 动作参数类型（全部可选）

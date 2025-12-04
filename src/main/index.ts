@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, ipcMain, shell, dialog, screen, protocol, net } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, shell, dialog, screen, protocol, net, session } from 'electron';
 import { attachGlobalErrorHandlers, attachWebContentsErrorHandlers } from './utils/errorHandlers';
 // 移除重复导入，已在文件顶部导入 path 与 pathToFileURL
 
@@ -1555,6 +1555,189 @@ ipcMain.handle('open-external', async (_event: Electron.IpcMainInvokeEvent, url:
     return { success: false, error: (error as Error).message };
   }
 });
+
+// 设置 Cookie（用于 iframe 自动登录）
+ipcMain.handle(
+  'set-cookie',
+  async (
+    _event,
+    cookie: {
+      url: string;
+      name: string;
+      value: string;
+      domain?: string;
+      path?: string;
+      secure?: boolean;
+      httpOnly?: boolean;
+      sameSite?: 'unspecified' | 'no_restriction' | 'lax' | 'strict';
+    }
+  ) => {
+    try {
+      await session.defaultSession.cookies.set({
+        url: cookie.url,
+        name: cookie.name,
+        value: cookie.value,
+        domain: cookie.domain,
+        path: cookie.path ?? '/',
+        secure: cookie.secure,
+        httpOnly: cookie.httpOnly,
+        sameSite: cookie.sameSite,
+      });
+      return { success: true };
+    } catch (error) {
+      console.error('设置 Cookie 失败:', error);
+      return { success: false, error: error instanceof Error ? error.message : '未知错误' };
+    }
+  }
+);
+
+// 远程页面 LocalStorage 预置：在隐藏窗口中写入指定键值
+ipcMain.handle(
+  'seed-localstorage',
+  async (_event, params: { url: string; items: ReadonlyArray<{ key: string; value: string }> }) => {
+    let tempWindow: BrowserWindow | null = null;
+    try {
+      console.log('[seed-localstorage] begin', params);
+      tempWindow = new BrowserWindow({
+        show: false,
+        webPreferences: {
+          nodeIntegration: false,
+          contextIsolation: true,
+          sandbox: true,
+        },
+      });
+      await tempWindow.loadURL(params.url);
+      const inject = `(${function (items: ReadonlyArray<{ key: string; value: string }>) {
+        const details: Array<{ key: string; ok: boolean; error?: string; value?: string | null }> = [];
+        let ok = true;
+        try {
+          const info = {
+            href: location.href,
+            readyState: document.readyState,
+            hasLocalStorage: !!(window as any).localStorage,
+            localStorageType: typeof (window as any).localStorage,
+          };
+          for (const it of items) {
+            try {
+              localStorage.setItem(it.key, it.value);
+              const v = localStorage.getItem(it.key);
+              details.push({ key: it.key, ok: true, value: v });
+            } catch (e) {
+              ok = false;
+              details.push({ key: it.key, ok: false, error: (e as Error).message });
+            }
+          }
+          return { ok, info, details };
+        } catch (e) {
+          return {
+            ok: false,
+            info: { href: location.href, readyState: document.readyState },
+            details: [{ key: 'unknown', ok: false, error: (e as Error).message }],
+          };
+        }
+      }})(${JSON.stringify(params.items)})`;
+      const result = await tempWindow.webContents.executeJavaScript(inject, true);
+      console.log('[seed-localstorage] inject result', result);
+      const allPresent = Array.isArray(result?.details) && result.details.every((d: any) => d.ok);
+      return { success: !!allPresent, values: result?.details, info: result?.info };
+    } catch (error) {
+      console.error('写入远程 LocalStorage 失败:', error);
+      return { success: false, error: error instanceof Error ? error.message : '未知错误' };
+    } finally {
+      if (tempWindow && !tempWindow.isDestroyed()) {
+        tempWindow.destroy();
+      }
+    }
+  }
+);
+
+// 在主窗口的嵌入 iframe 中写入 LocalStorage（针对第三方存储分区）
+ipcMain.handle(
+  'seed-localstorage-in-embedded-frame',
+  async (
+    _event,
+    params: { url: string; items: ReadonlyArray<{ key: string; value: string }>; timeoutMs?: number }
+  ) => {
+    try {
+      const targetOrigin = new URL(params.url).origin;
+      const win = windowManager.mainWindow ?? BrowserWindow.getAllWindows()[0] ?? null;
+      if (!win) {
+        return { success: false, error: '主窗口不存在' };
+      }
+      const wc = win.webContents;
+      const timeoutMs = typeof params.timeoutMs === 'number' ? params.timeoutMs : 5000;
+      const deadline = Date.now() + timeoutMs;
+      let targetFrame: Electron.WebFrameMain | null = null;
+      let framesChecked = 0;
+      while (Date.now() < deadline) {
+        const frames = wc.mainFrame.frames;
+        framesChecked = frames.length;
+        for (const frame of frames) {
+          const frameUrl = frame.url;
+          if (!frameUrl) continue;
+          let frameOrigin: string;
+          try {
+            frameOrigin = new URL(frameUrl).origin;
+          } catch {
+            continue;
+          }
+          if (frameOrigin === targetOrigin) {
+            targetFrame = frame;
+            break;
+          }
+        }
+        if (targetFrame) break;
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      if (!targetFrame) {
+        return { success: false, error: '未找到嵌入的目标iframe', framesChecked };
+      }
+
+      const inject = `(${function (items: ReadonlyArray<{ key: string; value: string }>) {
+        const details: Array<{ key: string; ok: boolean; error?: string; value?: string | null }> = [];
+        let ok = true;
+        try {
+          for (const it of items) {
+            try {
+              localStorage.setItem(it.key, it.value);
+              const v = localStorage.getItem(it.key);
+              details.push({ key: it.key, ok: true, value: v });
+            } catch (e) {
+              ok = false;
+              details.push({ key: it.key, ok: false, error: (e as Error).message });
+            }
+          }
+          return { ok, href: location.href, origin: location.origin, details };
+        } catch (e) {
+          return {
+            ok: false,
+            href: location.href,
+            origin: location.origin,
+            details: [{ key: 'unknown', ok: false, error: (e as Error).message }],
+          };
+        }
+      }})(${JSON.stringify(params.items)})`;
+
+      type FrameSeedResult = {
+        ok: boolean;
+        href: string;
+        origin: string;
+        details: ReadonlyArray<{ key: string; ok: boolean; error?: string; value?: string | null }>;
+      };
+      const result = (await targetFrame.executeJavaScript(inject, true)) as FrameSeedResult;
+      const allPresent = Array.isArray(result.details) && result.details.every(d => d.ok);
+      return {
+        success: allPresent,
+        values: result.details,
+        info: { href: result.href, origin: result.origin },
+        framesChecked,
+      };
+    } catch (error) {
+      console.error('在嵌入的iframe写入 LocalStorage 失败:', error);
+      return { success: false, error: error instanceof Error ? error.message : '未知错误' };
+    }
+  }
+);
 
 // 初始化窗口相关的IPC处理程序
 

@@ -221,6 +221,7 @@ const isCustomObjectConfig = (configStr: string) => {
 const getCustomObjectFields = (configStr: string) => {
   try {
     const config = JSON.parse(configStr);
+    console.log(config);
     if (config.type === 'object' && Array.isArray(config.properties)) {
       return config.properties.map((prop: any) => ({
         key: prop.key,
