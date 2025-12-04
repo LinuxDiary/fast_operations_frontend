@@ -155,6 +155,7 @@ const handleConfirm = async () => {
       min_count: serverData.value.max_count || 1,
       subnet_id: serverData.value.subnet_id || null,
       boot_task_id: serverData.value.boot_task_id || null,
+      key_id: serverData.value.key_id || null,
     };
 
     if (serverData.value.id) {
