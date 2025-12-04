@@ -189,6 +189,7 @@ const handleEditDisksSize = async (row: any) => {
         newSize: newSize,
         aws_account_id: formData.value.aws_account_id,
         region: formData.value.region,
+        instanceId: formData.value.instance_id,
       });
 
       ElMessage.success('磁盘大小调整成功');

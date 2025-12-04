@@ -649,7 +649,9 @@ export namespace Param {
     newSize?: number;
     aws_account_id?: number;
     region?: string;
+    instanceId: string;
   }
+
   interface ec2instanceCreateByTemplateReq {
     template_id?: number;
     aws_account_id?: number;
