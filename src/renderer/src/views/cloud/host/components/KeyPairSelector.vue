@@ -1,6 +1,12 @@
 <template>
   <div class="key-pair-selector">
-    <el-select v-model="selectedValue" placeholder="请选择密钥">
+    <el-select
+      v-model="selectedValue"
+      placeholder="请选择密钥"
+      :loading="loading"
+      @visible-change="handleVisibleChange"
+      clearable
+    >
       <template #header>
         <el-button type="primary" size="small" @click="createKeyPair">创建</el-button>
       </template>
@@ -51,6 +57,7 @@ const emit = defineEmits<Emits>();
 
 // 响应式数据
 const keyPairsList = ref<any>([]);
+const loading = ref(false);
 const createKeyPairDialog = ref(false);
 const keyPairForm = ref({ name: '' });
 const keyPairFormRef = ref();
@@ -66,11 +73,15 @@ const selectedValue = computed({
  * 获取密钥列表
  */
 const getKeyPairsList = async () => {
+  if (!props.aws_account_id) return;
   try {
-    const res = await getKeyPairs({ account_id: props.aws_account_id!, page: 1, pageSize: 999, region: props.region,has_secret: props.hasSecret });
+    loading.value = true;
+    const res = await getKeyPairs({ account_id: props.aws_account_id!, page: 1, pageSize: 999, region: props.region, has_secret: props.hasSecret });
     keyPairsList.value = res.list;
   } catch (error) {
     console.error('获取密钥列表失败:', error);
+  } finally {
+    loading.value = false;
   }
 };
 watch(
@@ -79,6 +90,17 @@ watch(
     getKeyPairsList();
   }
 );
+watch(
+  () => props.aws_account_id,
+  () => {
+    getKeyPairsList();
+  }
+);
+const handleVisibleChange = async (visible: boolean) => {
+  if (visible && keyPairsList.value.length === 0 && props.aws_account_id) {
+    await getKeyPairsList();
+  }
+};
 /**
  * 打开创建密钥弹窗
  */

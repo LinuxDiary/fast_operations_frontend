@@ -680,6 +680,9 @@ export namespace Param {
     boot_task_id?: number;
     security_group_ids?: number[];
     subnet_id?: number;
+    key_id?: number;
+    account_id?: number;
+    region?: string;
   }
   interface hostTemplateUpdateReq extends hostTemplateCreateReq {
     id: string | number;
