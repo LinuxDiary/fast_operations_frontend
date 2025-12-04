@@ -186,9 +186,9 @@
             <vxe-column field="name" title="名称" sortable width="160" />
             <vxe-column field="instance.State.Name" title="实例状态" sortable width="120">
               <template #default="{ row }">
-                <el-tooltip :content="row.instance.State.Name">
-                  <el-tag :type="getInstanceStatusType(row.instance.State.Name)" size="small" v-if="row.active">
-                    {{ getInstanceStatusText(row.instance.State.Name) }}
+                <el-tooltip :content="row.instance?.State?.Name">
+                  <el-tag :type="getInstanceStatusType(row.instance?.State?.Name)" size="small" v-if="row.active">
+                    {{ getInstanceStatusText(row.instance?.State?.Name) }}
                   </el-tag>
                   <el-tag type="danger" size="small" v-else> 已终止 </el-tag>
                 </el-tooltip>
@@ -800,9 +800,11 @@ const handleRestartClick = async (row: any) => {
 const handleRefreshClick = async (row: any) => {
   try {
     row.loading = true;
-    const res = await ec2instance.instanceDetail({ instanceId: row.instance_id });
+    const res = await ec2instance.instanceDetail({ instanceId: row?.instance_id });
     ElMessage.success('刷新成功');
-    row.instance = res;
+    if (res && typeof res === 'object' && Object.keys(res).length > 0) {
+      row.instance = res;
+    }
     // getData();
   } catch {
     console.error('刷新主机详情失败');
