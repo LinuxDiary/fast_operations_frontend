@@ -232,13 +232,21 @@ class TypeParser {
           if (customConfig.type === 'object' && Array.isArray(customConfig.properties)) {
             const customData: any = {};
             customConfig.properties.forEach((prop: any) => {
-              customData[prop.key] = this.typeChange({ type: prop.type });
+              if (prop.type === 'object' || prop.type === 'form' || prop.type === 'array') {
+                customData[prop.key] = this.typeChange({
+                  type: 'custom',
+                  name: JSON.stringify({ type: prop.type, properties: prop.properties }),
+                });
+              } else {
+                customData[prop.key] = this.typeChange({ type: prop.type });
+              }
             });
             return customData;
           } else if (customConfig.type === 'switch') {
             return customConfig.default;
           }
         } catch (error) {
+          console.error('Failed to parse custom object:', error);
           // 解析失败时返回空对象
         }
         return {};

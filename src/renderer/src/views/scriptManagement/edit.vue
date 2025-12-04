@@ -74,8 +74,7 @@
           <anylysisScript
             v-if="scriptForm.form_str && scriptForm.cloud_params"
             :key="cloudParamsKeys"
-            :typeObj="TypeParser.parseType(scriptForm.form_str)"
-            v-model="scriptForm.cloud_params"
+            
             style="width: 100%"
           />
         </el-form-item>

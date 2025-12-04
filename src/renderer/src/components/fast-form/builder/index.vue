@@ -96,6 +96,7 @@ interface Props {
 
 interface Emits {
   'update:modelValue': [value: string];
+  'change';
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -313,6 +314,7 @@ watch(configString, newValue => {
   console.log('configString changed:', newValue, 'isInternalUpdate:', isInternalUpdate, 'model.value:', model.value);
   if (newValue !== model.value) {
     console.log('updating model.value to:', newValue);
+    emit('change');
     // 直接更新model.value，让computed的set方法处理emit逻辑
     const oldIsInternalUpdate = isInternalUpdate;
     isInternalUpdate = false;
@@ -527,7 +529,7 @@ const openPreview = () => {
   font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
   font-size: 13px;
   line-height: 1.5;
-  resize: none;
+  // resize: none;
   height: 100%;
 }
 

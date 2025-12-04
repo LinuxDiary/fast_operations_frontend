@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // import analysisComponent from "../../components/analysisComponent/index.vue";
-import { nextTick, watch, onMounted } from 'vue';
+import { nextTick, watch, onMounted, ref, computed } from 'vue';
 import customField from '../index.vue';
 import {
   ElMessageBox,
@@ -20,6 +20,7 @@ import {
   ElColorPicker,
 } from 'element-plus';
 import { Edit, Delete } from '@element-plus/icons-vue';
+import { toCascaderOptionsFromGroups } from '../../utils/cascader';
 
 defineOptions({
   name: 'AnalysisComponent',
@@ -44,6 +45,13 @@ const props = defineProps({
   fieldIndex: {
     type: Number,
     default: -1,
+  },
+  isBindVariable: {
+    type: Boolean,
+    default: false,
+  },
+  fieldGroups: {
+    type: Array,
   },
 });
 
@@ -76,8 +84,26 @@ const typeChange = (obj: any): any => {
   }
 };
 
+const cascaderOption = computed<CascaderNode[]>(() => {
+  const groups = props.fieldGroups as unknown as FieldGroupsTree;
+  if (groups && typeof groups === 'object' && !Array.isArray(groups)) {
+    const aa = toCascaderOptionsFromGroups(groups);
+    console.log('aa', aa);
+    return aa;
+  }
+  return [];
+});
+
+const fieldRadio = ref<any>({});
 // 初始化对象类型的默认值
 const initializeObjectDefault = () => {
+  try {
+    props.typeObj.fields?.forEach((item: any) => {
+      fieldRadio.value[item.key] = 'component';
+    });
+  } catch (error) {
+    console.log('error', error);
+  }
   if (props.typeObj?.type === 'object') {
     // 如果 model.value 不是对象或者是数组，直接初始化
     if (
@@ -124,6 +150,7 @@ const initializeObjectDefault = () => {
 watch(
   () => props.typeObj,
   newTypeObj => {
+    // console.log('newTypeObj', newTypeObj);
     initializeObjectDefault();
   },
   { immediate: true }
@@ -221,18 +248,50 @@ const isCustomObjectConfig = (configStr: string) => {
 const getCustomObjectFields = (configStr: string) => {
   try {
     const config = JSON.parse(configStr);
-    console.log(config);
     if (config.type === 'object' && Array.isArray(config.properties)) {
+      // const field = {
+      //   type: 'object',
+      //   fields: config.properties.map((prop: any) => ({
+      //     type: 'custom',
+      //     name: prop.properties
+      //       ? JSON.stringify({ type: 'object', properties: prop.properties })
+      //       : JSON.stringify({ type: prop.type }),
+      //     key: prop.key,
+      //   })),
+      // };
+      // return field;
       return config.properties.map((prop: any) => ({
         key: prop.key,
         label: prop.title || prop.key,
-        type: { type: prop.type },
+        type: getObjType(prop),
       }));
     }
   } catch {
     // 解析失败时返回空数组
   }
   return [];
+};
+const getObjType = prop => {
+  if (prop.properties) {
+    const type = {
+      type: 'object',
+      fields: prop.properties.map((item: any) => {
+        return {
+          key: item.key,
+          type: {
+            name: JSON.stringify({ type: item.type, properties: item.properties }),
+            type: 'custom',
+          },
+        };
+      }),
+    };
+    return type;
+  }
+  return { type: prop.type };
+};
+
+const handleRadioChange = (val: string) => {
+  console.log('val', val, props.fieldGroups);
 };
 </script>
 
@@ -402,15 +461,39 @@ const getCustomObjectFields = (configStr: string) => {
                   <label v-if="getFieldLabel(field)" :class="{ 'builder-label': builderMode }">
                     <span v-if="getRequiredMark(field)" class="required-mark">*</span>
                     {{ getFieldLabel(field) }}
+
+                    <el-radio-group
+                      v-if="isBindVariable"
+                      @change="handleRadioChange"
+                      v-model="fieldRadio[field.key]"
+                      style="margin-left: 10px"
+                    >
+                      <el-radio label="component">组件</el-radio>
+                      <el-radio label="variable">绑定变量</el-radio>
+                    </el-radio-group>
                   </label>
-                  <AnalysisComponent
-                    v-if="field.key && field.type"
-                    v-model="model[field.key]"
-                    :disabled="disabled"
-                    :typeObj="field.type"
-                    :builderMode="builderMode"
-                    :showActions="false"
-                  />
+                  <template v-if="fieldRadio[field.key] === 'component'">
+                    <AnalysisComponent
+                      v-if="field.key && field.type"
+                      v-model="model[field.key]"
+                      :disabled="disabled"
+                      :typeObj="field.type"
+                      :builderMode="builderMode"
+                      :showActions="false"
+                    />
+                  </template>
+                  <template v-else>
+                    <!-- <el-input v-model="model[field.key]" placeholder="请输入变量名" style="width: 100%" /> -->
+                    <el-cascader
+                      v-model="model[field.key]"
+                      :options="cascaderOption"
+                      :props="{
+                        checkStrictly: true,
+                      }"
+                      placeholder="请选择"
+                      style="width: 100%"
+                    />
+                  </template>
                 </div>
                 <!-- 每个对象字段的操作按钮 -->
                 <div v-if="builderMode" class="object-field-actions">
