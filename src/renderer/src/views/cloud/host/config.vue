@@ -30,7 +30,7 @@
               <template #default="scope">
                 <div class="volume-size">
                   <span>{{ scope.row.volumeSize }}</span>
-                  <el-icon size="16" color="#03bf8a" @click="handleEditDisksSize(scope.row)">
+                  <el-icon size="16" color="#03bf8a" v-if="formData.has_22" @click="handleEditDisksSize(scope.row)">
                     <Edit />
                   </el-icon>
                 </div>
