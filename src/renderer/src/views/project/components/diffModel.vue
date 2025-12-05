@@ -840,11 +840,9 @@ const formatConfigForSide = (node: DiffNode, side: 'left' | 'right'): Record<str
     value = p.value as unknown;
   }
   return {
-    [p.label]: {
-      type: item?.param_type || 'constant',
-      content: value,
-      description: item?.description || '',
-    },
+    form_str: item?.form_str || '',
+    content: value,
+    description: item?.description || '',
   } as Record<string, unknown>;
 };
 

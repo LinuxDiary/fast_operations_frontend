@@ -353,7 +353,7 @@ const handleConfirm = async () => {
           showUnresolvedDialog(res);
           return;
         }
-        formData.value.id = (res as { id?: string | number }).id as string | number;
+        formData.value.id = (res as any).data?.id || (res as { id?: string | number }).id;
         ElMessage.success('项目创建成功');
         isEdit.value = true;
       }
