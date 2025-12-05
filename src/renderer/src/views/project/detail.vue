@@ -68,7 +68,7 @@
             >
           </div>
         </template>
-        <filedGruop ref="filedGruopRef" />
+        <fieldGruop ref="filedGruopRef" v-model="fieldGroups" />
       </el-card>
       <el-card header="项目执行按钮">
         <el-container style="height: 100%">
@@ -218,9 +218,10 @@ import SelectScript from '@/components/selectScript/index.vue';
 import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue';
 import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
 import { windowCommunication } from '@/utils/windowCommunication';
-import filedGruop from '@renderer/views/project/components/fieldGruop.vue';
+import fieldGruop from '@renderer/views/project/components/fieldGruop.vue';
 import IpBindingsDialog from '@renderer/views/project/components/IpBindingsDialog.vue';
 import type { Param } from '@/types/indexApi';
+const fieldGroups = ref<any>([]);
 // 定义Props
 interface Props {
   projectId?: string;

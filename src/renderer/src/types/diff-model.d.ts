@@ -46,6 +46,7 @@ export interface ConfigParamItem {
   param_type?: string;
   security_level?: string;
   sort?: number;
+  form_str?: string;
 }
 
 export type ProjectParamsArray = ReadonlyArray<ConfigParamItem>;
