@@ -81,6 +81,8 @@
                   :typeObj="TypeParser.parseType(script.form_str)"
                   v-model="script.parameters"
                   style="width: 100%"
+                  isBindVariable
+                  :fieldGroups="fieldGroups"
                 />
                 <!-- <div>
                   <el-button type="primary">保存并执行</el-button>
@@ -117,6 +119,10 @@ defineProps({
   isProject: {
     type: Boolean,
     default: false,
+  },
+  fieldGroups: {
+    type: Array,
+    default: () => [],
   },
 });
 const scriptList = defineModel<any>({

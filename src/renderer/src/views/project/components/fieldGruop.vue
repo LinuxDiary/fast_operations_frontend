@@ -73,7 +73,7 @@
 </template>
 <script setup lang="ts">
 import DataEditor from '@/components/DataEditor/index.vue';
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
 import { ArrowDown, ArrowRight, Edit, Delete, DocumentCopy } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
@@ -268,6 +268,7 @@ const convertToPageFormat = (backendConfig: any) => {
         type: item.param_type || 'constant',
         content: item.param_value,
         description: item.description,
+        form_str: item.param_str || '',
       };
     });
   } else if (backendConfig && typeof backendConfig === 'object') {
@@ -317,8 +318,16 @@ const convertToPageFormat = (backendConfig: any) => {
 const originalGroupNames = ref<Map<number, string>>(new Map());
 // 字段分组相关
 const fieldGroups = ref<any>([]);
-const formData = ref<any>({
-  config: {},
+// const fieldGroups = defineModel<any>({
+//   default: () => [],
+// });
+// const formData = ref<any>({
+//   config: {},
+// });
+const formData = defineModel<any>({
+  default: () => ({
+    config: {},
+  }),
 });
 // 初始化字段分组
 const initFieldGroups = (config: any) => {
@@ -342,6 +351,7 @@ const initFieldGroups = (config: any) => {
     });
   }
 };
+
 // 添加字段分组
 const handleAddFieldGroup = () => {
   const groupName = '';
@@ -385,6 +395,7 @@ const convertToBackendFormat = (pageConfig: any) => {
     param_type?: string;
     security_level: string;
     sort: number;
+    form_str?: string;
   }> = [];
 
   if (!pageConfig || typeof pageConfig !== 'object') {
@@ -411,6 +422,7 @@ const convertToBackendFormat = (pageConfig: any) => {
             param_type: fieldData.type,
             security_level: 'NORMAL',
             sort: groupOrder,
+            form_str: fieldData.form_str || '',
           });
         }
       });

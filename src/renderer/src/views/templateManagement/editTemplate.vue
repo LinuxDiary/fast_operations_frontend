@@ -449,7 +449,7 @@ const getCloudeFuncs = async () => {
 const currentGroupIndex = ref(-1);
 
 const selectedIndex = ref(-1);
-
+const fieldGroups = ref<any>([]);
 import TypeParser from '@/components/fast-form/utils/analysis';
 const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].form_str = value.form_str;
@@ -1141,7 +1141,7 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
               </el-col>
               <el-col :span="24">
                 <el-form-item label="自定义字段">
-                  <fieldGruop ref="FieldGroupRef" />
+                  <fieldGruop ref="FieldGroupRef" v-model="fieldGroups" />
                 </el-form-item>
               </el-col>
             </el-row>
@@ -1175,6 +1175,7 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
             ref="scriptDetailRef"
             :hosts="formData.hosts"
             :cloudHosts="formData.cloudHosts"
+            :fieldGroups="fieldGroups"
           />
         </div>
       </div>

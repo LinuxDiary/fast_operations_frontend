@@ -50,18 +50,23 @@
 
             <!-- 类型选择 -->
             <el-form-item label="类型" required>
-              <el-radio-group v-model="field.type" @change="handleTypeChange(field)">
+              <!-- <el-radio-group v-model="field.type" @change="handleTypeChange(field)">
                 <el-radio value="constant">常量</el-radio>
                 <el-radio value="variable">变量</el-radio>
                 <el-radio value="function">函数</el-radio>
-                <!-- <el-radio value="resource">资源</el-radio> -->
-              </el-radio-group>
+
+              </el-radio-group> -->
+              <customFieldBuilder
+                v-model="field.form_str"
+                style="width: 100%; max-height: calc(100vh - 380px)"
+                @change="typeObjChangeed(field)"
+              />
             </el-form-item>
 
             <!-- 常量类型内容 -->
-            <template v-if="field.type === 'constant'">
-              <el-form-item label="常量值">
-                <el-input
+            <!-- <template v-if="field.type === 'constant'"> -->
+            <el-form-item label="常量值">
+              <!-- <el-input
                   v-model="field.content"
                   type="textarea"
                   :rows="3"
@@ -69,9 +74,17 @@
                   @blur="validateJSON(field)"
                   @input="syncToParent"
                 />
-                <div v-if="field.jsonError" class="error-text">{{ field.jsonError }}</div>
-              </el-form-item>
-            </template>
+                <div v-if="field.jsonError" class="error-text">{{ field.jsonError }}</div> -->
+
+              <!-- <customFieldBuilder v-model="field.content" style="width: 100%; max-height: calc(100vh - 380px)" /> -->
+              <anylysisScript
+                v-if="checkFieldContent(field)"
+                v-model="field.content"
+                :typeObj="TypeParser.parseType(field.form_str)"
+                style="width: 100%"
+              />
+            </el-form-item>
+            <!-- </template> -->
 
             <!-- 变量类型内容 -->
             <template v-if="field.type === 'variable'">
@@ -162,6 +175,9 @@ import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { Plus, Close, Edit, Delete, DocumentCopy } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import selectField from '@/views/cloud/build/components/selectField.vue';
+import customFieldBuilder from '@/components/fast-form/builder/index.vue';
+import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
+import TypeParser from '@/components/fast-form/utils/analysis';
 const handleFieldConfirm = (field: any) => {
   if (field) {
     Object.keys(field).forEach(key => {
@@ -177,6 +193,7 @@ const handleFieldConfirm = (field: any) => {
           params: [],
           body: '',
           isEditing: false,
+          form_str:''
         };
         fields.value.push(newField);
       }
@@ -185,6 +202,22 @@ const handleFieldConfirm = (field: any) => {
   const data = generateData();
   console.log(data);
   syncToParent();
+};
+
+const checkFieldContent = (field: FieldItem) => {
+  // console.log(Object.prototype.toString.call(field.content) === '[object Object]');
+  return Object.prototype.toString.call(field.content) === '[object Object]';
+};
+
+const typeObjChangeed = (field: FieldItem) => {
+  if (field.content === '' || !field.content) {
+    field.content = {};
+  }
+  if (Object.prototype.toString.call(field.content) === '[object Object]') {
+    Object.assign(TypeParser.typeChange(field.form_str), field.content);
+    syncToParent()
+  }
+  console.log('typeObjChangeed', field);
 };
 interface FieldItem {
   id: string;
@@ -196,6 +229,7 @@ interface FieldItem {
   jsonError?: string;
   isEditing?: boolean;
   description?: string;
+  form_str: string;
 }
 
 interface Props {
@@ -228,7 +262,19 @@ const emit = defineEmits<{
 }>();
 
 const fields = ref<FieldItem[]>([]);
-
+watch(
+  () => fields.value,
+  newFields => {
+    console.log(1111, newFields);
+    newFields.forEach(field => {
+      console.log(222, field);
+      // field.jsonError = checkFieldContent(field) ? '' : '内容格式错误';
+    });
+    // newFields.forEach(field => {
+    //   field.jsonError = checkFieldContent(field) ? '' : '内容格式错误';
+    // });
+  }
+);
 // 生成唯一ID
 const generateId = () => {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 11);
@@ -244,6 +290,7 @@ const addField = () => {
     params: [],
     body: '',
     isEditing: true,
+    form_str: '',
   };
   fields.value.push(newField);
   syncToParent();

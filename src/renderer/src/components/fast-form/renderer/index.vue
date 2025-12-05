@@ -89,6 +89,7 @@ const fastFormRegistry = inject<FastFormRegistry>(FAST_FORM_REGISTRY_KEY, {
 });
 
 const resolveCustomComponent = (type: string) => {
+  console.log(type,fastFormRegistry.types);
   const item = fastFormRegistry.types.find(t => t.key === type);
   return item ? item.component : ElInput;
 };
