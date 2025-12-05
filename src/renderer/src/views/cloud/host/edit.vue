@@ -123,27 +123,27 @@ const handleConfirm = async () => {
       // await createCloudHost(data)
       ElMessage.success('修改成功');
     } else {
-      if (serverData.value.template_id) {
-        const params = {
-          template_id: serverData.value.template_id,
-          aws_account_id: serverData.value.account_id,
-          count: serverData.value.max_count || 1,
-          boot_task_id: serverData.value.boot_task_id,
-          subnet_id: serverData.value.subnet_id,
-          key_id: serverData.value.key_id,
-          name: serverData.value.name,
-          tags: serverData.value.tags,
-          ssd_size: serverData.value.size,
-          region: serverData.value.region,
-          security_group_ids:
-            Array.isArray(serverData.value.security_group_ids) && serverData.value.security_group_ids.length === 0
-              ? null
-              : serverData.value.security_group_ids,
-        };
-        await ec2instance.createByTemplate(params);
-      } else {
+      // if (serverData.value.template_id) {
+      //   const params = {
+      //     template_id: serverData.value.template_id,
+      //     aws_account_id: serverData.value.account_id,
+      //     count: serverData.value.max_count || 1,
+      //     boot_task_id: serverData.value.boot_task_id,
+      //     subnet_id: serverData.value.subnet_id,
+      //     key_id: serverData.value.key_id,
+      //     name: serverData.value.name,
+      //     tags: serverData.value.tags,
+      //     ssd_size: serverData.value.size,
+      //     region: serverData.value.region,
+      //     security_group_ids:
+      //       Array.isArray(serverData.value.security_group_ids) && serverData.value.security_group_ids.length === 0
+      //         ? null
+      //         : serverData.value.security_group_ids,
+      //   };
+      //   await ec2instance.createByTemplate(params);
+      // } else {
         await ec2instance.create(data);
-      }
+      // }
       ElMessage.success('创建成功');
     }
     windowCommunication.sendOperationComplete('main', 'host-save', true, {
@@ -291,7 +291,6 @@ defineExpose({
                 ></el-option>
               </el-select> -->
               <selectAwsAccount
-                :disabled="serverData.template_id"
                 v-model="serverData.account_id"
                 placeholder="请选择用户"
                 @change="handleAccountChange"
@@ -309,7 +308,6 @@ defineExpose({
                 placeholder="请选择区域"
                 style="width: 100%"
                 @change="handleRegionChange"
-                :disabled="serverData.template_id"
               >
                 <el-option
                   v-for="region in regionList"
@@ -383,7 +381,7 @@ defineExpose({
             ref="systemSelectorRef"
             v-model="serverData.image_des"
             @system-change="handleSystemChange"
-            :disabled="serverData.template_id || !serverData.region"
+            :disabled=" !serverData.region"
             :region="serverData.region"
           />
         </el-form-item>
@@ -396,7 +394,7 @@ defineExpose({
           <InstanceTypeSelector
             v-model="serverData.instance_type"
             :architecture-filter="selectedImageArchitecture"
-            :disabled="serverData.template_id || !serverData.image_des"
+            :disabled="!serverData.image_des"
             ref="instanceTypeRef"
           />
         </el-form-item>
