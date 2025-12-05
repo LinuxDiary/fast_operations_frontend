@@ -35,7 +35,7 @@
               <el-form-item label="备注">
                 <el-input v-model="script.remark" clearable />
               </el-form-item>
-              <el-form-item label="运行环境" prop="run_env" v-if="isProject">
+              <!-- <el-form-item label="运行环境" prop="run_env" v-if="isProject">
                 <template #label>
                   <div class="label-box">
                     运行环境
@@ -65,7 +65,7 @@
               />
               <el-form-item label="脚本类型" v-if="script.script_type">
                 {{ script.script_type }}
-              </el-form-item>
+              </el-form-item> -->
               <el-form-item label="标签" v-if="script.tags && script.tags.length > 0">
                 <el-tag v-for="tag in script.tags" :key="tag" style="margin-right: 8px">{{ tag }}</el-tag>
               </el-form-item>
