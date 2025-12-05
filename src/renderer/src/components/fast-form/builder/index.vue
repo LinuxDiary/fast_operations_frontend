@@ -41,8 +41,8 @@
               :disabled="props.disabled"
               :key="analysisKey"
               :builderMode="true"
-              :showActions="true"
-              :fieldIndex="0"
+              :showActions="false"
+              :fieldIndex="-1"
               @edit="editField"
               @delete="deleteField"
             />

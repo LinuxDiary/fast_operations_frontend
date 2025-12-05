@@ -79,6 +79,33 @@ const typeChange = (obj: any): any => {
         }
       }
       return data;
+    case 'custom':
+      try {
+        // 如果是自定义对象类型，尝试解析其默认结构
+        if (obj.name && obj.name.startsWith('{')) {
+          const customConfig = JSON.parse(obj.name);
+          if (customConfig.type === 'object' && Array.isArray(customConfig.properties)) {
+            const customData: any = {};
+            customConfig.properties.forEach((prop: any) => {
+              // 递归处理
+              if (prop.type === 'object' || prop.type === 'form' || prop.type === 'array') {
+                customData[prop.key] = typeChange({
+                  type: 'custom',
+                  name: JSON.stringify({ type: prop.type, properties: prop.properties }),
+                });
+              } else {
+                customData[prop.key] = typeChange({ type: prop.type });
+              }
+            });
+            return customData;
+          } else if (customConfig.default !== undefined) {
+            return customConfig.default;
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to parse custom default value', e);
+      }
+      return '';
     default:
       return '';
   }
@@ -104,6 +131,13 @@ const initializeObjectDefault = () => {
   } catch (error) {
     console.log('error', error);
   }
+
+  // 确保 model.value 是响应式的引用
+  if (model.value === undefined) {
+    // 如果 model.value 是 undefined，我们需要初始化它
+    // 但是 defineModel 返回的是 ref，我们直接赋值即可
+  }
+
   if (props.typeObj?.type === 'object') {
     // 如果 model.value 不是对象或者是数组，直接初始化
     if (
@@ -140,6 +174,8 @@ const initializeObjectDefault = () => {
     }
   } else {
     // 处理其他基础类型
+    // 注意：如果 model.value 有值但与类型不匹配，这里可能需要强制转换或重置
+    // 但为了保留用户输入，暂时只在 undefined/null 时初始化
     if (model.value === undefined || model.value === null) {
       model.value = typeChange(props.typeObj);
     }
@@ -151,9 +187,21 @@ watch(
   () => props.typeObj,
   newTypeObj => {
     // console.log('newTypeObj', newTypeObj);
-    initializeObjectDefault();
+    if (newTypeObj && Object.keys(newTypeObj).length > 0) {
+      initializeObjectDefault();
+    }
   },
-  { immediate: true }
+  { immediate: true, deep: true }
+);
+
+// 监听 model 变化，如果变为 undefined/null，尝试重新初始化
+watch(
+  () => model.value,
+  newVal => {
+    if (newVal === undefined || newVal === null) {
+      initializeObjectDefault();
+    }
+  }
 );
 
 // 移除可能导致递归更新的 model 监听器
@@ -498,7 +546,14 @@ const handleRadioChange = (val: string) => {
                 <!-- 每个对象字段的操作按钮 -->
                 <div v-if="builderMode" class="object-field-actions">
                   <el-button size="small" @click="emit('edit', index)" :icon="Edit" circle :disabled="disabled" />
-                  <el-button size="small" @click="emit('delete', index)" :icon="Delete" circle :disabled="disabled" />
+                  <el-button
+                    size="small"
+                    @click="emit('delete', index)"
+                    type="danger"
+                    :icon="Delete"
+                    circle
+                    :disabled="disabled"
+                  />
                 </div>
               </div>
             </div>
@@ -508,18 +563,12 @@ const handleRadioChange = (val: string) => {
         <!-- 数组类型 -->
         <div v-if="typeObj.type === 'array'">
           <el-card :class="{ 'builder-card': builderMode }">
-            <div v-if="!disabled" style="display: flex; justify-content: space-between">
-              <el-button type="primary" @click="addItem">添加</el-button>
-              <el-button
-                type="primary"
-                v-if="typeObj.elementType.type !== 'object' && typeObj.elementType.type !== 'array'"
-                @click="handleBatchAdd"
-                >批量添加</el-button
-              >
+            <div class="array-header" style="margin-bottom: 16px">
+              <el-button size="small" type="primary" @click="addItem" :disabled="disabled">添加项</el-button>
+              <el-button size="small" @click="handleBatchAdd" :disabled="disabled">批量添加</el-button>
             </div>
-            <el-divider v-if="!disabled" />
-            <el-row class="item-list" :gutter="24" v-for="(item, index) in model || []" :key="index">
-              <el-col :span="17">
+            <div v-for="(item, index) in model" :key="index" class="array-item">
+              <div class="array-item-content">
                 <AnalysisComponent
                   v-model="model[index]"
                   :disabled="disabled"
@@ -527,15 +576,32 @@ const handleRadioChange = (val: string) => {
                   :builderMode="builderMode"
                   :showActions="false"
                 />
-              </el-col>
-              <el-col :span="7" v-if="!disabled">
-                <div style="display: flex; align-items: center; height: 100%">
-                  <el-button type="danger" @click="removeItem(index)">删除</el-button>
-                </div>
-              </el-col>
-            </el-row>
+              </div>
+              <el-button
+                size="small"
+                type="danger"
+                @click="removeItem(index)"
+                :icon="Delete"
+                circle
+                style="margin-left: 10px"
+                :disabled="disabled"
+              />
+            </div>
           </el-card>
         </div>
+      </div>
+
+      <!-- 顶层字段的操作按钮 -->
+      <div v-if="builderMode && showActions && fieldIndex >= 0" class="field-actions">
+        <el-button size="small" @click="emit('edit', fieldIndex)" :icon="Edit" circle :disabled="disabled" />
+        <el-button
+          size="small"
+          @click="emit('delete', fieldIndex)"
+          type="danger"
+          :icon="Delete"
+          circle
+          :disabled="disabled"
+        />
       </div>
     </div>
   </div>
