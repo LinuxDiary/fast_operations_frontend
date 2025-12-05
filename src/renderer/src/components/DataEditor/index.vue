@@ -77,12 +77,18 @@ const handleFormStrChange = () => {
 
   try {
     // 获取新的结构默认值
-    const newStructure = TypeParser.typeChange(localData.value.form_str);
+    const newStructure = TypeParser.typeChange(parsedTypeObj.value);
 
     // 如果 content 是对象，进行合并
     if (Object.prototype.toString.call(localData.value.content) === '[object Object]') {
       // 简单的合并策略，保留已有值
-      // 这里可以根据实际需求调整合并逻辑
+      if (newStructure && typeof newStructure === 'object') {
+        for (const key in newStructure) {
+          if (localData.value.content[key] === undefined) {
+            localData.value.content[key] = newStructure[key];
+          }
+        }
+      }
     } else {
       // 如果 content 不是对象，重置为新结构
       localData.value.content = newStructure;
