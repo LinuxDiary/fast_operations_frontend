@@ -121,8 +121,8 @@ defineProps({
     default: false,
   },
   fieldGroups: {
-    type: Array,
-    default: () => [],
+    type: [Object, Array],
+    default: () => ({}),
   },
 });
 const scriptList = defineModel<any>({

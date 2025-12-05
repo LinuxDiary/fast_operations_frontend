@@ -51,7 +51,11 @@ const props = defineProps({
     default: false,
   },
   fieldGroups: {
+    type: [Object, Array],
+  },
+  params: {
     type: Array,
+    default: () => [],
   },
 });
 
@@ -111,7 +115,36 @@ const typeChange = (obj: any): any => {
   }
 };
 
+const transformValueToChildren = (value: any): any[] | undefined => {
+  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    return Object.keys(value).map(key => {
+      const children = transformValueToChildren(value[key]);
+      return {
+        label: key,
+        value: key,
+        children: children && children.length > 0 ? children : undefined,
+      };
+    });
+  }
+  return undefined;
+};
+
+const transformParamsToOptions = (params: any[]) => {
+  return params.map(param => {
+    const children = transformValueToChildren(param.param_value);
+    return {
+      label: param.param_key,
+      value: param.param_key,
+      children: children && children.length > 0 ? children : undefined,
+    };
+  });
+};
+
 const cascaderOption = computed<CascaderNode[]>(() => {
+  if (props.params && props.params.length > 0) {
+    return transformParamsToOptions(props.params);
+  }
+
   const groups = props.fieldGroups as unknown as FieldGroupsTree;
   if (groups && typeof groups === 'object' && !Array.isArray(groups)) {
     const aa = toCascaderOptionsFromGroups(groups);
@@ -490,6 +523,9 @@ const handleRadioChange = (val: string) => {
                   :typeObj="field.type"
                   :builderMode="builderMode"
                   :showActions="false"
+                  :params="params"
+                  :isBindVariable="isBindVariable"
+                  :fieldGroups="fieldGroups"
                 />
               </div>
             </el-card>
@@ -528,6 +564,9 @@ const handleRadioChange = (val: string) => {
                       :typeObj="field.type"
                       :builderMode="builderMode"
                       :showActions="false"
+                      :params="params"
+                      :isBindVariable="isBindVariable"
+                      :fieldGroups="fieldGroups"
                     />
                   </template>
                   <template v-else>
@@ -575,6 +614,9 @@ const handleRadioChange = (val: string) => {
                   :typeObj="typeObj.elementType"
                   :builderMode="builderMode"
                   :showActions="false"
+                  :params="params"
+                  :isBindVariable="isBindVariable"
+                  :fieldGroups="fieldGroups"
                 />
               </div>
               <el-button

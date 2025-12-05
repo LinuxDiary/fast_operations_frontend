@@ -43,6 +43,7 @@
               :builderMode="true"
               :showActions="false"
               :fieldIndex="-1"
+              :params="params"
               @edit="editField"
               @delete="deleteField"
             />
@@ -92,11 +93,12 @@ import AnalysisComponent from '../renderer/analysis/index.vue';
 interface Props {
   modelValue?: string;
   disabled?: boolean;
+  params?: any[];
 }
 
 interface Emits {
   'update:modelValue': [value: string];
-  'change';
+  change;
 }
 
 const props = withDefaults(defineProps<Props>(), {
