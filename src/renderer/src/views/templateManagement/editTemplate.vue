@@ -646,6 +646,21 @@ const buildEditorModel = (
   return out;
 };
 
+const buildConfigParamEditorModel = (param: KeyDiffItem, side: 'old' | 'new'): Record<string, unknown> => {
+  const val = side === 'old' ? param.oldValue : param.newValue;
+  let content = val;
+  try {
+    content = JSON.parse(String(val));
+  } catch {
+    // ignore
+  }
+  return {
+    form_str: param.formStr || '',
+    content,
+    description: side === 'old' ? param.oldDescription || '' : param.newDescription || '',
+  };
+};
+
 const buildEditorModelSubset = (
   keyList: ReadonlyArray<{ label: string; oldValue: string | number | boolean; newValue: string | number | boolean }>,
   side: 'old' | 'new',
@@ -726,7 +741,20 @@ const buildEditDiffList = (oldData: ProjectDiffData | null, newData: ProjectDiff
           : typeof nv === 'string' || typeof nv === 'number' || typeof nv === 'boolean'
             ? (nv as string | number | boolean)
             : JSON.stringify(nv);
-      if (String(os) !== String(ns)) cfgKeyList.push({ label: k, oldValue: os as string, newValue: ns as string });
+
+      const formStr = (newMap.get(k) || oldMap.get(k))?.form_str;
+      const description = oldMap.get(k)?.description; // 使用旧值的 description 作为基准，或者分别获取
+      const newDescription = newMap.get(k)?.description;
+
+      if (String(os) !== String(ns))
+        cfgKeyList.push({
+          label: k,
+          oldValue: os as string,
+          newValue: ns as string,
+          formStr,
+          oldDescription: description,
+          newDescription: newDescription,
+        });
     }
     if (cfgKeyList.length > 0) list.push({ name: '配置参数', keyList: cfgKeyList });
 
@@ -1193,13 +1221,34 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
             <template v-if="item.keyList && item.keyList.length > 0">
               <!-- 配置参数与脚本参数等：左/右并列 DataEditor 展示 -->
               <el-row :gutter="24" v-if="item.name === '配置参数'">
-                <el-col :span="12">
+                <!-- <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
                   <DataEditor displayModel :model-value="buildEditorModel(item.keyList, 'old')" />
                 </el-col>
                 <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
                   <DataEditor displayModel :model-value="buildEditorModel(item.keyList, 'new')" />
+                </el-col> -->
+                <el-col :span="24" v-for="(param, idx) in item.keyList" :key="idx" style="margin-bottom: 15px">
+                  <div style="margin-bottom: 5px; font-weight: bold">{{ param.label }}</div>
+                  <el-row :gutter="12">
+                    <el-col :span="12">
+                      <div style="font-size: 12px; color: #909399; margin-bottom: 2px">修改前</div>
+                      <DataEditor
+                        displayModel
+                        :showFormConfig="false"
+                        :model-value="buildConfigParamEditorModel(param, 'old')"
+                      />
+                    </el-col>
+                    <el-col :span="12">
+                      <div style="font-size: 12px; color: #67c23a; margin-bottom: 2px">修改后</div>
+                      <DataEditor
+                        displayModel
+                        :showFormConfig="false"
+                        :model-value="buildConfigParamEditorModel(param, 'new')"
+                      />
+                    </el-col>
+                  </el-row>
                 </el-col>
               </el-row>
 
