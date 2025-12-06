@@ -94,15 +94,18 @@ interface Props {
   modelValue?: string;
   disabled?: boolean;
   params?: any[];
+  content?: any;
 }
 
 interface Emits {
   'update:modelValue': [value: string];
+  'update:content': [value: any];
   change;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   disabled: false,
+  content: () => ({}),
 });
 const emit = defineEmits<Emits>();
 
@@ -209,15 +212,33 @@ watch(
     try {
       if (editMode.value === 'visual') {
         parsedTypeObj.value = TypeParser.parseType(newValue);
-        formData.value = TypeParser.typeChange(parsedTypeObj.value);
+        // formData.value = TypeParser.typeChange(parsedTypeObj.value);
         analysisKey.value++;
       }
     } catch (error) {
       console.error('解析配置失败:', error);
       parsedTypeObj.value = {};
-      formData.value = {};
+      // formData.value = {};
     }
   }
+);
+
+watch(
+  () => props.content,
+  newVal => {
+    if (newVal && JSON.stringify(newVal) !== JSON.stringify(formData.value)) {
+      formData.value = newVal;
+    }
+  },
+  { deep: true, immediate: true }
+);
+
+watch(
+  formData,
+  newVal => {
+    emit('update:content', newVal);
+  },
+  { deep: true }
 );
 
 // 判断是否显示空状态

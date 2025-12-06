@@ -9,7 +9,11 @@
 
         <!-- 表单配置 (Type) -->
         <el-form-item label="表单配置" required style="margin-bottom: 7px" v-if="showFormConfig">
-          <customFieldBuilder v-model="localData.form_str" style="width: 100%; max-height: calc(100vh - 380px)" />
+          <customFieldBuilder
+            v-model="localData.form_str"
+            v-model:content="localData.content"
+            style="width: 100%; max-height: calc(100vh - 380px)"
+          />
         </el-form-item>
 
         <!-- 变量值 (Value) -->
