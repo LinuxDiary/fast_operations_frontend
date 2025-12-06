@@ -807,12 +807,13 @@ export namespace Param {
   // 设置项目自定义参数
   interface projectParam {
     param_key: string;
-    param_value?: string;
+    param_value?: unknown;
     param_group: string;
     description?: string;
     param_type?: string;
     security_level?: string;
     sort?: number;
+    form_str?: string;
   }
   interface setProjectParamsReq {
     project_id: number;

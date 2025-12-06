@@ -429,14 +429,16 @@ const handleConfirmParams = async () => {
         param_type?: string;
         security_level: string;
         sort: number;
+        form_str?: string;
       }) => ({
         param_key: item.param_key,
-        param_value: typeof item.param_value === 'string' ? item.param_value : JSON.stringify(item.param_value),
+        param_value: item.param_value,
         param_group: item.param_group,
         description: typeof item.description === 'string' ? item.description : undefined,
         param_type: item.param_type,
         security_level: item.security_level,
         sort: item.sort,
+        form_str: item.form_str,
       })
     );
     await project.setProjectParams({ project_id: id, params });

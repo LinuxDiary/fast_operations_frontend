@@ -509,7 +509,7 @@ defineExpose({ initFieldGroups, getBackendFormat });
 
     .empty-groups {
       text-align: center;
-      padding: 40px 20px;
+      padding: 20px 20px;
     }
   }
 }
