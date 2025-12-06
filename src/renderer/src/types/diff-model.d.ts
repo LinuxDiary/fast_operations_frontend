@@ -130,6 +130,10 @@ export interface KeyDiffItem {
   label: string;
   oldValue: string | number | boolean;
   newValue: string | number | boolean;
+  formStr?: string;
+  description?: string;
+  oldDescription?: string;
+  newDescription?: string;
 }
 
 export interface EditChangeItem {

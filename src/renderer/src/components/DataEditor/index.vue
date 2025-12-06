@@ -1,15 +1,19 @@
 <template>
   <div class="data-editor" @click.stop>
     <div class="editor-content">
-      <el-form label-width="100px" size="small">
+      <el-form label-width="100px" size="small" :disabled="displayModel">
         <!-- 描述 -->
         <el-form-item label="描述" style="margin-bottom: 7px">
           <el-input v-model="localData.description" placeholder="请输入描述" clearable />
         </el-form-item>
 
         <!-- 表单配置 (Type) -->
-        <el-form-item label="表单配置" required style="margin-bottom: 7px">
-          <customFieldBuilder v-model="localData.form_str" style="width: 100%; max-height: calc(100vh - 380px)" />
+        <el-form-item label="表单配置" required style="margin-bottom: 7px" v-if="showFormConfig">
+          <customFieldBuilder
+            v-model="localData.form_str"
+            v-model:content="localData.content"
+            style="width: 100%; max-height: calc(100vh - 380px)"
+          />
         </el-form-item>
 
         <!-- 变量值 (Value) -->
@@ -41,10 +45,14 @@ interface EditorData {
 
 interface Props {
   modelValue?: Record<string, any>;
+  showFormConfig?: boolean;
+  displayModel?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: () => ({}),
+  showFormConfig: true,
+  displayModel: false,
 });
 
 const emit = defineEmits<{
