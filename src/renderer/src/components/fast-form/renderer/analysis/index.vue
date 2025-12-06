@@ -371,6 +371,24 @@ const getObjType = prop => {
   return { type: prop.type };
 };
 
+const getCascaderValue = (val: any): string[] => {
+  if (Array.isArray(val)) {
+    return val;
+  }
+  if (typeof val === 'string' && val.startsWith('{{') && val.endsWith('}}')) {
+    return val.slice(2, -2).split('.');
+  }
+  return [];
+};
+
+const handleCascaderChange = (val: string[], key: string) => {
+  if (val && val.length > 0) {
+    model.value[key] = `{{${val.join('.')}}}`;
+  } else {
+    model.value[key] = undefined;
+  }
+};
+
 const handleRadioChange = (val: string) => {
   console.log('val', val, props.fieldGroups);
 };
@@ -572,7 +590,8 @@ const handleRadioChange = (val: string) => {
                   <template v-else>
                     <!-- <el-input v-model="model[field.key]" placeholder="请输入变量名" style="width: 100%" /> -->
                     <el-cascader
-                      v-model="model[field.key]"
+                      :model-value="getCascaderValue(model[field.key])"
+                      @change="val => handleCascaderChange(val, field.key)"
                       :options="cascaderOption"
                       :props="{
                         checkStrictly: true,
