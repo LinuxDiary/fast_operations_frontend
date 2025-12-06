@@ -795,4 +795,14 @@ const handleRadioChange = (val: string) => {
 .required-mark {
   color: red;
 }
+
+.array-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+
+  .array-item-content {
+    flex: 1;
+  }
+}
 </style>
