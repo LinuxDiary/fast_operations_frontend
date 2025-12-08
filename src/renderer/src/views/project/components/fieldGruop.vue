@@ -31,7 +31,7 @@
             <!-- 编辑状态：显示输入框和确认/取消按钮 -->
             <div v-else class="group-name-edit">
               <el-input
-                v-model="group.name"
+                v-model="group.tempName"
                 placeholder="请输入分组名"
                 class="group-name-input"
                 @keyup.enter="handleConfirmGroupNameChange(index)"
@@ -131,13 +131,12 @@ const handleEditGroupName = (index: number) => {
 // 确认保存分组名修改
 const handleConfirmGroupNameChange = (index: number) => {
   const group = fieldGroups.value[index];
-  // 如果名称为空，恢复原名称
-  if (!group.name || !group.name.trim()) {
-    group.name = group.tempName || '';
-  }
 
-  // 执行名称变化处理逻辑
-  handleGroupNameChange(index);
+  if (group.tempName && group.tempName.trim()) {
+    group.name = group.tempName;
+    // 执行名称变化处理逻辑
+    handleGroupNameChange(index);
+  }
 
   // 退出编辑状态
   group.isEditing = false;
@@ -147,8 +146,6 @@ const handleConfirmGroupNameChange = (index: number) => {
 // 取消编辑分组名
 const handleCancelGroupNameChange = (index: number) => {
   const group = fieldGroups.value[index];
-  // 恢复原名称
-  group.name = group.tempName || group.name;
   // 退出编辑状态
   group.isEditing = false;
   delete group.tempName;
@@ -332,6 +329,7 @@ const handleAddFieldGroup = () => {
   fieldGroups.value.push({
     id: groupId,
     name: groupName,
+    tempName: groupName,
     isEditing: true, // 新添加的分组默认为编辑状态
     isCollapsed: false, // 新添加的分组默认展开
   });
