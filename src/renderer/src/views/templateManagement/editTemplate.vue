@@ -1123,11 +1123,11 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
                   <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%" />
                 </el-form-item>
               </el-col> -->
-              <el-col :span="12" v-if="isProject">
+              <!-- <el-col :span="12" v-if="isProject">
                 <el-form-item label="用户权限" prop="users" class="template-name-field">
                   <selectUserList v-model="formData.users" placeholder="请选择用户" style="width: 100%" />
                 </el-form-item>
-              </el-col>
+              </el-col> -->
               <!-- <el-col :span="12">
                 <el-form-item label="产物配置" prop="artifact" class="template-name-field">
                   <div class="artifact-config-container">
