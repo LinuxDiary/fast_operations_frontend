@@ -3,6 +3,7 @@
     v-model="value"
     :placeholder="placeholder"
     :style="{ width: width }"
+    :disabled="disabled"
     clearable
     multiple
     :loading="loading"

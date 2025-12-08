@@ -64,6 +64,7 @@ export interface ProjectDiffData {
   params?: ProjectParamsArray;
   hosts?: ReadonlyArray<number>;
   cloud_hosts?: ReadonlyArray<number>;
+  users?: ReadonlyArray<number>;
   script_groups: ReadonlyArray<ScriptGroupData>;
   form_str?: string;
   description?: string;

@@ -595,6 +595,7 @@ const buildProjectDataForDiff = (params: ProjectUpdateParams): ProjectDiffData =
     tags: formData.value.tags || [],
     hosts: formData.value.hosts || [],
     cloud_hosts: formData.value.cloudHosts || [],
+    users: formData.value.users || [],
     params: (params.params as ReadonlyArray<ConfigParamItem>) || [],
     script_groups: buildScriptGroupsForDiffFromUI(),
     resource_mapping: ((params.resource_mapping || []) as ReadonlyArray<ResourceMappingItem>).map(r => ({
@@ -718,6 +719,11 @@ const buildEditDiffList = (oldData: ProjectDiffData | null, newData: ProjectDiff
     const newCloud = newData.cloud_hosts || [];
     if (!arrayEqual(oldCloud, newCloud))
       list.push({ name: '云主机', oldList: oldCloud.map(x => String(x)), newList: newCloud.map(x => String(x)) });
+
+    const oldUsers = oldData.users || [];
+    const newUsers = newData.users || [];
+    if (!arrayEqual(oldUsers, newUsers))
+      list.push({ name: '用户权限', oldList: oldUsers.map(x => String(x)), newList: newUsers.map(x => String(x)) });
 
     const oldCfgArr: ReadonlyArray<ConfigParamItem> = oldData.params || [];
     const newCfgArr: ReadonlyArray<ConfigParamItem> = newData.params || [];
@@ -1117,11 +1123,11 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
                   <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%" />
                 </el-form-item>
               </el-col> -->
-              <el-col :span="12" v-if="isProject">
+              <!-- <el-col :span="12" v-if="isProject">
                 <el-form-item label="用户权限" prop="users" class="template-name-field">
                   <selectUserList v-model="formData.users" placeholder="请选择用户" style="width: 100%" />
                 </el-form-item>
-              </el-col>
+              </el-col> -->
               <!-- <el-col :span="12">
                 <el-form-item label="产物配置" prop="artifact" class="template-name-field">
                   <div class="artifact-config-container">
@@ -1392,6 +1398,17 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
                     :model-value="toNumberArray(item.newList).map(n => String(n))"
                     style="width: 100%"
                   />
+                </el-col>
+              </el-row>
+
+              <el-row :gutter="24" v-else-if="item.name === '用户权限'">
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
+                  <selectUserList disabled :model-value="toNumberArray(item.oldList)" style="width: 100%" />
+                </el-col>
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
+                  <selectUserList disabled :model-value="toNumberArray(item.newList)" style="width: 100%" />
                 </el-col>
               </el-row>
 
