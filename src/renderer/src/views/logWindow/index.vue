@@ -999,7 +999,8 @@ const setupSelectionCopy = (term: Terminal | null, container: HTMLElement): void
   }
 
   .output-content {
-    // padding: 12px;    height: 400px;
+    // padding: 12px;
+    height: 400px;
     // overflow-y: auto;
     // background-color: #1e1e1e;
     // color: #d4d4d4;
