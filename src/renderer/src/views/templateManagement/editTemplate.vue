@@ -1113,7 +1113,7 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
                   <el-input v-model="formData.description" placeholder="请输入描述" />
                 </el-form-item>
               </el-col>
-              <!-- <el-col :span="12">
+              <el-col :span="12">
                 <el-form-item v-if="isProject" label="请选择服务器" prop="hosts" class="template-name-field">
                   <selectHost v-model="formData.hosts" placeholder="请选择服务器" style="width: 100%" />
                 </el-form-item>
@@ -1122,7 +1122,7 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
                 <el-form-item v-if="isProject" label="请选择云主机" prop="hosts" class="template-name-field">
                   <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%" />
                 </el-form-item>
-              </el-col> -->
+              </el-col>
               <!-- <el-col :span="12" v-if="isProject">
                 <el-form-item label="用户权限" prop="users" class="template-name-field">
                   <selectUserList v-model="formData.users" placeholder="请选择用户" style="width: 100%" />
