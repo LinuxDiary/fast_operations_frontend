@@ -91,9 +91,16 @@ const handleFormStrChange = () => {
     if (Object.prototype.toString.call(localData.value.content) === '[object Object]') {
       // 简单的合并策略，保留已有值
       if (newStructure && typeof newStructure === 'object') {
+        // 1. 添加新字段
         for (const key in newStructure) {
           if (localData.value.content[key] === undefined) {
             localData.value.content[key] = newStructure[key];
+          }
+        }
+        // 2. 移除不存在的字段
+        for (const key in localData.value.content) {
+          if (!(key in newStructure)) {
+            delete localData.value.content[key];
           }
         }
       }
