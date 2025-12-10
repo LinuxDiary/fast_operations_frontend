@@ -75,7 +75,7 @@ const getTemplateDetail = async (id: number) => {
         return {
           script_name: script.script_entity?.name,
           parameters: Object.assign(
-            TypeParser.typeChange(TypeParser.parseType(script.script_entity?.form_str)),
+            TypeParser.typeChange(TypeParser.parseType(script.script_entity?.form_str)) || {},
             script.params
           ),
           form_str: script.script_entity?.form_str,
@@ -188,7 +188,7 @@ const getProjectDetail = async (id: number) => {
           script_name: script.script_entity?.name,
           _uuid: script._uuid,
           parameters: Object.assign(
-            TypeParser.typeChange(TypeParser.parseType(script.script_entity?.form_str)),
+            TypeParser.typeChange(TypeParser.parseType(script.script_entity?.form_str)) || {},
             script.params
           ),
           form_str: script.script_entity?.form_str,
@@ -289,6 +289,12 @@ const handleConfirm = async () => {
             ) ?? [];
           return script.script_id
             ? ({
+                // params:
+                //   script.parameters &&
+                //   typeof script.parameters === 'object' &&
+                //   Object.prototype.toString.call(script.parameters) !== '[object String]'
+                //     ? script.parameters
+                //     : {},
                 params: script.parameters === '' ? {} : script.parameters,
                 script_id: script.script_id,
                 index: scriptIndex,
@@ -453,7 +459,7 @@ const fieldGroups = ref<any>({ config: {} });
 import TypeParser from '@/components/fast-form/utils/analysis';
 const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].form_str = value.form_str;
-  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str));
+  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str)) || {};
   scriptList.value[index].script_name = value.name;
   scriptList.value[index].script_id = value.id;
   scriptList.value[index].script_type = value.script_type;
@@ -568,6 +574,12 @@ const buildScriptGroupsForDiffFromUI = (): ScriptGroupData[] => {
         _uuid: script._uuid,
         hosts,
         index: sIndex,
+        // params:
+        //   script.parameters &&
+        //   typeof script.parameters === 'object' &&
+        //   Object.prototype.toString.call(script.parameters) !== '[object String]'
+        //     ? script.parameters
+        //     : {},
         params: script.parameters === '' ? {} : script.parameters || {},
         script_id: script.script_id,
         cloud_hosts: cloudHosts,
