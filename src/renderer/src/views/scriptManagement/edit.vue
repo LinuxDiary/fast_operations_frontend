@@ -74,6 +74,8 @@
           <anylysisScript
             v-if="scriptForm.form_str && scriptForm.cloud_params"
             :key="cloudParamsKeys"
+            :typeObj="TypeParser.parseType(scriptForm.form_str)"
+            v-model="scriptForm.cloud_params"
             style="width: 100%"
           />
         </el-form-item>
@@ -308,6 +310,7 @@ const formatData = async (find: any) => {
       });
       scriptForm.value.form_str = `{${cloudParams.toString()}}`;
       scriptForm.value.cloud_params = TypeParser.typeChange(TypeParser.parseType(scriptForm.value.form_str));
+      console.log(scriptForm.value.cloud_params);
     } else {
       // cloudFuncParams.value = []
     }
