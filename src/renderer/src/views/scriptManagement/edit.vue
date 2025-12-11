@@ -19,10 +19,19 @@
             </el-select> -->
         </el-form-item>
         <el-form-item label="云函数" prop="cloud_name" v-if="scriptForm.script_type === 'cloud_func'">
-          <el-select v-model="scriptForm.cloud_name" placeholder="请选择云函数" clearable style="width: 300px"
-            @change="handleCloudeFuncsChange">
-            <el-option v-for="item in cloudFuncsList" :key="item.key" :value="item.key"
-              :label="item.cloud_desc"></el-option>
+          <el-select
+            v-model="scriptForm.cloud_name"
+            placeholder="请选择云函数"
+            clearable
+            style="width: 300px"
+            @change="handleCloudeFuncsChange"
+          >
+            <el-option
+              v-for="item in cloudFuncsList"
+              :key="item.key"
+              :value="item.key"
+              :label="item.cloud_desc"
+            ></el-option>
           </el-select>
         </el-form-item>
         <!-- <el-form-item label="描述" prop="description">
@@ -62,9 +71,13 @@
 </el-form-item> -->
 
         <el-form-item label="云函数变量" prop="cloud_params" v-if="scriptForm.script_type === 'cloud_func'">
-          <anylysisScript v-if="scriptForm.form_str && scriptForm.cloud_params" :key="cloudParamsKeys"
-            :typeObj="TypeParser.parseType(scriptForm.form_str)" v-model="scriptForm.cloud_params"
-            style="width: 100%" />
+          <anylysisScript
+            v-if="scriptForm.form_str && scriptForm.cloud_params"
+            :key="cloudParamsKeys"
+            :typeObj="TypeParser.parseType(scriptForm.form_str)"
+            v-model="scriptForm.cloud_params"
+            style="width: 100%"
+          />
         </el-form-item>
 
         <el-form-item label="自定义字段" prop="env" v-else>
@@ -80,8 +93,12 @@
         </el-form-item>
         <el-form-item prop="scirpt">
           <div class="code-box">
-            <codeEdit v-model="scriptForm.cmd" ref="codeEditRef" :options="{ language: 'shell', fontSize: 14 }"
-              codeHeight="100%" />
+            <codeEdit
+              v-model="scriptForm.cmd"
+              ref="codeEditRef"
+              :options="{ language: 'shell', fontSize: 14 }"
+              codeHeight="100%"
+            />
           </div>
         </el-form-item>
       </el-col>
@@ -104,6 +121,7 @@ import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
 import TypeParser from '@/components/fast-form/utils/analysis';
 import { useRoute } from 'vue-router';
 import { windowCommunication } from '@renderer/utils/windowCommunication';
+import { useWindowManagerStore } from '@/stores/windowManager';
 const typeList = ['shell', 'javascript', 'ansible', 'cloud_func'];
 const isEdit = ref(false);
 const scriptForm = ref<any>({
@@ -221,6 +239,19 @@ const handleAddScriptConfirm = async () => {
       operation: isEdit.value ? 'update' : 'create',
       scriptId: formData.id,
     });
+    // 广播到所有已打开的项目/模板编辑窗口
+    try {
+      const wm = useWindowManagerStore();
+      const editWindows = wm.getHistoryByComponent('project-create');
+      for (const w of editWindows) {
+        windowCommunication.sendOperationComplete(w.windowId, 'script-save', true, {
+          operation: isEdit.value ? 'update' : 'create',
+          scriptId: formData.id,
+        });
+      }
+    } catch (e) {
+      // 忽略窗口管理器异常
+    }
     setTimeout(() => {
       if (window.electronAPI) {
         window.electronAPI.closeCurrentWindow();
@@ -246,7 +277,7 @@ const formatData = async (find: any) => {
     if (!scriptForm.value.parameters) {
       scriptForm.value.parameters = {};
     }
-    await Promise.all([getCloudBuildMachine(), getCloudBuilderList(), getCloudScriptMachine()]).then(() => { });
+    await Promise.all([getCloudBuildMachine(), getCloudBuilderList(), getCloudScriptMachine()]).then(() => {});
     if (find.cloud_params && Array.isArray(find.cloud_params)) {
       // 设置云函数参数列表
 

@@ -207,9 +207,29 @@ const initializeObjectDefault = () => {
     }
   } else {
     // 处理其他基础类型
-    // 注意：如果 model.value 有值但与类型不匹配，这里可能需要强制转换或重置
-    // 但为了保留用户输入，暂时只在 undefined/null 时初始化
-    if (model.value === undefined || model.value === null) {
+    const isPrimitiveType = [
+      'string',
+      'password',
+      'textarea',
+      'number',
+      'boolean',
+      'select',
+      'date',
+      'datetime',
+      'rate',
+      'slider',
+      'color',
+    ].includes(props.typeObj?.type);
+
+    // Check if model.value is an empty object which might happen when switching from other types or initialization
+    if (
+      model.value === undefined ||
+      model.value === null ||
+      (isPrimitiveType &&
+        typeof model.value === 'object' &&
+        !Array.isArray(model.value) &&
+        Object.keys(model.value).length === 0)
+    ) {
       model.value = typeChange(props.typeObj);
     }
   }
