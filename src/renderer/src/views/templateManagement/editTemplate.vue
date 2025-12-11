@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick, useTemplateRef, computed } from 'vue';
-import { getCloudFuncs, project, template } from '@/api';
+import { getCloudFuncs, project, template, script } from '@/api';
 import type { Param } from '@/types/indexApi';
 
 import ScriptDetail from '@/views/templateManagement/components/scriptDetail/index.vue';
@@ -424,11 +424,19 @@ onMounted(() => {
   // 初始化类型选项
   getCloudeFuncs();
   initData();
-  unsubscribeOperationComplete = windowCommunication.onOperationComplete((operation, success) => {
-    if (operation === 'project-save' && success && isProject.value) {
+  unsubscribeOperationComplete = windowCommunication.onOperationComplete((operation, success, data) => {
+    if (!success) return;
+    if (operation === 'project-save' && isProject.value) {
       const id = Number(formData.value?.id ?? (route.query.id as string));
       if (id) {
         getProjectDetail(id);
+      }
+      return;
+    }
+    if (operation === 'script-save') {
+      const sid = data?.scriptId as string | number | undefined;
+      if (sid !== undefined && sid !== null) {
+        refreshScriptEntity(sid);
       }
     }
   });
@@ -465,6 +473,55 @@ const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].script_type = value.script_type;
   scriptList.value[index].description = value.description;
   scriptList.value[index].tags = value.tags;
+};
+
+const refreshScriptEntity = async (sid: string | number): Promise<void> => {
+  try {
+    const res = await script.detail(String(sid));
+    const updated: API.ScriptInfo = res;
+    const newForm = String(updated.form_str || '');
+    const newDefaults = TypeParser.typeChange(TypeParser.parseType(newForm)) || {};
+
+    // 更新当前分组脚本列表中的匹配项
+    for (let i = 0; i < scriptList.value.length; i++) {
+      const item = scriptList.value[i];
+      if (String(item.script_id) === String(updated.id)) {
+        const mergedParams = Object.assign({}, newDefaults, item.parameters || {});
+        scriptList.value[i] = {
+          ...item,
+          script_name: updated.name || item.script_name,
+          form_str: newForm,
+          script_type: updated.script_type || item.script_type,
+          description: updated.description || item.description,
+          tags: updated.tags || item.tags,
+          parameters: mergedParams,
+        };
+      }
+    }
+
+    // 同步到分组数据结构
+    for (let g = 0; g < groupList.value.length; g++) {
+      const grp = groupList.value[g];
+      const scripts = (grp.scripts || []).map((s: any) => {
+        if (String(s.script_id) === String(updated.id)) {
+          const mergedParams = Object.assign({}, newDefaults, s.parameters || {});
+          return {
+            ...s,
+            script_name: updated.name || s.script_name,
+            form_str: newForm,
+            script_type: updated.script_type || s.script_type,
+            description: updated.description || s.description,
+            tags: updated.tags || s.tags,
+            parameters: mergedParams,
+          };
+        }
+        return s;
+      });
+      groupList.value[g] = { ...grp, scripts };
+    }
+  } catch (error) {
+    console.error('刷新脚本数据失败:', error);
+  }
 };
 const removeScript = (index: number) => {
   scriptList.value.splice(index, 1);

@@ -74,7 +74,6 @@
           <anylysisScript
             v-if="scriptForm.form_str && scriptForm.cloud_params"
             :key="cloudParamsKeys"
-            
             style="width: 100%"
           />
         </el-form-item>
@@ -120,6 +119,7 @@ import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
 import TypeParser from '@/components/fast-form/utils/analysis';
 import { useRoute } from 'vue-router';
 import { windowCommunication } from '@renderer/utils/windowCommunication';
+import { useWindowManagerStore } from '@/stores/windowManager';
 const typeList = ['shell', 'javascript', 'ansible', 'cloud_func'];
 const isEdit = ref(false);
 const scriptForm = ref<any>({
@@ -237,6 +237,19 @@ const handleAddScriptConfirm = async () => {
       operation: isEdit.value ? 'update' : 'create',
       scriptId: formData.id,
     });
+    // 广播到所有已打开的项目/模板编辑窗口
+    try {
+      const wm = useWindowManagerStore();
+      const editWindows = wm.getHistoryByComponent('project-create');
+      for (const w of editWindows) {
+        windowCommunication.sendOperationComplete(w.windowId, 'script-save', true, {
+          operation: isEdit.value ? 'update' : 'create',
+          scriptId: formData.id,
+        });
+      }
+    } catch (e) {
+      // 忽略窗口管理器异常
+    }
     setTimeout(() => {
       if (window.electronAPI) {
         window.electronAPI.closeCurrentWindow();
