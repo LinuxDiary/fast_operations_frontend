@@ -19,19 +19,10 @@
             </el-select> -->
         </el-form-item>
         <el-form-item label="云函数" prop="cloud_name" v-if="scriptForm.script_type === 'cloud_func'">
-          <el-select
-            v-model="scriptForm.cloud_name"
-            placeholder="请选择云函数"
-            clearable
-            style="width: 300px"
-            @change="handleCloudeFuncsChange"
-          >
-            <el-option
-              v-for="item in cloudFuncsList"
-              :key="item.key"
-              :value="item.key"
-              :label="item.cloud_desc"
-            ></el-option>
+          <el-select v-model="scriptForm.cloud_name" placeholder="请选择云函数" clearable style="width: 300px"
+            @change="handleCloudeFuncsChange">
+            <el-option v-for="item in cloudFuncsList" :key="item.key" :value="item.key"
+              :label="item.cloud_desc"></el-option>
           </el-select>
         </el-form-item>
         <!-- <el-form-item label="描述" prop="description">
@@ -71,12 +62,9 @@
 </el-form-item> -->
 
         <el-form-item label="云函数变量" prop="cloud_params" v-if="scriptForm.script_type === 'cloud_func'">
-          <anylysisScript
-            v-if="scriptForm.form_str && scriptForm.cloud_params"
-            :key="cloudParamsKeys"
-            
-            style="width: 100%"
-          />
+          <anylysisScript v-if="scriptForm.form_str && scriptForm.cloud_params" :key="cloudParamsKeys"
+            :typeObj="TypeParser.parseType(scriptForm.form_str)" v-model="scriptForm.cloud_params"
+            style="width: 100%" />
         </el-form-item>
 
         <el-form-item label="自定义字段" prop="env" v-else>
@@ -92,12 +80,8 @@
         </el-form-item>
         <el-form-item prop="scirpt">
           <div class="code-box">
-            <codeEdit
-              v-model="scriptForm.cmd"
-              ref="codeEditRef"
-              :options="{ language: 'shell', fontSize: 14 }"
-              codeHeight="100%"
-            />
+            <codeEdit v-model="scriptForm.cmd" ref="codeEditRef" :options="{ language: 'shell', fontSize: 14 }"
+              codeHeight="100%" />
           </div>
         </el-form-item>
       </el-col>
@@ -262,7 +246,7 @@ const formatData = async (find: any) => {
     if (!scriptForm.value.parameters) {
       scriptForm.value.parameters = {};
     }
-    await Promise.all([getCloudBuildMachine(), getCloudBuilderList(), getCloudScriptMachine()]).then(() => {});
+    await Promise.all([getCloudBuildMachine(), getCloudBuilderList(), getCloudScriptMachine()]).then(() => { });
     if (find.cloud_params && Array.isArray(find.cloud_params)) {
       // 设置云函数参数列表
 
@@ -295,6 +279,7 @@ const formatData = async (find: any) => {
       });
       scriptForm.value.form_str = `{${cloudParams.toString()}}`;
       scriptForm.value.cloud_params = TypeParser.typeChange(TypeParser.parseType(scriptForm.value.form_str));
+      console.log(scriptForm.value.cloud_params);
     } else {
       // cloudFuncParams.value = []
     }
