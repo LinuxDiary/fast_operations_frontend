@@ -76,6 +76,12 @@
               <el-form-item label="参数" v-if="script.form_str && script.form_str !== '{}'">
                 <!-- {{ script.parameters }} -->
                 <!-- {{ updateParameters(script.parameters, script.form_str) }} -->
+                <div class="param-action-buttons">
+                  <el-button type="primary" size="small" @click.stop="handleEditScript(script)" text>
+                    <el-icon color="#03bf8a" size="14" style="margin-right: 4px"> <Edit /> </el-icon
+                    ><span style="transform: translateY(1px)">编辑脚本</span></el-button
+                  >
+                </div>
 
                 <anylysisScript
                   :typeObj="TypeParser.parseType(script.form_str)"
@@ -104,6 +110,9 @@ import type { ComponentPublicInstance } from 'vue';
 import TypeParser from '@/components/fast-form/utils/analysis';
 import SelectScript from '@/components/selectScript/index.vue';
 import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue';
+import { Edit } from '@element-plus/icons-vue';
+import { useWindowManagerStore } from '@/stores/windowManager';
+import type { Param } from '@/types/indexApi';
 
 // import anylysisScript
 import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
@@ -239,6 +248,18 @@ const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].description = value.description;
   scriptList.value[index].tags = value.tags;
 };
+
+const windowManagerStore = useWindowManagerStore();
+const handleEditScript = async (item: Param.Script): Promise<void> => {
+  await windowManagerStore.openDetailWindow({
+    windowId: `script-edit-${item.script_id}`,
+    title: `编辑脚本 - ${item.name || ''}`,
+    component: 'script-edit',
+    params: {
+      id: item.script_id,
+    },
+  });
+};
 defineExpose({
   scrollToScript,
   focusField,
@@ -311,5 +332,11 @@ defineExpose({
 .field-highlight {
   background-color: #fff5f5;
   transition: background-color 0.8s ease;
+}
+.param-action-buttons {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
 }
 </style>
