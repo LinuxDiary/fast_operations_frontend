@@ -306,6 +306,12 @@ const formatData = async (find: any) => {
         if (param.type === 'boolean') {
           return `${param.key}:<{"type":"switch","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`;
         }
+        if (param.type === 'array<string>') {
+          return `${param.key}:array<string>`;
+        }
+        if (param.type === 'multiple_domains') {
+          return `${param.key}:array<{domain:string, domain_type:string, domain_ip:string}>`;
+        }
         return `${param.key}:<{"type":"${param.type}","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`;
       });
       scriptForm.value.form_str = `{${cloudParams.toString()}}`;
