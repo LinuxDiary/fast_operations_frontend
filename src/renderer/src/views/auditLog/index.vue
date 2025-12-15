@@ -189,7 +189,7 @@ const handleBatchDelete = async () => {
     ElMessage.success('批量删除成功');
     selectedIds.value = [];
     await handleSearch();
-  } catch (error) {
+  } catch {
     ElMessage.error('批量删除失败');
   } finally {
     batchDeleteLoading.value = false;

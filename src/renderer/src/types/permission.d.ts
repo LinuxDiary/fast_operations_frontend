@@ -152,3 +152,12 @@ export interface ACLTagItem {
   tag_type: string;
   tag: string;
 }
+
+export namespace Response {
+  export interface PermissionListResponse {
+    list: PermissionItem[];
+    total: number;
+    page: number;
+    pageSize: number;
+  }
+}

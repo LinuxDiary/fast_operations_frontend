@@ -86,9 +86,8 @@ import { formatDate } from '@/utils/date';
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { permissionApi } from '@/api/permission';
-import type { Param } from '@/types/permission';
+import type { Param, Response } from '@/types/permission';
 import type { PermissionItem } from '@/types/permission';
-import type { PermissionEditData } from '@/types/permission';
 import editPermission from './edit.vue';
 
 const queryForm = reactive<Param.GetPermissionListParam>({
@@ -105,7 +104,7 @@ const loading = ref<boolean>(false);
 const selectedPermissionIds = ref<number[]>([]);
 const batchDeleteLoading = ref<boolean>(false);
 
-const editPermissionRef: any = ref<{ open: (row?: PermissionEditData) => void }>();
+const editPermissionRef = ref();
 
 const buildQueryData = (): Param.GetPermissionListParam => {
   const q: Param.GetPermissionListParam = {};
@@ -124,7 +123,7 @@ const handleSearch = async (isResetting?: boolean) => {
   if (loading.value) return;
   loading.value = true;
   if (isResetting) queryForm.page = 1;
-  const res: any = await permissionApi.getPermissionList(buildQueryData());
+  const res: Response.PermissionListResponse = await permissionApi.getPermissionList(buildQueryData());
   tableData.value = res.list;
   total.value = res.total;
   loading.value = false;
@@ -138,11 +137,11 @@ const handleReset = () => {
 };
 
 const handleAdd = () => {
-  editPermissionRef.value.open();
+  editPermissionRef.value?.open();
 };
 
 const handleEdit = (row: PermissionItem) => {
-  editPermissionRef.value.open({
+  editPermissionRef.value?.open({
     permission_id: row.permission_id,
     permission_name: row.permission_name,
     permission_key: row.permission_key,
@@ -189,7 +188,7 @@ const handleBatchDelete = async () => {
     ElMessage.success('批量删除成功');
     selectedPermissionIds.value = [];
     await handleSearch();
-  } catch (error) {
+  } catch {
     ElMessage.error('批量删除失败');
   } finally {
     batchDeleteLoading.value = false;

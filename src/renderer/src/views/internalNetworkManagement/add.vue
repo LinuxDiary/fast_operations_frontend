@@ -124,7 +124,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 // import { Delete } from '@element-plus/icons-vue';
 import TagSelector from '@/components/TagSelector/index.vue';
@@ -134,6 +134,7 @@ import { recommendSubnets, recommendPrefix } from '@/utils/subnet';
 import { convertRegionsToOptions } from '@/utils/aws-regions';
 import { ec2instance } from '@renderer/api';
 import type { SubnetData, VpcItem } from '@/types/typeTeam/internal-network.d.ts';
+import type { Response } from '@/types/internal';
 
 const drawer = ref(false);
 const loading = ref(false);
@@ -146,6 +147,7 @@ const serverData = ref<SubnetData>({
   cidr_block: '',
   availability_zone: '',
   tags: [],
+  region: '',
 });
 const closeCallBack = () => {
   serverData.value.name = '';
@@ -234,7 +236,7 @@ const handleConfirm = async () => {
   }
 };
 // VPC列表数据
-const vpcList = ref<any[]>([]);
+const vpcList = ref<Response.vpsRes[]>([]);
 // VPC列表加载状态
 const vpcLoading = ref(false);
 // 获取VPC列表

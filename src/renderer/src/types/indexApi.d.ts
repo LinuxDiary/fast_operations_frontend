@@ -923,3 +923,24 @@ export interface CfRulesActionParameters {
   phases?: Array<'http_request_sbfm' | 'http_request_firewall_managed' | 'http_ratelimit'>;
   ruleset?: string;
 }
+export namespace Response {
+  interface AwsAccountExtraInfo {
+    region: string;
+    access_key_id: string;
+  }
+
+  interface AwsAccount {
+    id: number;
+    name: string;
+    type: string;
+    email: string;
+    tags: string[]; // 可按需要细化
+    extra_info: AwsAccountExtraInfo;
+  }
+  interface awsAccountsRecord {
+    list: AwsAccount[];
+    total: number;
+    page: number;
+    page_size: number;
+  }
+}

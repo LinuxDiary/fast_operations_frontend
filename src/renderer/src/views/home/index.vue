@@ -320,7 +320,7 @@ const formatTime = (timestamp: number) => {
 };
 
 // 导航到页面
-const navigateToPage = (item: RecentItem | ShortcutItem) => {
+const navigateToPage = (item: RecentItem) => {
   if ('source' in item && item.source === 'window') {
     openInNewWindow(item);
   } else {
@@ -329,7 +329,7 @@ const navigateToPage = (item: RecentItem | ShortcutItem) => {
 };
 
 // 在新窗口打开
-const openInNewWindow = async (item: RecentItem | ShortcutItem) => {
+const openInNewWindow = async (item: RecentItem) => {
   console.log('openInNewWindow', item);
 
   try {
