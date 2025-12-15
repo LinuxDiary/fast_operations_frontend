@@ -1,10 +1,11 @@
 import request from './request';
 export type * from './type';
-import type { Param } from '../types/permission';
+import type { Param, Response } from '../types/permission';
 // 权限管理
 export const permissionApi = {
   // 获取权限列表
-  getPermissionList: (data: Param.GetPermissionListParam) => request.post('/permission/list', data),
+  getPermissionList: (data: Param.GetPermissionListParam): Promise<Response.PermissionListResponse> =>
+    request.post('/permission/list', data),
   // 创建权限
   createPermission: (data: Param.CreatePermissionParam) => request.post('/permission/create', data),
   // 更新权限

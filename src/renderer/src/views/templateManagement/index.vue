@@ -99,11 +99,11 @@ import { ref, onMounted, reactive, computed, onUnmounted } from 'vue';
 import { importTemplate, cloneTemplate, template } from '@/api';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
-import { SourceType, useDownloadStore } from '@/stores/download';
+import { SourceType } from '@/stores/download';
 import { windowCommunication } from '@/utils/windowCommunication';
 import { useWindowManagerStore } from '@/stores/windowManager';
 
-const downloadStore = useDownloadStore(); // 下载管理
+// const downloadStore = useDownloadStore(); // 下载管理
 const windowManagerStore = useWindowManagerStore(); // 窗口管理
 const query = ref({
   page: 1,

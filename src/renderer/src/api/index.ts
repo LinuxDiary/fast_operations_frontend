@@ -1,5 +1,5 @@
 import request from './request';
-import type { Param } from '../types/indexApi';
+import type { Param, Response } from '../types/indexApi';
 export type * from './type';
 export { Statement, resourceSpace } from './internal';
 
@@ -56,21 +56,21 @@ export const importProject = (formData: FormData): Promise<any> => {
 //   return request.post(`/template/export/${data}`, {}, { responseType: 'blob', timeout: 10 * 1000 * 60 });
 // };
 
-export const getProjectList = (data: Param.getProjectListRequest): Promise<any> => {
-  return request.post('/project/list', data);
-};
-export const createProject = (data: Param.createProjectRequest): Promise<any> => {
-  return request.post('/project', data);
-};
-export const updateProject = (data: Param.updateProjectRequest): Promise<any> => {
-  return request.post(`/project/update/${data.id}`, data);
-};
-export const deleteProject = (data: string | number): Promise<any> => {
-  return request.post(`/project/delete/${data}`);
-};
-export const deleteProjectFile = (data: { id: string | number; path: string }): Promise<any> => {
-  return request.post(`/project/files/delete/${data.id}`, data);
-};
+// export const getProjectList = (data: Param.getProjectListRequest): Promise<any> => {
+//   return request.post('/project/list', data);
+// };
+// export const createProject = (data: Param.createProjectRequest): Promise<any> => {
+//   return request.post('/project', data);
+// };
+// export const updateProject = (data: Param.updateProjectRequest): Promise<any> => {
+//   return request.post(`/project/update/${data.id}`, data);
+// };
+// export const deleteProject = (data: string | number): Promise<any> => {
+//   return request.post(`/project/delete/${data}`);
+// };
+// export const deleteProjectFile = (data: { id: string | number; path: string }): Promise<any> => {
+//   return request.post(`/project/files/delete/${data.id}`, data);
+// };
 
 export const runProject = (data: { id: string | number; script_uuid?: string; group_uuid?: string }): Promise<any> => {
   return request.post(`/project/run/${data.id}`, data);
@@ -475,7 +475,7 @@ export const task = {
 };
 
 export const account = {
-  getList: (data?: Param.accountGetListReq): Promise<any> => {
+  getList: (data?: Param.accountGetListReq): Promise<Response.awsAccountsRecord> => {
     return request.post('/account/list', data);
   },
   create: (data: Param.accountCreateReq): Promise<any> => {

@@ -129,7 +129,7 @@
 import { ref, onMounted, reactive, computed, onUnmounted, useTemplateRef } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 // import PrrojectDetail from './detail.vue';
-import { cloneProject, deleteProject, getProjectList, importProject } from '@/api';
+import { project, cloneProject, deleteProject, importProject } from '@/api';
 import { useClipboard } from '@vueuse/core';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import { SourceType } from '@/stores/download';
@@ -223,7 +223,7 @@ const handleOpenDetail = async (row: any) => {
 };
 const getList = async () => {
   tableLoading.value = true;
-  await getProjectList({ ...query.value, ...searchForm }).then(res => {
+  await project.getList({ ...query.value, ...searchForm }).then(res => {
     clientConfigDate.value = res.data;
     total.value = res.total;
   });
@@ -270,7 +270,7 @@ const updateClientConfigHandler = (row: any) => {
 };
 
 const handleDelete = async (key: string) => {
-  await deleteProject(key);
+  await project.delete(key);
   ElMessage.success('删除成功');
   getData();
 };
@@ -313,7 +313,7 @@ const handleBatchDelete = () => {
     .then(async () => {
       try {
         // 使用Promise.all并发删除多个项目
-        await Promise.all(selectedIds.value.map(id => deleteProject(id)));
+        await Promise.all(selectedIds.value.map(id => project.delete(id)));
         ElMessage.success(`成功删除 ${selectedIds.value.length} 个项目`);
         // 清空选择
         selectedIds.value = [];

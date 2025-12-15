@@ -704,17 +704,17 @@ const tryParseJson = (s: unknown): unknown => {
     return str;
   }
 };
-const buildEditorModel = (
-  keyList: ReadonlyArray<{ label: string; oldValue: string | number | boolean; newValue: string | number | boolean }>,
-  side: 'old' | 'new'
-): Record<string, { type: 'constant'; content: unknown; description?: string }> => {
-  const out: Record<string, { type: 'constant'; content: unknown; description?: string }> = {};
-  for (const k of keyList) {
-    const content = side === 'old' ? tryParseJson(k.oldValue) : tryParseJson(k.newValue);
-    out[k.label] = { type: 'constant', content };
-  }
-  return out;
-};
+// const buildEditorModel = (
+//   keyList: ReadonlyArray<{ label: string; oldValue: string | number | boolean; newValue: string | number | boolean }>,
+//   side: 'old' | 'new'
+// ): Record<string, { type: 'constant'; content: unknown; description?: string }> => {
+//   const out: Record<string, { type: 'constant'; content: unknown; description?: string }> = {};
+//   for (const k of keyList) {
+//     const content = side === 'old' ? tryParseJson(k.oldValue) : tryParseJson(k.newValue);
+//     out[k.label] = { type: 'constant', content };
+//   }
+//   return out;
+// };
 
 const buildConfigParamEditorModel = (param: KeyDiffItem, side: 'old' | 'new'): Record<string, unknown> => {
   const val = side === 'old' ? param.oldValue : param.newValue;

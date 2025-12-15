@@ -31,6 +31,7 @@ export interface SubnetData {
   cidr_block: string;
   availability_zone: string;
   tags: Tag[];
+  region: string;
 }
 
 // 创建VPC数据接口
@@ -55,5 +56,5 @@ export interface SubnetQueryParams {
   page?: number;
   page_size?: number;
   region?: string;
-  keyword?: string;
+  // keyword?: string;
 }

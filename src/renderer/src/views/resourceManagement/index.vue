@@ -74,7 +74,7 @@
 
     <div class="masonry_img_list">
       <div class="resource_list_box" @dragover.prevent>
-        <div class="resource_list_box_item" v-for="item in imgList?.datalist" :key="item">
+        <div class="resource_list_box_item" v-for="item in imgList?.datalist" :key="item.rs_id">
           <el-card
             class="resource_card"
             shadow="hover"
@@ -1443,7 +1443,7 @@ onUnmounted(() => {
 });
 
 // 接收项目选择弹窗同步完成事件，仅关闭弹窗并刷新当前页面
-const handleSyncFromPicker = (_path: string): void => {
+const handleSyncFromPicker = (): void => {
   // showProjectPicker.value = false;
   getMaterialList(true);
 };
