@@ -830,16 +830,13 @@ const handleDown = async (row: API.ResourceInfo): Promise<void> => {
     const userStore = useUserStore();
     const token = userStore.getToken();
 
-    // 使用fetch API以支持进度监听
-    const response = await fetch(`${routeInterceptor.getBaseURL()}/resource-spaces/download/${row.rs_id}`, {
-      method: 'POST',
+    // 使用 GET 直接下载原始文件，避免服务端额外打包导致体积增大
+    const response = await fetch(`${routeInterceptor.getBaseURL()}/resource/${row.rs_id}`, {
+      method: 'GET',
       headers: {
-        Accept: 'application/zip,application/x-pem-file,image/*',
-        'Content-Type': 'application/json',
-        'Content-Disposition': 'attachment',
+        Accept: 'application/octet-stream',
         Authorization: token,
       },
-      body: JSON.stringify({}),
     });
 
     if (!response.ok) {
@@ -847,7 +844,7 @@ const handleDown = async (row: API.ResourceInfo): Promise<void> => {
     }
 
     const contentLength = response.headers.get('content-length');
-    const total = row.rs_size || (contentLength ? parseInt(contentLength, 10) : 0);
+    const total = contentLength ? parseInt(contentLength, 10) : row.rs_size || 0;
     downloadProgress.value[row.rs_id].total = total;
 
     const reader = response.body?.getReader();
@@ -895,7 +892,9 @@ const handleDown = async (row: API.ResourceInfo): Promise<void> => {
     }
 
     // 创建blob并下载
-    const blob = new Blob([result]);
+    const blob = new Blob([result], {
+      type: response.headers.get('content-type') || 'application/octet-stream',
+    });
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;

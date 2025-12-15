@@ -969,46 +969,54 @@ const resetServerConfig = async () => {
 };
 
 // 组件挂载时初始化
-onMounted(async () => {
+onMounted(() => {
   loadDefaultScript();
 
   // 设置默认应用文件路径（如果store中没有配置）
-  if (window.electronAPI) {
-    try {
-      const defaultAppPath = await window.electronAPI.getDefaultAppPath();
-      if (defaultAppPath) {
-        serverConfigStore.updateConfig({ appFile: defaultAppPath });
+  const initDefaultPath = async () => {
+    if (window.electronAPI) {
+      try {
+        const defaultAppPath = await window.electronAPI.getDefaultAppPath();
+        if (defaultAppPath) {
+          serverConfigStore.updateConfig({ appFile: defaultAppPath });
+        }
+      } catch (error) {
+        console.error('获取默认应用路径失败:', error);
       }
-    } catch (error) {
-      console.error('获取默认应用路径失败:', error);
     }
-  }
+  };
 
   // 打开页面时下载最新应用包，并替换本地 dist.zip
-  try {
-    if (window.electronAPI && window.electronAPI.downloadAppPackage) {
-      addLog('正在下载最新应用程序包...', 'info');
-      // 使用默认下载地址
-      const res = await window.electronAPI.downloadAppPackage();
-      if (res?.success) {
-        addLog('应用程序包下载完成，已替换默认包', 'success');
-        const latestPath = await window.electronAPI.getDefaultAppPath();
-        if (activeTab.value === 'log') {
-          setTimeout(() => {
-            activeTab.value = 'script';
-          }, 1000);
+  const autoDownloadPackage = async () => {
+    try {
+      if (window.electronAPI && window.electronAPI.downloadAppPackage) {
+        addLog('正在下载最新应用程序包...', 'info');
+        // 使用默认下载地址
+        const res = await window.electronAPI.downloadAppPackage();
+        if (res?.success) {
+          addLog('应用程序包下载完成，已替换默认包', 'success');
+          const latestPath = await window.electronAPI.getDefaultAppPath();
+          if (activeTab.value === 'log') {
+            setTimeout(() => {
+              activeTab.value = 'script';
+            }, 1000);
+          }
+          if (latestPath) {
+            serverConfigStore.updateConfig({ appFile: latestPath });
+          }
+        } else {
+          addLog(`应用程序包下载失败: ${res?.error || '未知错误'}`, 'error');
         }
-        if (latestPath) {
-          serverConfigStore.updateConfig({ appFile: latestPath });
-        }
-      } else {
-        addLog(`应用程序包下载失败: ${res?.error || '未知错误'}`, 'error');
       }
+    } catch (error) {
+      console.error('下载应用程序包失败:', error);
+      addLog('下载应用程序包失败', 'error');
     }
-  } catch (error) {
-    console.error('下载应用程序包失败:', error);
-    addLog('下载应用程序包失败', 'error');
-  }
+  };
+
+  // 并行执行初始化任务
+  initDefaultPath();
+  autoDownloadPackage();
 });
 // 监听配置变化并自动保存（排除密码字段）
 watch(

@@ -38,10 +38,7 @@
         <div class="option-main">
           <continue class="script-warp">
             <div class="script-name">
-              <span class="option-name"
-                >{{ item.name }}
-
-              </span>
+              <span class="option-name">{{ item.name }} </span>
               <el-tooltip effect="light" placement="top">
                 <template #content>
                   <div v-for="tag in item.tags" :key="tag">
@@ -119,7 +116,7 @@ const value = defineModel<string>({
 const scriptStore = useScriptStore();
 const windowManagerStore = useWindowManagerStore();
 const localSearchKeyword = ref('');
-const REFRESH_INTERVAL = 5 * 1000; // 5秒刷新间隔
+// const REFRESH_INTERVAL = 5 * 1000; // 5秒刷新间隔
 
 // 处理搜索输入
 const handleSearchInput = () => {
@@ -134,15 +131,16 @@ const handleSearchClick = () => {
 const handleVisibleChange = async (visible: boolean) => {
   if (visible) {
     // 每次都检查时间间隔，决定是读取本地数据还是从接口获取
-    const now = Date.now();
-    const timeDiff = now - scriptStore.lastRequestTime;
-    const shouldRefresh = timeDiff > REFRESH_INTERVAL;
-    if (shouldRefresh) {
-      await scriptStore.refreshData();
-      scriptStore.lastRequestTime = now;
-    } else {
-      await scriptStore.initializeData();
-    }
+    // const now = Date.now();
+    // const timeDiff = now - scriptStore.lastRequestTime;
+    // const shouldRefresh = timeDiff > REFRESH_INTERVAL;
+    // if (shouldRefresh) {
+    //   await scriptStore.refreshData();
+    //   scriptStore.lastRequestTime = now;
+    // } else {
+    //   await scriptStore.initializeData();
+    // }
+    await scriptStore.initializeData();
   }
 };
 
@@ -184,21 +182,22 @@ const handleRefresh = async () => {
 
 // 组件挂载时初始化数据
 onMounted(async () => {
-  const now = Date.now();
-  const timeDiff = now - scriptStore.lastRequestTime;
-  const shouldRefresh = timeDiff > REFRESH_INTERVAL;
+  // const now = Date.now();
+  // const timeDiff = now - scriptStore.lastRequestTime;
+  // const shouldRefresh = timeDiff > REFRESH_INTERVAL;
 
-  if (shouldRefresh) {
-    await scriptStore.refreshData();
-    scriptStore.lastRequestTime = now;
-  } else {
-    await scriptStore.initializeData();
-    // 如果是第一次初始化且lastRequestTime为0，也要更新时间戳
-    if (scriptStore.lastRequestTime === 0) {
-      scriptStore.lastRequestTime = now;
-    }
-  }
-  
+  // if (shouldRefresh) {
+  //   await scriptStore.refreshData();
+  //   scriptStore.lastRequestTime = now;
+  // } else {
+  //   await scriptStore.initializeData();
+  //   // 如果是第一次初始化且lastRequestTime为0，也要更新时间戳
+  //   if (scriptStore.lastRequestTime === 0) {
+  //     scriptStore.lastRequestTime = now;
+  //   }
+  // }
+  await scriptStore.initializeData();
+
   // 如果组件初始化时已有选中值，将其移到顶部
   if (value.value) {
     scriptStore.moveSelectedToTop(value.value);
@@ -257,8 +256,8 @@ onMounted(async () => {
       display: flex;
       align-items: center;
       margin: 2px 0;
-      .el-tag{
-        margin:0 0 0 4px;
+      .el-tag {
+        margin: 0 0 0 4px;
       }
     }
   }
