@@ -25,12 +25,7 @@
             <el-option label="颜色选择" value="color" />
             <el-option label="对象" value="object" />
             <el-option label="表单" value="form" />
-            <el-option
-              v-for="opt in customTypeOptions"
-              :key="opt.value"
-              :label="opt.label"
-              :value="opt.value"
-            />
+            <el-option v-for="opt in customTypeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
         </div>
         <div class="config-item">
@@ -52,7 +47,7 @@
       <h4 class="section-title">默认值</h4>
       <div class="config-item full-width">
         <template v-if="params.type === 'switch'">
-          <el-switch v-model="params.default"  active-value="true" inactive-value="false" />
+          <el-switch v-model="params.default" active-value="true" inactive-value="false" />
         </template>
         <template v-else-if="params.type === 'number'">
           <el-input-number v-model="params.default" style="width: 100%" />
@@ -238,9 +233,7 @@ const fastFormRegistry = inject<FastFormRegistry>(FAST_FORM_REGISTRY_KEY, {
   types: [] as ReadonlyArray<FastFormCustomType>,
 });
 
-const customTypeOptions = computed(() =>
-  fastFormRegistry.types.map(t => ({ label: t.name, value: t.key }))
-);
+const customTypeOptions = computed(() => fastFormRegistry.types.map(t => ({ label: t.name, value: t.key })));
 
 const predefineColors = computed({
   get: () => {

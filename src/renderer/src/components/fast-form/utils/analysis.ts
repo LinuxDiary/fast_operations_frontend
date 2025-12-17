@@ -140,6 +140,7 @@ type Type = {
 class TypeParser {
   parseType(typeStr: string): Type {
     typeStr = typeStr.trim();
+    console.log('TypeParser parseType', typeStr);
 
     // 检测是否为JSON数组格式的表单字段配置
     if (typeStr.startsWith('[') && typeStr.endsWith(']')) {
@@ -247,7 +248,7 @@ class TypeParser {
     }
   };
   parseFields(fieldsStr: string): { key: string; type: Type }[] {
-    // console.log("Parsing fields: ", fieldsStr);  // Debug output
+    console.log('TypeParser parseFields: ', fieldsStr); // Debug output
     const fields: { key: string; type: Type }[] = [];
     let braceLevel = 0,
       angleLevel = 0; // 分别跟踪大括号和尖括号的层数
