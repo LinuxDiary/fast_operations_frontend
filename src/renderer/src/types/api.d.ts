@@ -366,4 +366,10 @@ declare namespace API {
     rainbondInit?: boolean;
     rustFsInit?: boolean;
   }
+
+  interface RouteAuthArtifacts {
+    openObserveAuthToken: string;
+    rainbondToken: string;
+    userInfo: string;
+  }
 }

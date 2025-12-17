@@ -23,6 +23,8 @@ export interface ScriptData {
   script_entity: ScriptEntity;
   hosts_name?: ReadonlyArray<string>;
   cloud_hosts_name?: ReadonlyArray<string>;
+  name?: string;
+  remark?: string;
 }
 
 export interface ScriptGroupData {
@@ -44,6 +46,7 @@ export interface ConfigParamItem {
   param_type?: string;
   security_level?: string;
   sort?: number;
+  form_str?: string;
 }
 
 export type ProjectParamsArray = ReadonlyArray<ConfigParamItem>;
@@ -61,6 +64,7 @@ export interface ProjectDiffData {
   params?: ProjectParamsArray;
   hosts?: ReadonlyArray<number>;
   cloud_hosts?: ReadonlyArray<number>;
+  users?: ReadonlyArray<number>;
   script_groups: ReadonlyArray<ScriptGroupData>;
   form_str?: string;
   description?: string;
@@ -127,6 +131,10 @@ export interface KeyDiffItem {
   label: string;
   oldValue: string | number | boolean;
   newValue: string | number | boolean;
+  formStr?: string;
+  description?: string;
+  oldDescription?: string;
+  newDescription?: string;
 }
 
 export interface EditChangeItem {

@@ -71,7 +71,17 @@
               <el-tag v-if="item.status" size="small" :type="getStatusTagType(item.status)" class="host-status">
                 {{ getStatusText(item.status) }}
               </el-tag>
-              <span class="host-desc">{{ item.instance.PublicIpAddress || '-' }}</span>
+              <el-tag
+                v-if="getHostIp(item)"
+                size="small"
+                type="primary"
+                class="host-ip-tag"
+                @click.stop="copyIp(getHostIp(item))"
+                title="点击复制IP"
+              >
+                {{ getHostIp(item) }}
+              </el-tag>
+              <span v-else class="host-desc">-</span>
             </div>
           </div>
         </div>
@@ -111,6 +121,7 @@ import { ec2instance } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
 import TagSelector from '@/components/TagSelector/index.vue';
+import { copyToClipboard } from '@/utils';
 
 interface CloudHostItem {
   instance_id: string;
@@ -302,6 +313,19 @@ defineExpose({
   refresh: handleRefresh,
   getCloudHostList,
 });
+
+const getHostIp = (item: CloudHostItem): string => {
+  const inst = (item.instance as Record<string, unknown> | undefined) || undefined;
+  const pub = (inst?.PublicIpAddress as string | undefined) ?? item.public_ip;
+  const pri = (inst?.PrivateIpAddress as string | undefined) ?? item.private_ip;
+  const ip = (item as Record<string, unknown>).ip as string | undefined;
+  return pub || pri || ip || '';
+};
+
+const copyIp = (ip: string) => {
+  if (!ip) return;
+  void copyToClipboard(ip);
+};
 </script>
 
 <style scoped lang="scss">
@@ -336,7 +360,7 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 4px;
+  // margin-bottom: 4px;
 
   .host-wrap {
     width: 100%;
@@ -370,6 +394,10 @@ defineExpose({
       .host-desc {
         font-size: 12px;
         color: #666;
+      }
+      .host-ip-tag {
+        cursor: pointer;
+        margin-top: 5px;
       }
     }
   }

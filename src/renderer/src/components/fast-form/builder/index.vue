@@ -41,8 +41,9 @@
               :disabled="props.disabled"
               :key="analysisKey"
               :builderMode="true"
-              :showActions="true"
-              :fieldIndex="0"
+              :showActions="false"
+              :fieldIndex="-1"
+              :params="params"
               @edit="editField"
               @delete="deleteField"
             />
@@ -92,14 +93,19 @@ import AnalysisComponent from '../renderer/analysis/index.vue';
 interface Props {
   modelValue?: string;
   disabled?: boolean;
+  params?: any[];
+  content?: any;
 }
 
 interface Emits {
   'update:modelValue': [value: string];
+  'update:content': [value: any];
+  change;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   disabled: false,
+  content: () => ({}),
 });
 const emit = defineEmits<Emits>();
 
@@ -206,15 +212,33 @@ watch(
     try {
       if (editMode.value === 'visual') {
         parsedTypeObj.value = TypeParser.parseType(newValue);
-        formData.value = TypeParser.typeChange(parsedTypeObj.value);
+        // formData.value = TypeParser.typeChange(parsedTypeObj.value);
         analysisKey.value++;
       }
     } catch (error) {
       console.error('解析配置失败:', error);
       parsedTypeObj.value = {};
-      formData.value = {};
+      // formData.value = {};
     }
   }
+);
+
+watch(
+  () => props.content,
+  newVal => {
+    if (newVal && JSON.stringify(newVal) !== JSON.stringify(formData.value)) {
+      formData.value = newVal;
+    }
+  },
+  { deep: true, immediate: true }
+);
+
+watch(
+  formData,
+  newVal => {
+    emit('update:content', newVal);
+  },
+  { deep: true }
 );
 
 // 判断是否显示空状态
@@ -313,6 +337,7 @@ watch(configString, newValue => {
   console.log('configString changed:', newValue, 'isInternalUpdate:', isInternalUpdate, 'model.value:', model.value);
   if (newValue !== model.value) {
     console.log('updating model.value to:', newValue);
+    emit('change');
     // 直接更新model.value，让computed的set方法处理emit逻辑
     const oldIsInternalUpdate = isInternalUpdate;
     isInternalUpdate = false;
@@ -527,7 +552,7 @@ const openPreview = () => {
   font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
   font-size: 13px;
   line-height: 1.5;
-  resize: none;
+  // resize: none;
   height: 100%;
 }
 

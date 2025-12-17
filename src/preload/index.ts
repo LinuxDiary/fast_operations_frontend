@@ -75,6 +75,16 @@ try {
     // 打开外部链接
     openExternal: url => ipcRenderer.invoke('open-external', url),
 
+    // 设置 Cookie
+    setCookie: (cookie: CookieParams) => ipcRenderer.invoke('set-cookie', cookie),
+
+    // 远程页面 LocalStorage 预置
+    seedLocalStorage: (params: SeedLocalStorageParams) => ipcRenderer.invoke('seed-localstorage', params),
+
+    // 在嵌入的 iframe 中预置 LocalStorage（第三方分区）
+    seedLocalStorageInEmbeddedFrame: (params: SeedLocalStorageParams & { timeoutMs?: number }) =>
+      ipcRenderer.invoke('seed-localstorage-in-embedded-frame', params),
+
     // 打开初始化窗口
     openInitializationWindow: () => ipcRenderer.invoke('open-initialization-window'),
 

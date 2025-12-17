@@ -71,7 +71,16 @@
               <el-tag v-if="item.status" size="small" :type="getStatusTagType(item.status)" class="host-status">
                 {{ item.status }}
               </el-tag>
-              <span v-if="item.ip" class="host-desc">{{ item.ip }}</span>
+              <el-tag
+                v-if="item.ip"
+                size="small"
+                type="primary"
+                class="host-ip-tag"
+                @click.stop="copyIp(item.ip)"
+                title="点击复制IP"
+              >
+                {{ item.ip }}
+              </el-tag>
               <span v-if="item.region" class="host-desc">{{ item.region }}</span>
             </div>
           </div>
@@ -112,6 +121,7 @@ import { host } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
 import type { Param } from '@/types/indexApi';
+import { copyToClipboard } from '@/utils';
 
 interface HostItem {
   id: string;
@@ -282,6 +292,10 @@ defineExpose({
   refresh: handleRefresh,
   getHostList,
 });
+const copyIp = (ip: string) => {
+  if (!ip) return;
+  void copyToClipboard(ip);
+};
 </script>
 
 <style scoped lang="scss">
@@ -316,7 +330,7 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 4px;
+  // margin-bottom: 4px;
 
   .host-wrap {
     width: 100%;
@@ -350,6 +364,10 @@ defineExpose({
       .host-desc {
         font-size: 12px;
         color: #666;
+      }
+      .host-ip-tag {
+        cursor: pointer;
+        margin-top: 5px;
       }
     }
   }

@@ -46,7 +46,7 @@
             <div class="menu-item">
               <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
               <div class="menu-item-tools">
-                <hostCheckBox
+                <!-- <hostCheckBox
                   v-if="isProject"
                   :hosts="hosts"
                   displayMode
@@ -54,7 +54,7 @@
                   v-model:checkedHosts="item.hosts"
                   v-model:checkedCloudHosts="item.cloudHosts"
                   @modeClick="handleEditAction(item, index)"
-                />
+                /> -->
                 <el-icon
                   class="menu-item-tools-delete"
                   color="#ff0505"
@@ -117,19 +117,19 @@
       <el-form-item label="名称" prop="name">
         <el-input v-model="actionForm.name" placeholder="请输入" clearable style="width: 20rem" />
       </el-form-item>
-      <el-form-item label="运行环境" prop="run_env" v-if="isProject">
+      <!-- <el-form-item label="运行环境" prop="run_env" v-if="isProject">
         <el-radio-group v-model="actionForm.run_env">
           <el-radio :label="1">本地执行</el-radio>
           <el-radio :label="2">线上执行</el-radio>
         </el-radio-group>
-      </el-form-item>
-      <hostCheckBox
+      </el-form-item> -->
+      <!-- <hostCheckBox
         v-if="actionForm.run_env == 2"
         :hosts="hosts"
         :cloudHosts="cloudHosts"
         v-model:checkedHosts="actionForm.hosts"
         v-model:checkedCloudHosts="actionForm.cloudHosts"
-      />
+      /> -->
       <!-- <el-form-item label="服务器" prop="hosts">
         <selectHost v-model="actionForm.hosts" placeholder="请选择服务器" style="width: 20rem;" />
       </el-form-item> -->

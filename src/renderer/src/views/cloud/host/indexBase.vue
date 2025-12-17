@@ -755,7 +755,9 @@ const handleRefreshClick = async (row: any) => {
     row.loading = true;
     const res = await ec2instance.instanceDetail({ instanceId: row.instance_id });
     ElMessage.success('刷新成功');
-    row.instance = res;
+    if (res && typeof res === 'object' && Object.keys(res).length > 0) {
+      row.instance = res;
+    }
     // getData();
   } catch {
     console.error('刷新主机详情失败');

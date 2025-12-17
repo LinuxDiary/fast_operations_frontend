@@ -76,7 +76,7 @@
         </div>
 
         <!-- 服务器选择 -->
-        <div class="pair-row">
+        <!-- <div class="pair-row">
           <div class="cell left">
             <el-checkbox
               :disabled="!serverNodeLeft"
@@ -87,7 +87,7 @@
               <span class="label">
                 <b>服务器：</b>
                 <selectHost disabled :model-value="serverNodeLeftStr" placeholder="请选择服务器" style="width: 85%" />
-                <!-- {{ serverNodeLeft }} -->
+
               </span>
             </el-checkbox>
           </div>
@@ -101,13 +101,13 @@
               <span class="label"
                 ><b>服务器：</b>
                 <selectHost disabled :model-value="serverNodeRightStr" placeholder="请选择服务器" style="width: 85%" />
-                <!-- {{ serverNodeRight }} -->
+
               </span>
             </el-checkbox>
           </div>
-        </div>
+        </div> -->
         <!-- 云主机选择 -->
-        <div class="pair-row">
+        <!-- <div class="pair-row">
           <div class="cell left">
             <el-checkbox
               :disabled="!cloudHostNodeLeft"
@@ -123,7 +123,7 @@
                   placeholder="请选择云主机"
                   style="width: 85%"
                 />
-                <!-- {{ cloudHostNodeLeft }} -->
+
               </span>
             </el-checkbox>
           </div>
@@ -142,11 +142,11 @@
                   placeholder="请选择云主机"
                   style="width: 85%"
                 />
-                <!-- {{ cloudHostNodeRight }} -->
+
               </span>
             </el-checkbox>
           </div>
-        </div>
+        </div> -->
       </div>
       <div class="section-title section-tags" v-if="tagPairs.length > 0" @click="toggleSection('tags')">
         <el-icon class="collapse-arrow">
@@ -266,6 +266,7 @@
                 <DataEditor
                   @click.stop
                   displayModel
+                  :showFormConfig="false"
                   :model-value="formatConfigForSide(cfg, 'left')"
                   style="width: 100%"
                 />
@@ -278,7 +279,12 @@
                 @change="(val: boolean) => onToggleRight(cfg, val)"
                 class="config-checkbox"
               >
-                <DataEditor displayModel :model-value="formatConfigForSide(cfg, 'right')" style="width: 100%" />
+                <DataEditor
+                  displayModel
+                  :showFormConfig="false"
+                  :model-value="formatConfigForSide(cfg, 'right')"
+                  style="width: 100%"
+                />
               </el-checkbox>
             </div>
           </div>
@@ -840,11 +846,9 @@ const formatConfigForSide = (node: DiffNode, side: 'left' | 'right'): Record<str
     value = p.value as unknown;
   }
   return {
-    [p.label]: {
-      type: item?.param_type || 'constant',
-      content: value,
-      description: item?.description || '',
-    },
+    form_str: item?.form_str || '',
+    content: value,
+    description: item?.description || '',
   } as Record<string, unknown>;
 };
 

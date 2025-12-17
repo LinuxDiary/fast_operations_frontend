@@ -649,7 +649,9 @@ export namespace Param {
     newSize?: number;
     aws_account_id?: number;
     region?: string;
+    instanceId: string;
   }
+
   interface ec2instanceCreateByTemplateReq {
     template_id?: number;
     aws_account_id?: number;
@@ -680,6 +682,9 @@ export namespace Param {
     boot_task_id?: number;
     security_group_ids?: number[];
     subnet_id?: number;
+    key_id?: number;
+    account_id?: number;
+    region?: string;
   }
   interface hostTemplateUpdateReq extends hostTemplateCreateReq {
     id: string | number;
@@ -802,12 +807,13 @@ export namespace Param {
   // 设置项目自定义参数
   interface projectParam {
     param_key: string;
-    param_value?: string;
+    param_value?: unknown;
     param_group: string;
     description?: string;
     param_type?: string;
     security_level?: string;
     sort?: number;
+    form_str?: string;
   }
   interface setProjectParamsReq {
     project_id: number;
@@ -897,10 +903,44 @@ export namespace Param {
     }>;
     total: number;
   }
+
+  interface LoginResponse {
+    token: string;
+    user_id: number;
+    username: string;
+    cookies: {
+      auth_tokens: string;
+      token: string;
+    };
+    localStorage: {
+      userInfo: string;
+    };
+  }
 }
 
 // Cloudflare WAF 动作参数类型（全部可选）
 export interface CfRulesActionParameters {
   phases?: Array<'http_request_sbfm' | 'http_request_firewall_managed' | 'http_ratelimit'>;
   ruleset?: string;
+}
+export namespace Response {
+  interface AwsAccountExtraInfo {
+    region: string;
+    access_key_id: string;
+  }
+
+  interface AwsAccount {
+    id: number;
+    name: string;
+    type: string;
+    email: string;
+    tags: string[]; // 可按需要细化
+    extra_info: AwsAccountExtraInfo;
+  }
+  interface awsAccountsRecord {
+    list: AwsAccount[];
+    total: number;
+    page: number;
+    page_size: number;
+  }
 }

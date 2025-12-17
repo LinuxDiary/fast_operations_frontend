@@ -121,6 +121,7 @@ import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
 import TypeParser from '@/components/fast-form/utils/analysis';
 import { useRoute } from 'vue-router';
 import { windowCommunication } from '@renderer/utils/windowCommunication';
+import { useWindowManagerStore } from '@/stores/windowManager';
 const typeList = ['shell', 'javascript', 'ansible', 'cloud_func'];
 const isEdit = ref(false);
 const scriptForm = ref<any>({
@@ -238,6 +239,19 @@ const handleAddScriptConfirm = async () => {
       operation: isEdit.value ? 'update' : 'create',
       scriptId: formData.id,
     });
+    // 广播到所有已打开的项目/模板编辑窗口
+    try {
+      const wm = useWindowManagerStore();
+      const editWindows = wm.getHistoryByComponent('project-create');
+      for (const w of editWindows) {
+        windowCommunication.sendOperationComplete(w.windowId, 'script-save', true, {
+          operation: isEdit.value ? 'update' : 'create',
+          scriptId: formData.id,
+        });
+      }
+    } catch (e) {
+      // 忽略窗口管理器异常
+    }
     setTimeout(() => {
       if (window.electronAPI) {
         window.electronAPI.closeCurrentWindow();
@@ -292,10 +306,17 @@ const formatData = async (find: any) => {
         if (param.type === 'boolean') {
           return `${param.key}:<{"type":"switch","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`;
         }
+        if (param.type === 'array<string>') {
+          return `${param.key}:array<string>`;
+        }
+        if (param.type === 'multiple_domains') {
+          return `${param.key}:array<{domain:string, domain_type:string, domain_ip:string}>`;
+        }
         return `${param.key}:<{"type":"${param.type}","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`;
       });
       scriptForm.value.form_str = `{${cloudParams.toString()}}`;
       scriptForm.value.cloud_params = TypeParser.typeChange(TypeParser.parseType(scriptForm.value.form_str));
+      console.log(scriptForm.value.cloud_params);
     } else {
       // cloudFuncParams.value = []
     }

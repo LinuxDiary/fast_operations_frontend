@@ -35,7 +35,7 @@
               <el-form-item label="备注">
                 <el-input v-model="script.remark" clearable />
               </el-form-item>
-              <el-form-item label="运行环境" prop="run_env" v-if="isProject">
+              <!-- <el-form-item label="运行环境" prop="run_env" v-if="isProject">
                 <template #label>
                   <div class="label-box">
                     运行环境
@@ -52,18 +52,20 @@
                 <el-radio-group v-model="script.run_env">
                   <el-radio :label="1">本地执行/继承分组配置</el-radio>
                   <el-radio :label="2">线上执行</el-radio>
+                  <el-radio :label="3">绑定字段</el-radio>
                 </el-radio-group>
               </el-form-item>
               <hostCheckBox
                 :hosts="hosts"
-                v-if="script.run_env === 2"
+                v-if="script.run_env !== 1"
+                :dataBind="script.run_env === 3"
                 :cloudHosts="cloudHosts"
                 v-model:checkedHosts="script.hosts"
                 v-model:checkedCloudHosts="script.cloudHosts"
               />
               <el-form-item label="脚本类型" v-if="script.script_type">
                 {{ script.script_type }}
-              </el-form-item>
+              </el-form-item> -->
               <el-form-item label="标签" v-if="script.tags && script.tags.length > 0">
                 <el-tag v-for="tag in script.tags" :key="tag" style="margin-right: 8px">{{ tag }}</el-tag>
               </el-form-item>
@@ -74,11 +76,19 @@
               <el-form-item label="参数" v-if="script.form_str && script.form_str !== '{}'">
                 <!-- {{ script.parameters }} -->
                 <!-- {{ updateParameters(script.parameters, script.form_str) }} -->
+                <div class="param-action-buttons">
+                  <el-button type="primary" size="small" @click.stop="handleEditScript(script)" text>
+                    <el-icon color="#03bf8a" size="14" style="margin-right: 4px"> <Edit /> </el-icon
+                    ><span style="transform: translateY(1px)">编辑脚本</span></el-button
+                  >
+                </div>
 
                 <anylysisScript
                   :typeObj="TypeParser.parseType(script.form_str)"
                   v-model="script.parameters"
                   style="width: 100%"
+                  isBindVariable
+                  :fieldGroups="fieldGroups"
                 />
                 <!-- <div>
                   <el-button type="primary">保存并执行</el-button>
@@ -100,6 +110,9 @@ import type { ComponentPublicInstance } from 'vue';
 import TypeParser from '@/components/fast-form/utils/analysis';
 import SelectScript from '@/components/selectScript/index.vue';
 import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue';
+import { Edit } from '@element-plus/icons-vue';
+import { useWindowManagerStore } from '@/stores/windowManager';
+import type { Param } from '@/types/indexApi';
 
 // import anylysisScript
 import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
@@ -115,6 +128,10 @@ defineProps({
   isProject: {
     type: Boolean,
     default: false,
+  },
+  fieldGroups: {
+    type: [Object, Array],
+    default: () => ({}),
   },
 });
 const scriptList = defineModel<any>({
@@ -231,6 +248,18 @@ const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].description = value.description;
   scriptList.value[index].tags = value.tags;
 };
+
+const windowManagerStore = useWindowManagerStore();
+const handleEditScript = async (item: Param.Script): Promise<void> => {
+  await windowManagerStore.openDetailWindow({
+    windowId: `script-edit-${item.script_id}`,
+    title: `编辑脚本 - ${item.name || ''}`,
+    component: 'script-edit',
+    params: {
+      id: item.script_id,
+    },
+  });
+};
 defineExpose({
   scrollToScript,
   focusField,
@@ -303,5 +332,11 @@ defineExpose({
 .field-highlight {
   background-color: #fff5f5;
   transition: background-color 0.8s ease;
+}
+.param-action-buttons {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
 }
 </style>

@@ -1,7 +1,7 @@
 import request from './request';
 export type * from './type';
 import { useUserStore } from '@/stores/user';
-import type { Param } from '../types/internal';
+import type { Param, Response } from '../types/internal';
 // 内网管理
 export const internalNetwork = {
   // 获取vpc列表
@@ -9,7 +9,7 @@ export const internalNetwork = {
   //   return request.get(`/ec2instance/vpc/list/${aws_account_id}`);
   // },
   // 获取vpc列表
-  getVpcList: (aws_account_id: string, region: string): Promise<any> => {
+  getVpcList: (aws_account_id: string, region: string): Promise<Response.vpsRes[]> => {
     return request.post(`/aws-subnet/list-vpc/${aws_account_id}`, { region });
   },
   // 创建vpc
@@ -23,7 +23,7 @@ export const internalNetwork = {
   // getSubnetList: (aws_account_id: string): Promise<any> => {
   //   return request.get(`/ec2instance/subnets/list/${aws_account_id}`);
   // },
-  getSubnetList: (data?: Param.SubnetListRequest): Promise<any> => {
+  getSubnetList: (data?: Param.SubnetListRequest): Promise<Response.SubnetListResponse> => {
     return request.post(`/aws-subnet/list`, data);
   },
   // 创建子网

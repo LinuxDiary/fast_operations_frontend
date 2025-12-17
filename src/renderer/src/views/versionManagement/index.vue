@@ -73,7 +73,7 @@
 import { ref, onMounted } from 'vue';
 import editClient from './editClient.vue';
 
-import { getProjectList, host, version } from '@/api';
+import { project, version } from '@/api';
 import { ElMessageBox } from 'element-plus';
 
 const tableRef = ref();
@@ -95,7 +95,7 @@ const getData = () => {
 };
 const configList = ref<any>([]);
 const getConfigData = async () => {
-  const res = await getProjectList({ page: 1, size: 999 });
+  const res = await project.getList({ page: 1, size: 999 });
   configList.value = res.data;
 };
 const getList = async () => {

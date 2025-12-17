@@ -3,7 +3,7 @@ export namespace Param {
     aws_account_id?: string;
     page?: number;
     page_size?: number;
-    active?: boolean;
+    active?: boolean | string;
     region?: string;
     name?: string;
     tags?: string[];
@@ -135,4 +135,58 @@ export namespace Param {
     | { type: 'progress'; data: SyncResourceSpaceProgress }
     | { type: 'complete'; data: boolean }
     | { type: 'error'; data: { message?: string } };
+}
+
+export namespace Response {
+  interface vpsRes {
+    cidr_block: string;
+    id: string;
+  }
+  interface Subnet {
+    State: string;
+    VpcId: string;
+    OwnerId: string;
+    SubnetId: string;
+    CidrBlock: string;
+    SubnetArn: string;
+    Ipv6Native: boolean;
+    EnableDns64: boolean;
+    DefaultForAz: boolean;
+    AvailabilityZone: string;
+    AvailabilityZoneId: string;
+    MapPublicIpOnLaunch: boolean;
+    AvailableIpAddressCount: number;
+    BlockPublicAccessStates: {
+      InternetGatewayBlockMode: string;
+    };
+    MapCustomerOwnedIpOnLaunch: boolean;
+    AssignIpv6AddressOnCreation: boolean;
+    Ipv6CidrBlockAssociationSet: unknown[]; // 如果后面有明确结构可以再细化
+    PrivateDnsNameOptionsOnLaunch: {
+      HostnameType: string;
+      EnableResourceNameDnsARecord: boolean;
+      EnableResourceNameDnsAAAARecord: boolean;
+    };
+  }
+  interface AwsSubnetRecord {
+    create_time: string;
+    update_time: string;
+    id: number;
+    name: string;
+    aws_account_id: number;
+    subnet_id: string;
+    vpc_id: string;
+    subnet: Subnet;
+    tags: string[];
+    active: boolean;
+    region: string;
+    account_name: string;
+    instance_count: number;
+  }
+  interface SubnetListResponse {
+    list: AwsSubnetRecord[];
+    total: number;
+    page: number;
+    page_size: number;
+  }
 }

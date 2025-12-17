@@ -31,7 +31,7 @@
             <!-- 编辑状态：显示输入框和确认/取消按钮 -->
             <div v-else class="group-name-edit">
               <el-input
-                v-model="group.name"
+                v-model="group.tempName"
                 placeholder="请输入分组名"
                 class="group-name-input"
                 @keyup.enter="handleConfirmGroupNameChange(index)"
@@ -73,7 +73,7 @@
 </template>
 <script setup lang="ts">
 import DataEditor from '@/components/DataEditor/index.vue';
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
 import { ArrowDown, ArrowRight, Edit, Delete, DocumentCopy } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
@@ -131,13 +131,12 @@ const handleEditGroupName = (index: number) => {
 // 确认保存分组名修改
 const handleConfirmGroupNameChange = (index: number) => {
   const group = fieldGroups.value[index];
-  // 如果名称为空，恢复原名称
-  if (!group.name || !group.name.trim()) {
-    group.name = group.tempName || '';
-  }
 
-  // 执行名称变化处理逻辑
-  handleGroupNameChange(index);
+  if (group.tempName && group.tempName.trim()) {
+    group.name = group.tempName;
+    // 执行名称变化处理逻辑
+    handleGroupNameChange(index);
+  }
 
   // 退出编辑状态
   group.isEditing = false;
@@ -147,8 +146,6 @@ const handleConfirmGroupNameChange = (index: number) => {
 // 取消编辑分组名
 const handleCancelGroupNameChange = (index: number) => {
   const group = fieldGroups.value[index];
-  // 恢复原名称
-  group.name = group.tempName || group.name;
   // 退出编辑状态
   group.isEditing = false;
   delete group.tempName;
@@ -243,73 +240,46 @@ const handleGroupNameChange = (index: number) => {
   }
 };
 
-// 将后端格式转换为页面格式（兼容旧版对象与新版数组）
+// 将后端格式转换为页面格式
 const convertToPageFormat = (backendConfig: any) => {
-  const groupOrderMap = new Map<string, number>();
-  const groupFieldsMap = new Map<string, Record<string, any>>();
+  const pageConfig: Record<string, any> = {};
 
   // 新版：数组格式 [{ param_key, param_value, param_group, description, param_type, sort, security_level }]
   if (Array.isArray(backendConfig)) {
-    backendConfig.forEach((item: any) => {
+    // 按 sort 排序
+    const sortedConfig = [...backendConfig].sort((a, b) => (a.sort || 0) - (b.sort || 0));
+
+    sortedConfig.forEach((item: any) => {
       if (!item || typeof item !== 'object') return;
-      const fieldName = item.param_key;
-      const groupName = item.param_group || '默认分组';
-      const order = item.sort;
+      const groupName = item.param_key; // param_key 作为分组名
 
-      if (typeof order === 'number' && !groupOrderMap.has(groupName)) {
-        groupOrderMap.set(groupName, order);
-      }
-
-      if (!groupFieldsMap.has(groupName)) {
-        groupFieldsMap.set(groupName, {});
-      }
-
-      groupFieldsMap.get(groupName)![fieldName] = {
-        type: item.param_type || 'constant',
+      pageConfig[groupName] = {
         content: item.param_value,
         description: item.description,
+        form_str: item.form_str || item.param_str || '',
+        // 保留原始 param_group，如果需要的话
+        _original_param_group: item.param_group,
       };
     });
   } else if (backendConfig && typeof backendConfig === 'object') {
-    // 旧版：对象格式 { key: { type, content, description, group, groupOrder } }
-    Object.keys(backendConfig).forEach(fieldName => {
-      const fieldData = backendConfig[fieldName];
-      if (fieldData && typeof fieldData === 'object') {
-        const groupName = fieldData.group || '默认分组';
-        const order = fieldData.groupOrder;
-
-        if (order !== undefined && !groupOrderMap.has(groupName)) {
-          groupOrderMap.set(groupName, order);
-        }
-
-        if (!groupFieldsMap.has(groupName)) {
-          groupFieldsMap.set(groupName, {});
-        }
-
-        const { group, groupOrder, ...fieldDataWithoutGroup } = fieldData;
-        groupFieldsMap.get(groupName)![fieldName] = fieldDataWithoutGroup;
+    // 兼容旧版对象格式，尝试尽力转换
+    // 假设旧版格式 key 是 param_key
+    Object.keys(backendConfig).forEach(key => {
+      const val = backendConfig[key];
+      // 如果值看起来像我们的新结构（包含 content/form_str），则直接使用
+      if (val && (val.content !== undefined || val.form_str !== undefined)) {
+        pageConfig[key] = val;
+      } else {
+        // 否则可能是一个纯值或者旧的字段列表结构，这里简单处理为 content
+        pageConfig[key] = {
+          content: val,
+          form_str: '',
+          description: '',
+        };
       }
     });
-  } else {
-    return {};
   }
 
-  // 按groupOrder排序分组
-  const sortedGroups = Array.from(groupOrderMap.entries())
-    .sort((a, b) => a[1] - b[1])
-    .map(entry => entry[0]);
-
-  // 添加没有groupOrder/sort的分组
-  groupFieldsMap.forEach((_, groupName) => {
-    if (!groupOrderMap.has(groupName)) {
-      sortedGroups.push(groupName);
-    }
-  });
-
-  const pageConfig: Record<string, Record<string, any>> = {};
-  sortedGroups.forEach(groupName => {
-    pageConfig[groupName] = groupFieldsMap.get(groupName) || {};
-  });
   return pageConfig;
 };
 
@@ -317,8 +287,16 @@ const convertToPageFormat = (backendConfig: any) => {
 const originalGroupNames = ref<Map<number, string>>(new Map());
 // 字段分组相关
 const fieldGroups = ref<any>([]);
-const formData = ref<any>({
-  config: {},
+// const fieldGroups = defineModel<any>({
+//   default: () => [],
+// });
+// const formData = ref<any>({
+//   config: {},
+// });
+const formData = defineModel<any>({
+  default: () => ({
+    config: {},
+  }),
 });
 // 初始化字段分组
 const initFieldGroups = (config: any) => {
@@ -342,6 +320,7 @@ const initFieldGroups = (config: any) => {
     });
   }
 };
+
 // 添加字段分组
 const handleAddFieldGroup = () => {
   const groupName = '';
@@ -350,6 +329,7 @@ const handleAddFieldGroup = () => {
   fieldGroups.value.push({
     id: groupId,
     name: groupName,
+    tempName: groupName,
     isEditing: true, // 新添加的分组默认为编辑状态
     isCollapsed: false, // 新添加的分组默认展开
   });
@@ -385,34 +365,30 @@ const convertToBackendFormat = (pageConfig: any) => {
     param_type?: string;
     security_level: string;
     sort: number;
+    form_str?: string;
   }> = [];
 
   if (!pageConfig || typeof pageConfig !== 'object') {
     return result;
   }
 
-  const groupOrderMap = new Map<string, number>();
+  // 根据 fieldGroups 的顺序生成结果
   fieldGroups.value.forEach((group: any, index: number) => {
-    groupOrderMap.set(group.name, index);
-  });
+    const groupName = group.name;
+    // 跳过空名分组
+    if (!groupName || !groupName.trim()) return;
 
-  Object.keys(pageConfig).forEach(groupName => {
-    const groupFields = pageConfig[groupName];
-    if (groupFields && typeof groupFields === 'object') {
-      const groupOrder = groupOrderMap.get(groupName) ?? 0;
-      Object.keys(groupFields).forEach(fieldName => {
-        const fieldData = groupFields[fieldName];
-        if (fieldData && typeof fieldData === 'object') {
-          result.push({
-            param_key: fieldName,
-            param_value: fieldData.content,
-            param_group: groupName,
-            description: fieldData.description,
-            param_type: fieldData.type,
-            security_level: 'NORMAL',
-            sort: groupOrder,
-          });
-        }
+    const groupData = pageConfig[groupName];
+    if (groupData) {
+      result.push({
+        param_key: groupName,
+        param_value: groupData.content,
+        param_group: groupData._original_param_group || 'default',
+        description: groupData.description,
+        param_type: 'constant', // 默认为常量类型
+        security_level: 'NORMAL',
+        sort: index,
+        form_str: groupData.form_str || '',
       });
     }
   });
@@ -531,7 +507,7 @@ defineExpose({ initFieldGroups, getBackendFormat });
 
     .empty-groups {
       text-align: center;
-      padding: 40px 20px;
+      padding: 20px 20px;
     }
   }
 }

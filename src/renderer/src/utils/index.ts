@@ -1,6 +1,6 @@
 // 手机号正则
 
-import { ElMessageBox } from 'element-plus';
+import { ElMessageBox, ElMessage } from 'element-plus';
 
 export const phoneReg = /^1[3-9]\d{9}$/;
 // 身份证正则
@@ -469,6 +469,30 @@ export function downloadBinaryFile(
   } catch (error) {
     console.error('下载二进制文件失败:', error);
     throw new Error('下载二进制文件失败');
+  }
+}
+
+export async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-999999px';
+      textArea.style.top = '-999999px';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      document.execCommand('copy');
+      textArea.remove();
+    }
+    ElMessage.success('复制到剪贴板');
+    return true;
+  } catch {
+    ElMessage.error('复制失败');
+    return false;
   }
 }
 /**

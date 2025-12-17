@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick, useTemplateRef, computed } from 'vue';
-import { getCloudFuncs, project, template } from '@/api';
+import { getCloudFuncs, project, template, script } from '@/api';
 import type { Param } from '@/types/indexApi';
 
 import ScriptDetail from '@/views/templateManagement/components/scriptDetail/index.vue';
@@ -75,7 +75,7 @@ const getTemplateDetail = async (id: number) => {
         return {
           script_name: script.script_entity?.name,
           parameters: Object.assign(
-            TypeParser.typeChange(TypeParser.parseType(script.script_entity?.form_str)),
+            TypeParser.typeChange(TypeParser.parseType(script.script_entity?.form_str)) || {},
             script.params
           ),
           form_str: script.script_entity?.form_str,
@@ -188,7 +188,7 @@ const getProjectDetail = async (id: number) => {
           script_name: script.script_entity?.name,
           _uuid: script._uuid,
           parameters: Object.assign(
-            TypeParser.typeChange(TypeParser.parseType(script.script_entity?.form_str)),
+            TypeParser.typeChange(TypeParser.parseType(script.script_entity?.form_str)) || {},
             script.params
           ),
           form_str: script.script_entity?.form_str,
@@ -289,6 +289,12 @@ const handleConfirm = async () => {
             ) ?? [];
           return script.script_id
             ? ({
+                // params:
+                //   script.parameters &&
+                //   typeof script.parameters === 'object' &&
+                //   Object.prototype.toString.call(script.parameters) !== '[object String]'
+                //     ? script.parameters
+                //     : {},
                 params: script.parameters === '' ? {} : script.parameters,
                 script_id: script.script_id,
                 index: scriptIndex,
@@ -353,7 +359,7 @@ const handleConfirm = async () => {
           showUnresolvedDialog(res);
           return;
         }
-        formData.value.id = (res as { id?: string | number }).id as string | number;
+        formData.value.id = (res as any).data?.id || (res as { id?: string | number }).id;
         ElMessage.success('项目创建成功');
         isEdit.value = true;
       }
@@ -418,11 +424,19 @@ onMounted(() => {
   // 初始化类型选项
   getCloudeFuncs();
   initData();
-  unsubscribeOperationComplete = windowCommunication.onOperationComplete((operation, success) => {
-    if (operation === 'project-save' && success && isProject.value) {
+  unsubscribeOperationComplete = windowCommunication.onOperationComplete((operation, success, data) => {
+    if (!success) return;
+    if (operation === 'project-save' && isProject.value) {
       const id = Number(formData.value?.id ?? (route.query.id as string));
       if (id) {
         getProjectDetail(id);
+      }
+      return;
+    }
+    if (operation === 'script-save') {
+      const sid = data?.scriptId as string | number | undefined;
+      if (sid !== undefined && sid !== null) {
+        refreshScriptEntity(sid);
       }
     }
   });
@@ -449,16 +463,65 @@ const getCloudeFuncs = async () => {
 const currentGroupIndex = ref(-1);
 
 const selectedIndex = ref(-1);
-
+const fieldGroups = ref<any>({ config: {} });
 import TypeParser from '@/components/fast-form/utils/analysis';
 const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].form_str = value.form_str;
-  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str));
+  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str)) || {};
   scriptList.value[index].script_name = value.name;
   scriptList.value[index].script_id = value.id;
   scriptList.value[index].script_type = value.script_type;
   scriptList.value[index].description = value.description;
   scriptList.value[index].tags = value.tags;
+};
+
+const refreshScriptEntity = async (sid: string | number): Promise<void> => {
+  try {
+    const res = await script.detail(String(sid));
+    const updated: API.ScriptInfo = res;
+    const newForm = String(updated.form_str || '');
+    const newDefaults = TypeParser.typeChange(TypeParser.parseType(newForm)) || {};
+
+    // 更新当前分组脚本列表中的匹配项
+    for (let i = 0; i < scriptList.value.length; i++) {
+      const item = scriptList.value[i];
+      if (String(item.script_id) === String(updated.id)) {
+        const mergedParams = Object.assign({}, newDefaults, item.parameters || {});
+        scriptList.value[i] = {
+          ...item,
+          script_name: updated.name || item.script_name,
+          form_str: newForm,
+          script_type: updated.script_type || item.script_type,
+          description: updated.description || item.description,
+          tags: updated.tags || item.tags,
+          parameters: mergedParams,
+        };
+      }
+    }
+
+    // 同步到分组数据结构
+    for (let g = 0; g < groupList.value.length; g++) {
+      const grp = groupList.value[g];
+      const scripts = (grp.scripts || []).map((s: any) => {
+        if (String(s.script_id) === String(updated.id)) {
+          const mergedParams = Object.assign({}, newDefaults, s.parameters || {});
+          return {
+            ...s,
+            script_name: updated.name || s.script_name,
+            form_str: newForm,
+            script_type: updated.script_type || s.script_type,
+            description: updated.description || s.description,
+            tags: updated.tags || s.tags,
+            parameters: mergedParams,
+          };
+        }
+        return s;
+      });
+      groupList.value[g] = { ...grp, scripts };
+    }
+  } catch (error) {
+    console.error('刷新脚本数据失败:', error);
+  }
 };
 const removeScript = (index: number) => {
   scriptList.value.splice(index, 1);
@@ -568,10 +631,18 @@ const buildScriptGroupsForDiffFromUI = (): ScriptGroupData[] => {
         _uuid: script._uuid,
         hosts,
         index: sIndex,
+        // params:
+        //   script.parameters &&
+        //   typeof script.parameters === 'object' &&
+        //   Object.prototype.toString.call(script.parameters) !== '[object String]'
+        //     ? script.parameters
+        //     : {},
         params: script.parameters === '' ? {} : script.parameters || {},
         script_id: script.script_id,
         cloud_hosts: cloudHosts,
         script_entity: entity,
+        name: script.name || '',
+        remark: script.remark || '',
       };
     });
     return {
@@ -593,6 +664,7 @@ const buildProjectDataForDiff = (params: ProjectUpdateParams): ProjectDiffData =
     tags: formData.value.tags || [],
     hosts: formData.value.hosts || [],
     cloud_hosts: formData.value.cloudHosts || [],
+    users: formData.value.users || [],
     params: (params.params as ReadonlyArray<ConfigParamItem>) || [],
     script_groups: buildScriptGroupsForDiffFromUI(),
     resource_mapping: ((params.resource_mapping || []) as ReadonlyArray<ResourceMappingItem>).map(r => ({
@@ -632,16 +704,31 @@ const tryParseJson = (s: unknown): unknown => {
     return str;
   }
 };
-const buildEditorModel = (
-  keyList: ReadonlyArray<{ label: string; oldValue: string | number | boolean; newValue: string | number | boolean }>,
-  side: 'old' | 'new'
-): Record<string, { type: 'constant'; content: unknown; description?: string }> => {
-  const out: Record<string, { type: 'constant'; content: unknown; description?: string }> = {};
-  for (const k of keyList) {
-    const content = side === 'old' ? tryParseJson(k.oldValue) : tryParseJson(k.newValue);
-    out[k.label] = { type: 'constant', content };
+// const buildEditorModel = (
+//   keyList: ReadonlyArray<{ label: string; oldValue: string | number | boolean; newValue: string | number | boolean }>,
+//   side: 'old' | 'new'
+// ): Record<string, { type: 'constant'; content: unknown; description?: string }> => {
+//   const out: Record<string, { type: 'constant'; content: unknown; description?: string }> = {};
+//   for (const k of keyList) {
+//     const content = side === 'old' ? tryParseJson(k.oldValue) : tryParseJson(k.newValue);
+//     out[k.label] = { type: 'constant', content };
+//   }
+//   return out;
+// };
+
+const buildConfigParamEditorModel = (param: KeyDiffItem, side: 'old' | 'new'): Record<string, unknown> => {
+  const val = side === 'old' ? param.oldValue : param.newValue;
+  let content = val;
+  try {
+    content = JSON.parse(String(val));
+  } catch {
+    // ignore
   }
-  return out;
+  return {
+    form_str: param.formStr || '',
+    content,
+    description: side === 'old' ? param.oldDescription || '' : param.newDescription || '',
+  };
 };
 
 const buildEditorModelSubset = (
@@ -702,6 +789,11 @@ const buildEditDiffList = (oldData: ProjectDiffData | null, newData: ProjectDiff
     if (!arrayEqual(oldCloud, newCloud))
       list.push({ name: '云主机', oldList: oldCloud.map(x => String(x)), newList: newCloud.map(x => String(x)) });
 
+    const oldUsers = oldData.users || [];
+    const newUsers = newData.users || [];
+    if (!arrayEqual(oldUsers, newUsers))
+      list.push({ name: '用户权限', oldList: oldUsers.map(x => String(x)), newList: newUsers.map(x => String(x)) });
+
     const oldCfgArr: ReadonlyArray<ConfigParamItem> = oldData.params || [];
     const newCfgArr: ReadonlyArray<ConfigParamItem> = newData.params || [];
     const oldMap = new Map<string, ConfigParamItem>((oldCfgArr || []).map(x => [x.param_key, x]));
@@ -724,7 +816,20 @@ const buildEditDiffList = (oldData: ProjectDiffData | null, newData: ProjectDiff
           : typeof nv === 'string' || typeof nv === 'number' || typeof nv === 'boolean'
             ? (nv as string | number | boolean)
             : JSON.stringify(nv);
-      if (String(os) !== String(ns)) cfgKeyList.push({ label: k, oldValue: os as string, newValue: ns as string });
+
+      const formStr = (newMap.get(k) || oldMap.get(k))?.form_str;
+      const description = oldMap.get(k)?.description; // 使用旧值的 description 作为基准，或者分别获取
+      const newDescription = newMap.get(k)?.description;
+
+      if (String(os) !== String(ns))
+        cfgKeyList.push({
+          label: k,
+          oldValue: os as string,
+          newValue: ns as string,
+          formStr,
+          oldDescription: description,
+          newDescription: newDescription,
+        });
     }
     if (cfgKeyList.length > 0) list.push({ name: '配置参数', keyList: cfgKeyList });
 
@@ -932,15 +1037,46 @@ const groupPairsForConfirm = computed<
   const oldMap = new Map<string, ScriptGroupData>(oldGroups.map(g => [groupKeyId(g), g]));
   const newMap = new Map<string, ScriptGroupData>(newGroups.map(g => [groupKeyId(g), g]));
   const keys = Array.from(new Set<string>([...oldMap.keys(), ...newMap.keys()]));
-  return keys.map(k => {
+  const equalString = (a?: string, b?: string): boolean => String(a ?? '') === String(b ?? '');
+  const tagsEqual = (a?: ReadonlyArray<string>, b?: ReadonlyArray<string>): boolean => {
+    const aa = [...(a || [])].sort().join(',');
+    const bb = [...(b || [])].sort().join(',');
+    return aa === bb;
+  };
+  const paramsEqual = (a?: Record<string, unknown>, b?: Record<string, unknown>): boolean => {
+    const sa = JSON.stringify(a || {});
+    const sb = JSON.stringify(b || {});
+    return sa === sb;
+  };
+  const scriptEqual = (l?: ScriptData, r?: ScriptData): boolean => {
+    if (!l && !r) return true;
+    if (!l || !r) return false;
+    if (String(l.script_id ?? '') !== String(r.script_id ?? '')) return false;
+    if (!equalString(l.script_entity?.name, r.script_entity?.name)) return false;
+    if (!equalString(l.script_entity?.form_str, r.script_entity?.form_str)) return false;
+    if (!equalString(l.script_entity?.script_type, r.script_entity?.script_type)) return false;
+    if (!equalString(l.script_entity?.description, r.script_entity?.description)) return false;
+    if (!tagsEqual(l.script_entity?.tags, r.script_entity?.tags)) return false;
+    if (!paramsEqual(l.params, r.params)) return false;
+    if (!arrayEqual(l.hosts || [], r.hosts || [])) return false;
+    if (!arrayEqual(l.cloud_hosts || [], r.cloud_hosts || [])) return false;
+    if (!equalString(l.name, r.name)) return false;
+    if (!equalString(l.remark, r.remark)) return false;
+    return true;
+  };
+
+  const out = keys.map(k => {
     const left = oldMap.get(k);
     const right = newMap.get(k);
     const oScriptMap = new Map<string, ScriptData>((left?.scripts || []).map(s => [scriptKeyId(s), s]));
     const nScriptMap = new Map<string, ScriptData>((right?.scripts || []).map(s => [scriptKeyId(s), s]));
     const skeys = Array.from(new Set<string>([...oScriptMap.keys(), ...nScriptMap.keys()]));
-    const children = skeys.map(sk => ({ id: sk, left: oScriptMap.get(sk), right: nScriptMap.get(sk) }));
+    const children = skeys
+      .map(sk => ({ id: sk, left: oScriptMap.get(sk), right: nScriptMap.get(sk) }))
+      .filter(c => !scriptEqual(c.left, c.right));
     return { id: k, left, right, children };
   });
+  return out.filter(it => it.children.length > 0);
 });
 
 const collapsedSectionsConfirm = ref<{ groups: boolean }>({ groups: false });
@@ -965,8 +1101,15 @@ const scriptTitleConfirm = (s?: ScriptData): string => {
 
 // 过滤掉分组/脚本类的条目，使用树形视图展示
 const diffItemsForList = computed<ReadonlyArray<EditChangeItem>>(() => {
-  const namesToSkip = new Set<string>(['分组修改', '新增分组', '删除分组', '新增脚本', '删除脚本', '脚本修改']);
-  return (editDiffList.value || []).filter(it => !namesToSkip.has(it.name));
+  const prefixesToSkip: ReadonlyArray<string> = [
+    '分组修改',
+    '新增分组',
+    '删除分组',
+    '新增脚本',
+    '删除脚本',
+    '脚本修改',
+  ];
+  return (editDiffList.value || []).filter(it => !prefixesToSkip.some(p => it.name.startsWith(p)));
 });
 
 // 处理资源配置变化事件
@@ -1049,11 +1192,11 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
                   <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%" />
                 </el-form-item>
               </el-col>
-              <el-col :span="12" v-if="isProject">
+              <!-- <el-col :span="12" v-if="isProject">
                 <el-form-item label="用户权限" prop="users" class="template-name-field">
                   <selectUserList v-model="formData.users" placeholder="请选择用户" style="width: 100%" />
                 </el-form-item>
-              </el-col>
+              </el-col> -->
               <!-- <el-col :span="12">
                 <el-form-item label="产物配置" prop="artifact" class="template-name-field">
                   <div class="artifact-config-container">
@@ -1101,7 +1244,7 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
               </el-col>
               <el-col :span="24">
                 <el-form-item label="自定义字段">
-                  <fieldGruop ref="FieldGroupRef" />
+                  <fieldGruop ref="FieldGroupRef" v-model="fieldGroups" />
                 </el-form-item>
               </el-col>
             </el-row>
@@ -1135,6 +1278,7 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
             ref="scriptDetailRef"
             :hosts="formData.hosts"
             :cloudHosts="formData.cloudHosts"
+            :fieldGroups="fieldGroups.config"
           />
         </div>
       </div>
@@ -1152,13 +1296,34 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
             <template v-if="item.keyList && item.keyList.length > 0">
               <!-- 配置参数与脚本参数等：左/右并列 DataEditor 展示 -->
               <el-row :gutter="24" v-if="item.name === '配置参数'">
-                <el-col :span="12">
+                <!-- <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
                   <DataEditor displayModel :model-value="buildEditorModel(item.keyList, 'old')" />
                 </el-col>
                 <el-col :span="12">
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
                   <DataEditor displayModel :model-value="buildEditorModel(item.keyList, 'new')" />
+                </el-col> -->
+                <el-col :span="24" v-for="(param, idx) in item.keyList" :key="idx" style="margin-bottom: 15px">
+                  <div style="margin-bottom: 5px; font-weight: bold">{{ param.label }}</div>
+                  <el-row :gutter="12">
+                    <el-col :span="12">
+                      <div style="font-size: 12px; color: #909399; margin-bottom: 2px">修改前</div>
+                      <DataEditor
+                        displayModel
+                        :showFormConfig="false"
+                        :model-value="buildConfigParamEditorModel(param, 'old')"
+                      />
+                    </el-col>
+                    <el-col :span="12">
+                      <div style="font-size: 12px; color: #67c23a; margin-bottom: 2px">修改后</div>
+                      <DataEditor
+                        displayModel
+                        :showFormConfig="false"
+                        :model-value="buildConfigParamEditorModel(param, 'new')"
+                      />
+                    </el-col>
+                  </el-row>
                 </el-col>
               </el-row>
 
@@ -1305,6 +1470,17 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
                 </el-col>
               </el-row>
 
+              <el-row :gutter="24" v-else-if="item.name === '用户权限'">
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
+                  <selectUserList disabled :model-value="toNumberArray(item.oldList)" style="width: 100%" />
+                </el-col>
+                <el-col :span="12">
+                  <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
+                  <selectUserList disabled :model-value="toNumberArray(item.newList)" style="width: 100%" />
+                </el-col>
+              </el-row>
+
               <!-- 分组新增/删除/脚本新增/删除采用列表文本提示 -->
               <el-row
                 :gutter="24"
@@ -1360,8 +1536,8 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
           </el-card>
         </el-col>
 
-        <!-- 分组与脚本详细对比（采用项目导入的样式） -->
-        <el-col :span="24" class="edit-list-bg">
+        <!-- 分组与脚本详细对比（仅在存在变更时显示） -->
+        <el-col :span="24" class="edit-list-bg" v-if="groupPairsForConfirm.length > 0">
           <el-card header="分组与脚本">
             <div class="section-title section-groups" @click="toggleConfirmSection('groups')">
               <el-icon class="collapse-arrow">
@@ -1371,6 +1547,14 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
               <span>分组与脚本</span>
             </div>
             <div v-show="!collapsedSectionsConfirm.groups">
+              <div class="pair-row group" style="background-color: white; margin-bottom: 5px">
+                <div class="cell left">
+                  <div style="text-align: center; font-weight: bold; width: 100%">修改前</div>
+                </div>
+                <div class="cell right">
+                  <div style="text-align: center; font-weight: bold; width: 100%">修改后</div>
+                </div>
+              </div>
               <div v-for="group in groupPairsForConfirm" :key="group.id" class="group-block">
                 <div class="pair-row group">
                   <div class="cell left">

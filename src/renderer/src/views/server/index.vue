@@ -207,13 +207,13 @@ import batchUploadFileDialog from './components/BatchUploadFileDialog.vue';
 import editClient from './editClient.vue';
 import selectTask from '@/components/selectTask/index.vue';
 import { createServerShellManager } from '@/utils/shellManager';
+import { project, cloneServer, getServerList, host, updateServer } from '@/api';
+import { ElMessage, ElMessageBox } from 'element-plus';
 
 const handleUploadSuccess = (): void => {
   uploadDialogVisible.value = false;
   getData();
 };
-import { cloneServer, getProjectList, getServerList, host, updateServer } from '@/api';
-import { ElMessage, ElMessageBox } from 'element-plus';
 
 const tableRef = ref();
 const tableLoading = ref(false);
@@ -282,7 +282,7 @@ const getData = (): void => {
 };
 const configList = ref<any[]>([]);
 const getConfigData = async (): Promise<void> => {
-  const res = await getProjectList({ page: 1, size: 999 });
+  const res = await project.getList({ page: 1, size: 999 });
   configList.value = res.data;
 };
 const getList = async (): Promise<void> => {

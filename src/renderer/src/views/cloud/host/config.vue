@@ -30,7 +30,7 @@
               <template #default="scope">
                 <div class="volume-size">
                   <span>{{ scope.row.volumeSize }}</span>
-                  <el-icon size="16" color="#03bf8a" @click="handleEditDisksSize(scope.row)">
+                  <el-icon size="16" color="#03bf8a" v-if="formData.has_22" @click="handleEditDisksSize(scope.row)">
                     <Edit />
                   </el-icon>
                 </div>
@@ -189,6 +189,7 @@ const handleEditDisksSize = async (row: any) => {
         newSize: newSize,
         aws_account_id: formData.value.aws_account_id,
         region: formData.value.region,
+        instanceId: formData.value.instance_id,
       });
 
       ElMessage.success('磁盘大小调整成功');

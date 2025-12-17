@@ -17,12 +17,7 @@
             @visible-change="handleRegionVisibleChange"
             clearable
           >
-            <el-option
-              v-for="region in regionList"
-              :key="region.value"
-              :label="region.label"
-              :value="region.value"
-            />
+            <el-option v-for="region in regionList" :key="region.value" :label="region.label" :value="region.value" />
           </el-select>
         </el-form-item>
         <el-form-item label="用户名称">
@@ -165,9 +160,11 @@ import AddView from './add.vue';
 import TagSelector from '@/components/TagSelector/index.vue';
 import { getRegionDisplayName, convertRegionsToOptions } from '@/utils/aws-regions';
 import type { SubnetQueryParams } from '@/types/typeTeam/internal-network';
+import type { Response } from '@/types/internal';
+import type { Response as ResponseAccount } from '@/types/indexApi';
 
 const selectedAccount = ref('');
-const awsAccounts = ref<any[]>([]);
+const awsAccounts = ref<ResponseAccount.AwsAccount[]>([]);
 // 查询表单
 const queryForm = reactive({
   name: '',
@@ -237,7 +234,7 @@ const handleCopyInstanceId = async (instanceId: string) => {
   }
 };
 // 删除用户
-const handleDelete = async (row: any) => {
+const handleDelete = async (row: Response.AwsSubnetRecord) => {
   try {
     await ElMessageBox.confirm('确定要删除该子网吗？', '提示', {
       confirmButtonText: '确定',

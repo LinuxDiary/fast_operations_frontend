@@ -99,6 +99,11 @@ const fastFormTypes: ReadonlyArray<FastFormCustomType> = [
     name: '脚本选择器',
     component: defineAsyncComponent(() => import('@/components/selectScript/index.vue')),
   },
+  {
+    key: 'selectHostTemplate',
+    name: '开机模板选择器',
+    component: defineAsyncComponent(() => import('@/components/selectHostTemplate/index.vue')),
+  },
 ];
 app.use(FastFormPlugin, { types: fastFormTypes });
 

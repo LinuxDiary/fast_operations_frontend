@@ -17,6 +17,7 @@
             :typeObj="getFieldTypeObj(field)"
             :disabled="disabled || field.disabled"
             :builderMode="true"
+            :params="params"
           />
           <!-- 字段操作按钮 -->
           <div v-if="props.showActions !== false" class="field-actions">
@@ -47,6 +48,7 @@ interface Props {
   modelValue?: any;
   disabled?: boolean;
   showActions?: boolean;
+  params?: any[];
 }
 
 const props = withDefaults(defineProps<Props>(), {

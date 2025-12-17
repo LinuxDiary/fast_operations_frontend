@@ -86,7 +86,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { Loading } from '@element-plus/icons-vue';
-import { getProjectList } from '@/api';
+import { project } from '@/api';
 import { ElMessage } from 'element-plus';
 import { debounce } from 'lodash-es';
 
@@ -147,7 +147,7 @@ const getProjectListData = async (reset = false) => {
       params.name = localSearchKeyword.value;
     }
 
-    const res = await getProjectList(params);
+    const res = await project.getList(params);
 
     if (reset) {
       projectList.value = res.data || [];

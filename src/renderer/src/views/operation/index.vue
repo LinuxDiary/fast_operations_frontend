@@ -2,6 +2,7 @@
   <iframe
     class="iframe-box"
     :src="url"
+    ref="iframeRef"
     allow="camera; microphone; geolocation; storage-access; clipboard-read; clipboard-write; fullscreen; payment; usb; midi; encrypted-media; autoplay; picture-in-picture; display-capture; web-share; accelerometer; gyroscope; magnetometer; ambient-light-sensor; battery; bluetooth; nfc; speaker-selection; sync-xhr; xr-spatial-tracking"
     sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals allow-orientation-lock allow-pointer-lock allow-presentation allow-storage-access-by-user-activation allow-top-navigation allow-top-navigation-by-user-activation"
     loading="lazy"
@@ -9,10 +10,42 @@
   />
 </template>
 <script setup lang="ts">
+import { onMounted, ref, watch } from 'vue';
 import { routeInterceptor } from '@/utils/routeInterceptor';
+import { useUserStore } from '@/stores/user';
+import { useRoutesStore } from '@/stores/routes';
+import { setCookieBeforeLoad } from '@/utils/cookieBridge';
 
-const url = routeInterceptor.getBaseURL().replace('/api', '') + import.meta.env.VITE_RAINBOND_URL;
-console.log('url', url);
+const url = ref('');
+
+const iframeRef = ref<HTMLIFrameElement | null>(null);
+const userStore = useUserStore();
+const routesStore = useRoutesStore();
+
+const applyRainbondAuth = async (targetUrl: string) => {
+  const activeId = routesStore.activeRoute.value?.id ?? localStorage.getItem('activeRouteId') ?? 'default';
+  const artifacts = userStore.getAuthArtifactsForRoute(activeId);
+  if (!artifacts) return;
+  if (artifacts.rainbondToken) {
+    await setCookieBeforeLoad(targetUrl, 'token', artifacts.rainbondToken);
+  }
+};
+onMounted(async () => {
+  const target = routeInterceptor.getBaseURL().replace('/api', '') + import.meta.env.VITE_RAINBOND_URL;
+  url.value = '';
+  await applyRainbondAuth(target);
+  url.value = target;
+});
+
+watch(
+  () => routesStore.activeRoute.value?.id,
+  async () => {
+    const target = routeInterceptor.getBaseURL().replace('/api', '') + import.meta.env.VITE_RAINBOND_URL;
+    url.value = '';
+    await applyRainbondAuth(target);
+    url.value = target;
+  }
+);
 </script>
 <style lang="scss" scoped>
 .iframe-box {

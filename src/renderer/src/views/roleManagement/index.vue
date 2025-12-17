@@ -243,7 +243,7 @@ const handleExport = async () => {
       URL.revokeObjectURL(url);
       ElMessage.success('导出成功');
     }
-  } catch (error) {
+  } catch {
     ElMessage.error('导出失败');
   } finally {
     exportLoading.value = false;
@@ -270,7 +270,7 @@ const handleBatchDelete = async () => {
     ElMessage.success('批量删除成功');
     selectedRoleIds.value = [];
     await handleSearch();
-  } catch (error) {
+  } catch {
     ElMessage.error('批量删除失败');
   } finally {
     batchDeleteLoading.value = false;
@@ -295,7 +295,7 @@ const handleFileChange = async (e: Event) => {
     ElMessage.success('JSON文件已加载');
     await nextTick();
     codeEditRef.value?.setEditValue(importJsonText.value);
-  } catch (error) {
+  } catch {
     ElMessage.error('读取文件失败');
   } finally {
     input.value = '';
@@ -312,7 +312,7 @@ const handleImportConfirm = async () => {
     }
     const obj = JSON.parse(importJsonText.value);
     payload = { ...(obj as Param.RoleConfig), overwrite: importOverwrite.value };
-  } catch (error) {
+  } catch {
     ElMessage.error('JSON格式不正确');
     return;
   }
@@ -322,7 +322,7 @@ const handleImportConfirm = async () => {
     ElMessage.success('导入成功');
     importDialogVisible.value = false;
     handleSearch();
-  } catch (error) {
+  } catch {
     ElMessage.error('导入失败');
   } finally {
     importLoading.value = false;

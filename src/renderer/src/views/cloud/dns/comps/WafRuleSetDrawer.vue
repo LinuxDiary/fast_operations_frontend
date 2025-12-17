@@ -88,7 +88,13 @@
                   <span class="rule-title">规则</span>
                   <!-- <el-button type="danger" size="small" @click="removeRule">删除</el-button> -->
                 </div>
-                <el-form :model="form.rule" label-width="80px" class="rule-form">
+                <el-form
+                  ref="ruleFormRef"
+                  :model="form.rule"
+                  :rules="ruleFormRules"
+                  label-width="80px"
+                  class="rule-form"
+                >
                   <el-row :gutter="16">
                     <el-col :span="18">
                       <el-form-item label="动作">
@@ -156,10 +162,10 @@
                       </div>
                     </div>
                   </el-form-item>
-                  <el-form-item label="表达式" style="margin-top: 10px">
+                  <el-form-item label="表达式" prop="expression" required style="margin-top: 10px">
                     <el-input v-model="form.rule!.expression" placeholder="例如: (ip.src eq 192.0.2.1)" />
                   </el-form-item>
-                  <el-form-item label="描述">
+                  <el-form-item label="描述" prop="description" required>
                     <el-input type="textarea" :rows="2" v-model="form.rule!.description" placeholder="规则描述" />
                   </el-form-item>
                 </el-form>
@@ -181,6 +187,7 @@
 <script setup lang="ts">
 import { ref, watch, computed, nextTick } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import type { FormInstance, FormRules } from 'element-plus';
 import { cfRules } from '@/api/index';
 import type { Param } from '@/types/indexApi';
 import type { DnsDomain } from '@/types/dns';
@@ -249,13 +256,18 @@ const handleCopyInstanceId = async (instanceId: string) => {
 //     }
 const formVisible = ref(false);
 const formMode = ref<'add' | 'edit'>('add');
-const formRef = ref();
+const formRef = ref<FormInstance>();
 const form = ref<WafRuleSetForm>({
   id: '',
   // name: '',
   // description: '',
   rule: null,
 });
+const ruleFormRef = ref<FormInstance>();
+const ruleFormRules: FormRules = {
+  expression: [{ required: true, message: '请输入表达式', trigger: 'blur' }],
+  description: [{ required: true, message: '请输入规则描述', trigger: 'blur' }],
+};
 const formRules = {
   // name: [
   //   {
@@ -281,6 +293,12 @@ const formRules = {
   //     },
   //   },
   // ],
+};
+
+const clearAllValidations = async () => {
+  await nextTick();
+  formRef.value?.clearValidate?.();
+  ruleFormRef.value?.clearValidate?.();
 };
 
 watch(
@@ -433,6 +451,7 @@ const openForm = async (mode: 'add' | 'edit', row?: WafRuleItem) => {
     showExprBuilder.value = false;
   }
   formVisible.value = true;
+  await clearAllValidations();
 };
 
 const onAddClick = () => {
@@ -461,12 +480,21 @@ const onBuildExpressionClick = () => {
 const handleFormClose = () => {
   formVisible.value = false;
   formRef.value?.resetFields?.();
-  // 关闭对话框时关闭并重置构建器，清空表达式
   showExprBuilder.value = false;
   if (form.value.rule) {
     form.value.rule.expression = '';
   }
+  ruleFormRef.value?.clearValidate?.();
 };
+
+watch(
+  () => formVisible.value,
+  async v => {
+    if (v) {
+      await clearAllValidations();
+    }
+  }
+);
 
 const submit = async () => {
   if (!formRef.value) return;
@@ -479,6 +507,10 @@ const submit = async () => {
       return;
     }
     const rule = form.value.rule;
+    const validInner = await ruleFormRef.value?.validate?.();
+    if (validInner === false) {
+      return;
+    }
     if (!rule.expression.trim()) {
       ElMessage.warning('规则的表达式不能为空');
       return;

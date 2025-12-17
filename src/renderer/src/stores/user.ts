@@ -6,6 +6,7 @@ export const useUserStore = defineStore('user', {
     token: '',
     username: '',
     routeTokens: {} as Record<string, string>,
+    routeAuthArtifacts: {} as Record<string, API.RouteAuthArtifacts>,
   }),
   actions: {
     setToken(token: string) {
@@ -30,6 +31,43 @@ export const useUserStore = defineStore('user', {
     getRouteToken(routeId: string): string | undefined {
       return this.routeTokens[routeId];
     },
+    setAuthArtifactsForRoute(routeId: string, artifacts: API.RouteAuthArtifacts) {
+      const current = this.routeAuthArtifacts[routeId] ?? {
+        openObserveAuthToken: '',
+        rainbondToken: '',
+        userInfo: '',
+      };
+      if (artifacts.openObserveAuthToken) {
+        current.openObserveAuthToken = artifacts.openObserveAuthToken;
+      }
+      if (artifacts.rainbondToken) {
+        current.rainbondToken = artifacts.rainbondToken;
+      }
+      if (artifacts.userInfo) {
+        current.userInfo = artifacts.userInfo;
+      }
+      this.routeAuthArtifacts[routeId] = current;
+    },
+    updateAuthArtifactsForRoute(routeId: string, artifacts: Partial<API.RouteAuthArtifacts>) {
+      const current = this.routeAuthArtifacts[routeId] ?? {
+        openObserveAuthToken: '',
+        rainbondToken: '',
+        userInfo: '',
+      };
+      if (artifacts.openObserveAuthToken) {
+        current.openObserveAuthToken = artifacts.openObserveAuthToken;
+      }
+      if (artifacts.rainbondToken) {
+        current.rainbondToken = artifacts.rainbondToken;
+      }
+      if (artifacts.userInfo) {
+        current.userInfo = artifacts.userInfo;
+      }
+      this.routeAuthArtifacts[routeId] = current;
+    },
+    getAuthArtifactsForRoute(routeId: string): API.RouteAuthArtifacts | undefined {
+      return this.routeAuthArtifacts[routeId];
+    },
     setUsername(username: string) {
       this.username = username;
     },
@@ -46,6 +84,6 @@ export const useUserStore = defineStore('user', {
   },
   persist: {
     storage: localStorage,
-    pick: ['token', 'username', 'routeTokens'],
+    pick: ['token', 'username', 'routeTokens', 'routeAuthArtifacts'],
   },
 });
