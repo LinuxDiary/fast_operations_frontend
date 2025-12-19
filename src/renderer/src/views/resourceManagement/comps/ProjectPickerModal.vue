@@ -14,7 +14,15 @@
       </el-form-item>
 
       <el-form-item label="发布列表" v-if="releases.length > 0">
-        <el-table :data="releases" :max-height="600" style="width: 100%" class="released-table">
+        <el-table
+          :data="releases"
+          :max-height="600"
+          style="width: 100%"
+          class="released-table"
+          :row-key="row => releaseKey(row)"
+          v-model:expand-row-keys="expandedRowKeys"
+          :key="'project-' + (selectedProjectId ?? 0)"
+        >
           <el-table-column type="expand">
             <template #default="{ row }">
               <div class="links-toolbar">
@@ -33,6 +41,7 @@
                 style="width: 100%"
                 row-key="id"
                 :reserve-selection="true"
+                :key="releaseKey(row) + '-inner'"
                 @selection-change="sel => onAssetSelectionChange(row, sel)"
               >
                 <el-table-column type="selection" width="48" />
@@ -109,9 +118,10 @@ const selectedProjectName = ref<string>('');
 const selectedAssetsByRelease = ref<Map<string, Map<number, SelectedAsset>>>(new Map());
 const syncingReleases = reactive(new Map<string, boolean>());
 const linkProgress = ref<Map<string, Map<number, LinkSyncProgress>>>(new Map());
+const expandedRowKeys = ref<string[]>([]);
 // 缓存每个发布的资源行，保持数组引用稳定，避免选择状态重置
 const assetRowsByRelease = ref<Map<string, SelectedAsset[]>>(new Map());
-const releaseKey = (r: GitLabRelease): string => r.tag_name || r.name;
+const releaseKey = (r: GitLabRelease): string => `${selectedProjectId.value ?? 0}::${r.tag_name || r.name}`;
 const getSelectedCount = (r: GitLabRelease): number => {
   const m = selectedAssetsByRelease.value.get(releaseKey(r));
 
@@ -397,6 +407,7 @@ const fetchReleases = async (): Promise<void> => {
       per_page: 100,
     });
     releases.value = data;
+    expandedRowKeys.value = [];
     console.log('[GitLab] releases response:', data);
   } catch (err) {
     console.warn('[GitLab] releases request failed:', err);
@@ -422,11 +433,17 @@ watch(selectedProjectId, v => {
     selectedProjectName.value = p ? p.name : '';
     selectedAssetsByRelease.value.clear();
     assetRowsByRelease.value.clear();
+    linkProgress.value.clear();
+    syncingReleases.clear();
+    expandedRowKeys.value = [];
   } else {
     releases.value = [];
     selectedProjectName.value = '';
     selectedAssetsByRelease.value.clear();
     assetRowsByRelease.value.clear();
+    linkProgress.value.clear();
+    syncingReleases.clear();
+    expandedRowKeys.value = [];
   }
 });
 
