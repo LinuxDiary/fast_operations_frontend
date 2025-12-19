@@ -115,6 +115,7 @@
                 placeholder="请选择版本标签"
                 :loading="releaseLoading"
                 filterable
+                allow-create
                 class="download-url-input"
                 @visible-change="(v: boolean) => (v && releases.length === 0 ? fetchReleases() : void 0)"
               >
