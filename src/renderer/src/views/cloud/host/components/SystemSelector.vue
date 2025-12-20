@@ -486,6 +486,11 @@ const systemTypeList = [
     value: 'debian',
     icon: defineAsyncComponent(() => import('@/components/svgIcon/debian.vue')),
   },
+  {
+    name: 'Rocky',
+    value: 'Rocky',
+    icon: defineAsyncComponent(() => import('@/components/svgIcon/rocky.vue')),
+  },
 ];
 
 // Props 和 Emits
