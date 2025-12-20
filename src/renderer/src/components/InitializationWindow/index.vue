@@ -108,7 +108,14 @@
           </div>
           <!-- 版本号配置 -->
           <div class="form-section">
-            <h3>在线下载应用包</h3>
+            <div class="section-title">
+              <h3>在线下载应用包</h3>
+              <el-tooltip content="配置下载地址与 Token" placement="top">
+                <el-button link type="primary" class="section-title__icon-btn" @click="openGitlabSettingsDialog">
+                  <el-icon><Setting /></el-icon>
+                </el-button>
+              </el-tooltip>
+            </div>
             <div class="download-input-group">
               <el-select
                 v-model="versionNumber"
@@ -138,6 +145,48 @@
             </div>
             <p class="file-hint">输入版本号，点击下载后将替换当前的应用程序包</p>
           </div>
+
+          <!-- 下载地址/Token 配置弹窗 -->
+          <el-dialog v-model="gitlabSettingsDialogVisible" title="在线下载配置" width="680px" append-to-body>
+            <el-form label-width="120px">
+              <el-form-item label="GitLab Token">
+                <el-input
+                  v-model="gitlabSettingsDraft.token"
+                  type="password"
+                  show-password
+                  clearable
+                  placeholder="请输入访问令牌（PRIVATE-TOKEN / Bearer）"
+                />
+              </el-form-item>
+              <el-form-item label="下载地址（latest）">
+                <el-input
+                  v-model="gitlabSettingsDraft.downloadUrlTemplate"
+                  type="textarea"
+                  :rows="3"
+                  clearable
+                  placeholder="例如：https://.../packages/generic/.../latest/...-latest.tar.gz"
+                />
+              </el-form-item>
+              <el-form-item label="发布列表地址">
+                <el-input
+                  v-model="gitlabSettingsDraft.releaseUrlTemplate"
+                  type="textarea"
+                  :rows="2"
+                  clearable
+                  placeholder="例如：https://.../api/v4/projects/.../releases"
+                />
+              </el-form-item>
+            </el-form>
+            <template #footer>
+              <div class="gitlab-settings-footer">
+                <el-button type="warning" plain @click="restoreGitlabSettingsDefaults">恢复默认</el-button>
+                <div class="gitlab-settings-footer__right">
+                  <el-button @click="gitlabSettingsDialogVisible = false">取消</el-button>
+                  <el-button type="primary" @click="saveGitlabSettingsFromDialog">保存</el-button>
+                </div>
+              </div>
+            </template>
+          </el-dialog>
 
           <!-- Shell脚本 -->
           <!-- <div class="form-section">
@@ -255,6 +304,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick, onUnmounted, watch, useTemplateRef } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { Setting } from '@element-plus/icons-vue';
 import codeEdit from '@/components/codeEdit/index.vue';
 import WindowControls from '@/components/WindowControls/index.vue';
 import { Terminal } from 'xterm';
@@ -264,6 +314,7 @@ import { useServerConfigStore } from '@/stores/serverConfig';
 import axios from 'axios';
 import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
 import type { GitLabRelease } from '@/types/gitlab';
+import type { TerminalSize } from '@/types/typeTeam/sshTermain';
 
 // 服务器配置store
 const serverConfigStore = useServerConfigStore();
@@ -279,18 +330,104 @@ const executionLogs = ref<Array<{ time: string; message: string; type: 'info' | 
 
 // 下载相关状态
 const versionNumber = ref('latest'); // 版本号输入
+
+type GitLabDownloadSettings = {
+  token: string;
+  downloadUrlTemplate: string;
+  releaseUrlTemplate: string;
+};
+
+// 默认值：用于“恢复默认”
 // 快速运维后端产物获取令牌 有效期一年 至2026年11月12号失效
-const git_token = 'glpat-cjbT5yc3HFtYszDKA2D1';
-const downloadUrlTemplate = `https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=${git_token}`; // 下载链接模板
-const releaseUrlTemplate = `https://team.superbullb.com/api/v4/projects/36/releases?private_token=${git_token}`; // 发布版本链接模板
-const downloadUrl = ref(downloadUrlTemplate); // 实际下载链接
+const DEFAULT_GITLAB_SETTINGS: GitLabDownloadSettings = {
+  token: 'glpat-cjbT5yc3HFtYszDKA2D1',
+  downloadUrlTemplate:
+    'https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-cjbT5yc3HFtYszDKA2D1',
+  releaseUrlTemplate:
+    'https://team.superbullb.com/api/v4/projects/36/releases?private_token=glpat-cjbT5yc3HFtYszDKA2D1',
+};
+
+const GITLAB_SETTINGS_STORAGE_KEY = 'fastops.gitlabDownloadSettings.v1';
+
+const safeLocalStorageGet = (key: string): string | null => {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+const safeLocalStorageSet = (key: string, value: string): void => {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(key, value);
+  } catch {
+    // ignore
+  }
+};
+
+const loadGitlabSettings = (): GitLabDownloadSettings => {
+  const raw = safeLocalStorageGet(GITLAB_SETTINGS_STORAGE_KEY);
+  if (!raw) return { ...DEFAULT_GITLAB_SETTINGS };
+  try {
+    const parsed = JSON.parse(raw) as Partial<GitLabDownloadSettings>;
+    return {
+      token: (parsed.token ?? DEFAULT_GITLAB_SETTINGS.token) as string,
+      downloadUrlTemplate: (parsed.downloadUrlTemplate ?? DEFAULT_GITLAB_SETTINGS.downloadUrlTemplate) as string,
+      releaseUrlTemplate: (parsed.releaseUrlTemplate ?? DEFAULT_GITLAB_SETTINGS.releaseUrlTemplate) as string,
+    };
+  } catch {
+    return { ...DEFAULT_GITLAB_SETTINGS };
+  }
+};
+
+const normalizeUrlWithToken = (rawUrl: string, token: string): string => {
+  const url = (rawUrl || '').trim();
+  const tk = (token || '').trim();
+  if (!url || !tk) return url;
+
+  try {
+    const u = new URL(url);
+    u.searchParams.set('private_token', tk);
+    return u.toString();
+  } catch {
+    // 兼容非标准 URL 或解析失败的情况
+    if (/private_token=/.test(url)) {
+      return url.replace(/private_token=([^&]*)/, `private_token=${encodeURIComponent(tk)}`);
+    }
+    const joiner = url.includes('?') ? '&' : '?';
+    return `${url}${joiner}private_token=${encodeURIComponent(tk)}`;
+  }
+};
+
+const gitlabSettings = ref<GitLabDownloadSettings>(loadGitlabSettings());
+
+const gitToken = computed(() => (gitlabSettings.value.token || '').trim());
+const downloadUrlTemplate = computed(() => (gitlabSettings.value.downloadUrlTemplate || '').trim());
+const releaseUrlTemplate = computed(() => (gitlabSettings.value.releaseUrlTemplate || '').trim());
+
+const buildDownloadUrlByVersion = (versionInput: string): string => {
+  const version = (versionInput || '').trim() || 'latest';
+  let url = downloadUrlTemplate.value;
+  if (version !== 'latest') {
+    url = url.replace('/latest/', `/${version}/`).replace('-latest.tar.gz', `-${version}.tar.gz`);
+  }
+  return normalizeUrlWithToken(url, gitToken.value);
+};
+
+const buildReleaseUrl = (): string => {
+  return normalizeUrlWithToken(releaseUrlTemplate.value, gitToken.value);
+};
+
+const downloadUrl = ref(''); // 实际下载链接
 const downloading = ref(false);
 const releases = ref<GitLabRelease[]>([]);
 const releaseLoading = ref(false);
 const fetchReleases = async () => {
   releaseLoading.value = true;
   try {
-    const data = await gitlabGetJsonWithFallback<GitLabRelease[]>(releaseUrlTemplate, git_token);
+    const url = buildReleaseUrl();
+    const data = await gitlabGetJsonWithFallback<GitLabRelease[]>(url, gitToken.value);
     releases.value = Array.isArray(data) ? data : [];
     if (!versionNumber.value && releases.value.length > 0) {
       versionNumber.value = releases.value[0].tag_name;
@@ -476,11 +613,9 @@ const downloadAppPackage = async () => {
     return;
   }
 
-  // 根据版本号生成下载链接，替换两处 latest 字段
+  // 根据版本号生成下载链接（并注入/更新 private_token）
   const version = versionNumber.value.trim();
-  const generatedUrl = downloadUrlTemplate
-    .replace('/latest/', `/${version}/`) // 替换路径中的 latest
-    .replace('-latest.tar.gz', `-${version}.tar.gz`); // 替换文件名中的 latest
+  const generatedUrl = buildDownloadUrlByVersion(version);
 
   downloadUrl.value = generatedUrl;
   activeTab.value = 'log';
@@ -768,7 +903,7 @@ const initTerminal = () => {
       background: '#1e1e1e',
       foreground: '#d4d4d4',
       cursor: '#ffffff',
-      selection: '#264f78',
+      selectionBackground: '#264f78',
     },
     cols: 80,
     rows: 24,
@@ -992,8 +1127,9 @@ onMounted(() => {
     try {
       if (window.electronAPI && window.electronAPI.downloadAppPackage) {
         addLog('正在下载最新应用程序包...', 'info');
-        // 使用默认下载地址
-        const res = await window.electronAPI.downloadAppPackage();
+        // 使用可配置的下载地址
+        const url = buildDownloadUrlByVersion('latest');
+        const res = await window.electronAPI.downloadAppPackage(url);
         if (res?.success) {
           addLog('应用程序包下载完成，已替换默认包', 'success');
           const latestPath = await window.electronAPI.getDefaultAppPath();
@@ -1019,6 +1155,52 @@ onMounted(() => {
   initDefaultPath();
   autoDownloadPackage();
 });
+
+// 下载配置弹窗
+const gitlabSettingsDialogVisible = ref(false);
+const gitlabSettingsDraft = ref<GitLabDownloadSettings>({ ...gitlabSettings.value });
+
+const openGitlabSettingsDialog = () => {
+  gitlabSettingsDraft.value = { ...gitlabSettings.value };
+  gitlabSettingsDialogVisible.value = true;
+};
+
+const restoreGitlabSettingsDefaults = () => {
+  gitlabSettingsDraft.value = { ...DEFAULT_GITLAB_SETTINGS };
+};
+
+const saveGitlabSettingsFromDialog = () => {
+  const token = (gitlabSettingsDraft.value.token || '').trim();
+  const dUrl = (gitlabSettingsDraft.value.downloadUrlTemplate || '').trim();
+  const rUrl = (gitlabSettingsDraft.value.releaseUrlTemplate || '').trim();
+
+  if (!token) {
+    ElMessage.warning('Token 不能为空');
+    return;
+  }
+  if (!dUrl) {
+    ElMessage.warning('下载地址不能为空');
+    return;
+  }
+  if (!rUrl) {
+    ElMessage.warning('发布列表地址不能为空');
+    return;
+  }
+
+  const normalized: GitLabDownloadSettings = {
+    token,
+    downloadUrlTemplate: normalizeUrlWithToken(dUrl, token),
+    releaseUrlTemplate: normalizeUrlWithToken(rUrl, token),
+  };
+
+  gitlabSettings.value = normalized;
+  safeLocalStorageSet(GITLAB_SETTINGS_STORAGE_KEY, JSON.stringify(normalized));
+
+  // 切换配置后，清空缓存的版本列表，下一次展开重新获取
+  releases.value = [];
+  ElMessage.success('在线下载配置已保存');
+  gitlabSettingsDialogVisible.value = false;
+};
 // 监听配置变化并自动保存（排除密码字段）
 watch(
   () => serverConfig,
@@ -1077,7 +1259,7 @@ const handleConnectionTest = async () => {
     });
     const end = performance.now();
     healthLatency.value = Math.round(end - start);
-    serverHealth.value = res.data.data;
+    serverHealth.value = res.data.data ?? null;
   } catch {
     healthError.value = '连接失败';
     serverHealth.value = null;
@@ -1173,6 +1355,31 @@ const handleConnectionTest = async () => {
     color: #606266;
     font-weight: 600;
   }
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.section-title__icon-btn {
+  padding: 0;
+  height: 20px;
+}
+
+.gitlab-settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gitlab-settings-footer__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .auth-config {
