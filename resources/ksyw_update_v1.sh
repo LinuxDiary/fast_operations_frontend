@@ -1,4 +1,5 @@
       
+      
 #!/bin/bash
 # =========================================
 # Fast Operations 后端更新启动脚本 (dist.zip)
@@ -50,29 +51,11 @@ start_backend() {
 
     cd "$extract_dir" || { log_error "进入 '$extract_dir' 失败"; return 1; }
 
-    log_info "启用 Yarn 并配置..."
-    corepack enable
-    corepack prepare yarn@4.9.2
-    sudo npm pkg set packageManager="yarn@4.9.2"
-
-    log_info "配置 npm 镜像..."
-    # 自动判断是否在国内并配置国内镜像
-    if [ "$(curl -fsSL --max-time 5 https://ipinfo.io/country 2>/dev/null || echo "XX")" = "CN" ]; then
-        log_info "检测到国内，配置国内 Yarn/NPM 镜像"
-        yarn config set npmRegistryServer https://registry.npmmirror.com -H
-    else
-        log_info "未在国内，不使用国内镜像"
-    fi
-    yarn config set nodeLinker node-modules -H
-
     log_info "安装依赖..."
-    if ! yarn install ; then
-        log_error "依赖安装失败"
-        exit 1
-    fi
+    npm i
 
     log_info "启动服务..."
-    yarn start 
+    npm start 
 
     log_info "✅ 启动完成"
 }

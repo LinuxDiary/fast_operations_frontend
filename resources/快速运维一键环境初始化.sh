@@ -1,4 +1,5 @@
       
+      
 #!/bin/bash
 
 # Ubuntu / Amazon Linux 环境初始化及 Docker 部署脚本
@@ -546,27 +547,28 @@ install_nodejs() {
     sudo npm install -g pm2
     npm -v
 
-    log_info "启用 corepack..."
-    sudo corepack enable
+    # log_info "启用 corepack..."
+    # sudo corepack enable
 
-    log_info "准备 pnpm..."
-    corepack prepare pnpm@latest --activate
+    # log_info "准备 pnpm..."
+    # corepack prepare pnpm@latest --activate
 
-    log_info "准备 yarn..."
-    sudo corepack prepare yarn
+    # log_info "准备 yarn..."
+    # sudo corepack prepare yarn
 
 
-    # 自动判断是否在国内并配置国内镜像
+    #自动判断是否在国内并配置国内镜像
     if [ "$(curl -fsSL --max-time 5 https://ipinfo.io/country 2>/dev/null || echo "XX")" = "CN" ]; then
         log_info "检测到国内，配置国内 Yarn/NPM 镜像"
-        yarn config set npmRegistryServer https://registry.npmmirror.com -H
+        npm config set registry https://registry.npmmirror.com
+        npm config get registry
     else
         log_info "未在国内，不使用国内镜像"
     fi
 
 
-    log_info "设置 node-modules"
-    yarn config set nodeLinker node-modules -H
+    # log_info "设置 node-modules"
+    # yarn config set nodeLinker node-modules -H
 
     log_info "Node.js 版本: $(node -v 2>/dev/null || echo '未安装')"
     log_info "NPM 版本: $(npm -v 2>/dev/null || echo '未安装')"
@@ -600,19 +602,10 @@ start_backend() {
     fi
 
 
-    log_info "安装 yarn 依赖..."
-    corepack enable
-    corepack prepare yarn@4.9.2
-    sudo npm pkg set packageManager="yarn@4.9.2"
-
-    # log_info "配置镜像..."
-    # yarn config set npmRegistryServer https://registry.npmmirror.com -H
-    # yarn config set nodeLinker node-modules -H
-
     log_info "安装依赖..."
-    yarn install
 
-    yarn start
+    npm i 
+    npm start
    
 
 }
