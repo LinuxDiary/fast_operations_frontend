@@ -331,4 +331,11 @@ declare namespace Component {
     /** 帮助文本 */
     help?: string;
   }
+
+  interface RemarkTagProps {
+    text?: string;
+    previewLength?: number;
+    type?: 'primary' | 'success' | 'info' | 'warning' | 'danger';
+    size?: 'small' | 'default' | 'large';
+  }
 }

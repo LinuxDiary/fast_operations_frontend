@@ -292,17 +292,18 @@
                 </el-tag>
               </template>
             </vxe-column>
+            <vxe-column field="desc" title="备注" min-width="120">
+              <template #default="{ row }">
+                <RemarkTag :text="row.desc || row.description" />
+              </template>
+            </vxe-column>
             <vxe-column field="update_time" title="更新时间" width="150" sortable>
               <template #default="{ row }">
                 <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
                 {{ formatDate(row.update_time) }}
               </template>
             </vxe-column>
-            <vxe-column field="region" title="地区" width="140">
-              <template #default="{ row }">
-                {{ getRegionDisplayName(row.region) }}
-              </template>
-            </vxe-column>
+
             <vxe-column field="instance.InstanceType" title="实例" sortable width="100"></vxe-column>
             <vxe-column field="instance.Architecture" title="架构" sortable width="80"></vxe-column>
             <vxe-column field="memory" title="内存" sortable width="80">
@@ -408,14 +409,14 @@
                       配置
                       <template #dropdown>
                         <el-dropdown-menu>
-                          <el-dropdown-item @click="handleRestartClick(row)">重启</el-dropdown-item>
-                          <el-dropdown-item @click="handleRefreshClick(row)">刷新</el-dropdown-item>
                           <el-dropdown-item @click="handleShell(row)">Shell</el-dropdown-item>
-                          <el-dropdown-item @click="handleDelete(row)">终止</el-dropdown-item>
-                          <el-dropdown-item @click="handleSaveTemplate(row)">保存为模板</el-dropdown-item>
-                          <el-dropdown-item @click="updateClientSSH(row)">修改</el-dropdown-item>
                           <el-dropdown-item @click="editSecurityGroups(row)">编辑安全组</el-dropdown-item>
                           <el-dropdown-item @click="handleCreateSubnet(row)">新建子网</el-dropdown-item>
+                          <el-dropdown-item @click="updateClientSSH(row)">修改</el-dropdown-item>
+                          <el-dropdown-item @click="handleSaveTemplate(row)">保存为模板</el-dropdown-item>
+                          <el-dropdown-item @click="handleRestartClick(row)">重启</el-dropdown-item>
+                          <el-dropdown-item @click="handleDelete(row)">终止</el-dropdown-item>
+                          <!-- <el-dropdown-item @click="handleRefreshClick(row)">刷新</el-dropdown-item> -->
                         </el-dropdown-menu>
                       </template>
                     </el-dropdown>
@@ -460,6 +461,11 @@
     <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
       <el-form-item label="标签" prop="tags">
         <TagSelector style="width: 200px" v-model="serverData.tags" type="cloudHost" />
+      </el-form-item>
+    </el-form>
+    <el-form :model="serverData" :rules="rules" ref="formRef" label-width="120px">
+      <el-form-item label="描述" prop="desc">
+        <el-input v-model="serverData.desc" type="textarea" placeholder="请输入描述" rows="3" />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -536,6 +542,7 @@ import {
   type VxeToolbarPropTypes,
 } from 'vxe-table';
 import type { DragConfig } from '@/types/table-drag';
+import RemarkTag from '@/components/RemarkTag/index.vue';
 
 const windowManagerStore = useWindowManagerStore();
 const tableRef = ref<VxeTableInstance>();
@@ -619,7 +626,7 @@ const updateClientConfigHandler = (row: any) => {
 };
 
 const updateClientSSH = async (row: any) => {
-  serverData.value = row;
+  serverData.value = { ...row, desc: row?.desc ?? row?.description ?? '' };
   editDialogVisible.value = true;
 };
 const handleBatchMap = async () => {
@@ -1217,6 +1224,7 @@ const handleEditSubmit = async () => {
     id: serverData.value.id,
     name: serverData.value.name,
     tags: serverData.value.tags,
+    desc: String(serverData.value.desc ?? '').trim(),
   };
   try {
     await updateCloudHost(params);

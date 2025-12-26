@@ -157,7 +157,8 @@
                   </el-table-column>
                 </el-table>
                 <div v-else class="no-records">
-                  <el-empty description="暂无DNS记录" :image-size="60"></el-empty>
+                  <!-- <el-empty description="暂无DNS记录" :image-size="20"></el-empty> -->
+                  <div>暂无DNS记录</div>
                 </div>
               </div>
             </template>
@@ -1117,7 +1118,8 @@ onUnmounted(() => {
   text-align: center;
   background-color: #f8f9fa;
   border-radius: 8px;
-  margin: -10px 0;
+  margin: 15px 0;
+  // margin: -20px 0;
   max-height: 200px;
 }
 

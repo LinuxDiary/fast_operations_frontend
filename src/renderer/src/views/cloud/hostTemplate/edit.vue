@@ -68,7 +68,6 @@ const validateFormData = () => {
     { key: 'instance_type', label: '实例类型' },
     { key: 'region', label: '地区' },
     { key: 'account_id', label: '账户' },
-    // { key: 'security_group_ids', label: '策略安全组' },
     { key: 'ssd_size', label: '磁盘大小' },
   ];
 
@@ -76,6 +75,21 @@ const validateFormData = () => {
     const value = serverData.value[field.key];
     if (!value || (Array.isArray(value) && value.length === 0)) {
       ElMessage.warning(`请选择${field.label}`);
+      return false;
+    }
+  }
+  if (serverData.value.region) {
+    const sg = serverData.value.security_group_ids;
+    if (!sg || (Array.isArray(sg) && sg.length === 0)) {
+      ElMessage.warning('请选择策略安全组');
+      return false;
+    }
+    if (!serverData.value.subnet_id) {
+      ElMessage.warning('请选择子网');
+      return false;
+    }
+    if (!serverData.value.key_id) {
+      ElMessage.warning('请选择密钥');
       return false;
     }
   }
@@ -250,7 +264,7 @@ defineExpose({
         </el-form-item>
       </div>
       <div class="form-warp" v-if="serverData.region">
-        <span class="form-title">策略安全组</span>
+        <span class="form-title required">策略安全组</span>
         <el-form-item label="策略安全组：">
           <SecurityGroupSelector
             v-model="serverData.security_group_ids"
@@ -260,7 +274,7 @@ defineExpose({
         </el-form-item>
       </div>
       <div class="form-warp" v-if="serverData.region">
-        <span class="form-title">子网</span>
+        <span class="form-title required">子网</span>
         <el-form-item label="子网：">
           <SubnetSelector
             v-model="serverData.subnet_id"
@@ -270,7 +284,7 @@ defineExpose({
         </el-form-item>
       </div>
       <div class="form-warp" v-if="serverData.region">
-        <span class="form-title">密钥</span>
+        <span class="form-title required">密钥</span>
         <el-form-item label="密钥：">
           <KeyPairSelector
             v-model="serverData.key_id"

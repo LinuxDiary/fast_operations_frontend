@@ -138,8 +138,8 @@ const open = async (serverInfo: ServerInfo) => {
     console.log('传递给FileManager的数据:', serverInfo);
 
     // 如果传入的是完整的row数据，使用instance_id作为服务器ID
-    const serverId = serverInfo.instance_id || serverInfo.id;
-    fileManagerRef.value.setSelectedServer(serverId);
+    // const serverId = serverInfo.instance_id || serverInfo.id;
+    // fileManagerRef.value.setSelectedServer(serverId);
 
     // 如果有ssh_user信息，设置对应的路径
     if (serverInfo.ssh_user) {

@@ -243,6 +243,7 @@ export namespace Param {
     ssh_user?: string;
     tags?: string[];
     name?: string;
+    desc?: string; // 描述
   }
   interface getCloudHostRequest {
     page?: number;
@@ -598,6 +599,7 @@ export namespace Param {
       deviceName?: string;
     }[];
     boot_task_id?: number;
+    desc?: string; // 描述
   }
   interface ec2instanceGetListReq {
     page?: number;
