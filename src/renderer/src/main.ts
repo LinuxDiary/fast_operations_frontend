@@ -23,6 +23,7 @@ import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
 import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 import { VxeUI } from 'vxe-table';
 import type { DeepLinkPayload } from '@/types/deeplink';
+import type { ExternalOption } from 'fast-form'
 VxeUI.setConfig({
   zIndex: 3000,
 });
@@ -45,13 +46,13 @@ self.MonacoEnvironment = {
 };
 import TagSelector from '@/components/TagSelector/index.vue';
 import { vContextMenu } from '@/directives/contextMenu';
-import FastFormPlugin from '@/components/fast-form';
-import type { FastFormCustomType } from '@/types/fast-form';
-import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
-import SelectCFAccount from '@/components/selectCFAccount/index.vue';
-import SelectHost from '@/components/selectHost/index.vue';
-import SelectCloudHost from '@/components/selectCloudHost/index.vue';
-import SelectCfDomain from '@/components/selectCfDomain/index.vue';
+// import FastFormPlugin from '@/components/fast-form';
+// import type { FastFormCustomType } from '@/types/fast-form';
+// import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
+// import SelectCFAccount from '@/components/selectCFAccount/index.vue';
+// import SelectHost from '@/components/selectHost/index.vue';
+// import SelectCloudHost from '@/components/selectCloudHost/index.vue';
+// import SelectCfDomain from '@/components/selectCfDomain/index.vue';
 monaco.languages.typescript.typescriptDefaults.setEagerModelSync(true);
 
 loader.config({ monaco });
@@ -73,39 +74,40 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 app.use(pinia);
 app.use(router).use(ElementPlus).use(VXETable).use(VxeUIAll).use(createTerminal());
 
-const fastFormTypes: ReadonlyArray<FastFormCustomType> = [
-  { key: 'selectAwsAccount', name: 'AWS账户选择器', component: SelectAwsAccount },
-  { key: 'selectCFAccount', name: 'Cloudflare账户选择器', component: SelectCFAccount },
-  { key: 'selectHost', name: '服务器选择器', component: SelectHost },
-  { key: 'selectCloudHost', name: '云服务器选择器', component: SelectCloudHost },
-  { key: 'selectCfDomain', name: 'Cloudflare域名选择器', component: SelectCfDomain },
+const fastFormTypes: ReadonlyArray<ExternalOption> = [
+  { type: 'selectAwsAccount', label: 'AWS账户选择器', component:() => import('@/components/selectAwsAccount/index.vue') },
+  { type: 'selectCFAccount', label: 'Cloudflare账户选择器', component:() => import('@/components/selectCFAccount/index.vue') },
+  { type: 'selectHost', label: '服务器选择器', component:() => import('@/components/selectHost/index.vue') },
+  { type: 'selectCloudHost', label: '云服务器选择器', component:() => import('@/components/selectCloudHost/index.vue') },
+  { type: 'selectCfDomain', label: 'Cloudflare域名选择器', component:() => import('@/components/selectCfDomain/index.vue') },
   {
-    key: 'selectCloudBuilder',
-    name: '云构建器选择器',
-    component: defineAsyncComponent(() => import('@/components/selectCloudBuilder/index.vue')),
+    type: 'selectCloudBuilder',
+    label: '云构建器选择器',
+    component: () => import('@/components/selectCloudBuilder/index.vue'),
   },
   {
-    key: 'onOrOff',
-    name: '自定义开关选择器',
-    component: defineAsyncComponent(() => import('@/components/switchOnOrOff/index.vue')),
+    type: 'onOrOff',
+    label: '自定义开关选择器',
+    component: () => import('@/components/switchOnOrOff/index.vue'),
   },
   {
-    key: 'cloudflareSSLMode',
-    name: 'Cloudflare SSL模式选择器',
-    component: defineAsyncComponent(() => import('@/components/customRadio/index.vue')),
+    type: 'cloudflareSSLMode',
+    label: 'Cloudflare SSL模式选择器',
+    component: () => import('@/components/customRadio/index.vue'),
   },
   {
-    key: 'selectScript',
-    name: '脚本选择器',
-    component: defineAsyncComponent(() => import('@/components/selectScript/index.vue')),
+    type: 'selectScript',
+    label: '脚本选择器',
+    component: () => import('@/components/selectScript/index.vue'),
   },
   {
-    key: 'selectHostTemplate',
-    name: '开机模板选择器',
-    component: defineAsyncComponent(() => import('@/components/selectHostTemplate/index.vue')),
+    type: 'selectHostTemplate',
+    label: '开机模板选择器',
+    component: () => import('@/components/selectHostTemplate/index.vue'),
   },
 ];
-app.use(FastFormPlugin, { types: fastFormTypes });
+app.provide('fastFormOptions', fastFormTypes);
+// app.use(FastFormPlugin, { types: fastFormTypes });
 
 // 初始化路由配置
 import { useRoutesStore } from '@/stores/routes';

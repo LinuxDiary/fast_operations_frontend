@@ -9,19 +9,38 @@
 
         <!-- 表单配置 (Type) -->
         <el-form-item label="表单配置" required style="margin-bottom: 7px" v-if="showFormConfig">
-          <customFieldBuilder
-            v-model="localData.form_str"
-            v-model:content="localData.content"
-            style="width: 100%; max-height: calc(100vh - 380px)"
-          />
+          
+          
+          <div class="form-config" :style="{ maxHeight: formConfigExpanded ? 'calc(100vh - 380px)' : '80px' }">
+            <div class="form-config__bar">
+              <div class="form-config__hint">
+                <el-tag size="small" :type="localData.form_str ? 'success' : 'info'">
+                  {{ localData.form_str ? '已配置' : '未配置' }}
+                </el-tag>
+              </div>
+              <el-switch
+                v-model="formConfigExpanded"
+                :disabled="displayModel"
+                active-text="展开"
+                inactive-text="简洁"
+              />
+            </div>
+            <el-input class="form-custom-input" v-model="localData.form_str" readonly  placeholder="请输入表单结构" v-if="!formConfigExpanded"/>
+            <FastForm
+              :simple="!formConfigExpanded"
+              v-model:config="localData.form_str"
+              class="form-config__editor"
+              
+            />
+          </div>
         </el-form-item>
 
         <!-- 变量值 (Value) -->
         <el-form-item label="变量值">
-          <anylysisScript
+          <FastFormRender
             v-if="localData.form_str"
-            v-model="localData.content"
-            :typeObj="parsedTypeObj"
+            :data="Handle.parse(localData.form_str)"
+            v-model:form="localData.content"
             style="width: 100%"
           />
           <div v-else class="no-config-tip">请先配置表单结构</div>
@@ -32,11 +51,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from 'vue';
-import customFieldBuilder from '@/components/fast-form/builder/index.vue';
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
-import TypeParser from '@/components/fast-form/utils/analysis';
-
+import { ref, watch, nextTick } from 'vue';
+import { FastForm, FastFormRender, Handle } from 'fast-form';
 interface EditorData {
   form_str: string;
   content: any;
@@ -65,16 +81,16 @@ const localData = ref<EditorData>({
   description: '',
 });
 
-// 解析 typeObj
-const parsedTypeObj = computed(() => {
-  if (!localData.value.form_str) return {};
-  try {
-    return TypeParser.parseType(localData.value.form_str);
-  } catch (e) {
-    console.error('Parse type error:', e);
-    return {};
+// 表单配置折叠/展开：展开时为“完整编辑”，收起时为“simple(简洁)模式”
+const formConfigExpanded = ref(false);
+
+watch(
+  () => localData.value.form_str,
+  v => {
+    // 没有配置时，强制收起（保持 UI 简洁）
+    if (!String(v || '').trim()) formConfigExpanded.value = false;
   }
-});
+);
 
 // 处理表单配置变化
 const handleFormStrChange = () => {
@@ -85,7 +101,7 @@ const handleFormStrChange = () => {
 
   try {
     // 获取新的结构默认值
-    const newStructure = TypeParser.typeChange(parsedTypeObj.value);
+    const newStructure = Handle.getDefault(Handle.parse(localData.value.form_str));
 
     // 如果 content 是对象，进行合并
     if (Object.prototype.toString.call(localData.value.content) === '[object Object]') {
@@ -192,5 +208,37 @@ defineExpose({
       padding: 8px 0;
     }
   }
+}
+
+.form-config {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  .form-custom-input{
+    position: absolute;
+    top: 39px;
+    left: 10px;
+    width: 80%;
+    // height: 100%;
+    z-index: 1;
+  }
+}
+
+.form-config__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.form-config__hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-config__editor {
+  width: 100%;
 }
 </style>

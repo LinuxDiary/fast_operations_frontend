@@ -77,12 +77,8 @@
                 <div v-if="field.jsonError" class="error-text">{{ field.jsonError }}</div> -->
 
               <!-- <customFieldBuilder v-model="field.content" style="width: 100%; max-height: calc(100vh - 380px)" /> -->
-              <anylysisScript
-                v-if="checkFieldContent(field)"
-                v-model="field.content"
-                :typeObj="TypeParser.parseType(field.form_str)"
-                style="width: 100%"
-              />
+              <FastFormRender :data="Handle.parse(field.form_str)" v-model:form="field.content" style="width: 100%" />
+
             </el-form-item>
             <!-- </template> -->
 
@@ -176,8 +172,7 @@ import { Plus, Close, Edit, Delete, DocumentCopy } from '@element-plus/icons-vue
 import { ElMessage } from 'element-plus';
 import selectField from '@/views/cloud/build/components/selectField.vue';
 import customFieldBuilder from '@/components/fast-form/builder/index.vue';
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
-import TypeParser from '@/components/fast-form/utils/analysis';
+import { Handle,FastFormRender,FastForm } from 'fast-form';
 const handleFieldConfirm = (field: any) => {
   if (field) {
     Object.keys(field).forEach(key => {
@@ -214,7 +209,7 @@ const typeObjChangeed = (field: FieldItem) => {
     field.content = {};
   }
   if (Object.prototype.toString.call(field.content) === '[object Object]') {
-    Object.assign(TypeParser.typeChange(field.form_str), field.content);
+    Object.assign(Handle.getDefault(Handle.parse(field.form_str)), field.content);
     syncToParent()
   }
   console.log('typeObjChangeed', field);

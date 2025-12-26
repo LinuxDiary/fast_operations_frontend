@@ -1,14 +1,14 @@
 <template>
   <el-select
     v-model="value"
-    placeholder="请选择脚本"
+    :placeholder="placeholder"
     :loading="scriptStore.loading"
     @visible-change="handleVisibleChange"
-    @scroll="handleScroll"
     class="script-select"
     @change="handleChange"
     clearable
     :disabled="disabled"
+    :popper-class="popperClass"
   >
     <!-- 搜索输入框 -->
     <template #header>
@@ -36,18 +36,18 @@
     >
       <div class="option-content">
         <div class="option-main">
-          <continue class="script-warp">
+          <div class="script-warp">
             <div class="script-name">
               <span class="option-name">{{ item.name }} </span>
-              <el-tooltip effect="light" placement="top">
+              <el-tooltip v-if="item.tags && item.tags.length > 0" effect="light" placement="top">
                 <template #content>
-                  <div v-for="tag in item.tags" :key="tag">
+                  <div v-for="tag in item.tags || []" :key="tag">
                     <el-tag size="small" class="option-tag">
                       {{ tag }}
                     </el-tag>
                   </div>
                 </template>
-                <el-tag v-if="item.tags && item.tags.length > 0" size="small" class="option-tag">
+                <el-tag size="small" class="option-tag">
                   {{ item.tags[0] }}
                 </el-tag>
               </el-tooltip>
@@ -58,7 +58,7 @@
               <el-tag class="script-tag" size="small" type="info">{{ item.script_type }}</el-tag>
               <span class="script-desc">{{ item.description }}</span>
             </div>
-          </continue>
+          </div>
         </div>
         <div v-if="item.remark" class="option-remark">
           {{ item.remark }}
@@ -93,7 +93,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue';
+import { onMounted, onUnmounted, ref, nextTick, getCurrentInstance } from 'vue';
 import { Loading } from '@element-plus/icons-vue';
 import { useScriptStore } from '@/stores/script';
 import { useWindowManagerStore } from '@/stores/windowManager';
@@ -103,12 +103,12 @@ interface Props {
   disabled?: boolean;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   placeholder: '请选择脚本',
   disabled: false,
 });
 
-const value = defineModel<string>({
+const value = defineModel<string | number>({
   default: '',
 });
 
@@ -118,6 +118,8 @@ const windowManagerStore = useWindowManagerStore();
 const localSearchKeyword = ref('');
 // const REFRESH_INTERVAL = 5 * 1000; // 5秒刷新间隔
 
+const popperClass = `script-select-dropdown-${getCurrentInstance()?.uid ?? Math.random().toString(16).slice(2)}`;
+
 // 处理搜索输入
 const handleSearchInput = () => {
   scriptStore.searchScripts(localSearchKeyword.value);
@@ -125,6 +127,30 @@ const handleSearchInput = () => {
 
 const handleSearchClick = () => {
   scriptStore.searchScripts(localSearchKeyword.value);
+};
+
+// 下拉滚动容器（用于滚动加载更多）
+const dropdownWrapEl = ref<HTMLElement | null>(null);
+const scrollListener = (e: Event) => {
+  const target = e.target as HTMLElement;
+  const { scrollTop, scrollHeight, clientHeight } = target;
+  if (scrollTop + clientHeight >= scrollHeight - 10 && scriptStore.hasMore && !scriptStore.loading) {
+    scriptStore.loadMore();
+  }
+};
+const bindDropdownScroll = () => {
+  // Element Plus: 下拉面板滚动容器为 .el-select-dropdown__wrap
+  const el = document.querySelector(`.${popperClass} .el-select-dropdown__wrap`) as HTMLElement | null;
+  if (!el || dropdownWrapEl.value === el) return;
+  unbindDropdownScroll();
+  dropdownWrapEl.value = el;
+  el.addEventListener('scroll', scrollListener, { passive: true });
+};
+const unbindDropdownScroll = () => {
+  if (dropdownWrapEl.value) {
+    dropdownWrapEl.value.removeEventListener('scroll', scrollListener);
+    dropdownWrapEl.value = null;
+  }
 };
 
 // 处理下拉框显示状态变化
@@ -140,27 +166,22 @@ const handleVisibleChange = async (visible: boolean) => {
     // } else {
     //   await scriptStore.initializeData();
     // }
-    await scriptStore.initializeData();
-  }
-};
-
-// 处理滚动加载更多
-const handleScroll = (e: Event) => {
-  const target = e.target as HTMLElement;
-  const { scrollTop, scrollHeight, clientHeight } = target;
-
-  if (scrollTop + clientHeight >= scrollHeight - 10 && scriptStore.hasMore && !scriptStore.loading) {
-    scriptStore.loadMore();
+    await scriptStore.initializeData({ backgroundRefresh: true });
+    scriptStore.startAutoRefresh();
+    await nextTick();
+    bindDropdownScroll();
+  } else {
+    unbindDropdownScroll();
   }
 };
 
 // 处理选择变化
 const emit = defineEmits(['change']);
-const handleChange = (val: string) => {
-  const find = scriptStore.findScriptById(val);
+const handleChange = (val: string | number) => {
+  const find = scriptStore.findScriptById(String(val));
   // 将选中的脚本移到列表顶部
   if (val) {
-    scriptStore.moveSelectedToTop(val);
+    scriptStore.moveSelectedToTop(String(val));
   }
   emit('change', find);
 };
@@ -196,12 +217,17 @@ onMounted(async () => {
   //     scriptStore.lastRequestTime = now;
   //   }
   // }
-  await scriptStore.initializeData();
+  await scriptStore.initializeData({ backgroundRefresh: true });
+  scriptStore.startAutoRefresh();
 
   // 如果组件初始化时已有选中值，将其移到顶部
   if (value.value) {
-    scriptStore.moveSelectedToTop(value.value);
+    scriptStore.moveSelectedToTop(String(value.value));
   }
+});
+
+onUnmounted(() => {
+  unbindDropdownScroll();
 });
 </script>
 

@@ -11,12 +11,12 @@
           <div
             v-for="(script, index) in scriptList"
             :key="script.index_id || index"
-            :ref="el => setScriptRef(el, index)"
+            :ref="el => setScriptRef(el, Number(index))"
             class="script-detail-card"
-            :class="{ active: selectedIndex === index }"
+            :class="{ active: selectedIndex === Number(index) }"
           >
             <div class="script-header">
-              <h3>第{{ index + 1 }}步配置</h3>
+              <h3>第{{ Number(index) + 1 }}步配置</h3>
               <el-tag v-if="script.script_name" type="success">{{ script.script_name }}</el-tag>
               <el-tag v-else type="info">未选择脚本</el-tag>
             </div>
@@ -25,7 +25,7 @@
                 <SelectScript
                   style="width: 100%"
                   v-model="script.script_id"
-                  @change="value => handleScriptChange(index, value)"
+                  @change="value => handleScriptChange(Number(index), value)"
                   placeholder="选择脚本"
                 />
               </el-form-item>
@@ -35,37 +35,6 @@
               <el-form-item label="备注">
                 <el-input v-model="script.remark" clearable />
               </el-form-item>
-              <!-- <el-form-item label="运行环境" prop="run_env" v-if="isProject">
-                <template #label>
-                  <div class="label-box">
-                    运行环境
-                    <el-tooltip
-                      content="如果选择本地执行，如果该分组选择了线上执行，则以分组的配置为准"
-                      placement="top"
-                    >
-                      <el-icon>
-                        <Warning />
-                      </el-icon>
-                    </el-tooltip>
-                  </div>
-                </template>
-                <el-radio-group v-model="script.run_env">
-                  <el-radio :label="1">本地执行/继承分组配置</el-radio>
-                  <el-radio :label="2">线上执行</el-radio>
-                  <el-radio :label="3">绑定字段</el-radio>
-                </el-radio-group>
-              </el-form-item>
-              <hostCheckBox
-                :hosts="hosts"
-                v-if="script.run_env !== 1"
-                :dataBind="script.run_env === 3"
-                :cloudHosts="cloudHosts"
-                v-model:checkedHosts="script.hosts"
-                v-model:checkedCloudHosts="script.cloudHosts"
-              />
-              <el-form-item label="脚本类型" v-if="script.script_type">
-                {{ script.script_type }}
-              </el-form-item> -->
               <el-form-item label="标签" v-if="script.tags && script.tags.length > 0">
                 <el-tag v-for="tag in script.tags" :key="tag" style="margin-right: 8px">{{ tag }}</el-tag>
               </el-form-item>
@@ -82,17 +51,37 @@
                     ><span style="transform: translateY(1px)">编辑脚本</span></el-button
                   >
                 </div>
-
-                <anylysisScript
-                  :typeObj="TypeParser.parseType(script.form_str)"
-                  v-model="script.parameters"
+                <FastFormRender
+                  :data="Handle.parse(script.form_str)"
+                  v-model:form="script.parameters"
                   style="width: 100%"
-                  isBindVariable
-                  :fieldGroups="fieldGroups"
-                />
-                <!-- <div>
-                  <el-button type="primary">保存并执行</el-button>
-                </div> -->
+                >
+                  <template #header="{ field }">
+                    <el-radio-group
+                      style="margin-left: 6px"
+                      v-model="bindType[buildBindTypeKey(Number(index), field.key)]"
+                      @change="handleBindTypeChange(Number(index), field.key, $event)"
+                    >
+                      <el-radio value="component">组件</el-radio>
+                      <el-radio value="bindVariable">绑定变量</el-radio>
+                    </el-radio-group>
+                  </template>
+
+                  <template #content="{ field }">
+                    <el-cascader
+                      v-if="bindType[buildBindTypeKey(Number(index), field.key)] === 'bindVariable'"
+                      style="width: 100%"
+                      :options="fieldGroupsCascaderOptions"
+                      :model-value="getCascaderModelValue(script.parameters?.[field.key])"
+                      :props="cascaderProps"
+                      filterable
+                      clearable
+                      placeholder="请选择变量路径"
+                      @update:modelValue="val => handleVariablePick(script, field.key, val)"
+                    >
+                    </el-cascader>
+                  </template>
+                </FastFormRender>
               </el-form-item>
             </el-form>
             <template v-if="!script.script_id">
@@ -105,18 +94,24 @@
   </el-container>
 </template>
 <script setup lang="ts">
-import { ref, nextTick } from 'vue';
+import { ref, nextTick, watch } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
-import TypeParser from '@/components/fast-form/utils/analysis';
 import SelectScript from '@/components/selectScript/index.vue';
-import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue';
 import { Edit } from '@element-plus/icons-vue';
 import { useWindowManagerStore } from '@/stores/windowManager';
 import type { Param } from '@/types/indexApi';
+import { FastFormRender, Handle } from 'fast-form';
 
-// import anylysisScript
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
-defineProps({
+type CascaderOption = {
+  label: string;
+  value: string | number;
+  children?: CascaderOption[];
+};
+
+type VariablePathSegment = string | number;
+type VariablePathValue = VariablePathSegment[];
+
+const props = defineProps({
   hosts: {
     type: Array,
     default: () => [],
@@ -134,6 +129,17 @@ defineProps({
     default: () => ({}),
   },
 });
+
+const bindType = ref<Record<string, string>>({});
+
+const buildBindTypeKey = (stepIndex: number, fieldKey: string): string => `${stepIndex}::${fieldKey}`;
+
+const isVariableTemplateValue = (v: unknown): boolean => {
+  if (typeof v !== 'string') return false;
+  const s = v.trim();
+  return /^\{\{[\s\S]*\}\}$/.test(s);
+};
+
 const scriptList = defineModel<any>({
   default: () => [],
 });
@@ -239,15 +245,130 @@ const selectedIndex = defineModel<number>('selectedIndex', {
 
 const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].form_str = value.form_str;
-  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str));
-  // const paramster = TypeParser.typeChange(TypeParser.parseType(value.form_str));
-  // scriptList.value[index].parameters = updateParameters({ ...paramster }, value.form_str);
+  scriptList.value[index].parameters = Handle.getDefault(Handle.parse(value.form_str));
   scriptList.value[index].script_name = value.name;
   scriptList.value[index].script_id = value.id;
   scriptList.value[index].script_type = value.script_type;
   scriptList.value[index].description = value.description;
   scriptList.value[index].tags = value.tags;
 };
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> => {
+  return Object.prototype.toString.call(v) === '[object Object]';
+};
+
+const segmentsToPathString = (segments: VariablePathValue): string => {
+  let out = '';
+  for (const seg of segments) {
+    if (typeof seg === 'number') {
+      out += `[${seg}]`;
+    } else {
+      if (!out) out = seg;
+      else out += `.${seg}`;
+    }
+  }
+  return out;
+};
+
+const pathStringToSegments = (path: string): VariablePathValue => {
+  // 支持形如：A.B[0].C
+  const segments: VariablePathValue = [];
+  const re = /([^.\\[\]]+)|\[(\d+)\]/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(path))) {
+    if (m[1] != null) segments.push(m[1]);
+    else if (m[2] != null) segments.push(Number(m[2]));
+  }
+  return segments;
+};
+
+const OMIT_KEYS = new Set(['form_str', 'description']);
+
+const toCascaderOptions = (data: unknown, depth = 0): CascaderOption[] => {
+  // 不支持数组类型：直接忽略（不生成级联选项）
+  if (Array.isArray(data)) return [];
+
+  if (isPlainObject(data)) {
+    return Object.keys(data)
+      .filter(k => !OMIT_KEYS.has(k))
+      .map(key => {
+        const v = (data as Record<string, unknown>)[key];
+        const node: CascaderOption = { label: key, value: key };
+
+        // 你要求：第二层（根节点的子层）不要取 form_str/description 等，
+        // 并且直接从第二层对象的 content 中展开
+        if (depth === 0 && isPlainObject(v) && 'content' in v) {
+          const content = (v as Record<string, unknown>).content;
+          const children = toCascaderOptions(content, depth + 1);
+          if (children.length) node.children = children;
+          return node;
+        }
+
+        const children = toCascaderOptions(v, depth + 1);
+        if (children.length) node.children = children;
+        return node;
+      });
+  }
+
+  // 基础类型：不继续展开（返回空 children，让上层成为叶子）
+  return [];
+};
+
+// 级联选择器 options（由 fieldGroups 动态转换）
+const fieldGroupsCascaderOptions = ref<CascaderOption[]>([]);
+
+watch(
+  () => props.fieldGroups,
+  newVal => {
+    fieldGroupsCascaderOptions.value = toCascaderOptions(newVal);
+  },
+  { immediate: true, deep: true }
+);
+
+const cascaderProps = {
+  emitPath: true, // 返回完整路径数组
+};
+
+const getCascaderModelValue = (currentVal: unknown): VariablePathValue => {
+  // 参数里存的是 {{路径}}，这里需要解析回显
+  if (typeof currentVal !== 'string') return [];
+  const s = currentVal.trim();
+  const m = s.match(/^\{\{\s*(.+?)\s*\}\}$/);
+  if (!m) return [];
+  return pathStringToSegments(m[1]);
+};
+
+const handleVariablePick = (script: any, key: string, val: unknown) => {
+  const segments = (Array.isArray(val) ? (val as VariablePathValue) : []) as VariablePathValue;
+  if (!segments.length) {
+    // 清空
+    script.parameters[key] = '';
+    return;
+  }
+  const path = segmentsToPathString(segments);
+  script.parameters[key] = `{{${path}}}`;
+};
+
+// 当 script.parameters 发生变化时，自动同步 bindType：
+// - 值是 {{...}} => bindVariable
+// - 否则 => component
+watch(
+  () => scriptList.value,
+  newList => {
+    if (!Array.isArray(newList)) return;
+    newList.forEach((script, idx) => {
+      const params = script?.parameters;
+      if (!isPlainObject(params)) return;
+      Object.keys(params).forEach(k => {
+        const btKey = buildBindTypeKey(Number(idx), k);
+        bindType.value[btKey] = isVariableTemplateValue((params as Record<string, unknown>)[k])
+          ? 'bindVariable'
+          : 'component';
+      });
+    });
+  },
+  { immediate: true, deep: true }
+);
 
 const windowManagerStore = useWindowManagerStore();
 const handleEditScript = async (item: Param.Script): Promise<void> => {
@@ -259,6 +380,9 @@ const handleEditScript = async (item: Param.Script): Promise<void> => {
       id: item.script_id,
     },
   });
+};
+const handleBindTypeChange = (stepIndex: number, key: string, value: string) => {
+  bindType.value[buildBindTypeKey(stepIndex, key)] = value;
 };
 defineExpose({
   scrollToScript,

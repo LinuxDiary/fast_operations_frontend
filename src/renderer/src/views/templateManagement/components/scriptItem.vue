@@ -6,7 +6,8 @@
     </div>
     <el-form :model="script" label-width="90px" class="script-form">
       <el-form-item label="脚本">
-        <SelectScript disabled style="width: 100%" :model-value="script.script_id" placeholder="选择脚本" />
+        <span>{{ getScript(script.script_id) }}</span>
+        <!-- <SelectScript disabled style="width: 100%" :model-value="script.script_id" placeholder="选择脚本" /> -->
       </el-form-item>
       <el-form-item label="名称">
         <el-input disabled :model-value="script.name" clearable />
@@ -49,18 +50,12 @@
         <div class="description-text">{{ script.script_entity.description }}</div>
       </el-form-item>
       <el-form-item label="参数" v-if="script.script_entity.form_str && script.script_entity.form_str !== '{}'">
-        <!-- {{ script.parameters }} -->
-        <!-- {{ updateParameters(script.parameters, script.form_str) }} -->
-
-        <anylysisScript
-          :typeObj="TypeParser.parseType(script.script_entity.form_str)"
-          :model-value="script.params"
+        <FastFormRender
+          :data="Handle.parse(script.script_entity.form_str)"
+          v-model:form="script.params"
           style="width: 100%"
           disabled
         />
-        <!-- <div>
-                  <el-button type="primary">保存并执行</el-button>
-                </div> -->
       </el-form-item>
     </el-form>
     <template v-if="!script.script_id">
@@ -69,20 +64,20 @@
   </div>
 </template>
 <script lang="ts" setup>
-import TypeParser from '@/components/fast-form/utils/analysis';
-import SelectScript from '@/components/selectScript/index.vue';
-import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue';
-
-// import anylysisScript
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
-import { watch } from 'vue';
-
+import { FastFormRender, Handle } from 'fast-form';
+import { useScriptStore } from '@/stores/script';
+const scriptStore = useScriptStore();
 const props = defineProps({
   script: {
     type: Object,
     default: () => ({}),
   },
 });
+const getScript = id => {
+  const res = scriptStore.scriptList.find(item => item.id === id);
+  console.log(res);
+  return res?.name || '';
+};
 </script>
 <style scoped lang="scss">
 .label-box {

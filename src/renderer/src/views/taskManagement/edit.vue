@@ -67,11 +67,7 @@
                 <div class="description-text">{{ script.description }}</div>
               </el-form-item>
               <el-form-item label="参数" v-if="script.form_str">
-                <anylysisScript
-                  :typeObj="TypeParser.parseType(script.form_str)"
-                  v-model="script.parameters"
-                  style="width: 100%"
-                />
+                <FastFormRender :data="Handle.parse(script.form_str)" v-model:form="script.parameters" style="width: 100%" />
               </el-form-item>
             </el-form>
             <template v-if="!script.script_id">
@@ -92,10 +88,10 @@
 import { onMounted, ref, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
 import SelectScript from '@/components/selectScript/index.vue';
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
-import TypeParser from '@/components/fast-form/utils/analysis';
+
 import { task } from '@/api';
 import ScriptDraggable from '@/components/scriptDraggable/index.vue';
+import { Handle,FastFormRender } from 'fast-form';
 
 const dialogVisble = ref(false);
 const isEdit = ref(false);
@@ -290,7 +286,7 @@ const handleScriptChange = (index: number, value: ScriptInfo): void => {
   const script = scriptList.value[index];
   if (script) {
     script.form_str = value.form_str;
-    script.parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str || ''));
+    script.parameters =Handle.getDefault(Handle.parse(value.form_str || ''));
     script.name = value.name;
     script.script_id = value.id;
     script.script_type = value.script_type;

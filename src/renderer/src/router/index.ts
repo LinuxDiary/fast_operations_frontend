@@ -319,6 +319,15 @@ const router = createRouter({
           },
         },
         {
+          path: '/cloudDnsTemplate',
+          name: 'cloudDnsTemplate',
+          component: () => import('@/views/cloud/dnsTemplate/index.vue'),
+          meta: {
+            title: 'WAF模板管理',
+            icon: 'el-icon-setting',
+          },
+        },
+        {
           path: '/404',
           name: 'NotFound',
           component: () => import('@/views/404/index.vue'),

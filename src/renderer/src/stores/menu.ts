@@ -115,6 +115,14 @@ export const useMenuStore = defineStore('menu', () => {
           },
         },
         {
+          path: '/cloudDnsTemplate',
+          name: 'cloudDnsTemplate',
+          meta: {
+            title: 'WAF模板管理',
+            icon: 'dns',
+          },
+        },
+        {
           path: '/startTask',
           name: 'startTask',
           meta: {

@@ -25,6 +25,30 @@ import fieldGruop from '@renderer/views/project/components/fieldGruop.vue';
 import DataEditor from '@/components/DataEditor/index.vue';
 import { CaretBottom, CaretRight } from '@element-plus/icons-vue';
 import scriptItem from '@/views/templateManagement/components/scriptItem.vue';
+import { Handle } from 'fast-form';
+
+// 兼容外部窗口/容器通过 attrs 透传的参数，避免 “Extraneous non-props attributes ... at <EditTemplate>” 警告
+const props = withDefaults(
+  defineProps<{
+    projectId?: string | number;
+    scriptId?: string | number;
+    windowId?: string | number;
+    useDialog?: boolean;
+  }>(),
+  {
+    useDialog: false,
+  }
+);
+
+type KeyDiffItem = {
+  label: string;
+  oldValue: string | number | boolean;
+  newValue: string | number | boolean;
+  // 配置参数专用：用于差异展示时渲染表单结构/描述
+  formStr?: string;
+  oldDescription?: string;
+  newDescription?: string;
+};
 
 const isProject = ref(false);
 const rulesDataRules = {
@@ -75,7 +99,7 @@ const getTemplateDetail = async (id: number) => {
         return {
           script_name: script.script_entity?.name,
           parameters: Object.assign(
-            TypeParser.typeChange(TypeParser.parseType(script.script_entity?.form_str)) || {},
+            Handle.getDefault(Handle.parse(script.script_entity?.form_str)) || {},
             script.params
           ),
           form_str: script.script_entity?.form_str,
@@ -188,7 +212,7 @@ const getProjectDetail = async (id: number) => {
           script_name: script.script_entity?.name,
           _uuid: script._uuid,
           parameters: Object.assign(
-            TypeParser.typeChange(TypeParser.parseType(script.script_entity?.form_str)) || {},
+            Handle.getDefault(Handle.parse(script.script_entity?.form_str)) || {},
             script.params
           ),
           form_str: script.script_entity?.form_str,
@@ -256,10 +280,13 @@ const groupId = ref('');
 const scriptId = ref('');
 const route = useRoute();
 const initData = () => {
-  isProject.value = route.query.isProject == 'true';
-  const id = route.query.id;
-  groupId.value = route.query.groupId as string;
-  scriptId.value = route.query.scriptId as string;
+  // 优先使用路由参数；若外部以 props 方式传入，则作为兜底
+  const qIsProject = route.query.isProject;
+  isProject.value = qIsProject != null ? qIsProject == 'true' : props.projectId !== undefined;
+
+  const id = route.query.id ?? (props.projectId as any);
+  groupId.value = (route.query.groupId ?? '') as string;
+  scriptId.value = String(route.query.scriptId ?? (props.scriptId ?? ''));
   if (id) {
     open({ id });
   } else {
@@ -413,7 +440,10 @@ const handleConfirm = async () => {
 const handleCancel = () => {
   window.electronAPI.closeCurrentWindow();
 };
-const emit = defineEmits(['callback']);
+const emit = defineEmits<{
+  (e: 'callback'): void;
+  (e: 'sendMessage', payload?: unknown): void;
+}>();
 
 const groupList = ref<any>([]);
 
@@ -464,10 +494,10 @@ const currentGroupIndex = ref(-1);
 
 const selectedIndex = ref(-1);
 const fieldGroups = ref<any>({ config: {} });
-import TypeParser from '@/components/fast-form/utils/analysis';
+
 const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].form_str = value.form_str;
-  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str)) || {};
+  scriptList.value[index].parameters = Handle.getDefault(Handle.parse(value.form_str)) || {};
   scriptList.value[index].script_name = value.name;
   scriptList.value[index].script_id = value.id;
   scriptList.value[index].script_type = value.script_type;
@@ -480,7 +510,7 @@ const refreshScriptEntity = async (sid: string | number): Promise<void> => {
     const res = await script.detail(String(sid));
     const updated: API.ScriptInfo = res;
     const newForm = String(updated.form_str || '');
-    const newDefaults = TypeParser.typeChange(TypeParser.parseType(newForm)) || {};
+    const newDefaults = Handle.getDefault(Handle.parse(newForm)) || {};
 
     // 更新当前分组脚本列表中的匹配项
     for (let i = 0; i < scriptList.value.length; i++) {
@@ -799,8 +829,7 @@ const buildEditDiffList = (oldData: ProjectDiffData | null, newData: ProjectDiff
     const oldMap = new Map<string, ConfigParamItem>((oldCfgArr || []).map(x => [x.param_key, x]));
     const newMap = new Map<string, ConfigParamItem>((newCfgArr || []).map(x => [x.param_key, x]));
     const cfgKeys = new Set<string>([...oldMap.keys(), ...newMap.keys()]);
-    const cfgKeyList: { label: string; oldValue: string | number | boolean; newValue: string | number | boolean }[] =
-      [];
+    const cfgKeyList: KeyDiffItem[] = [];
     for (const k of cfgKeys) {
       const ov = oldMap.get(k)?.param_value as unknown;
       const nv = newMap.get(k)?.param_value as unknown;

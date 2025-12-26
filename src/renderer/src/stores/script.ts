@@ -33,6 +33,32 @@ interface ScriptState {
 }
 
 export const useScriptStore = defineStore('script', () => {
+  const CACHE_KEY = 'fastops.scriptListCache.v1';
+  const REFRESH_THROTTLE_MS = 10 * 1000; // 多组件并发触发时的去重窗口
+
+  type ScriptCachePayload = {
+    list: ScriptItem[];
+    lastFetchTime: number;
+    lastSelectedScriptId: string;
+  };
+
+  const safeLocalStorageGet = (key: string): string | null => {
+    try {
+      return typeof localStorage === 'undefined' ? null : localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  };
+
+  const safeLocalStorageSet = (key: string, value: string): void => {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      localStorage.setItem(key, value);
+    } catch {
+      // ignore
+    }
+  };
+
   // 状态
   const scriptList = ref<ScriptItem[]>([]);
   const loading = ref(false);
@@ -43,6 +69,38 @@ export const useScriptStore = defineStore('script', () => {
   const lastRequestTime = ref(0); // 用于组件级别的刷新检查
   const lastSelectedScriptId = ref<string>(''); // 记录最近选中的脚本ID
   const cacheExpireTime = 5 * 60 * 1000; // 5分钟缓存
+
+  let cacheHydrated = false;
+  let autoRefreshTimer: ReturnType<typeof setInterval> | null = null;
+
+  const hydrateFromCache = () => {
+    if (cacheHydrated) return;
+    cacheHydrated = true;
+    const raw = safeLocalStorageGet(CACHE_KEY);
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw) as Partial<ScriptCachePayload>;
+      if (Array.isArray(parsed.list) && parsed.list.length) {
+        scriptList.value = parsed.list as ScriptItem[];
+        // 缓存只用于快速展示，total/hasMore 以接口返回为准
+        total.value = parsed.list.length;
+        hasMore.value = false;
+      }
+      if (typeof parsed.lastFetchTime === 'number') lastFetchTime.value = parsed.lastFetchTime;
+      if (typeof parsed.lastSelectedScriptId === 'string') lastSelectedScriptId.value = parsed.lastSelectedScriptId;
+    } catch {
+      // ignore
+    }
+  };
+
+  const persistCache = () => {
+    const payload: ScriptCachePayload = {
+      list: scriptList.value,
+      lastFetchTime: lastFetchTime.value,
+      lastSelectedScriptId: lastSelectedScriptId.value,
+    };
+    safeLocalStorageSet(CACHE_KEY, JSON.stringify(payload));
+  };
 
   const pagination = ref({
     page: 1,
@@ -61,6 +119,8 @@ export const useScriptStore = defineStore('script', () => {
 
   // 获取脚本列表
   const getScriptList = async (reset = false, forceRefresh = false, keyword = '') => {
+    hydrateFromCache();
+
     // 如果有搜索关键词，总是发送请求
     // 如果没有关键词且数据是新鲜的且不是强制刷新，直接返回
     if (!keyword && !forceRefresh && !reset && scriptList.value.length > 0 && isDataFresh.value) {
@@ -110,6 +170,7 @@ export const useScriptStore = defineStore('script', () => {
       // 只有在非搜索状态下才更新缓存时间
       if (!keyword) {
         lastFetchTime.value = Date.now();
+        persistCache();
       }
     } catch (error) {
       console.error('获取脚本列表失败:', error);
@@ -147,7 +208,7 @@ export const useScriptStore = defineStore('script', () => {
 
   // 根据ID查找脚本
   const findScriptById = (id: string): ScriptItem | undefined => {
-    return scriptList.value.find(item => item.id === id);
+    return scriptList.value.find(item => item.id == id);
   };
 
   // 将选中的脚本移到列表顶部
@@ -160,6 +221,7 @@ export const useScriptStore = defineStore('script', () => {
       const selectedScript = scriptList.value.splice(index, 1)[0];
       scriptList.value.unshift(selectedScript);
     }
+    persistCache();
   };
 
   // 清除缓存
@@ -173,9 +235,49 @@ export const useScriptStore = defineStore('script', () => {
   };
 
   // 初始化数据（如果需要）
-  const initializeData = async () => {
-    if (scriptList.value.length === 0 || !isDataFresh.value) {
-      await getScriptList(true);
+  const refreshFromServerOnce = async () => {
+    // 搜索状态不做自动刷新，避免覆盖搜索结果
+    if (searchKeyword.value.trim()) return;
+    // 多组件同时触发：节流去重
+    const now = Date.now();
+    if (now - lastRequestTime.value < REFRESH_THROTTLE_MS) return;
+    lastRequestTime.value = now;
+    await getScriptList(true, true);
+  };
+
+  /**
+   * 初始化：先从本地缓存快速展示，再后台拉接口更新本地数据（多组件并发会自动去重）
+   */
+  const initializeData = async (opts?: { backgroundRefresh?: boolean }) => {
+    hydrateFromCache();
+    const bg = opts?.backgroundRefresh ?? true;
+
+    // 没有任何数据时：必须等待拉取一次
+    if (scriptList.value.length === 0) {
+      await refreshFromServerOnce();
+      return;
+    }
+
+    // 有缓存时：后台拉新一次
+    if (bg) {
+      void refreshFromServerOnce();
+    }
+  };
+
+  /**
+   * 定时更新：只会启动一次（适用于同时渲染很多个选择组件）
+   */
+  const startAutoRefresh = (intervalMs = cacheExpireTime) => {
+    if (autoRefreshTimer) return;
+    autoRefreshTimer = setInterval(() => {
+      void refreshFromServerOnce();
+    }, intervalMs);
+  };
+
+  const stopAutoRefresh = () => {
+    if (autoRefreshTimer) {
+      clearInterval(autoRefreshTimer);
+      autoRefreshTimer = null;
     }
   };
 
@@ -205,5 +307,7 @@ export const useScriptStore = defineStore('script', () => {
     moveSelectedToTop,
     clearCache,
     initializeData,
+    startAutoRefresh,
+    stopAutoRefresh,
   };
 });

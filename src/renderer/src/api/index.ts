@@ -335,7 +335,21 @@ export const getDomainRecords = (domain: string): Promise<any> => {
 export const createDnsRecord = (domain: string, data: Param.createDnsRecordReq): Promise<any> => {
   return request.post(`/dns/domains/${domain}/records`, data);
 };
-
+export const createDnsTemplate = (data: Param.createDnsTemplateReq): Promise<any> => {
+  return request.post('/cloudflare/waf-template/create', data);
+};
+export const getDnsTemplateList = (data: Param.getDnsTemplateListReq): Promise<any> => {
+  return request.post('/cloudflare/waf-template/list', data);
+};
+export const getDnsTemplateDetail = (id: string): Promise<any> => {
+  return request.get(`/cloudflare/waf-template/${id}`);
+};
+export const deleteDnsTemplate = (id: string): Promise<any> => {
+  return request.delete(`/cloudflare/waf-template/${id}`);
+};
+export const updateDnsTemplate = (id: string, data: Param.createDnsTemplateReq): Promise<any> => {
+  return request.put(`/cloudflare/waf-template/${id}`, data);
+};
 // export const deleteDnsRecord = (domain: string, data: any): Promise<any> => {
 //   return request.delete(`/dns/domains/${domain}/records/${data}`);
 // };
@@ -932,6 +946,9 @@ export const cfRules = {
   // 设置WAF规则集
   setRuleSet: (data: Param.cfRulesSetRuleSetReq): Promise<any> => {
     return request.post('/cloudflare/waf/rule/set', data);
+  },
+  setRuleSets: (data: Param.cfRulesSetRuleSetsReq): Promise<any> => {
+    return request.post('/cloudflare/waf/rule/sets', data);
   },
   // 更新WAF规则集
   updateRule: (data: Param.cfRulesSetRuleSetReq): Promise<any> => {

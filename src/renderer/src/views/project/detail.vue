@@ -150,12 +150,8 @@
                         label="参数"
                         v-if="item.script_entity.form_str && item.script_entity.form_str !== '{}'"
                       >
-                        <anylysisScript
-                          :typeObj="TypeParser.parseType(item.script_entity.form_str)"
-                          v-model="item.params"
-                          style="width: 100%"
-                          disabled
-                        />
+
+                        <FastFormRender :data="Handle.parse(item.script_entity.form_str)" v-model:form="item.params" style="width: 100%" disabled />
                       </el-form-item>
                     </el-form>
                   </template>
@@ -213,14 +209,13 @@ import { useRoute } from 'vue-router';
 // import LogDrawer from '@/components/logDrawer/index.vue'
 import { useLogStore } from '@/stores/log';
 import { useWindowManagerStore } from '@/stores/windowManager';
-import TypeParser from '@/components/fast-form/utils/analysis';
 import SelectScript from '@/components/selectScript/index.vue';
 import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue';
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
 import { windowCommunication } from '@/utils/windowCommunication';
 import fieldGruop from '@renderer/views/project/components/fieldGruop.vue';
 import IpBindingsDialog from '@renderer/views/project/components/IpBindingsDialog.vue';
 import type { Param } from '@/types/indexApi';
+import { Handle,FastFormRender } from 'fast-form';
 const fieldGroups = ref<any>([]);
 // 定义Props
 interface Props {

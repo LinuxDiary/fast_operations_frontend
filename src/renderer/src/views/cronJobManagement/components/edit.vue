@@ -161,11 +161,7 @@
                 <div class="description-text">{{ script.description }}</div>
               </el-form-item>
               <el-form-item label="参数" v-if="script.form_str">
-                <anylysisScript
-                  :typeObj="TypeParser.parseType(script.form_str)"
-                  v-model="script.parameters"
-                  style="width: 100%"
-                />
+                <FastFormRender :data="Handle.parse(script.form_str)" v-model:form="script.parameters" style="width: 100%" />
               </el-form-item>
             </el-form>
             <template v-if="!script.script_id">
@@ -258,12 +254,10 @@ import TagSelector from '@/components/TagSelector/index.vue';
 // import selectHost from '@/components/selectHost/index.vue'
 // import selectTemplate from '@/components/selectTemplate/index.vue'
 import SelectScript from '@/components/selectScript/index.vue';
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
 import selectHost from '@/components/selectHost/index.vue';
 import { cronJob } from '@/api';
-import TypeParser from '@/components/fast-form/utils/analysis';
 import ScriptDraggable from '@/components/scriptDraggable/index.vue';
-
+import {  FastFormRender,Handle } from 'fast-form';
 // import { cronJob } from '@/api' // 需要添加相应的API
 
 const drawer = ref(false);
@@ -486,7 +480,7 @@ const scrollToScript = async (index: number) => {
 };
 const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].form_str = value.form_str;
-  scriptList.value[index].parameters = TypeParser.typeChange(TypeParser.parseType(value.form_str));
+  scriptList.value[index].parameters = Handle.getDefault(Handle.parse(value.form_str));
   scriptList.value[index].script_name = value.name;
   scriptList.value[index].script_id = value.id;
   scriptList.value[index].script_type = value.script_type;

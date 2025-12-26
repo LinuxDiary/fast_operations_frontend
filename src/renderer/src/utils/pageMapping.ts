@@ -233,6 +233,7 @@ export const dynamicComponentMap = {
   'cloud-host-template': () => import('@/views/cloud/hostTemplate/index.vue'),
   'security-manage': () => import('@/views/securityGroupManagement/index.vue'),
   'cloud-dns': () => import('@/views/cloud/dns/index.vue'),
+  'cloud-dns-template': () => import('@/views/cloud/dnsTemplate/index.vue'),
   'start-task': () => import('@/views/startTaskManagement/index.vue'),
   'aws-statement': () => import('@/views/awsStatement/index.vue'),
   'script-manage': () => import('@/views/scriptManagement/index.vue'),

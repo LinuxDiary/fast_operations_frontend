@@ -4,6 +4,7 @@
       <div class="waf-actions" style="margin-bottom: 20px">
         <el-button type="primary" @click="onAddClick">新增规则集</el-button>
         <el-button @click="fetchList">刷新列表</el-button>
+        <el-button type="primary" @click="onSelectTemplateClick">选择WAF模板</el-button>
       </div>
 
       <el-table v-loading="loading" :data="list" style="width: 100%">
@@ -182,13 +183,29 @@
       </div>
     </template>
   </el-dialog>
+  <el-dialog v-model="templateDialogVisible" title="选择WAF模板" width="50%">
+    <el-form-item label="选择WAF模版" prop="templateId">
+      <el-select v-model="templateId" placeholder="请选择WAF模板" @change="handleTemplateChange">
+        <el-option v-for="item in templateList" :key="item.id" :label="item.name" :value="item.id" />
+      </el-select>
+    </el-form-item>
+    <el-form-item label="规则集" prop="ruleset">
+      <WafRulesEditor ref="rulesEditorRef" v-model:rules="template.rules" />
+    </el-form-item>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="templateDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="templateConfirm">确定</el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed, nextTick } from 'vue';
+import { ref, watch, computed, nextTick,useTemplateRef } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
-import { cfRules } from '@/api/index';
+import { cfRules, getDnsTemplateList } from '@/api/index';
 import type { Param } from '@/types/indexApi';
 import type { DnsDomain } from '@/types/dns';
 import type { WafRule, WafRuleSetForm } from '@/types/typeTeam/waf';
@@ -203,6 +220,8 @@ type WafRuleItem = WafRule & {
 import { formatDateTimeSlash } from '@/utils/date';
 import { getActionLabel } from '@/utils/waf';
 import WafExpressionBuilder from './WafExpressionBuilder.vue';
+import WafRulesEditor from '../../dnsTemplate/comps/WafRulesEditor.vue';
+const rulesEditorRef = useTemplateRef('rulesEditorRef')
 
 // v-model:visible
 const props = defineProps<{
@@ -577,6 +596,46 @@ const handleDelete = async (row: WafRuleItem) => {
     }
   }
 };
+
+const handleTemplateChange = (val: string) => {
+  templateId.value = val;
+  template.value = templateList.value.find(item => item.id === val);
+};
+const onSelectTemplateClick = () => {
+  templateId.value = '';
+  template.value = {};
+  templateDialogVisible.value = true;
+};
+
+const templateDialogVisible = ref(false);
+const templateList = ref<any[]>([]);
+const templateId = ref('');
+const template = ref<any>({});
+const templateConfirm = async () => {
+  const ok = await rulesEditorRef.value?.validate()
+  if(!ok) {
+    return;
+  }
+  try {
+    const params: Param.cfRulesSetRuleSetsReq = {
+      zone_id: props.domain?.id,
+      account_id: props.domain?.account_id,
+      rules: template.value.rules,
+    };
+    await cfRules.setRuleSets(params);
+    templateDialogVisible.value = false;
+    fetchList();
+    ElMessage.success('设置成功');
+  } catch (error) {
+    
+  }
+  // emit('selectTemplate', template.value);
+};
+const getTemplateList = async () => {
+  const res = await getDnsTemplateList({ page: 1, size: 999 });
+  templateList.value = res.data;
+};
+getTemplateList()
 </script>
 
 <style scoped>

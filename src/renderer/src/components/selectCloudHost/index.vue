@@ -14,6 +14,7 @@
     style="width: 200px"
     clearable
     :disabled="disabled"
+    v-bind="attrs"
   >
     <!-- 搜索输入框 -->
     <template #header>
@@ -53,15 +54,15 @@
           <div class="host-wrap">
             <div class="host-name">
               <span class="option-name">{{ item.name || item.instance_id }}</span>
-              <el-tooltip effect="light" placement="top">
+              <el-tooltip v-if="item.tags && item.tags.length > 0" effect="light" placement="top">
                 <template #content>
-                  <div v-for="tag in item.tags" :key="tag">
+                  <div v-for="tag in item.tags || []" :key="tag">
                     <el-tag size="small" class="option-tag">
                       {{ tag }}
                     </el-tag>
                   </div>
                 </template>
-                <el-tag v-if="item.tags && item.tags.length > 0" size="small" class="option-tag">
+                <el-tag size="small" class="option-tag">
                   {{ item.tags[0] }}
                   <span v-if="item.tags.length > 1">+{{ item.tags.length - 1 }}</span>
                 </el-tag>
@@ -115,7 +116,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue';
+import { onMounted, ref, computed, useAttrs } from 'vue';
 import { Loading } from '@element-plus/icons-vue';
 import { ec2instance } from '@/api';
 import { ElMessage } from 'element-plus';
@@ -146,6 +147,9 @@ withDefaults(defineProps<Props>(), {
   placeholder: '请选择云主机',
   disabled: false,
 });
+
+// 透传 style/class 等 attrs 到 el-select，避免 “Extraneous non-props attributes (style) ... at <Index>”
+const attrs = useAttrs();
 
 const value = defineModel<string[]>({
   default: () => [],

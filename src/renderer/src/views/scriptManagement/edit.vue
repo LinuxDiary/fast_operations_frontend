@@ -5,18 +5,10 @@
         <el-form-item label="名称" prop="name">
           <el-input v-model="scriptForm.name" placeholder="请输入名称" clearable style="width: 300px" />
         </el-form-item>
-        <!-- <el-form-item label="排序" prop="index">
-            <el-input-number :min="1" v-model="scriptForm.index" placeholder="请输入" clearable />
-          </el-form-item> -->
         <el-form-item label="类型" prop="script_type">
           <el-radio-group :disabled="isEdit" v-model="scriptForm.script_type" @change="handleScriptTypeChange">
             <el-radio v-for="item in typeList" :key="item" :value="item" :label="item">{{ item }}</el-radio>
           </el-radio-group>
-          <!-- <el-select v-model="scriptForm.script_type" placeholder="请选择类型" clearable style="width: 300px;"
-              @change="handleScriptTypeChange">
-              <el-option v-for="item in typeList" :key="item" :value="item" :label="item">{{ item
-              }}</el-option>
-            </el-select> -->
         </el-form-item>
         <el-form-item label="云函数" prop="cloud_name" v-if="scriptForm.script_type === 'cloud_func'">
           <el-select
@@ -34,57 +26,23 @@
             ></el-option>
           </el-select>
         </el-form-item>
-        <!-- <el-form-item label="描述" prop="description">
-            <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 300px;" />
-          </el-form-item> -->
+        
         <el-form-item label="描述">
           <el-input v-model="scriptForm.description" placeholder="请输入描述" clearable style="width: 300px" />
         </el-form-item>
         <el-form-item label="标签">
           <TagSelector v-model="scriptForm.tags" type="script" />
         </el-form-item>
-        <!-- <el-form-item label="环境" prop="env">
-            <el-input v-model="scriptForm.env" placeholder="请输入环境" clearable style="width: 300px;" />
-          </el-form-item>
-          <el-form-item label="工作目录" prop="work_dir">
-            <el-input v-model="scriptForm.work_dir" placeholder="请输入工作目录" clearable style="width: 300px;" />
-          </el-form-item> -->
-        <!-- <el-form-item label="本地执行" prop="local">
-            <el-switch v-model="scriptForm.local" active-text="是" inactive-text="否" />
-          </el-form-item> -->
-        <!-- <el-form-item label="配置文件名称" prop="cfg">
-            <el-select v-model="scriptForm.config_file_name" style="width: 300px;" filterable allow-create
-              default-first-option>
-              <template #header>
-                <el-button size="small" type="primary" @click="uploadFile(true)">上传</el-button>
-              </template>
-<template #default>
-                <el-option v-for="item in fileList" :key="item.name" :value="item.name" :label="item.name">{{ item.name
-                }}</el-option>
-              </template>
-
-<template #empty>
-                <el-empty description="请先上传文件">
-                </el-empty>
-              </template>
-</el-select>
-</el-form-item> -->
+       
 
         <el-form-item label="云函数变量" prop="cloud_params" v-if="scriptForm.script_type === 'cloud_func'">
-          <anylysisScript
-            v-if="scriptForm.form_str && scriptForm.cloud_params"
-            :key="cloudParamsKeys"
-            :typeObj="TypeParser.parseType(scriptForm.form_str)"
-            v-model="scriptForm.cloud_params"
-            style="width: 100%"
-          />
+
+          <FastFormRender :data="Handle.parse(scriptForm.form_str)" v-model:form="scriptForm.cloud_params" style="width: 100%; max-height: calc(100vh - 380px)" />
         </el-form-item>
 
         <el-form-item label="自定义字段" prop="env" v-else>
-          <!-- <ObjectInput :model-value="scriptForm.parameters" @update:modelValue="(val: any) => {
-              scriptForm.parameters = val
-            }" /> -->
-          <customFieldBuilder v-model="scriptForm.form_str" style="width: 100%; max-height: calc(100vh - 380px)" />
+          <FastForm v-model:config="scriptForm.form_str" style="width: 100%; max-height: calc(100vh - 380px)" />
+          <!-- <customFieldBuilder v-model="scriptForm.form_str" style="width: 100%; max-height: calc(100vh - 380px)" /> -->
         </el-form-item>
       </el-col>
       <el-col :span="16">
@@ -116,14 +74,15 @@ import codeEdit from '@/components/codeEdit/index.vue';
 import { builder, getCloudFuncs, getTaskList, script } from '@/api';
 import { ElMessage } from 'element-plus';
 import TagSelector from '@/components/TagSelector/index.vue';
-import customFieldBuilder from '@/components/fast-form/builder/index.vue';
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
-import TypeParser from '@/components/fast-form/utils/analysis';
+
 import { useRoute } from 'vue-router';
 import { windowCommunication } from '@renderer/utils/windowCommunication';
 import { useWindowManagerStore } from '@/stores/windowManager';
+import { FastForm, FastFormRender,Handle } from 'fast-form';
+
 const typeList = ['shell', 'javascript', 'ansible', 'cloud_func'];
 const isEdit = ref(false);
+
 const scriptForm = ref<any>({
   form_str: '',
 });
@@ -315,8 +274,7 @@ const formatData = async (find: any) => {
         return `${param.key}:<{"type":"${param.type}","placeholder":"${escapedDesc}","required":"${param.required}"${param.default ? ',"default":"' + escapedDefault + '"' : ''}}>`;
       });
       scriptForm.value.form_str = `{${cloudParams.toString()}}`;
-      scriptForm.value.cloud_params = TypeParser.typeChange(TypeParser.parseType(scriptForm.value.form_str));
-      console.log(scriptForm.value.cloud_params);
+      scriptForm.value.cloud_params = Handle.getDefault(Handle.parse(scriptForm.value.form_str));
     } else {
       // cloudFuncParams.value = []
     }

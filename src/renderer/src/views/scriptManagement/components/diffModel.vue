@@ -155,11 +155,12 @@
                   class="config-checkbox"
                 >
                   <!-- <pre class="code-block">{{ fieldValue(root, 'field:form_str', 'left') }}</pre> -->
-                  <anylysisScript
+                  <!-- <anylysisScript
                     :typeObj="getTypeObj(root, 'field:form_str', 'left')"
                     :model-value="root.leftParams"
                     style="width: 100%"
-                  />
+                  /> -->
+                  <FastFormRender :data="getTypeObj(root, 'field:form_str', 'left')" v-model:form="root.leftParams" style="width: 100%" />
                 </el-checkbox>
               </div>
               <div class="cell right start">
@@ -169,11 +170,12 @@
                   @change="(v: boolean) => onToggle(root, 'field:form_str', 'right', v)"
                   class="config-checkbox"
                 >
-                  <anylysisScript
+                  <!-- <anylysisScript
                     :typeObj="getTypeObj(root, 'field:form_str', 'right')"
                     :model-value="root.rightParams"
                     style="width: 100%"
-                  />
+                  /> -->
+                  <FastFormRender :data="getTypeObj(root, 'field:form_str', 'right')" v-model:form="root.rightParams" style="width: 100%" />
                   <!-- <pre class="code-block">{{ fieldValue(root, 'field:form_str', 'right') }}</pre> -->
                 </el-checkbox>
               </div>
@@ -316,10 +318,7 @@ import { toggleLeft, toggleRight, displayLabel } from '@renderer/utils/diffTree'
 import type { DiffNode, FieldNodeData } from '@renderer/types/diff-model';
 import { script } from '@renderer/api';
 import type { Param } from '@renderer/types/indexApi';
-import TypeParser from '@/components/fast-form/utils/analysis';
-
-// import anylysisScript
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
+import { Handle,FastFormRender } from 'fast-form';
 
 const emit = defineEmits<{ (e: 'confirm'): void }>();
 
@@ -435,10 +434,10 @@ const toggleRightNode = (idx: number, node: DiffNode, checked: boolean) => {
   updateCardSelectState(idx);
 };
 
-const getTypeObj = (root: DiffNode, fieldId: string, side: 'left' | 'right') => {
+const getTypeObj = (root: DiffNode, fieldId: string, side: 'left' | 'right'):any => {
   const json = fieldValue(root, fieldId, side);
   try {
-    return TypeParser.parseType(json);
+    return Handle.parse(json);
   } catch {
     return {};
   }
@@ -571,12 +570,12 @@ function buildScriptDiff(
   let leftForm;
   let rightForm;
   try {
-    leftForm = TypeParser.typeChange(TypeParser.parseType(oldData.form_str));
+    leftForm = Handle.getDefault(Handle.parse(oldData.form_str));
   } catch {
     leftForm = {};
   }
   try {
-    rightForm = TypeParser.typeChange(TypeParser.parseType(newData.form_str));
+    rightForm = Handle.getDefault(Handle.parse(newData.form_str));
   } catch {
     rightForm = {};
   }

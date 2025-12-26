@@ -34,14 +34,14 @@
       <el-aside width="300px">
         <el-menu
           class="template-menu template-action-menu"
-          :default-active="currentGroupIndex"
+          :default-active="String(currentGroupIndex)"
           active-text-color="#000"
         >
           <el-menu-item
             @click="handleMenuSelect(item, index)"
             v-for="(item, index) in groupList"
             :key="index"
-            :index="index"
+            :index="String(index)"
           >
             <div class="menu-item">
               <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
@@ -160,13 +160,11 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
-import { nextTick, ref } from 'vue';
+import { ref } from 'vue';
 import SelectTask from '@/components/selectTask/index.vue';
 import { ElMessageBox } from 'element-plus';
-import selectHost from '@/components/selectHost/index.vue';
 import { task } from '@/api';
 import ScriptDraggable from '@/components/scriptDraggable/index.vue';
-import hostCheckBox from '@/views/templateManagement/components/hostCheckBox/index.vue';
 import { deepClone } from '@/utils';
 const currentGroupIndex = defineModel('currentGroupIndex', {
   default: -1,
@@ -297,7 +295,7 @@ const scriptList = defineModel('scriptList', {
 const selectedIndex = defineModel('selectedIndex', {
   default: -1,
 });
-const handleDeleteMenu = (item: any, index: number) => {
+const handleDeleteMenu = (_item: any, index: number) => {
   ElMessageBox.confirm('确认删除吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',

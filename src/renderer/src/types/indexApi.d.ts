@@ -786,6 +786,9 @@ export namespace Param {
     ruleId?: string;
     rulesetId?: string;
   }
+  type cfRulesSetRuleSetsReq =Omit<cfRulesSetRuleSetReq, 'rule'> & {
+    rules: Ruleset[];
+  };
   // 获取规则集列表
   interface cfRulesGetListReq {
     zone_id?: string;
@@ -914,6 +917,19 @@ export namespace Param {
     localStorage: {
       userInfo: string;
     };
+  }
+
+  interface createDnsTemplateReq {
+    name: string;
+    description: string;
+    rules: Ruleset[];
+  }
+  interface updateDnsTemplateReq extends createDnsTemplateReq {
+    id: string;
+  }
+  interface getDnsTemplateListReq {
+    page: number;
+    size: number;
   }
 }
 

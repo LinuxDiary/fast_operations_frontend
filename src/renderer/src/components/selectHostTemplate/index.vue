@@ -40,7 +40,7 @@
           <div class="template-wrap">
             <div class="template-name">
               <span class="option-name">{{ item.name || item.template_name }}</span>
-              <el-tooltip effect="light" placement="top">
+              <el-tooltip v-if="item.tags && item.tags.length > 0" effect="light" placement="top">
                 <template #content>
                   <div v-for="tag in item.tags" :key="tag">
                     <el-tag size="small" class="option-tag">
@@ -48,7 +48,7 @@
                     </el-tag>
                   </div>
                 </template>
-                <el-tag v-if="item.tags && item.tags.length > 0" size="small" class="option-tag">
+                <el-tag size="small" class="option-tag">
                   {{ item.tags[0] }}
                   <span v-if="item.tags.length > 1">+{{ item.tags.length - 1 }}</span>
                 </el-tag>

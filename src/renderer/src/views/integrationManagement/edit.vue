@@ -2,10 +2,8 @@
 import { ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { integration } from '@/api';
-import customFieldBuilder from '@/components/fast-form/builder/index.vue';
-import anylysisScript from '@/components/fast-form/renderer/analysis/index.vue';
-import TypeParser from '@/components/fast-form/utils/analysis';
 import { deepClone } from '@/utils';
+import { Handle,FastFormRender,FastForm } from 'fast-form';
 const drawer = ref(false);
 
 const title = ref('修改');
@@ -27,7 +25,6 @@ const serverData = ref<any>({
   isc_config_form: '',
 });
 
-// 用于强制重新渲染anylysisScript组件的key
 const analysisScriptKey = ref(0);
 
 /**
@@ -58,7 +55,7 @@ watch(
   () => serverData.value.isc_config_form,
   (newVal, oldVal) => {
     if (newVal !== oldVal && !isEdit.value) {
-      serverData.value.isc_config = TypeParser.typeChange(TypeParser.parseType(newVal));
+      serverData.value.isc_config = Handle.getDefault(Handle.parse(newVal));
       analysisScriptKey.value++;
     }
   },
@@ -118,20 +115,14 @@ defineExpose({
       <div class="form-warp">
         <span class="form-title required">配置表单</span>
         <el-form-item>
-          <customFieldBuilder v-model="serverData.isc_config_form" :disabled="isEdit" />
+          <FastForm v-model:config="serverData.isc_config_form" :disabled="isEdit" />
         </el-form-item>
       </div>
       <div class="form-warp">
         <span class="form-title">配置参数</span>
         <el-form-item>
-          <!-- <customFieldBuilder v-model="serverData.isc_config_form" /> -->
-          <anylysisScript
-            v-if="serverData.isc_config_form"
-            style="width: 100%"
-            :key="analysisScriptKey"
-            :typeObj="TypeParser.parseType(serverData.isc_config_form)"
-            v-model="serverData.isc_config"
-          />
+        
+          <FastFormRender :data="Handle.parse(serverData.isc_config_form)" v-model:form="serverData.isc_config" style="width: 100%" />
         </el-form-item>
       </div>
       <div class="form-warp">
