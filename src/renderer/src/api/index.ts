@@ -920,6 +920,10 @@ export const cloudflare = {
   deleteDomain: (data: Param.cloudflareDeleteDomainReq): Promise<any> => {
     return request.post(`/cloudflare/domain/delete`, data);
   },
+  // 批量设置ssl模式 https模式 waf规则模板
+  setRuleSet: (data: Param.cloudflareSetRuleSetReq): Promise<any> => {
+    return request.post('/cloudflare/bulk/setting', data);
+  },
 };
 
 // CF规则集

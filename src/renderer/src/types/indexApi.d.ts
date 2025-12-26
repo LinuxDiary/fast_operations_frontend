@@ -402,6 +402,14 @@ export namespace Param {
     account_id: number;
     domain_id: string;
   }
+  // 批量设置ssl模式 https模式 waf规则模板
+  interface cloudflareSetRuleSetReq {
+    zone_ids: string[];
+    account_id: number;
+    rule?: Ruleset;
+    https_status?: string; // on off
+    ssl_mode?: string; // flexible, full, strict, origin_pull off
+  }
 
   interface cronJobGetListReq {
     task_name?: string;
@@ -764,17 +772,6 @@ export namespace Param {
     status?: number;
   }
   interface Ruleset {
-    // name?: string;
-    // description?: string;
-    // kind?: string;
-    // phase?: string;
-    // rules?: Array<{
-    //   action?: string;
-    //   expression?: string;
-    //   description?: string;
-    //   enabled?: boolean;
-    //   action_parameters?: CfRulesActionParameters;
-    // }>;
     action?: string;
     expression?: string;
     description?: string;
