@@ -75,6 +75,11 @@
               </div>
             </template>
           </el-table-column>
+          <el-table-column prop="description" label="项目描述">
+            <template #default="{ row }">
+              <RemarkTag :text="row.desc || row.description" />
+            </template>
+          </el-table-column>
           <!-- <el-table-column prop="desc" label="项目描述"></el-table-column> -->
           <el-table-column prop="createdAt" label="创建时间" sortable>
             <template #default="{ row }">
@@ -138,6 +143,8 @@ import { formatDate } from '@/utils/date';
 import { windowCommunication } from '@/utils/windowCommunication';
 import { useWindowManagerStore } from '@/stores/windowManager';
 import diffModel from './components/diffModel.vue';
+import RemarkTag from '@/components/RemarkTag/index.vue';
+
 const tableRef = ref();
 const tableLoading = ref(false);
 

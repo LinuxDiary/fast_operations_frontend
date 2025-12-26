@@ -142,7 +142,7 @@ const handleConfirm = async () => {
       //   };
       //   await ec2instance.createByTemplate(params);
       // } else {
-        await ec2instance.create(data);
+      await ec2instance.create(data);
       // }
       ElMessage.success('创建成功');
     }
@@ -381,7 +381,7 @@ defineExpose({
             ref="systemSelectorRef"
             v-model="serverData.image_des"
             @system-change="handleSystemChange"
-            :disabled=" !serverData.region"
+            :disabled="!serverData.region"
             :region="serverData.region"
           />
         </el-form-item>
@@ -438,6 +438,14 @@ defineExpose({
         <span class="form-title">标签</span>
         <el-form-item label="标签：">
           <TagSelector v-model="serverData.tags" type="cloudHost" />
+        </el-form-item>
+      </div>
+    </el-col>
+    <el-col :span="12">
+      <div class="form-warp">
+        <span class="form-title">描述</span>
+        <el-form-item label="描述：">
+          <el-input v-model="serverData.desc" type="textarea" placeholder="请输入描述" rows="3" :resize="false" />
         </el-form-item>
       </div>
     </el-col>

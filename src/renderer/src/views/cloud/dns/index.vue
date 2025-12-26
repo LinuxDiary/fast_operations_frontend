@@ -19,6 +19,9 @@
       </div>
       <div class="create_btn dns-actions">
         <el-button id="create-dns-btn" type="primary" @click="createDnsHandler">创建域名解析</el-button>
+        <el-button id="set-rule-btn" :disabled="selectedDomains.length === 0" @click="openBulkDialog">
+          批量设置ssl模式 https模式 waf规则模板({{ selectedDomains.length }})
+        </el-button>
       </div>
       <div>
         <el-table
@@ -30,7 +33,9 @@
           class="dns-table"
           :expand-row-keys="expandedRows"
           @row-click="handleRowClick"
+          @selection-change="onSelectionChange"
         >
+          <el-table-column type="selection" width="48" />
           <el-table-column type="expand">
             <template #default="{ row }">
               <!-- :style="{ width: parentTableViewportWidth + 'px' }" -->
@@ -157,11 +162,13 @@
                   </el-table-column>
                 </el-table>
                 <div v-else class="no-records">
-                  <el-empty description="暂无DNS记录" :image-size="60"></el-empty>
+                  <!-- <el-empty description="暂无DNS记录" :image-size="20"></el-empty> -->
+                  <div>暂无DNS记录</div>
                 </div>
               </div>
             </template>
           </el-table-column>
+          <el-table-column prop="account_id" label="账号ID" width="100" />
           <el-table-column prop="name" label="域名" width="140">
             <template #default="{ row }">
               <el-tag
@@ -335,6 +342,8 @@
     @created="onClientCertCreated"
   />
 
+  <BulkRuleSetDialog v-model:visible="bulkDialogVisible" :domains="selectedDomains" @submitted="onBulkSubmitted" />
+
   <!-- WAF规则集配置弹窗由组件内部管理，这里移除内联弹窗 -->
 </template>
 
@@ -352,6 +361,7 @@ import SelectAccount from '@/components/selectAccount/index.vue';
 import { searchParams } from '@/utils';
 import WafRuleSetDrawer from './comps/WafRuleSetDrawer.vue';
 import ClientCertDialog from './comps/ClientCertDialog.vue';
+import BulkRuleSetDialog from './comps/BulkRuleSetDialog.vue';
 import type { DnsDomain, DnsRecord, DnsRecordForm, DnsRecordDialogParams } from '@/types/dns';
 import type { Param } from '@/types/indexApi';
 import { bindElTableDragScroll } from '@/utils/dragScroll';
@@ -375,6 +385,8 @@ const editDnsRef = ref();
 const detailDnsRef = ref();
 const listData = ref<DnsDomain[]>([]);
 const expandedRows = ref<string[]>([]);
+const selectedDomains = ref<DnsDomain[]>([]);
+const bulkDialogVisible = ref(false);
 
 // DNS记录弹窗相关
 const dnsRecordDialogVisible = ref(false);
@@ -430,6 +442,26 @@ const handleSearchClick = () => {
   query.value.page = 1;
   getData();
 };
+
+const onSelectionChange = (rows: DnsDomain[]) => {
+  selectedDomains.value = rows;
+};
+const openBulkDialog = () => {
+  if (selectedDomains.value.length === 0) return;
+  const ids = Array.from(new Set(selectedDomains.value.map(d => String(d.account_id))));
+  if (ids.length !== 1) {
+    ElMessage.error('请选择同一账号下的域名进行批量设置');
+    return;
+  }
+  bulkDialogVisible.value = true;
+};
+const onBulkSubmitted = () => {
+  bulkDialogVisible.value = false;
+  setTimeout(() => {
+    getData();
+  }, 800);
+};
+
 /**
  * 获取记录类型对应的颜色
  * @param type 记录类型
@@ -1117,7 +1149,8 @@ onUnmounted(() => {
   text-align: center;
   background-color: #f8f9fa;
   border-radius: 8px;
-  margin: -10px 0;
+  margin: 15px 0;
+  // margin: -20px 0;
   max-height: 200px;
 }
 

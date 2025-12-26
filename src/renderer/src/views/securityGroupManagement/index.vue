@@ -4,7 +4,7 @@
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
           <el-form-item label="账号">
-            <SelectAccount v-model="searchForm.aws_account_id" @change="handleSearchClick" type="id" />
+            <SelectAccount v-model="searchForm.aws_account_id" @change="handleAccountChange" type="id" />
           </el-form-item>
           <!-- <el-form-item label="名称">
             <el-input
@@ -15,6 +15,18 @@
               @keyup.enter="handleSearchClick"
             ></el-input>
           </el-form-item> -->
+          <el-form-item label="地区">
+            <el-select
+              v-model="searchForm.region"
+              placeholder="请选择区域"
+              style="width: 200px"
+              :disabled="!searchForm.aws_account_id"
+              :loading="loadRegion"
+              @visible-change="handleRegionVisibleChange"
+            >
+              <el-option v-for="region in regionList" :key="region.value" :label="region.label" :value="region.value" />
+            </el-select>
+          </el-form-item>
           <el-form-item label="描述">
             <el-input
               style="width: 200px"
@@ -147,13 +159,13 @@
 <script setup lang="ts">
 import { formatDate } from '@/utils/date';
 import { ref, onMounted, reactive } from 'vue';
-import { security, syncAwsAccount, updateCloudHost } from '@/api';
+import { security, syncAwsAccount, updateCloudHost, ec2instance } from '@/api';
 // import EasyTime from '@/components/tooltipEasyTime/index.vue';
 import editAccount from './edit.vue';
 import SelectAccount from '@/components/selectAccount/index.vue';
 
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { getRegionDisplayName } from '@/utils/aws-regions';
+import { getRegionDisplayName, convertRegionsToOptions } from '@/utils/aws-regions';
 import type { Param } from '@/types/indexApi';
 
 const tableRef = ref();
@@ -278,10 +290,45 @@ const searchForm = reactive({
   tags: [],
   type: '',
   aws_account_id: '',
+  region: '',
   active: '',
   description: '',
 });
 const handleSearchClick = () => {
+  query.value.page = 1;
+  getData();
+};
+const regionList = ref<UI.Option[]>([]);
+const loadRegion = ref(false);
+const regionCache = ref<Record<string, UI.Option[]>>({});
+const getRegionList = async (withLoading = false) => {
+  if (!searchForm.aws_account_id) return;
+  const id = String(searchForm.aws_account_id);
+  const cached = regionCache.value[id];
+  if (cached && cached.length > 0) {
+    regionList.value = cached;
+    return;
+  }
+  if (withLoading) loadRegion.value = true;
+  try {
+    const res = await ec2instance.regionList(id);
+    const opts = convertRegionsToOptions(res.regions);
+    regionCache.value[id] = opts;
+    regionList.value = opts;
+  } finally {
+    if (withLoading) loadRegion.value = false;
+  }
+};
+const handleRegionVisibleChange = async (visible: boolean) => {
+  if (visible) {
+    if (!regionList.value || regionList.value.length === 0) {
+      await getRegionList(true);
+    }
+  }
+};
+const handleAccountChange = () => {
+  searchForm.region = '';
+  regionList.value = [];
   query.value.page = 1;
   getData();
 };
@@ -293,6 +340,7 @@ const handleResetClick = () => {
   searchForm.tags = [];
   searchForm.type = '';
   searchForm.aws_account_id = '';
+  searchForm.region = '';
   searchForm.description = '';
   searchForm.active = '';
   getData();
