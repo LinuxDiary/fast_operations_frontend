@@ -215,7 +215,7 @@ defineExpose({
             placeholder="请选择用户"
             @change="handleAccountChange"
             style="width: 100%"
-            type="aws"
+            accountType="aws"
           ></selectAwsAccount>
         </el-form-item>
       </div>

@@ -38,6 +38,7 @@
             <el-button type="warning" v-else @click="isSelect = false">取消</el-button>
             <el-button type="danger" v-if="isSelect" @click="delobj">删除</el-button>
             <el-button type="primary" v-if="!isSelect" @click="handleKey">上传文件</el-button>
+            <el-button type="primary" v-if="!isSelect" @click="handleLink">上传链接</el-button>
             <el-button type="primary" @click="openProjectLinkDialog">项目链接</el-button>
           </div>
         </el-col>
@@ -104,6 +105,7 @@
                     <template #dropdown>
                       <el-dropdown-menu>
                         <el-dropdown-item @click="handleCopyInstanceId(item.rs_path)">复制路径</el-dropdown-item>
+                        <el-dropdown-item v-if="item.rs_type !== 'directory'" @click="handleShare(item)">分享文件</el-dropdown-item>
                         <el-dropdown-item @click="handleDown(item)">下载</el-dropdown-item>
                         <el-dropdown-item @click="handleUpdate(item)">重命名</el-dropdown-item>
                         <el-dropdown-item @click="handleDelete(item)" style="color: crimson">删除</el-dropdown-item>
@@ -339,6 +341,38 @@
 
   <AddResource ref="editAccountRef" @close="getCloseCallBack"></AddResource>
 
+  <!-- 上传链接弹窗：先下载到本地（内存）再上传 -->
+  <el-dialog v-model="linkUploadDialogVisible" title="上传链接" width="560px">
+    <el-form label-width="90px">
+      <el-form-item label="链接" required>
+        <el-input v-model="linkUploadForm.url" placeholder="请输入可下载的 URL" clearable />
+      </el-form-item>
+      <el-form-item label="文件名">
+        <el-input v-model="linkUploadForm.fileName" placeholder="可选：不填则自动从链接/响应头解析" clearable />
+      </el-form-item>
+      <el-form-item label="上传到">
+        <el-input :model-value="query.rs_path" disabled />
+      </el-form-item>
+      <el-form-item label="进度" v-if="linkUploading">
+        <div style="width: 100%">
+          <el-progress :percentage="linkUploadProgress.percent" :show-text="true" />
+          <div style="margin-top: 6px; font-size: 12px; color: #909399">
+            {{ linkUploadProgress.phase }}
+            <span v-if="linkUploadProgress.total > 0">
+              （{{ formatFileSize(linkUploadProgress.loaded) }} / {{ formatFileSize(linkUploadProgress.total) }}）
+            </span>
+          </div>
+        </div>
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button :disabled="linkUploading" @click="linkUploadDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="linkUploading" @click="submitLinkUpload">下载并上传</el-button>
+      </div>
+    </template>
+  </el-dialog>
+
   <!-- 项目链接弹窗 -->
   <el-dialog v-model="projectLinkDialogVisible" title="项目链接" width="500px">
     <el-form label-width="120px">
@@ -376,10 +410,11 @@
     @close="showProjectPicker = false"
     @synced="handleSyncFromPicker"
   />
+  <ShareDialog ref="shareDialogRef" />
 </template>
 <script lang="ts" setup>
 import { formatDate } from '@/utils/date';
-import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } from 'vue';
+import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick, useTemplateRef } from 'vue';
 import ProjectPickerModal from './comps/ProjectPickerModal.vue';
 import Masonry from 'masonry-layout';
 import { Select } from '@element-plus/icons-vue';
@@ -391,7 +426,7 @@ import resource_drop from '@/assets/img/resource_drop.png';
 import resource_lose from '@/assets/img/resource_lose.png';
 import { resourceSpace } from '@/api/internal';
 import AddResource from './addResource.vue';
-
+import ShareDialog from './comps/shareDialog.vue';
 import { useUserStore } from '@/stores/user';
 // import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import StreamUploadDialog from '@/components/streamUploadDialog/index.vue';
@@ -517,7 +552,7 @@ const submitProjectLink = (): void => {
 
   try {
     const base = gitlabUrl.replace(/\/+$/, '');
-    const saved = loadRememberedForm<OAuthStoredToken>(PROJECT_LINK_TOKEN_KEY);
+    const saved = loadRememberedForm<OAuthStoredToken & Record<string, unknown>>(PROJECT_LINK_TOKEN_KEY);
     const token = saved.data as Partial<OAuthStoredToken>;
     const match =
       token && token.base_url === base && token.client_id === clientId ? (token as OAuthStoredToken) : undefined;
@@ -545,9 +580,9 @@ const submitProjectLink = (): void => {
         grant_type: 'refresh_token',
         refresh_token: match.refresh_token,
       };
-      const parameters = toFormUrlEncoded(paramsObj);
+      const parameters = toFormUrlEncoded(paramsObj as unknown as Record<string, string | number | boolean>);
       const tokenUrl = `${base}/oauth/token`;
-      request
+      (request as any)
         .post(tokenUrl, parameters, {
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -577,7 +612,7 @@ const submitProjectLink = (): void => {
             refresh_token: data.refresh_token,
             scope: data.scope,
           };
-          saveRememberedForm<OAuthStoredToken>(PROJECT_LINK_TOKEN_KEY, true, stored);
+          saveRememberedForm<OAuthStoredToken & Record<string, unknown>>(PROJECT_LINK_TOKEN_KEY, true, stored as any);
           oauthAccessToken.value = data.access_token;
           gitlabBaseUrl.value = base;
           showProjectPicker.value = true;
@@ -692,6 +727,12 @@ const imgList: ImgList = reactive({
   imgloadlist: [],
 });
 
+const shareDialogRef = useTemplateRef<InstanceType<typeof ShareDialog>>('shareDialogRef');
+const handleShare = (item: API.ResourceInfo): void => {
+
+  shareDialogRef.value?.open(item);
+  // linkUploadDialogVisible.value = true;
+};
 const props = defineProps({
   slsectFile: {
     type: Boolean,
@@ -977,7 +1018,7 @@ const delobj = async (): Promise<void> => {
   }
 };
 
-const selectItem = (item: { isSelect: boolean }): void => {
+const selectItem = (item: API.ResourceInfo & { isSelect?: boolean }): void => {
   if (!isSelect.value) {
     return;
   }
@@ -1029,6 +1070,111 @@ const handleKey = (): void => {
   streamUploadDialogRef.value.open();
 };
 
+// 上传链接：先下载到本地（内存）再上传
+const linkUploadDialogVisible = ref(false);
+const linkUploading = ref(false);
+const linkUploadForm = reactive<{ url: string; fileName: string }>({
+  url: '',
+  fileName: '',
+});
+const linkUploadProgress = ref<{ percent: number; loaded: number; total: number; phase: string }>({
+  percent: 0,
+  loaded: 0,
+  total: 0,
+  phase: '',
+});
+
+const parseFilenameFromContentDisposition = (cd: string | null): string => {
+  if (!cd) return '';
+  // filename*=UTF-8''xxx 或 filename="xxx"
+  const m1 = cd.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+  if (m1?.[1]) return decodeURIComponent(m1[1].trim());
+  const m2 = cd.match(/filename\s*=\s*"?([^";]+)"?/i);
+  if (m2?.[1]) return m2[1].trim();
+  return '';
+};
+
+const guessFileNameFromUrl = (url: string): string => {
+  try {
+    const u = new URL(url);
+    const name = u.pathname.split('/').filter(Boolean).pop() || '';
+    return name || 'download_file';
+  } catch {
+    return 'download_file';
+  }
+};
+
+const handleLink = (): void => {
+  linkUploadForm.url = '';
+  linkUploadForm.fileName = '';
+  linkUploadProgress.value = { percent: 0, loaded: 0, total: 0, phase: '' };
+  linkUploadDialogVisible.value = true;
+};
+
+const submitLinkUpload = async (): Promise<void> => {
+  const url = String(linkUploadForm.url || '').trim();
+  if (!url) {
+    ElMessage.warning('请输入链接');
+    return;
+  }
+  if (!isValidHttpUrl(url)) {
+    ElMessage.warning('链接格式不正确');
+    return;
+  }
+  if (linkUploading.value) return;
+
+  const abortController = new AbortController();
+  try {
+    linkUploading.value = true;
+    linkUploadProgress.value = { percent: 0, loaded: 0, total: 0, phase: '下载中...' };
+
+    const resp = await fetch(url, { method: 'GET', signal: abortController.signal });
+    if (!resp.ok) {
+      throw new Error(`下载失败: ${resp.status} ${resp.statusText}`);
+    }
+
+    const contentType = resp.headers.get('content-type') || 'application/octet-stream';
+    const cd = resp.headers.get('content-disposition');
+    const autoNameFromHeader = parseFilenameFromContentDisposition(cd);
+    const autoNameFromUrl = guessFileNameFromUrl(url);
+    const finalName = String(linkUploadForm.fileName || '').trim() || autoNameFromHeader || autoNameFromUrl;
+
+    // 注意：这里会将文件下载到内存中（本地），再进行上传
+    const blob = await resp.blob();
+    const file = new File([blob], finalName, { type: contentType });
+
+    const totalSize = file.size || 0;
+    linkUploadProgress.value = { percent: 0, loaded: 0, total: totalSize, phase: '上传中...' };
+
+    const onProgress = (loaded: number, total: number, _speed?: number) => {
+      const t = total || totalSize || 0;
+      const pct = t > 0 ? Math.min(99, Math.round((loaded / t) * 100)) : 0;
+      linkUploadProgress.value = { percent: pct, loaded, total: t, phase: '上传中...' };
+    };
+
+    // 复用页面现有的上传实现：大于 50MB 用流式上传，否则用 FormData
+    const fileSizeLimit = 50 * 1024 * 1024;
+    if (file.size > fileSizeLimit) {
+      await uploadFileWithProgress(file, query.rs_path, abortController, (l, t, s) => onProgress(l, t, s));
+    } else {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('path', query.rs_path);
+      await uploadFormDataWithProgress(formData, abortController, (l, t, s) => onProgress(l, t, s));
+    }
+
+    linkUploadProgress.value = { percent: 100, loaded: totalSize, total: totalSize, phase: '完成' };
+    ElMessage.success('链接上传成功');
+    linkUploadDialogVisible.value = false;
+    getMaterialList();
+  } catch (error: any) {
+    console.error('链接上传失败:', error);
+    ElMessage.error(error?.message || '链接上传失败');
+  } finally {
+    linkUploading.value = false;
+  }
+};
+
 // 支持进度监听的文件流上传函数
 const uploadFileWithProgress = async (
   file: File,
@@ -1064,9 +1210,9 @@ const uploadFileWithProgress = async (
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
           const result = JSON.parse(xhr.responseText);
-          resolve(result);
+          resolve(result as API.Response);
         } catch {
-          resolve(xhr.responseText);
+          resolve({ code: xhr.status, data: xhr.responseText } as API.Response);
         }
       } else {
         reject(new Error(`上传失败: ${xhr.status} ${xhr.statusText}`));
@@ -1141,9 +1287,9 @@ const uploadFormDataWithProgress = async (
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
           const result = JSON.parse(xhr.responseText);
-          resolve(result);
+          resolve(result as API.Response);
         } catch {
-          resolve(xhr.responseText);
+          resolve({ code: xhr.status, data: xhr.responseText } as API.Response);
         }
       } else {
         reject(new Error(`上传失败: ${xhr.status} ${xhr.statusText}`));
@@ -1209,14 +1355,15 @@ const importCodeSubmit = async (fileData: {
 
       // 将ReadableStream转换为File对象
       const reader = fileData.stream.getReader();
-      const chunks = [];
+      const chunks: BlobPart[] = [];
       let done = false;
 
       while (!done) {
         const { value, done: readerDone } = await reader.read();
         done = readerDone;
         if (value) {
-          chunks.push(value);
+          // 复制一份，确保底层为 ArrayBuffer（避免 SharedArrayBuffer 类型不兼容）
+          chunks.push(new Uint8Array(value));
         }
       }
 
@@ -1239,14 +1386,15 @@ const importCodeSubmit = async (fileData: {
 
       // 将ReadableStream转换为File对象
       const reader = fileData.stream.getReader();
-      const chunks = [];
+      const chunks: BlobPart[] = [];
       let done = false;
 
       while (!done) {
         const { value, done: readerDone } = await reader.read();
         done = readerDone;
         if (value) {
-          chunks.push(value);
+          // 复制一份，确保底层为 ArrayBuffer（避免 SharedArrayBuffer 类型不兼容）
+          chunks.push(new Uint8Array(value));
         }
       }
 
@@ -1257,19 +1405,20 @@ const importCodeSubmit = async (fileData: {
       formData.append('file', file);
       formData.append('path', query.rs_path);
 
-      await uploadFormDataWithProgress(formData, fileData.abortController, fileData.onProgress, fileData.fileSize);
+      await uploadFormDataWithProgress(formData, fileData.abortController, fileData.onProgress);
       ElMessage.success('文件上传成功');
       streamUploadDialogRef.value.close();
     }
 
     getMaterialList();
   } catch (error: unknown) {
+    const err = error as any;
     // 如果是用户取消的请求，不显示错误消息
-    if (error.name === 'AbortError') {
+    if (err?.name === 'AbortError') {
       return;
     }
 
-    if (error.code === 400 && error.message === 'Invalid file path') {
+    if (err?.code === 400 && err?.message === 'Invalid file path') {
       ElMessage.error('文件路径格式无效，请确保路径格式正确');
     } else {
       ElMessage.error('文件上传失败');
@@ -1358,13 +1507,13 @@ function handleDeepLink(payload: DeepLinkPayload): void {
         // client_secret: 'gloas-47601f51dfc0c4a9defad0d4006c9351bbf0a159b068b8542d9c7212eae3fd61',
       };
 
-      const parameters = toFormUrlEncoded(paramsObj);
+      const parameters = toFormUrlEncoded(paramsObj as unknown as Record<string, string | number | boolean>);
 
       // 使用通用请求客户端发起 POST 请求，并打印结果
       // 动态使用用户输入的 GitLab 地址
       const base = projectLinkForm.gitlabUrl.trim().replace(/\/+$/, '');
       const tokenUrl = `${base}/oauth/token`;
-      request
+      (request as any)
         .post(tokenUrl, parameters, {
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -1396,7 +1545,7 @@ function handleDeepLink(payload: DeepLinkPayload): void {
             refresh_token: data.refresh_token,
             scope: data.scope,
           };
-          saveRememberedForm<OAuthStoredToken>(PROJECT_LINK_TOKEN_KEY, true, stored);
+          saveRememberedForm<OAuthStoredToken & Record<string, unknown>>(PROJECT_LINK_TOKEN_KEY, true, stored as any);
           oauthAccessToken.value = data.access_token;
           gitlabBaseUrl.value = baseSaved;
           showProjectPicker.value = true;

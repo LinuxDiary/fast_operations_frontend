@@ -125,7 +125,15 @@ export namespace Param {
     remotePath: string;
     bindChange?: boolean;
   }
-
+  interface distributeResourceSpaceRequest {
+    resourceId: string;
+    awsAccountId: string;
+    region: string;
+    password?: string;
+    cloudflareAccountId?: string;
+    expiration?: number;
+    burnOnRead?: boolean;
+  }
   interface SyncResourceSpaceProgress {
     progress: number;
     message?: string;

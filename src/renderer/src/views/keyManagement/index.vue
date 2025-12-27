@@ -10,7 +10,7 @@
               default-first
               @change="handleAccountChange"
               placeholder="请选择AWS账户"
-              type="aws"
+              accountType="aws"
               width="200px"
             />
           </el-form-item>

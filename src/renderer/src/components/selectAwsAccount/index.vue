@@ -113,14 +113,14 @@ interface Props {
   placeholder?: string;
   disabled?: boolean;
   defaultFirst?: boolean;
-  type?: string;
+  accountType?: string;
   width?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   placeholder: '请选择AWS账户',
   disabled: false,
-  type: 'aws',
+  accountType: 'aws',
   width: '100%',
 });
 
@@ -142,7 +142,7 @@ const pagination = ref({
 // 获取账户列表
 const getAccountList = async (reset = false) => {
   if (loading.value) return;
-
+console.log('getAccountList', props.accountType);
   try {
     loading.value = true;
 
@@ -154,7 +154,7 @@ const getAccountList = async (reset = false) => {
       page: pagination.value.page,
       page_size: pagination.value.size,
       tags: tags.value,
-      type: props.type,
+      type: props.accountType,
     };
 
     // 如果有搜索关键词，添加到请求参数中

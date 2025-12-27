@@ -77,20 +77,11 @@ export const resourceSpace = {
   syncResourceSpace: (data: Param.syncResourceSpaceRequest): Promise<any> => {
     return request.post(`/resource-spaces/syncResourcesToRemote`, data);
   },
+  // 分发资源空间
+  distributeResourceSpace: (data: Param.distributeResourceSpaceRequest): Promise<any> => {
+    return request.post(`/resource-spaces/distribute`, data);
+  },
 
-  // 文件上传
-  // 支持两种方式：FormData对象或直接传递文件流
-  // fileUpload: (data: any, headers?: any, abortController?: AbortController): Promise<any> => {
-  //   const config: any = {};
-  //   if (headers) {
-  //     config.headers = headers;
-  //   }
-  //   if (abortController) {
-  //     config.signal = abortController.signal;
-  //   }
-
-  //   return request.post(`/resource-spaces/upload`, data, config);
-  // },
   // 流式文件上传（使用fetch）
   fileStreamUpload: async (file: File, path: string, abortController?: AbortController): Promise<any> => {
     const store = useUserStore();
