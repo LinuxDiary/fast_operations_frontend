@@ -11,7 +11,7 @@
         <el-form-item label="表单配置" required style="margin-bottom: 7px" v-if="showFormConfig">
           
           
-          <div class="form-config" :style="{ maxHeight: formConfigExpanded ? 'calc(100vh - 380px)' : '80px' }">
+          <div class="form-config" :style="{ maxHeight: formConfigExpanded ? '' : '80px' }">
             <div class="form-config__bar">
               <div class="form-config__hint">
                 <el-tag size="small" :type="localData.form_str ? 'success' : 'info'">
