@@ -53,7 +53,9 @@ const props = withDefaults(defineProps<Props>(), {
   width: '100%',
 });
 
-const value = defineModel<string | number>();
+const value = defineModel<string>('objValue',{
+  default: '',
+});
 
 const builderList = ref<API.CloudBuilderInfo[]>([]);
 const filteredBuilderList = ref<API.CloudBuilderInfo[]>([]);

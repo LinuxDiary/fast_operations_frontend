@@ -4,8 +4,7 @@
 
 <script setup lang="ts">
 
-const value = defineModel({
-  type: Boolean,
-  default: false,
+const value = defineModel<string>('objValue',{
+  default: '',
 });
 </script>

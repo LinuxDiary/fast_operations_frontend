@@ -31,7 +31,7 @@ const options = ref([
     value: 'off',
   },
 ]);
-const value = defineModel({
+const value = defineModel<string>('objValue',{
   type: String,
   default: '',
 });

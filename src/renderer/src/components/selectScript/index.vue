@@ -108,7 +108,7 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
 });
 
-const value = defineModel<string | number>({
+const value = defineModel<string>('objValue',{
   default: '',
 });
 

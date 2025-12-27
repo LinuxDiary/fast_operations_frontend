@@ -68,7 +68,7 @@
           <span class="card-title">执行服务器</span>
         </template>
         <div class="host-list" v-if="jobData.host_ids?.length">
-          <SelectHost v-model="jobData.host_ids" disabled />
+          <SelectHost v-model:objValue="jobData.host_ids" disabled />
         </div>
         <span v-else class="text-muted">未配置执行服务器</span>
       </el-card>

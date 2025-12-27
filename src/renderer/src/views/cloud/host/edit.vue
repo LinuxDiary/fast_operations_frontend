@@ -258,7 +258,7 @@ defineExpose({
             <el-form-item label="模板：">
               <selectHostTemplate
                 style="width: 100%"
-                v-model="serverData.template_id"
+                v-model:objValue="serverData.template_id"
                 placeholder="请选择模板"
                 @change="handleTemplateChange"
               />
@@ -291,7 +291,7 @@ defineExpose({
                 ></el-option>
               </el-select> -->
               <selectAwsAccount
-                v-model="serverData.account_id"
+                v-model:objValue="serverData.account_id"
                 placeholder="请选择用户"
                 @change="handleAccountChange"
                 style="width: 100%"

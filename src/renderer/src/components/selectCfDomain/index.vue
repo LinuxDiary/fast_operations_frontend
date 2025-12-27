@@ -62,7 +62,7 @@ const props = withDefaults(defineProps<Props>(), {
   defaultFirst: false,
 });
 
-const value = defineModel<string>({
+const value = defineModel<string>('objValue',{
   default: '',
 });
 

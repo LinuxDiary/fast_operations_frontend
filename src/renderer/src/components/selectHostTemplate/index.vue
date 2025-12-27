@@ -124,7 +124,7 @@ withDefaults(defineProps<Props>(), {
   disabled: false,
 });
 
-const value = defineModel<string>({
+const value = defineModel<string>('objValue',{
   default: '',
 });
 const tags = ref<string[]>([]);

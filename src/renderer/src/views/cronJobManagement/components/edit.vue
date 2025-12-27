@@ -47,7 +47,7 @@
             </el-col>
             <el-col :span="12">
               <el-form-item label="执行服务器" prop="host_ids">
-                <selectHost v-model="formData.host_ids" placeholder="请选择执行服务器" />
+                <selectHost v-model:objValue="formData.host_ids" placeholder="请选择执行服务器" />
               </el-form-item>
               <el-form-item label="任务状态" prop="enabled">
                 <el-radio-group v-model="formData.enabled">
@@ -146,7 +146,7 @@
               <el-form-item label="脚本名称">
                 <SelectScript
                   style="width: 100%"
-                  v-model="script.script_id"
+                  v-model:objValue="script.script_id"
                   @change="value => handleScriptChange(index, value)"
                   placeholder="选择脚本"
                 />
@@ -250,7 +250,6 @@
 import { ref, reactive, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
 import TagSelector from '@/components/TagSelector/index.vue';
-// import selectScript from '@/components/selectScript/index.vue'
 // import selectHost from '@/components/selectHost/index.vue'
 // import selectTemplate from '@/components/selectTemplate/index.vue'
 import SelectScript from '@/components/selectScript/index.vue';
@@ -277,7 +276,7 @@ const defaultFormData = {
   enabled: true,
   tags: [] as string[],
   template_id: '',
-  host_ids: [] as Array<string | number>,
+  host_ids: [] as Array<string>,
   timeout: 300,
   retry_count: 3,
   notify_on_failure: true,

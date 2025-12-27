@@ -6,7 +6,7 @@
           <el-form-item label="账号">
             <!-- <SelectAccount v-model="query.aws_account_name" @change="handleAccountChange" /> -->
             <selectAwsAccount
-              v-model="query.account_id"
+              v-model:objValue="query.account_id"
               default-first
               @change="handleAccountChange"
               placeholder="请选择AWS账户"

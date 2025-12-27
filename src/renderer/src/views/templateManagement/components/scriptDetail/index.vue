@@ -24,7 +24,7 @@
               <el-form-item label="脚本">
                 <SelectScript
                   style="width: 100%"
-                  v-model="script.script_id"
+                  v-model:objValue="script.script_id"
                   @change="value => handleScriptChange(Number(index), value)"
                   placeholder="选择脚本"
                 />

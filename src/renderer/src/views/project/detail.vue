@@ -104,7 +104,7 @@
                   <template #default>
                     <el-form label-width="90px" class="item-form">
                       <el-form-item label="脚本">
-                        <SelectScript style="width: 100%" v-model="item.script_id" placeholder="选择脚本" disabled />
+                        <SelectScript style="width: 100%" v-model:objValue="item.script_id" placeholder="选择脚本" disabled />
                       </el-form-item>
                       <el-form-item label="名称">
                         {{ item.name || '-' }}

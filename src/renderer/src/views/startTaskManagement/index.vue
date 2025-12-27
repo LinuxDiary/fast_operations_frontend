@@ -25,7 +25,7 @@
             <TagSelector style="width: 200px" v-model="searchForm.tags" type="startTask" />
           </el-form-item>
           <el-form-item label="脚本">
-            <SelectScript style="width: 200px" v-model="searchForm.script_id" />
+            <SelectScript style="width: 200px" v-model:objValue="searchForm.script_id" />
           </el-form-item>
           <el-form-item>
             <el-button type="default" @click="handleResetClick">重置</el-button>

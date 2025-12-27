@@ -58,7 +58,7 @@
               </el-input>
             </el-col>
             <el-col :span="8">
-              <SelectHost v-model="formData.host" style="width: 258px" />
+              <SelectHost v-model:objValue="formData.host" style="width: 258px" />
             </el-col>
             <el-col :span="8">
               <el-button type="primary" @click="handleUploadClick">文件上传</el-button>

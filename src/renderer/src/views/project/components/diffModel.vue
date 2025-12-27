@@ -420,8 +420,7 @@ import type {
 } from '@renderer/types/diff-model';
 import DataEditor from '@/components/DataEditor/index.vue';
 import scriptItem from '@/views/templateManagement/components/scriptItem.vue';
-import selectHost from '@/components/selectHost/index.vue';
-import selectCloudHost from '@/components/selectCloudHost/index.vue';
+
 
 import { project } from '@renderer/api';
 import { ElMessage } from 'element-plus';

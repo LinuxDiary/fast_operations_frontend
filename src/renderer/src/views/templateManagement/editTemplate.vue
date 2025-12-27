@@ -1460,7 +1460,7 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
                   <selectHost
                     disabled
-                    :model-value="toNumberArray(item.oldList).map(n => String(n))"
+                    :objValue="toNumberArray(item.oldList).map(n => String(n))"
                     style="width: 100%"
                   />
                 </el-col>
@@ -1468,7 +1468,7 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
                   <selectHost
                     disabled
-                    :model-value="toNumberArray(item.newList).map(n => String(n))"
+                    :objValue="toNumberArray(item.newList).map(n => String(n))"
                     style="width: 100%"
                   />
                 </el-col>
@@ -1479,7 +1479,7 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改前</div>
                   <selectCloudHost
                     disabled
-                    :model-value="toNumberArray(item.oldList).map(n => String(n))"
+                    :objValue="toNumberArray(item.oldList).map(n => String(n))"
                     style="width: 100%"
                   />
                 </el-col>
@@ -1487,7 +1487,7 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
                   <div style="text-align: center; font-weight: bold; margin-bottom: 5px">修改后</div>
                   <selectCloudHost
                     disabled
-                    :model-value="toNumberArray(item.newList).map(n => String(n))"
+                    :objValue="toNumberArray(item.newList).map(n => String(n))"
                     style="width: 100%"
                   />
                 </el-col>

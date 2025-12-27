@@ -3,7 +3,7 @@
     <el-form :model="form" label-width="120px" ref="formRef" :rules="formRules">
       <el-form-item label="aws账号" prop="awsAccountId">
         <!-- <el-input v-model="form.awsAccount" /> -->
-        <selectAwsAccount v-model="form.awsAccountId" accountType="aws" width="100%" @change="handleAccountChange" />
+        <selectAwsAccount v-model:objValue="form.awsAccountId" accountType="aws" width="100%" @change="handleAccountChange" />
       </el-form-item>
       <el-form-item label="地区" prop="region" v-loading="loadRegion">
         <el-select v-model="form.region" placeholder="请选择区域" style="width: 100%">
@@ -20,7 +20,7 @@
         <el-input v-model="form.password" placeholder="请输入密码" />
       </el-form-item>
       <el-form-item label="cloudflare账号" v-if="form.advanced" prop="cloudflareAccountId">
-        <SelectCFAccount v-model="form.cloudflareAccountId" type="cloudflare" width="100%" />
+        <SelectCFAccount v-model:objValue="form.cloudflareAccountId" width="100%" />
       </el-form-item>
       <el-form-item label="阅后即焚" v-if="form.advanced" prop="burnOnRead">
         <el-switch v-model="form.burnOnRead">启用</el-switch>

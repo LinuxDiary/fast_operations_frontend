@@ -211,7 +211,7 @@ defineExpose({
         <span class="form-title required">用户</span>
         <el-form-item label="用户：" v-loading="accountLoading">
           <selectAwsAccount
-            v-model="serverData.account_id"
+            v-model:objValue="serverData.account_id"
             placeholder="请选择用户"
             @change="handleAccountChange"
             style="width: 100%"

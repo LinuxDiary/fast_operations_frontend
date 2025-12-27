@@ -151,7 +151,7 @@ withDefaults(defineProps<Props>(), {
 // 透传 style/class 等 attrs 到 el-select，避免 “Extraneous non-props attributes (style) ... at <Index>”
 const attrs = useAttrs();
 
-const value = defineModel<string[]>({
+const value = defineModel<string[]>('objValue',{
   default: () => [],
 });
 
