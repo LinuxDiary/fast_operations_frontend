@@ -58,6 +58,10 @@ export interface DnsDomain {
   update_time: string;
   /** DNS记录列表 */
   records?: DnsRecord[];
+  /** 账户名称 */
+  account_name: string;
+  /** 类型 */
+  type?: string;
 }
 
 /**

@@ -1,16 +1,20 @@
 <template>
-  <el-select
-    v-model="value"
-    placeholder="请选择账号"
-    :style="{ width: width }"
-    clearable
-    filterable
-    allow-create
-    :filter-method="filterAccount"
-    :loading="loading"
-    @visible-change="handleVisibleChange"
-    @change="handleChange"
-  >
+  <div @click.stop @mousedown.stop @mouseup.stop>
+    <el-select
+      :model-value="value"
+      :placeholder="placeholder"
+      :style="{ width: width }"
+      clearable
+      filterable
+      allow-create
+      :filter-method="filterAccount"
+      :loading="loading"
+      :disabled="disabled"
+      :teleported="teleported"
+      @visible-change="handleVisibleChange"
+      @update:model-value="val => (value = val)"
+      @change="handleChange"
+    >
     <el-option v-for="item in filteredAccountList" :label="item.name" :value="item[type]" :key="item.id">
       <template #default>
         <div>
@@ -34,11 +38,12 @@
         </el-empty>
       </div>
     </template>
-  </el-select>
+    </el-select>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, computed } from 'vue';
 import { account } from '@/api';
 import { ElMessage } from 'element-plus';
 
@@ -56,6 +61,10 @@ interface Props {
   width?: string;
   accountType?: string; // 账号类型，如 'aws', 'cloudflare' 等
   type?: string;
+  teleported?: boolean;
+  // 兼容不同用法：部分地方用 v-model，部分地方用 v-model:objValue
+  modelValue?: string | number;
+  objValue?: string | number;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -64,9 +73,24 @@ const props = withDefaults(defineProps<Props>(), {
   width: '200px',
   accountType: 'aws',
   type: 'name',
+  teleported: true,
+  modelValue: undefined,
+  objValue: undefined,
 });
 
-const value = defineModel<string>();
+const emit = defineEmits<{
+  (e: 'change', account: AccountItem | null): void;
+  (e: 'update:modelValue', v: string | number | undefined): void;
+  (e: 'update:objValue', v: string | number | undefined): void;
+}>();
+
+const value = computed<string | number | undefined>({
+  get: () => (props.objValue ?? props.modelValue) as any,
+  set: v => {
+    emit('update:modelValue', v);
+    emit('update:objValue', v);
+  },
+});
 
 const accountList = ref<AccountItem[]>([]);
 const filteredAccountList = ref<AccountItem[]>([]);
@@ -116,8 +140,9 @@ const handleVisibleChange = async (visible: boolean) => {
 };
 
 // 处理选择变化
-const emit = defineEmits(['change']);
-const handleChange = (val: string) => {
+const handleChange = (val: string | number) => {
+  // 同步 v-model（兼容 modelValue/objValue）
+  value.value = val;
   const selectedAccount = accountList.value.find(item => item[props.type] === val);
   emit('change', selectedAccount || null);
 };

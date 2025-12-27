@@ -19,6 +19,15 @@
           @keyup.enter="handleSearchClick"
           style="width: 250px"
         />
+        <SelectAccount
+          v-model:objValue="localAccountId"
+          accountType="cloudflare"
+          :teleported="false"
+          @change="handleAccountChange"
+          @click.stop
+          @mousedown.stop
+          @mouseup.stop
+        />
         <el-button type="primary" @click="handleSearchClick" class="search-btn"> 搜索 </el-button>
       </div>
     </template>
@@ -32,7 +41,9 @@
               <el-tag v-if="item.status" size="small" class="option-tag">{{ item.status }}</el-tag>
             </div>
             <div class="domain-info">
+              <el-tag v-if="item.type&&item.type === 'A'" size="small">子域名</el-tag>
               <span class="domain-id">ID: {{ item.id }}</span>
+              <span class="domain-account-id" v-if="item.type !== 'A'">账户: {{ item.account_name }}</span>
             </div>
           </div>
         </div>
@@ -44,6 +55,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { cloudflare } from '@/api';
+import SelectAccount from '@/components/selectAccount/index.vue';
 import type { Param } from '@/types/indexApi';
 import type { DnsDomain } from '@/types/dns';
 import { searchParams } from '@/utils';
@@ -54,15 +66,23 @@ interface Props {
   accountId?: string | number;
   defaultFirst?: boolean;
 }
-
+const handleAccountChange = (selectedAccount: any) => {
+  if (selectedAccount) {
+    console.log('选中的账号:', selectedAccount);
+    // 可以在这里处理账号选择后的逻辑
+    localAccountId.value = selectedAccount.id;
+    handleSearchClick();
+  }
+};
 const props = withDefaults(defineProps<Props>(), {
   placeholder: '请选择域名',
   disabled: false,
   accountId: undefined,
   defaultFirst: false,
 });
+const localAccountId = ref<string | number | undefined>(props.accountId);
 
-const value = defineModel<string>('objValue',{
+const value = defineModel<string>('objValue', {
   default: '',
 });
 
@@ -78,11 +98,25 @@ const getDomainList = async () => {
       page: 1,
       size: 999,
       name: localSearchKeyword.value,
-      account_id: props.accountId,
+      account_id: localAccountId.value,
     };
     const updatedParams = searchParams({ ...params });
     const res = await cloudflare.getList(updatedParams);
-    domainList.value = (res?.list ?? []) as DnsDomain[];
+    const arr: any = [];
+(res?.list.forEach(item => {
+
+      arr.push(item);
+      if (item.records && item.records.length > 0) {
+        item.records.forEach(record => {
+          arr.push({
+            // type: 'record',
+            ...record,
+          });
+        });
+      }
+    }) ?? []) as DnsDomain[];
+    domainList.value = arr;
+    console.log(domainList.value);
   } finally {
     loading.value = false;
   }
