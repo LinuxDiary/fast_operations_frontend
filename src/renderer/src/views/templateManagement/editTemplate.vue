@@ -98,10 +98,7 @@ const getTemplateDetail = async (id: number) => {
       scripts: item.scripts.map((script: any) => {
         return {
           script_name: script.script_entity?.name,
-          parameters: Object.assign(
-            Handle.getDefault(Handle.parse(script.script_entity?.form_str)) || {},
-            script.params
-          ),
+          parameters: { ...(Handle.getDefault(Handle.parse(script.script_entity?.form_str)) || {}), ...script.params },
           form_str: script.script_entity?.form_str,
           script_type: script.script_entity?.script_type,
           description: script.script_entity?.description,
@@ -211,10 +208,7 @@ const getProjectDetail = async (id: number) => {
         return {
           script_name: script.script_entity?.name,
           _uuid: script._uuid,
-          parameters: Object.assign(
-            Handle.getDefault(Handle.parse(script.script_entity?.form_str)) || {},
-            script.params
-          ),
+          parameters: { ...(Handle.getDefault(Handle.parse(script.script_entity?.form_str)) || {}), ...script.params },
           form_str: script.script_entity?.form_str,
           script_type: script.script_entity?.script_type,
           description: script.script_entity?.description,
@@ -286,7 +280,7 @@ const initData = () => {
 
   const id = route.query.id ?? (props.projectId as any);
   groupId.value = (route.query.groupId ?? '') as string;
-  scriptId.value = String(route.query.scriptId ?? (props.scriptId ?? ''));
+  scriptId.value = String(route.query.scriptId ?? props.scriptId ?? '');
   if (id) {
     open({ id });
   } else {

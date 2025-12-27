@@ -69,7 +69,7 @@
 
                   <template #content="{ field }">
                     <el-cascader
-                      v-if="bindType[buildBindTypeKey(Number(index), field.key)] === 'bindVariable'"
+                      v-if="field&&bindType[buildBindTypeKey(Number(index), field.key)] === 'bindVariable'"
                       style="width: 100%"
                       :options="fieldGroupsCascaderOptions"
                       :model-value="getCascaderModelValue(script.parameters?.[field.key])"
@@ -244,6 +244,7 @@ const selectedIndex = defineModel<number>('selectedIndex', {
 });
 
 const handleScriptChange = (index: number, value: any) => {
+  console.log(value);
   scriptList.value[index].form_str = value.form_str;
   scriptList.value[index].parameters = Handle.getDefault(Handle.parse(value.form_str));
   scriptList.value[index].script_name = value.name;
@@ -251,6 +252,7 @@ const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].script_type = value.script_type;
   scriptList.value[index].description = value.description;
   scriptList.value[index].tags = value.tags;
+  console.log(scriptList.value[index]);
 };
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> => {
@@ -286,9 +288,9 @@ const OMIT_KEYS = new Set(['form_str', 'description']);
 
 const toCascaderOptions = (data: unknown, depth = 0): CascaderOption[] => {
   // 不支持数组类型：直接忽略（不生成级联选项）
-  if (Array.isArray(data)) return [];
+  // if (Array.isArray(data)) return [];
 
-  if (isPlainObject(data)) {
+  if (isPlainObject(data)) {  
     return Object.keys(data)
       .filter(k => !OMIT_KEYS.has(k))
       .map(key => {
