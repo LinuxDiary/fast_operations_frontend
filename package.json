@@ -1,6 +1,6 @@
 {
   "name": "fast-operations-frontend",
-  "version": "1.1.28",
+  "version": "1.1.29",
   "description": "快速运维桌面应用",
   "main": "./out/main/index.js",
   "license": "MIT",
@@ -34,7 +34,7 @@
     "echarts": "^6.0.0",
     "electron-updater": "^6.3.9",
     "element-plus": "^2.10.2",
-    "fast-form": "https://zxd:glpat-1G68ffcXgZzgxDp6BkKE@team.superbullb.com/wh/frontend/fastformdist.git#2.0.3",
+    "fast-form": "https://zxd:glpat-1G68ffcXgZzgxDp6BkKE@team.superbullb.com/wh/frontend/fastformdist.git#2.0.5",
     "http-proxy-agent": "^7.0.2",
     "https-proxy-agent": "^7.0.6",
     "idb": "^8.0.3",

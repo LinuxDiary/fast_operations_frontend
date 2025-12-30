@@ -130,6 +130,14 @@ export const useMenuStore = defineStore('menu', () => {
             icon: 'start-task',
           },
         },
+        {
+          path: '/k8sManagement',
+          name: 'k8sManagement',
+          meta: {
+            title: 'K8s管理',
+            icon: 'start-task',
+          },
+        },
         // {
         //   path: '/awsStatement',
         //   name: 'awsStatement',

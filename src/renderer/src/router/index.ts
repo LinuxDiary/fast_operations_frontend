@@ -328,6 +328,15 @@ const router = createRouter({
           },
         },
         {
+          path: '/k8sManagement',
+          name: 'k8sManagement',
+          component: () => import('@/views/k8sManagement/index.vue'),
+          meta: {
+            title: 'K8s管理',
+            icon: 'el-icon-setting',
+          },
+        },
+        {
           path: '/404',
           name: 'NotFound',
           component: () => import('@/views/404/index.vue'),

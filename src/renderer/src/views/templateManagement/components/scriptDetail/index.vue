@@ -263,7 +263,8 @@ const segmentsToPathString = (segments: VariablePathValue): string => {
   let out = '';
   for (const seg of segments) {
     if (typeof seg === 'number') {
-      out += `[${seg}]`;
+      // 数组索引：按需求输出为 xxx.[0]
+      out += out ? `.[${seg}]` : `[${seg}]`;
     } else {
       if (!out) out = seg;
       else out += `.${seg}`;
@@ -287,8 +288,17 @@ const pathStringToSegments = (path: string): VariablePathValue => {
 const OMIT_KEYS = new Set(['form_str', 'description']);
 
 const toCascaderOptions = (data: unknown, depth = 0): CascaderOption[] => {
-  // 不支持数组类型：直接忽略（不生成级联选项）
-  // if (Array.isArray(data)) return [];
+  // 支持数组：生成索引节点 [0] [1] ...（叶子或可继续展开）
+  if (Array.isArray(data)) {
+    // 防止数组过大导致 UI 卡顿
+    const MAX = 200;
+    return data.slice(0, MAX).map((item, idx) => {
+      const node: CascaderOption = { label: `[${idx}]`, value: idx };
+      const children = toCascaderOptions(item, depth + 1);
+      if (children.length) node.children = children;
+      return node;
+    });
+  }
 
   if (isPlainObject(data)) {  
     return Object.keys(data)
@@ -297,7 +307,6 @@ const toCascaderOptions = (data: unknown, depth = 0): CascaderOption[] => {
         const v = (data as Record<string, unknown>)[key];
         const node: CascaderOption = { label: key, value: key };
 
-        // 你要求：第二层（根节点的子层）不要取 form_str/description 等，
         // 并且直接从第二层对象的 content 中展开
         if (depth === 0 && isPlainObject(v) && 'content' in v) {
           const content = (v as Record<string, unknown>).content;
@@ -363,9 +372,15 @@ watch(
       if (!isPlainObject(params)) return;
       Object.keys(params).forEach(k => {
         const btKey = buildBindTypeKey(Number(idx), k);
-        bindType.value[btKey] = isVariableTemplateValue((params as Record<string, unknown>)[k])
+        const desired: 'bindVariable' | 'component' = isVariableTemplateValue((params as Record<string, unknown>)[k])
           ? 'bindVariable'
           : 'component';
+        const current = bindType.value[btKey];
+
+        // 需求2：用户手动切到“组件”后，即使输入 {{...}} 也不要自动切回“绑定变量”
+        if (current === 'component' && desired === 'bindVariable') return;
+
+        bindType.value[btKey] = desired;
       });
     });
   },
