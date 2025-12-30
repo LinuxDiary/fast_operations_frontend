@@ -293,7 +293,12 @@ const toCascaderOptions = (data: unknown, depth = 0): CascaderOption[] => {
     // 防止数组过大导致 UI 卡顿
     const MAX = 200;
     return data.slice(0, MAX).map((item, idx) => {
-      const node: CascaderOption = { label: `[${idx}]`, value: idx };
+      const isNested = Array.isArray(item) || isPlainObject(item);
+      // 需求：存储仍按索引（用于 {{... [0] }}），但展示用实际值（便于可视化）
+      // - 嵌套对象/数组：展示为 [idx]
+      // - 基础类型：展示为实际值（为空时回退到 [idx]）
+      const displayLabel = isNested ? `[${idx}]` : String(item ?? '');
+      const node: CascaderOption = { label: displayLabel || `[${idx}]`, value: idx };
       const children = toCascaderOptions(item, depth + 1);
       if (children.length) node.children = children;
       return node;

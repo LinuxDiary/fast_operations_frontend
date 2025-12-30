@@ -1,20 +1,20 @@
 <template>
   <div @click.stop @mousedown.stop @mouseup.stop>
-    <el-select
+  <el-select
       :model-value="value"
       :placeholder="placeholder"
-      :style="{ width: width }"
-      clearable
-      filterable
-      allow-create
-      :filter-method="filterAccount"
-      :loading="loading"
+    :style="{ width: width }"
+    clearable
+    filterable
+    allow-create
+    :filter-method="filterAccount"
+    :loading="loading"
       :disabled="disabled"
       :teleported="teleported"
-      @visible-change="handleVisibleChange"
+    @visible-change="handleVisibleChange"
       @update:model-value="val => (value = val)"
-      @change="handleChange"
-    >
+    @change="handleChange"
+  >
     <el-option v-for="item in filteredAccountList" :label="item.name" :value="item[type]" :key="item.id">
       <template #default>
         <div>
@@ -38,7 +38,7 @@
         </el-empty>
       </div>
     </template>
-    </el-select>
+  </el-select>
   </div>
 </template>
 

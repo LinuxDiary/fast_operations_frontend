@@ -109,7 +109,7 @@
           <!-- 版本号配置 -->
           <div class="form-section">
             <div class="section-title">
-              <h3>在线下载应用包</h3>
+            <h3>在线下载应用包</h3>
               <el-tooltip content="配置下载地址与 Token" placement="top">
                 <el-button link type="primary" class="section-title__icon-btn" @click="openGitlabSettingsDialog">
                   <el-icon><Setting /></el-icon>
