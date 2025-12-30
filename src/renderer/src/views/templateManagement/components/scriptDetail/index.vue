@@ -343,6 +343,7 @@ watch(
 
 const cascaderProps = {
   emitPath: true, // 返回完整路径数组
+  checkStrictly: true,
 };
 
 const getCascaderModelValue = (currentVal: unknown): VariablePathValue => {
