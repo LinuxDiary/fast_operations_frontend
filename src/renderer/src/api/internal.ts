@@ -130,6 +130,100 @@ export const resourceSpace = {
       }
     );
   },
+  uploadLink: (data: Param.uploadLinkRequest): Promise<any> => {
+    return request.post(`/resource-spaces/import-urls`, data);
+  },
+  /**
+   * 上传链接（SSE）：后端以 text/event-stream 返回进度与完成事件
+   * 事件格式示例：
+   * data: {"type":"progress","data":{"message":"...","progress":100}}
+   * data: {"type":"complete","data":{...}}
+   */
+  uploadLinkSse: async (
+    data: Param.uploadLinkRequest,
+    opts?: {
+      signal?: AbortSignal;
+      onEvent?: (evt: { type?: string; data?: any }) => void;
+    }
+  ): Promise<any> => {
+    const store = useUserStore();
+    const { routeInterceptor } = await import('@/utils/routeInterceptor');
+
+    const baseURL = routeInterceptor.getBaseURL();
+    const url = `${baseURL}/resource-spaces/import-urls`;
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: store.token,
+      },
+      body: JSON.stringify(data),
+      signal: opts?.signal,
+    });
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new Error(text || `导入失败: ${res.status} ${res.statusText}`);
+    }
+
+    // 非流式返回则直接按 JSON 兼容
+    if (!res.body) {
+      return await res.json().catch(() => ({}));
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let lastComplete: any = null;
+
+    const emit = (evt: any) => {
+      try {
+        opts?.onEvent?.(evt);
+      } catch {
+        // ignore consumer error to avoid breaking stream consumption
+      }
+    };
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split(/\n\n/);
+      buffer = parts.pop() ?? '';
+
+      for (const part of parts) {
+        const lines = part.split(/\n/);
+        const dataLines = lines
+          .filter(l => l.startsWith('data:'))
+          .map(l => l.slice(5).trimStart())
+          .filter(Boolean);
+        if (!dataLines.length) continue;
+
+        const payloadText = dataLines.join('\n').trim();
+        if (!payloadText) continue;
+
+        let evt: any = null;
+        try {
+          evt = JSON.parse(payloadText);
+        } catch {
+          continue;
+        }
+
+        emit(evt);
+
+        if (evt?.type === 'error') {
+          throw new Error(evt?.data?.message || evt?.message || '导入失败');
+        }
+        if (evt?.type === 'complete') {
+          lastComplete = evt?.data ?? true;
+        }
+      }
+    }
+
+    return lastComplete;
+  },
 };
 
 // 用户管理

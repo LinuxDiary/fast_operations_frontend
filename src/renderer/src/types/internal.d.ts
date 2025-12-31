@@ -143,6 +143,11 @@ export namespace Param {
     | { type: 'progress'; data: SyncResourceSpaceProgress }
     | { type: 'complete'; data: boolean }
     | { type: 'error'; data: { message?: string } };
+  interface uploadLinkRequest {
+    urls: string[];
+    path: string;
+    description: string;
+  }
 }
 
 export namespace Response {

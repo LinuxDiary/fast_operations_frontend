@@ -341,14 +341,33 @@
 
   <AddResource ref="editAccountRef" @close="getCloseCallBack"></AddResource>
 
-  <!-- 上传链接弹窗：先下载到本地（内存）再上传 -->
-  <el-dialog v-model="linkUploadDialogVisible" title="上传链接" width="560px">
+  <!-- 上传链接弹窗：后端导入链接 -->
+  <el-dialog v-model="linkUploadDialogVisible" title="上传链接" width="620px">
     <el-form label-width="90px">
       <el-form-item label="链接" required>
-        <el-input v-model="linkUploadForm.url" placeholder="请输入可下载的 URL" clearable />
+        <div style="width: 100%">
+          <div style="display: flex; justify-content: flex-end; margin-bottom: 8px">
+            <el-button size="small" type="primary" plain :disabled="linkUploading" @click="addLinkUrlRow">
+              添加链接
+            </el-button>
+          </div>
+
+          <div v-for="(_, idx) in linkUploadForm.urls" :key="idx" style="display: flex; gap: 8px; margin-bottom: 8px">
+            <el-input v-model="linkUploadForm.urls[idx]" placeholder="请输入可下载的 URL" clearable />
+            <el-button
+              v-if="linkUploadForm.urls.length > 1"
+              :disabled="linkUploading"
+              type="danger"
+              plain
+              @click="removeLinkUrlRow(idx)"
+            >
+              删除
+            </el-button>
+          </div>
+        </div>
       </el-form-item>
-      <el-form-item label="文件名">
-        <el-input v-model="linkUploadForm.fileName" placeholder="可选：不填则自动从链接/响应头解析" clearable />
+      <el-form-item label="描述">
+        <el-input v-model="linkUploadForm.description" placeholder="可选：用于备注" clearable />
       </el-form-item>
       <el-form-item label="上传到">
         <el-input :model-value="query.rs_path" disabled />
@@ -368,7 +387,7 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button :disabled="linkUploading" @click="linkUploadDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="linkUploading" @click="submitLinkUpload">下载并上传</el-button>
+        <el-button type="primary" :loading="linkUploading" @click="submitLinkUpload">提交导入</el-button>
       </div>
     </template>
   </el-dialog>
@@ -1070,12 +1089,12 @@ const handleKey = (): void => {
   streamUploadDialogRef.value.open();
 };
 
-// 上传链接：先下载到本地（内存）再上传
+// 上传链接：后端导入链接
 const linkUploadDialogVisible = ref(false);
 const linkUploading = ref(false);
-const linkUploadForm = reactive<{ url: string; fileName: string }>({
-  url: '',
-  fileName: '',
+const linkUploadForm = reactive<{ urls: string[]; description: string }>({
+  urls: [''],
+  description: '',
 });
 const linkUploadProgress = ref<{ percent: number; loaded: number; total: number; phase: string }>({
   percent: 0,
@@ -1084,92 +1103,78 @@ const linkUploadProgress = ref<{ percent: number; loaded: number; total: number;
   phase: '',
 });
 
-const parseFilenameFromContentDisposition = (cd: string | null): string => {
-  if (!cd) return '';
-  // filename*=UTF-8''xxx 或 filename="xxx"
-  const m1 = cd.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
-  if (m1?.[1]) return decodeURIComponent(m1[1].trim());
-  const m2 = cd.match(/filename\s*=\s*"?([^";]+)"?/i);
-  if (m2?.[1]) return m2[1].trim();
-  return '';
-};
-
-const guessFileNameFromUrl = (url: string): string => {
-  try {
-    const u = new URL(url);
-    const name = u.pathname.split('/').filter(Boolean).pop() || '';
-    return name || 'download_file';
-  } catch {
-    return 'download_file';
-  }
-};
-
 const handleLink = (): void => {
-  linkUploadForm.url = '';
-  linkUploadForm.fileName = '';
+  linkUploadForm.urls = [''];
+  linkUploadForm.description = '';
   linkUploadProgress.value = { percent: 0, loaded: 0, total: 0, phase: '' };
   linkUploadDialogVisible.value = true;
 };
 
+const addLinkUrlRow = (): void => {
+  linkUploadForm.urls.push('');
+};
+const removeLinkUrlRow = (idx: number): void => {
+  if (linkUploadForm.urls.length <= 1) return;
+  linkUploadForm.urls.splice(idx, 1);
+  if (linkUploadForm.urls.length === 0) linkUploadForm.urls = [''];
+};
+
 const submitLinkUpload = async (): Promise<void> => {
-  const url = String(linkUploadForm.url || '').trim();
-  if (!url) {
+  const urls = (Array.isArray(linkUploadForm.urls) ? linkUploadForm.urls : [])
+    .map(s => String(s || '').trim())
+    .filter(Boolean);
+  if (!urls.length) {
     ElMessage.warning('请输入链接');
     return;
   }
-  if (!isValidHttpUrl(url)) {
-    ElMessage.warning('链接格式不正确');
+  const invalid = urls.find(u => !isValidHttpUrl(u));
+  if (invalid) {
+    ElMessage.warning(`链接格式不正确：${invalid}`);
     return;
   }
   if (linkUploading.value) return;
-
-  const abortController = new AbortController();
   try {
     linkUploading.value = true;
-    linkUploadProgress.value = { percent: 0, loaded: 0, total: 0, phase: '下载中...' };
+    linkUploadProgress.value = { percent: 30, loaded: 0, total: 0, phase: '导入中...' };
 
-    const resp = await fetch(url, { method: 'GET', signal: abortController.signal });
-    if (!resp.ok) {
-      throw new Error(`下载失败: ${resp.status} ${resp.statusText}`);
-    }
+    const completeData = await resourceSpace.uploadLinkSse(
+      {
+        urls,
+        path: query.rs_path,
+        description: String(linkUploadForm.description || '').trim(),
+      },
+      {
+        onEvent: evt => {
+          if (evt?.type !== 'progress') return;
+          const message = String(evt?.data?.message || '').trim();
+          const p = Number(evt?.data?.progress);
 
-    const contentType = resp.headers.get('content-type') || 'application/octet-stream';
-    const cd = resp.headers.get('content-disposition');
-    const autoNameFromHeader = parseFilenameFromContentDisposition(cd);
-    const autoNameFromUrl = guessFileNameFromUrl(url);
-    const finalName = String(linkUploadForm.fileName || '').trim() || autoNameFromHeader || autoNameFromUrl;
+          // message + 兜底进度映射（后端没给 progress 时）
+          if (message) linkUploadProgress.value.phase = message;
+          if (Number.isFinite(p)) {
+            linkUploadProgress.value.percent = Math.max(0, Math.min(100, p));
+          } else if (/正在下载/.test(message)) {
+            linkUploadProgress.value.percent = Math.max(linkUploadProgress.value.percent, 45);
+          } else if (/正在上传/.test(message)) {
+            linkUploadProgress.value.percent = Math.max(linkUploadProgress.value.percent, 75);
+          } else if (/导入成功/.test(message)) {
+            linkUploadProgress.value.percent = Math.max(linkUploadProgress.value.percent, 100);
+          } else {
+            linkUploadProgress.value.percent = Math.max(linkUploadProgress.value.percent, 35);
+          }
+        },
+      }
+    );
 
-    // 注意：这里会将文件下载到内存中（本地），再进行上传
-    const blob = await resp.blob();
-    const file = new File([blob], finalName, { type: contentType });
-
-    const totalSize = file.size || 0;
-    linkUploadProgress.value = { percent: 0, loaded: 0, total: totalSize, phase: '上传中...' };
-
-    const onProgress = (loaded: number, total: number, _speed?: number) => {
-      const t = total || totalSize || 0;
-      const pct = t > 0 ? Math.min(99, Math.round((loaded / t) * 100)) : 0;
-      linkUploadProgress.value = { percent: pct, loaded, total: t, phase: '上传中...' };
-    };
-
-    // 复用页面现有的上传实现：大于 50MB 用流式上传，否则用 FormData
-    const fileSizeLimit = 50 * 1024 * 1024;
-    if (file.size > fileSizeLimit) {
-      await uploadFileWithProgress(file, query.rs_path, abortController, (l, t, s) => onProgress(l, t, s));
-    } else {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('path', query.rs_path);
-      await uploadFormDataWithProgress(formData, abortController, (l, t, s) => onProgress(l, t, s));
-    }
-
-    linkUploadProgress.value = { percent: 100, loaded: totalSize, total: totalSize, phase: '完成' };
-    ElMessage.success('链接上传成功');
+    linkUploadProgress.value = { percent: 100, loaded: 0, total: 0, phase: '完成' };
+    const success = Number(completeData?.success ?? 0);
+    const failed = Number(completeData?.failed ?? 0);
+    ElMessage.success(`导入完成：成功 ${success}，失败 ${failed}`);
     linkUploadDialogVisible.value = false;
     getMaterialList();
   } catch (error: any) {
-    console.error('链接上传失败:', error);
-    ElMessage.error(error?.message || '链接上传失败');
+    console.error('链接导入失败:', error);
+    ElMessage.error(error?.message || '链接导入失败');
   } finally {
     linkUploading.value = false;
   }

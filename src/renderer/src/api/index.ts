@@ -971,3 +971,41 @@ export const workflows = {
     return request.post('/workflows/runs/search', data);
   },
 };
+export const k8s = {
+  getClusterList: (): Promise<any> => {
+    return request.post(`/kubernetes/list-clusters`);
+  },
+  createCluster: (data: Param.createClusterReq): Promise<any> => {
+    return request.post(`/kubernetes/create-cluster`, data);
+  },
+  getList: (data: { cluster_id: string }): Promise<any> => {
+    return request.get(`/kubernetes/nodes/${data.cluster_id}`);
+  },
+  getNamespaces: (data: { cluster_id: string }): Promise<any> => {
+    return request.get(`/kubernetes/namespaces/${data.cluster_id}`);
+  },
+  getPods: (data: { cluster_id: string }): Promise<any> => {
+    return request.get(`/kubernetes/pods/${data.cluster_id}`);
+  },
+  getServices: (data: { cluster_id: string }): Promise<any> => {
+    return request.get(`/kubernetes/services/${data.cluster_id}`);
+  },
+  getDeployments: (data: { cluster_id: string }): Promise<any> => {
+    return request.get(`/kubernetes/deployments/${data.cluster_id}`);
+  },
+  getIngresses: (data: { cluster_id: string }): Promise<any> => {
+    return request.get(`/kubernetes/ingresses/${data.cluster_id}`);
+  },
+  getConfigMaps: (data: { cluster_id: string }): Promise<any> => {
+    return request.get(`/kubernetes/configmaps/${data.cluster_id}`);
+  },
+  getSecrets: (data: { cluster_id: string }): Promise<any> => {
+    return request.get(`/kubernetes/secrets/${data.cluster_id}`);
+  },
+  getPersistentVolumes: (data: { cluster_id: string }): Promise<any> => {
+    return request.get(`/kubernetes/persistentvolumes/${data.cluster_id}`);
+  },
+  getPersistentVolumeClaims: (data: { cluster_id: string }): Promise<any> => {
+    return request.get(`/kubernetes/persistentvolumeclaims/${data.cluster_id}`);
+  },
+};

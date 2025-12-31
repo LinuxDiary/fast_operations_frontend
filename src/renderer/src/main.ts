@@ -105,6 +105,11 @@ const fastFormTypes: ReadonlyArray<ExternalOption> = [
     label: '开机模板选择器',
     component: () => import('@/components/selectHostTemplate/index.vue'),
   },
+  {
+    type:"randomString",
+    label: '随机字符串选择器',
+    component: () => import('@/components/RandomStringInput/index.vue'),
+  }
 ];
 app.provide('fastFormOptions', fastFormTypes);
 // app.use(FastFormPlugin, { types: fastFormTypes });
