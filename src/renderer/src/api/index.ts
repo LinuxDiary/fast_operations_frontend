@@ -795,6 +795,9 @@ export const ec2instance = {
   renameFileOrDir: (data: { instanceId: number | string; oldPath: string; newPath: string }): Promise<any> => {
     return request.post('/ec2instance/ec2instance/rename', data);
   },
+  getEc2Metrics: (instance_id: string, data: { statMinutes: number }): Promise<any> => {
+    return request.post(`/ec2instance/instance/ec2-metrics/${instance_id}`, data);
+  },
 };
 // 开机模板
 export const hostTemplate = {
@@ -1007,5 +1010,9 @@ export const k8s = {
   },
   getPersistentVolumeClaims: (data: { cluster_id: string }): Promise<any> => {
     return request.get(`/kubernetes/persistentvolumeclaims/${data.cluster_id}`);
+  },
+
+  deleteCluster: ( cluster_id: string ): Promise<any> => {
+    return request.delete(`/kubernetes/cluster/${cluster_id}`);
   },
 };

@@ -99,31 +99,56 @@ const handleFormStrChange = () => {
     localData.value.content = {};
   }
 
+  const getKind = (v: any): 'array' | 'object' | 'null' | 'other' => {
+    if (v === null) return 'null';
+    if (Array.isArray(v)) return 'array';
+    if (Object.prototype.toString.call(v) === '[object Object]') return 'object';
+    return 'other';
+  };
+
+  const mergePreferDefaultType = (current: any, defaults: any): any => {
+    const defKind = getKind(defaults);
+    const curKind = getKind(current);
+
+    // 默认值没有结构时，直接返回当前
+    if (defKind === 'null' || defaults === undefined) return current;
+
+    // 类型不一致：以默认值类型为主（直接用默认值覆盖）
+    if (curKind !== defKind) return defaults;
+
+    // 同为数组：保留现有数组（避免丢数据）；若不是数组则上面已处理
+    if (defKind === 'array') {
+      return current;
+    }
+
+    // 同为对象：递归合并
+    if (defKind === 'object') {
+      const out: Record<string, any> = { ...(current || {}) };
+      // 添加/合并默认字段
+      for (const key in defaults) {
+        if (out[key] === undefined) {
+          out[key] = defaults[key];
+        } else {
+          out[key] = mergePreferDefaultType(out[key], defaults[key]);
+        }
+      }
+      // 移除默认结构中不存在的字段
+      for (const key in out) {
+        if (!(key in defaults)) delete out[key];
+      }
+      return out;
+    }
+
+    // 其它原始类型：保留现有值
+    return current;
+  };
+
   try {
     // 获取新的结构默认值
     const newStructure = Handle.getDefault(Handle.parse(localData.value.form_str));
 
-    // 如果 content 是对象，进行合并
-    if (Object.prototype.toString.call(localData.value.content) === '[object Object]') {
-      // 简单的合并策略，保留已有值
-      if (newStructure && typeof newStructure === 'object') {
-        // 1. 添加新字段
-        for (const key in newStructure) {
-          if (localData.value.content[key] === undefined) {
-            localData.value.content[key] = newStructure[key];
-          }
-        }
-        // 2. 移除不存在的字段
-        for (const key in localData.value.content) {
-          if (!(key in newStructure)) {
-            delete localData.value.content[key];
-          }
-        }
-      }
-    } else {
-      // 如果 content 不是对象，重置为新结构
-      localData.value.content = newStructure;
-    }
+    // 统一：按默认结构进行“类型优先”的合并（类型不一致则以默认值覆盖）
+    localData.value.content = mergePreferDefaultType(localData.value.content, newStructure);
   } catch (e) {
     console.error('Type change error:', e);
   }

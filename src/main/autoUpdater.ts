@@ -12,11 +12,14 @@ class AutoUpdaterManager {
   private mainWindow: BrowserWindow | null = null;
   private updateCheckTimer: NodeJS.Timeout | null = null;
   private readonly CHECK_INTERVAL = 4 * 60 * 60 * 1000; // 4小时 = 4 * 60 * 60 * 1000 毫秒
-  private isUpdateDownloaded = false;
   private hasShownUpdateDialog = false;
-  private readonly INTERNAL_FEED_URL = 'http://192.168.3.37/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-N6Jcw3t9er86BsxfQwBN';
-  private readonly PUBLIC_FEED_URL = 'https://team.superbullb.com/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-UAzVnsm7bnwrLGhPV-mj';
-  private currentFeedUrl: string | null = null;
+  // 注意：generic provider 的 url 必须是“目录”，而不是某个文件地址，也不要用 query 拼 token（否则 /latest.yml 拼接会丢 query）
+  private readonly INTERNAL_FEED_BASE_URL = 'http://192.168.3.37/api/v4/projects/37/packages/generic/fast_operation/latest/';
+  private readonly PUBLIC_FEED_BASE_URL = 'https://team.superbullb.com/api/v4/projects/37/packages/generic/fast_operation/latest/';
+  // GitLab API Token：建议后续改为从环境变量/配置读取
+  private readonly INTERNAL_PRIVATE_TOKEN = 'glpat-N6Jcw3t9er86BsxfQwBN';
+  private readonly PUBLIC_PRIVATE_TOKEN = 'glpat-UAzVnsm7bnwrLGhPV-mj';
+  private currentFeedBaseUrl: string | null = null;
 
   constructor() {
     // 配置 autoUpdater
@@ -75,7 +78,9 @@ class AutoUpdaterManager {
     // 配置 autoUpdater 选项
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true; // 应用退出时自动安装
-    autoUpdater.autoRunAppAfterInstall = true; // 安装完成后自动运行应用
+    // 默认：仅“静默安装”，不自动拉起（满足：用户正常关闭应用后更新完成不做任何操作）
+    // 只有用户点了“立即更新”才 forceRunAfter
+    autoUpdater.autoRunAppAfterInstall = false;
     // autoUpdater.allowPrerelease=true //
     // 开发环境配置
     if (process.env.NODE_ENV === 'development' || !app.isPackaged) {
@@ -88,16 +93,20 @@ class AutoUpdaterManager {
 
   private async resolveAndSetFeedUrl(): Promise<void> {
     try {
-      const url = await resolveReachableUrl(this.INTERNAL_FEED_URL, this.PUBLIC_FEED_URL, 3000);
-      if (url !== this.currentFeedUrl) {
-        // autoUpdater.setFeedURL({ provider: 'generic', url });
-        //测试
-        autoUpdater.setFeedURL({ provider: 'generic', url: this.PUBLIC_FEED_URL });
-        this.currentFeedUrl = url;
+      const feedBaseUrl = await resolveReachableUrl(this.INTERNAL_FEED_BASE_URL, this.PUBLIC_FEED_BASE_URL, 3000);
+      if (feedBaseUrl !== this.currentFeedBaseUrl) {
+        const useInternal = feedBaseUrl === this.INTERNAL_FEED_BASE_URL;
+        autoUpdater.requestHeaders = useInternal
+          ? { 'PRIVATE-TOKEN': this.INTERNAL_PRIVATE_TOKEN }
+          : { 'PRIVATE-TOKEN': this.PUBLIC_PRIVATE_TOKEN };
+        autoUpdater.setFeedURL({ provider: 'generic', url: feedBaseUrl });
+        this.currentFeedBaseUrl = feedBaseUrl;
+        console.log('已切换更新源:', feedBaseUrl, useInternal ? '(内网)' : '(公网)');
       }
     } catch {
-      autoUpdater.setFeedURL({ provider: 'generic', url: this.PUBLIC_FEED_URL });
-      this.currentFeedUrl = this.PUBLIC_FEED_URL;
+      autoUpdater.requestHeaders = { 'PRIVATE-TOKEN': this.PUBLIC_PRIVATE_TOKEN };
+      autoUpdater.setFeedURL({ provider: 'generic', url: this.PUBLIC_FEED_BASE_URL });
+      this.currentFeedBaseUrl = this.PUBLIC_FEED_BASE_URL;
     }
   }
 
@@ -144,7 +153,6 @@ class AutoUpdaterManager {
     // 更新下载完成
     autoUpdater.on('update-downloaded', info => {
       console.log('更新下载完成:', info.version);
-      this.isUpdateDownloaded = true;
 
       this.sendToRenderer('update-downloaded', {
         version: info.version,
@@ -219,9 +227,20 @@ class AutoUpdaterManager {
         return { success: false, error: (error as Error).message };
       }
     });
-    ipcMain.handle('to-install-update', () => {
+    ipcMain.handle('to-install-update', async (_event, opts?: { forceRunAfterInstall?: boolean }) => {
       try {
-        autoUpdater.quitAndInstall();
+        // 发事件给渲染进程显示“安装中”右下角小框（VSCode风格）
+        this.sendToRenderer('update-installing', {
+          message: '正在安装更新...',
+        });
+
+        // 给渲染进程一点时间渲染提示（否则立刻退出用户看不到）
+        await new Promise<void>(resolve => setTimeout(resolve, 600));
+
+        // Windows: 使用 /S 静默安装
+        const isSilent = process.platform === 'win32';
+        const forceRunAfter = !!opts?.forceRunAfterInstall;
+        autoUpdater.quitAndInstall(isSilent, forceRunAfter);
       } catch (error) {
         console.error('安装更新失败:', error);
       }
@@ -240,7 +259,8 @@ class AutoUpdaterManager {
     // 安装更新并重启
     ipcMain.handle('install-update', async () => {
       try {
-        autoUpdater.quitAndInstall();
+        const isSilent = process.platform === 'win32';
+        autoUpdater.quitAndInstall(isSilent, true);
         return { success: true };
       } catch (error) {
         console.error('安装更新失败:', error);

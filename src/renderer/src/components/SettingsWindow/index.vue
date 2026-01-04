@@ -131,12 +131,23 @@
       <!--  -->
     </el-tabs>
   </el-dialog>
+
+  <!-- VSCode 风格：右下角安装中提示（点击“立即更新”后出现） -->
+  <div v-if="installingToast.visible" class="update-install-toast">
+    <div class="card">
+      <div class="row">
+        <el-icon class="spin"><Loading /></el-icon>
+        <div class="title">{{ installingToast.title }}</div>
+      </div>
+      <div class="desc">{{ installingToast.message }}</div>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue';
 import { ElMessage } from 'element-plus';
-import { InfoFilled, Setting } from '@element-plus/icons-vue';
+import { InfoFilled, Setting, Loading } from '@element-plus/icons-vue';
 import { useProxyStore } from '@/stores/proxy';
 import { resourceSpace } from '@/api/internal';
 import { version } from '@/api/index';
@@ -185,6 +196,11 @@ const updateInfo = reactive({
 const updateStatus = ref<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
 const showRestartButton = ref(false);
 const isMac = window.electronAPI ? window.electronAPI.platform === 'darwin' : false;
+const installingToast = ref<{ visible: boolean; title: string; message: string }>({
+  visible: false,
+  title: '安装更新中',
+  message: '正在安装更新...',
+});
 
 // 代理开关切换
 const handleProxyToggle = (enabled: boolean) => {
@@ -397,13 +413,9 @@ const downloadUpdate = async () => {
 // 立即重启应用
 const restartApp = async () => {
   try {
-    // 使用autoUpdater的quitAndInstall方法
-    // if ((window as any).electronAPI && (window as any).electronAPI.checkUpdateStatus) {
-    //   const { app } = require('electron');
-    //   app.relaunch();
-    //   app.exit();
-    // }
-    window.electronAPI.toInstall();
+    installingToast.value = { visible: true, title: '安装更新中', message: '正在安装更新...' };
+    // “立即更新”：更新完成后要自动打开应用
+    window.electronAPI.toInstall({ forceRunAfterInstall: true });
   } catch (error) {
     ElMessage.error(`启动重启失败: ${error}`);
     console.error('启动重启失败:', error);
@@ -516,6 +528,17 @@ onMounted(async () => {
       };
       showRestartButton.value = true;
       downloadingUpdate.value = false;
+    });
+  }
+
+  // 监听主进程发来的“安装中”提示（用于保证 UI 先显示再退出）
+  if ((window as any).electronAPI.onUpdateInstalling) {
+    (window as any).electronAPI.onUpdateInstalling((_event: any, data: any) => {
+      installingToast.value = {
+        visible: true,
+        title: '安装更新中',
+        message: String(data?.message || '正在安装更新...'),
+      };
     });
   }
 
@@ -699,6 +722,54 @@ onMounted(async () => {
         }
       }
     }
+  }
+}
+
+.update-install-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9999;
+
+  .card {
+    width: 260px;
+    background: rgba(255, 255, 255, 0.98);
+    border: 1px solid #ebeef5;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    padding: 12px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .title {
+    font-weight: 700;
+    color: #303133;
+  }
+
+  .desc {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #606266;
+    line-height: 18px;
+  }
+
+  .spin {
+    color: #409eff;
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
   }
 }
 </style>

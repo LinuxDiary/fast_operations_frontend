@@ -7,6 +7,7 @@
       @refresh="refreshClusterList"
       @create="handleCreateCluster"
       @open="openClusterDetail"
+      @delete="deleteCluster"
     />
 
     <div v-else class="k8s-management">
@@ -73,19 +74,14 @@
         />
       </div>
 
-      <RawJsonDialog
-        v-model:visible="rawDialogVisible"
-        :title="rawDialogTitle"
-        :text="rawDialogText"
-        @copy="copyRaw"
-      />
+      <RawJsonDialog v-model:visible="rawDialogVisible" :title="rawDialogTitle" :text="rawDialogText" @copy="copyRaw" />
     </div>
   </div>
   <CreateKubernetes ref="createKubernetesRef" @refresh="refreshClusterList" />
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch,useTemplateRef } from 'vue';
+import { computed, ref, watch, useTemplateRef } from 'vue';
 import ClusterListPage from './comps/ClusterListPage.vue';
 import K8sToolbar from './comps/K8sToolbar.vue';
 import NodesPanel from './comps/NodesPanel.vue';
@@ -96,10 +92,12 @@ import { useK8sExplorer } from './composables/useK8sExplorer';
 import { useK8sClusterList } from './composables/useK8sClusterList';
 import type { ClusterInfo } from './composables/useK8sClusterList';
 import CreateKubernetes from './comps/CreateKubernetes.vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { k8s } from '@renderer/api';
 const page = ref<'list' | 'detail'>('list');
 const currentCluster = ref<ClusterInfo | null>(null);
 const currentClusterName = computed(() => currentCluster.value?.cluster_name || '');
-const createKubernetesRef=useTemplateRef('createKubernetesRef')
+const createKubernetesRef = useTemplateRef('createKubernetesRef');
 const { loading: clusterListLoading, clusters: clusterList, refresh: refreshClusterList } = useK8sClusterList();
 
 // 创建集群：逻辑入口保留（你后续实现）
@@ -108,7 +106,6 @@ const handleCreateCluster = () => {
   // console.warn('[k8s] handleCreateCluster placeholder');
   createKubernetesRef.value?.open();
 };
-
 
 const {
   clusterId,
@@ -159,6 +156,20 @@ const openClusterDetail = (c: ClusterInfo) => {
   nsTab.value = 'overview';
 };
 
+const deleteCluster = (c: ClusterInfo) => {
+  ElMessageBox.confirm('确定要删除该集群记录吗？', '提示', {
+    type: 'warning',
+  }).then(async () => {
+    try {
+      await k8s.deleteCluster(c.cluster_id);
+      ElMessage.success('删除成功');
+      refreshClusterList();
+    } catch (error) {
+      console.error('删除失败:', error);
+      // ElMessage.error('删除失败');
+    }
+  });
+};
 watch(
   () => clusterId.value,
   id => {

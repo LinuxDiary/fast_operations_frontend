@@ -161,9 +161,70 @@
             @checkbox-change="handleSelectionChange"
             @checkbox-all="handleSelectionChange"
             @sort-change="handleSortChange"
+            @toggle-row-expand="handleToggleRowExpand"
             height="100%"
           >
             <vxe-column type="checkbox" field="checkbox" width="55" fixed="left"></vxe-column>
+            <vxe-column type="expand" width="60" title="监控">
+               <template #content="{ row }">
+                  <div class="monitor-sticky">
+                    <div class="monitor-panel">
+                  <div class="monitor-head">
+                    <div class="left">
+                      <div class="title">运行监控（最近 10 分钟）<el-button
+                        size="small"
+                        :loading="metricsMap[row.instance_id]?.loading"
+                        @click.stop="refreshHostMetrics(row)"
+                      >
+                        刷新
+                      </el-button></div>
+                      <div class="meta">
+                        <span class="k">实例：</span>
+                        <span class="v">{{ row.instance_id }}</span>
+                        <span v-if="metricsMap[row.instance_id]?.data?.updatedAt" class="sep">·</span>
+                        <span v-if="metricsMap[row.instance_id]?.data?.updatedAt" class="t">
+                          更新时间：{{ metricsMap[row.instance_id]?.data?.updatedAt }}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="right">
+                      
+                    </div>
+                  </div>
+
+                  <el-skeleton v-if="metricsMap[row.instance_id]?.loading && !metricsMap[row.instance_id]?.data" animated>
+                    <template #template>
+                      <div class="monitor-cards">
+                        <div class="m-card" v-for="i in 5" :key="i">
+                          <el-skeleton-item variant="text" style="width: 60%; height: 14px" />
+                          <el-skeleton-item variant="h3" style="width: 40%; height: 22px; margin-top: 8px" />
+                          <el-skeleton-item variant="text" style="width: 80%; height: 12px; margin-top: 10px" />
+                        </div>
+                      </div>
+                    </template>
+                  </el-skeleton>
+
+                  <el-alert
+                    v-else-if="metricsMap[row.instance_id]?.error"
+                    type="error"
+                    show-icon
+                    :title="metricsMap[row.instance_id]?.error"
+                  />
+
+                  <div v-else class="monitor-cards">
+                    <div class="m-card" v-for="m in metricsToList(row.instance_id)" :key="m.id">
+                      <div class="m-top">
+                        <div class="m-label">{{ m.label }}</div>
+                        <el-tag v-if="m.display === '-'" size="small" type="info">无数据</el-tag>
+                      </div>
+                      <div class="m-value">{{ m.display }}</div>
+                      <div class="m-time">{{ m.ts ? `采样时间：${m.ts}` : '采样时间：-' }}</div>
+                    </div>
+                  </div>
+                    </div>
+                  </div>
+              </template>
+            </vxe-column>
             <!-- <vxe-column type="expand" width="120" title="终端">
             <template #default="{ row }">
               <div style="height: 300px;">
@@ -416,6 +477,7 @@
                           <el-dropdown-item @click="handleSaveTemplate(row)">保存为模板</el-dropdown-item>
                           <el-dropdown-item @click="handleRestartClick(row)">重启</el-dropdown-item>
                           <el-dropdown-item @click="handleDelete(row)">终止</el-dropdown-item>
+                          <el-dropdown-item @click="handleViewStatusClick(row)">查看状态</el-dropdown-item>
                           <!-- <el-dropdown-item @click="handleRefreshClick(row)">刷新</el-dropdown-item> -->
                         </el-dropdown-menu>
                       </template>
@@ -529,7 +591,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import selectTask from '@/components/selectTask/index.vue';
 import { useWindowManagerStore } from '@/stores/windowManager';
 import { searchParams } from '@/utils';
-import { createCloudHostShellManager, type ServerInfo, type BatchCommandData } from '@/utils/shellManager';
+import { createCloudHostShellManager, type BatchCommandData } from '@/utils/shellManager';
 import { getRegionDisplayName } from '@/utils/aws-regions';
 import { formatDate } from '@/utils/date';
 import {
@@ -539,9 +601,8 @@ import {
   type VxeTableInstance,
   type VxeToolbarInstance,
   type VxeTablePropTypes,
-  type VxeToolbarPropTypes,
 } from 'vxe-table';
-import type { DragConfig } from '@/types/table-drag';
+import type { DragConfig } from '@/types/typeTeam/table-drag';
 import RemarkTag from '@/components/RemarkTag/index.vue';
 
 const windowManagerStore = useWindowManagerStore();
@@ -552,7 +613,7 @@ const total = ref(0);
 
 // vxe-table配置
 const customConfig = reactive<VxeTablePropTypes.CustomConfig>({
-  mode: 'model',
+  mode: 'modal',
   storage: true,
   enabled: true,
 });
@@ -561,11 +622,8 @@ const query = ref({
   size: 10,
   sort: [] as any,
 });
-const shellRef = ref<any>(null);
 const listData = ref<any>([]);
 
-// 管理tableShell组件的动态ref
-const tableShellRefs = ref<Record<string, any>>({});
 const selectedServers = ref<any[]>([]);
 const commandDialogVisible = ref(false);
 
@@ -661,7 +719,168 @@ const handleDelete = async (row: any) => {
   } catch {}
 };
 import priceManager from '@/utils/priceManager';
+type MetricId = 'cpu' | 'mem' | 'disk' | 'netIn' | 'netOut';
+type LatestMetric = { id: MetricId; label: string; ts: string | null; value: number | null; display: string };
+type HostMetricsData = { updatedAt: string | null; metrics: Record<MetricId, LatestMetric> };
+type HostMetricsState = {
+  loading: boolean;
+  error: string;
+  fetchedAt: number;
+  data: HostMetricsData | null;
+};
 
+const metricsMap = reactive<Record<string, HostMetricsState>>({});
+
+const formatBytes = (bytes: number): string => {
+  if (!Number.isFinite(bytes) || bytes < 0) return '-';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let v = bytes;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${v.toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
+};
+const formatPercent = (v: number): string => {
+  if (!Number.isFinite(v)) return '-';
+  return `${v.toFixed(2)}%`;
+};
+const formatTs = (ts: string | null): string | null => {
+  if (!ts) return null;
+  const d = new Date(ts);
+  if (!Number.isFinite(d.getTime())) return ts;
+  return d.toLocaleString();
+};
+
+const ensureMetricsState = (instanceId: string): HostMetricsState => {
+  if (!instanceId) {
+    return { loading: false, error: '', fetchedAt: 0, data: null };
+  }
+  if (!metricsMap[instanceId]) {
+    metricsMap[instanceId] = { loading: false, error: '', fetchedAt: 0, data: null };
+  }
+  return metricsMap[instanceId]!;
+};
+
+const pickLatestPoint = (timestamps: any, values: any): { ts: string; value: number } | null => {
+  const tsArr: string[] = Array.isArray(timestamps) ? timestamps : [];
+  const valArr: number[] = Array.isArray(values) ? values : [];
+  const n = Math.min(tsArr.length, valArr.length);
+  let bestIdx = -1;
+  let bestTime = -1;
+  for (let i = 0; i < n; i++) {
+    const t = new Date(tsArr[i] as any).getTime();
+    if (!Number.isFinite(t)) continue;
+    if (t > bestTime) {
+      bestTime = t;
+      bestIdx = i;
+    }
+  }
+  if (bestIdx < 0) return null;
+  const ts = tsArr[bestIdx]!;
+  const value = Number(valArr[bestIdx]);
+  if (!Number.isFinite(value)) return null;
+  return { ts, value };
+};
+
+const normalizeEc2Metrics = (raw: any): HostMetricsData => {
+  const defaults: Record<MetricId, LatestMetric> = {
+    cpu: { id: 'cpu', label: 'CPU 使用率', ts: null, value: null, display: '-' },
+    mem: { id: 'mem', label: '内存使用率', ts: null, value: null, display: '-' },
+    disk: { id: 'disk', label: '磁盘使用率', ts: null, value: null, display: '-' },
+    netIn: { id: 'netIn', label: '网络入站', ts: null, value: null, display: '-' },
+    netOut: { id: 'netOut', label: '网络出站', ts: null, value: null, display: '-' },
+  };
+
+  const list = Array.isArray(raw?.MetricDataResults) ? raw.MetricDataResults : [];
+  let updatedAt: string | null = null;
+  for (const item of list) {
+    const id = String(item?.Id || '') as MetricId;
+    if (!(['cpu', 'mem', 'disk', 'netIn', 'netOut'] as string[]).includes(id)) continue;
+    const latest = pickLatestPoint(item?.Timestamps, item?.Values);
+    if (!latest) continue;
+
+    const tsText = formatTs(latest.ts);
+    if (tsText) {
+      const t = new Date(latest.ts).getTime();
+      const cur = updatedAt ? new Date(updatedAt).getTime() : -1;
+      if (Number.isFinite(t) && t > cur) updatedAt = tsText;
+    }
+
+    const v = latest.value;
+    defaults[id] = {
+      ...defaults[id],
+      ts: tsText,
+      value: v,
+      display: id === 'netIn' || id === 'netOut' ? formatBytes(v) : formatPercent(v),
+    };
+  }
+
+  return { updatedAt, metrics: defaults };
+};
+
+const fetchHostMetrics = async (row: any, opts?: { force?: boolean }) => {
+  const instanceId = String(row?.instance_id || '');
+  if (!instanceId) return;
+  const st = ensureMetricsState(instanceId);
+  if (st.loading) return;
+
+  // 避免频繁展开/收起导致重复请求
+  if (!opts?.force && st.fetchedAt && Date.now() - st.fetchedAt < 30_000) return;
+
+  st.loading = true;
+  st.error = '';
+  try {
+    const res = await ec2instance.getEc2Metrics(instanceId, { statMinutes: 10 });
+    st.data = normalizeEc2Metrics(res);
+    st.fetchedAt = Date.now();
+  } catch (e: any) {
+    st.error = e?.message || '获取监控失败';
+  } finally {
+    st.loading = false;
+  }
+};
+
+const refreshHostMetrics = async (row: any) => {
+  await fetchHostMetrics(row, { force: true });
+};
+
+const handleToggleRowExpand = async (params: any) => {
+  const row = params?.row;
+  const expanded = !!params?.expanded;
+  if (expanded && row?.instance_id) {
+    ensureMetricsState(String(row.instance_id));
+    await fetchHostMetrics(row);
+  }
+};
+
+const metricsToList = (instanceId: string): LatestMetric[] => {
+  const st = metricsMap[instanceId];
+  const d = st?.data;
+  if (!d) {
+    return [
+      { id: 'cpu', label: 'CPU 使用率', ts: null, value: null, display: '-' },
+      { id: 'mem', label: '内存使用率', ts: null, value: null, display: '-' },
+      { id: 'disk', label: '磁盘使用率', ts: null, value: null, display: '-' },
+      { id: 'netIn', label: '网络入站', ts: null, value: null, display: '-' },
+      { id: 'netOut', label: '网络出站', ts: null, value: null, display: '-' },
+    ];
+  }
+  return [d.metrics.cpu, d.metrics.mem, d.metrics.disk, d.metrics.netIn, d.metrics.netOut];
+};
+
+const handleViewStatusClick = async (row: any) => {
+  try {
+    // 展开并刷新
+    tableRef.value?.setRowExpand?.(row, true);
+    ensureMetricsState(String(row?.instance_id || ''));
+    await nextTick();
+    await fetchHostMetrics(row, { force: true });
+  } catch (e) {
+    console.warn('查看状态失败:', e);
+  }
+};
 // 价格缓存
 const priceCache = ref<Record<string, string>>({});
 
@@ -1024,47 +1243,12 @@ const handleShell = (row: any) => {
 };
 
 /**
- * 获取指定服务器的tableShell组件实例
- * @param serverId 服务器ID
- * @returns tableShell组件实例
- */
-const getTableShellRef = (serverId: string) => {
-  return tableShellRefs.value[serverId];
-};
-
-/**
- * 处理表格展开变化事件
- * @param row 当前行数据
- * @param expandedRows 所有展开的行
- */
-const handleExpandChange = (row: any, expandedRows: any[]) => {
-  console.log('表格展开变化:', row, expandedRows);
-  const isExpanded = expandedRows.some(expandedRow => expandedRow.id === row.id);
-
-  if (isExpanded) {
-    // 行被展开，延迟调用tableShell的open方法
-    nextTick(() => {
-      console.log('尝试打开终端:', row.id);
-      const shellRef = getTableShellRef(row.id);
-      if (shellRef && typeof shellRef.open === 'function') {
-        shellRef.open(row);
-      }
-    });
-  }
-};
-
-/**
  * 处理表格选择变化事件
  * @param records 选中的行数据
  */
 const handleSelectionChange = ({ records }: { records: any[] }) => {
   selectedServers.value = records;
   console.log('选中的服务器:', selectedServers.value);
-};
-
-const handleCheckboxAll = ({ records }: { records: any[] }) => {
-  selectedServers.value = records;
-  console.log('全选的服务器:', selectedServers.value);
 };
 
 const handleSecurityGroupsChange = async (row: any) => {
@@ -1284,7 +1468,7 @@ const handleAccountChange = (selectedAccount: any) => {
   // }
 };
 
-const handleBatchSecurityGroup = async (row: any) => {
+const handleBatchSecurityGroup = async () => {
   try {
     // if (row) {
     //   await ElMessageBox.confirm('确定开启安全门吗？', '提示', {
@@ -1315,7 +1499,7 @@ const handleBatchSecurityGroup = async (row: any) => {
     getData();
   }
 };
-const handleBatchSecurityGroupClose = async (row: any) => {
+const handleBatchSecurityGroupClose = async () => {
   try {
     // if (row) {
     //   await ElMessageBox.confirm('确定关闭安全门吗？', '提示', {
@@ -1463,6 +1647,106 @@ const getCloseCallBack = () => {
   gap: 6px 6px;
   max-width: 200px;
   line-height: 1.2;
+}
+
+.monitor-panel {
+  padding: 10px 8px;
+  background: #f8fafc;
+  border: 1px solid #ebeef5;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.monitor-sticky {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 2px 0;
+}
+
+.monitor-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+
+  .title {
+    font-weight: 700;
+    color: #303133;
+    line-height: 18px;
+  }
+
+  .meta {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #909399;
+    line-height: 16px;
+
+    .k {
+      color: #909399;
+    }
+    .v {
+      color: #303133;
+      font-weight: 600;
+    }
+    .sep {
+      margin: 0 6px;
+    }
+    .t {
+      color: #606266;
+    }
+  }
+}
+
+.monitor-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 180px));
+  gap: 10px;
+}
+
+.m-card {
+  background: #fff;
+  border: 1px solid #ebeef5;
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-height: 86px;
+
+  .m-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .m-label {
+    font-size: 12px;
+    color: #606266;
+    font-weight: 600;
+  }
+
+  .m-value {
+    margin-top: 8px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #303133;
+    letter-spacing: 0.2px;
+  }
+
+  .m-time {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #909399;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 520px) {
+  .monitor-cards {
+    grid-template-columns: 1fr;
+  }
 }
 
 .security-group-dialog {

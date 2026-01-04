@@ -55,7 +55,7 @@ try {
     restartApp: () => ipcRenderer.invoke('restart-app'),
     getVersion: () => ipcRenderer.invoke('get-version'),
     checkUpdateStatus: () => ipcRenderer.invoke('check-update-status'),
-    toInstall: () => ipcRenderer.invoke('to-install-update'),
+    toInstall: (opts?: { forceRunAfterInstall?: boolean }) => ipcRenderer.invoke('to-install-update', opts),
     // 监听更新事件
     onUpdateAvailable: callback => ipcRenderer.on('update-available', callback),
     onUpdateNotAvailable: callback => ipcRenderer.on('update-not-available', callback),
@@ -63,6 +63,7 @@ try {
     onUpdateError: callback => ipcRenderer.on('update-error', callback),
     onDownloadProgress: callback => ipcRenderer.on('download-progress', callback),
     onUpdateReadyDialog: callback => ipcRenderer.on('show-update-ready-dialog', callback),
+    onUpdateInstalling: callback => ipcRenderer.on('update-installing', callback),
 
     // 通知主进程命令执行结果
     notifyCommandResult: data => {

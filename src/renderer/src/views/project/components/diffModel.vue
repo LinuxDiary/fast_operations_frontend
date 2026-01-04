@@ -908,6 +908,7 @@ function extractSelectedConfig(root: DiffNode): ReadonlyArray<ConfigParamItem> {
       param_type: item?.param_type || 'constant',
       security_level: item?.security_level || 'NORMAL',
       sort: typeof item?.sort === 'number' ? (item?.sort as number) : 0,
+      form_str: item?.form_str || '',
     });
   }
   return out;
