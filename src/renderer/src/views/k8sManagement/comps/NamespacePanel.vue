@@ -9,24 +9,28 @@
 
       <el-scrollbar class="ns-scroll">
         <div class="ns-list">
-        <div class="ns-item" :class="{ active: selectedNamespace === ALL_NAMESPACE }" @click="$emit('selectNamespace', ALL_NAMESPACE)">
-          <div class="ns-item-name">全部命名空间</div>
-          <el-tag size="small" type="info">{{ allNamespaceCount }}</el-tag>
-        </div>
-
-        <div
-          v-for="ns in filteredNamespaces"
-          :key="ns?.metadata?.uid || ns?.metadata?.name"
-          class="ns-item"
-          :class="{ active: selectedNamespace === String(ns?.metadata?.name || '') }"
-          @click="$emit('selectNamespace', String(ns?.metadata?.name || ''))"
-        >
-          <div class="ns-item-name">{{ ns?.metadata?.name || '-' }}</div>
-          <div class="ns-item-right">
-            <el-tag size="small" type="info">{{ namespaceCountMap[String(ns?.metadata?.name || '')] || 0 }}</el-tag>
-            <el-button link type="primary" @click.stop="$emit('openRaw', 'Namespace', ns)">原始</el-button>
+          <div
+            class="ns-item"
+            :class="{ active: selectedNamespace === ALL_NAMESPACE }"
+            @click="$emit('selectNamespace', ALL_NAMESPACE)"
+          >
+            <div class="ns-item-name">全部命名空间</div>
+            <el-tag size="small" type="info">{{ allNamespaceCount }}</el-tag>
           </div>
-        </div>
+
+          <div
+            v-for="ns in filteredNamespaces"
+            :key="ns?.metadata?.uid || ns?.metadata?.name"
+            class="ns-item"
+            :class="{ active: selectedNamespace === String(ns?.metadata?.name || '') }"
+            @click="$emit('selectNamespace', String(ns?.metadata?.name || ''))"
+          >
+            <div class="ns-item-name">{{ ns?.metadata?.name || '-' }}</div>
+            <div class="ns-item-right">
+              <el-tag size="small" type="info">{{ namespaceCountMap[String(ns?.metadata?.name || '')] || 0 }}</el-tag>
+              <el-button link type="primary" @click.stop="$emit('openRaw', 'Namespace', ns)">原始</el-button>
+            </div>
+          </div>
         </div>
       </el-scrollbar>
     </el-card>
@@ -34,7 +38,9 @@
     <div class="ns-main">
       <el-card class="ns-main-toolbar" shadow="never">
         <div class="ns-main-top">
-          <div class="ns-selected">当前：<el-tag size="small" type="success">{{ selectedNamespaceLabel }}</el-tag></div>
+          <div class="ns-selected">
+            当前：<el-tag size="small" type="success">{{ selectedNamespaceLabel }}</el-tag>
+          </div>
           <el-radio-group v-model="nsTab" size="small" @change="handleTabChange">
             <el-radio-button label="overview">概览</el-radio-button>
             <el-radio-button label="workloads">工作负载</el-radio-button>
@@ -67,6 +73,15 @@
         @open-raw="$emit('openRaw', $event[0], $event[1])"
       />
 
+      <!-- Pods：无论是否“全部命名空间”，都使用同一套表格展示 -->
+      <PodsTable
+        v-else-if="nsTab === 'pods'"
+        :pods="items"
+        :loading="loadingWorkloads"
+        @open-raw="$emit('openRaw', $event[0], $event[1])"
+        @shell="$emit('shell', $event)"
+      />
+
       <!-- 全部命名空间：按 namespace 分组 -->
       <div v-else-if="selectedNamespace === ALL_NAMESPACE" class="ns-groups">
         <el-empty v-if="groupedByNamespace.length === 0" description="暂无数据" :image-size="80" />
@@ -92,14 +107,6 @@
           </el-collapse-item>
         </el-collapse>
       </div>
-
-      <!-- 单个命名空间：直接展示 -->
-      <PodsTable
-        v-else-if="nsTab === 'pods'"
-        :pods="items"
-        :loading="loadingWorkloads"
-        @open-raw="$emit('openRaw', $event[0], $event[1])"
-      />
 
       <div v-else class="grid">
         <el-empty v-if="items.length === 0" description="暂无数据" :image-size="80" />
@@ -155,6 +162,7 @@ const emit = defineEmits<{
   refreshWorkloads: [];
   selectNamespace: [ns: string];
   openRaw: [kind: string, obj: any];
+  shell: [pod: any];
 }>();
 
 const handleTabChange = () => {

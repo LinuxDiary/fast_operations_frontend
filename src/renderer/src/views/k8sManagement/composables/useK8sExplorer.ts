@@ -289,6 +289,12 @@ export function useK8sExplorer() {
 
   const selectNamespace = (ns: string) => {
     selectedNamespace.value = ns || ALL_NAMESPACE;
+
+    // 切换命名空间后：立即触发重新拉取（后端已按 namespace 过滤）
+    if (activeTab.value !== 'namespaces') return;
+    if (nsTab.value === 'overview') void refreshOverview();
+    else if (nsTab.value === 'workloads') void refreshWorkloads();
+    else void refreshCurrent();
   };
 
   const refreshOverview = async () => {

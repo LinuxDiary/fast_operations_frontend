@@ -54,7 +54,7 @@
         </template>
       </el-table-column>
 
-      <el-table-column label="年龄" width="110">
+      <el-table-column label="创建时长" width="110">
         <template #default="{ row }">
           <span>{{ ageText(row?.metadata?.creationTimestamp) }}</span>
         </template>
@@ -62,7 +62,8 @@
 
       <el-table-column label="操作" width="110" fixed="right">
         <template #default="{ row }">
-          <el-button size="small" @click="$emit('openRaw', 'Pod', row)">原始</el-button>
+          <!-- <el-button size="small" @click="$emit('openRaw', 'Pod', row)">原始</el-button> -->
+          <el-button size="small" type="primary" @click="$emit('shell', row)">shell</el-button>
         </template>
       </el-table-column>
         </el-table>
@@ -76,6 +77,7 @@ defineProps<{ pods: any[]; loading?: boolean }>();
 
 defineEmits<{
   openRaw: [kind: string, obj: any];
+  shell: [pod: any];
 }>();
 
 const podPhaseTagType = (phase: string): 'success' | 'warning' | 'danger' | 'info' => {

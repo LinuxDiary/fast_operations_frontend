@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus';
 export enum ServerType {
   SERVER = 'server',
   CLOUD_HOST = 'host',
+  K8S = 'k8s',
 }
 
 // 服务器信息接口
@@ -27,6 +28,14 @@ export interface ServerInfo {
 export interface BatchCommandData {
   servers: ServerInfo[];
   command: string;
+}
+
+// K8s Shell 参数
+export interface K8sShellParams {
+  clusterId: string;
+  namespace: string;
+  podName: string;
+  containerName?: string;
 }
 
 // 用于存储已打开的shell窗口（仅在web环境下使用）
@@ -461,8 +470,11 @@ export class ShellManager {
   private getServerId(server: ServerInfo): string {
     if (this.serverType === ServerType.SERVER) {
       return `server_${server.id}`;
-    } else {
+    } else if (this.serverType === ServerType.CLOUD_HOST) {
       return `host_${server.instance_id || server.id}`;
+    } else {
+      // K8s：由调用方保证传入的 id 已包含 k8s_ 前缀
+      return String(server.id || '');
     }
   }
 
@@ -475,10 +487,15 @@ export class ShellManager {
         host: server.ip || server.host || '',
         port: server.sshport || server.port || 22,
       };
-    } else {
+    } else if (this.serverType === ServerType.CLOUD_HOST) {
       return {
         host: server.instance?.PublicIpAddress || server.instance?.PrivateIpAddress || server.host || '',
         port: 22,
+      };
+    } else {
+      return {
+        host: 'k8s',
+        port: 0,
       };
     }
   }
@@ -496,4 +513,50 @@ export function createServerShellManager() {
  */
 export function createCloudHostShellManager() {
   return new ShellManager(ServerType.CLOUD_HOST);
+}
+
+/**
+ * 创建 K8s Shell 管理器
+ * 通过 /k8s socket namespace 连接（由 TerminalShell 判定并使用）
+ */
+export function createK8sShellManager() {
+  return {
+    handlePodShell: (params: K8sShellParams) => {
+      if (!(window as any).electronAPI?.openShellWindow) {
+        ElMessage.error('Electron API不可用，请更新应用版本');
+        return;
+      }
+      const clusterId = String(params.clusterId || '').trim();
+      const namespace = String(params.namespace || '').trim();
+      const podName = String(params.podName || '').trim();
+      const containerName = String(params.containerName || '').trim();
+      if (!clusterId || !namespace || !podName) {
+        ElMessage.warning('缺少必要参数：clusterId / namespace / podName');
+        return;
+      }
+
+      const serverId = `k8s_${clusterId}__${namespace}__${podName}${containerName ? `__${containerName}` : ''}`;
+      const serverName = containerName ? `${namespace}/${podName} (${containerName})` : `${namespace}/${podName}`;
+
+      const urlParams = new URLSearchParams({
+        serverId,
+        serverName,
+        host: 'k8s',
+        port: '0',
+        type: 'k8s',
+        clusterId,
+        namespace,
+        podName,
+        containerName,
+      });
+
+      (window as any).electronAPI.openShellWindow({
+        serverId,
+        serverName,
+        host: 'k8s',
+        port: 0,
+        url: `#/shell?${urlParams.toString()}`,
+      });
+    },
+  };
 }

@@ -71,6 +71,7 @@
           @refresh-workloads="refreshWorkloads"
           @select-namespace="selectNamespace"
           @open-raw="openRaw"
+          @shell="openPodShell"
         />
       </div>
 
@@ -99,7 +100,7 @@ const currentCluster = ref<ClusterInfo | null>(null);
 const currentClusterName = computed(() => currentCluster.value?.cluster_name || '');
 const createKubernetesRef = useTemplateRef('createKubernetesRef');
 const { loading: clusterListLoading, clusters: clusterList, refresh: refreshClusterList } = useK8sClusterList();
-
+import { createK8sShellManager } from '@/utils/shellManager';
 // 创建集群：逻辑入口保留（你后续实现）
 const handleCreateCluster = () => {
   // eslint-disable-next-line no-console
@@ -155,7 +156,6 @@ const openClusterDetail = (c: ClusterInfo) => {
   activeTab.value = 'namespaces';
   nsTab.value = 'overview';
 };
-
 const deleteCluster = (c: ClusterInfo) => {
   ElMessageBox.confirm('确定要删除该集群记录吗？', '提示', {
     type: 'warning',
@@ -168,6 +168,22 @@ const deleteCluster = (c: ClusterInfo) => {
       console.error('删除失败:', error);
       // ElMessage.error('删除失败');
     }
+  });
+};
+// 创建 K8s Shell 管理器（复用 Shell 窗口，但连接 namespace 为 /k8s）
+const k8sShellManager = createK8sShellManager();
+const openPodShell = (pod: any) => {
+  const podName = String(pod?.metadata?.name || '').trim();
+  const namespace = String(pod?.metadata?.namespace || '').trim();
+  const cluster = String(clusterId.value || '').trim();
+
+  // containerName：优先取第一个容器；如果后端支持空则可为空
+  const containerName = String(pod?.spec?.containers?.[0]?.name || '').trim();
+  k8sShellManager.handlePodShell({
+    clusterId: cluster,
+    namespace,
+    podName,
+    containerName,
   });
 };
 watch(

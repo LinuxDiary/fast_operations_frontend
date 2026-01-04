@@ -55,7 +55,7 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="年龄" width="110">
+        <el-table-column label="创建时长" width="110">
           <template #default="{ row }">
             <span>{{ ageText(row?.metadata?.creationTimestamp) }}</span>
           </template>
@@ -71,7 +71,7 @@
       </el-skeleton>
     </el-card>
 
-    <PodsTable :pods="pods" :loading="loadingWorkloads" @open-raw="$emit('openRaw', $event[0], $event[1])" />
+    <PodsTable :pods="pods" :loading="loadingWorkloads" @open-raw="$emit('openRaw', $event[0], $event[1])" @shell="$emit('shell', $event)" />
   </div>
 </template>
 
@@ -92,6 +92,7 @@ defineProps<{
 defineEmits<{
   refreshWorkloads: [];
   openRaw: [kind: string, obj: any];
+  shell: [pod: any];
 }>();
 
 const ageText = (ts?: string): string => {

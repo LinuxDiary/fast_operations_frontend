@@ -86,7 +86,14 @@ import WindowControls from '@/components/WindowControls/index.vue';
 import { ElMessage } from 'element-plus';
 
 const route = useRoute();
-const tableShellRef = ref<HTMLElement | null>(null);
+// TerminalShell 暴露的方法（这里用宽松类型，避免模板 ref 的 TS 噪音）
+type ShellTerminalExpose = any;
+
+// 兼容 cloud-host / server / k8s 的参数
+type ServerInfo = any;
+type ShellTab = any;
+
+const tableShellRef = ref<ShellTerminalExpose | null>(null);
 const connecting = ref(false);
 
 // 检测是否为多tab模式
@@ -95,7 +102,7 @@ const isMultiMode = ref(route.query.mode === 'multi');
 // 多tab模式的状态管理
 const shellTabs = ref<ShellTab[]>([]);
 const activeTabId = ref<number>(-1);
-const shellRefs = ref<Record<string, HTMLElement | null>>({});
+const shellRefs = ref<Record<string, ShellTerminalExpose | null>>({});
 
 // 解析完整的服务器数据
 const parseServerData = (): ServerInfo | null => {
@@ -105,6 +112,22 @@ const parseServerData = (): ServerInfo | null => {
       const parsed = JSON.parse(decodeURIComponent(route.query.serverData as string));
       console.log('解析到的完整服务器数据:', parsed);
       return parsed as ServerInfo;
+    } else if (route.query.type === 'k8s') {
+      // K8s Shell 参数（用于 /k8s 连接）
+      // serverInfo.type = 'k8s';
+      // serverInfo.clusterId = route.query.clusterId as string;
+      // serverInfo.namespace = route.query.namespace as string;
+      // serverInfo.podName = route.query.podName as string;
+      // serverInfo.containerName = route.query.containerName as string;
+      const serverInfo: any = {
+        type: 'k8s',
+        clusterId: route.query.clusterId as string,
+        namespace: route.query.namespace as string,
+        podName: route.query.podName as string,
+        containerName: route.query.containerName as string,
+      };
+      console.log('K8s Shell 参数:', serverInfo);
+      return serverInfo as ServerInfo;
     } else {
       // 如果没有完整的serverData，从URL参数构建基本的ServerInfo
       const serverInfo: any = {
@@ -154,7 +177,7 @@ const pendingCommand = ref('');
 const pendingCommands = ref<Record<string, string>>({});
 
 // 设置shell组件的ref
-const setShellRef = (el: HTMLElement | null, tabId: number): void => {
+const setShellRef = (el: any, tabId: number): void => {
   if (el) {
     shellRefs.value[tabId] = el;
   } else {
@@ -461,31 +484,6 @@ const handleMessage = (event: MessageEvent) => {
 // 监听窗口消息
 window.addEventListener('message', handleMessage);
 
-// 发送窗口准备完成消息
-const notifyWindowReady = () => {
-  if (window.opener) {
-    window.opener.postMessage(
-      {
-        type: 'SHELL_WINDOW_READY',
-      },
-      '*'
-    );
-  }
-};
-
-// 通知tab连接已建立
-const notifyTabConnectionReady = (serverId: string) => {
-  if (window.opener) {
-    window.opener.postMessage(
-      {
-        type: 'TAB_CONNECTION_READY',
-        serverId,
-      },
-      '*'
-    );
-  }
-};
-
 // 通知命令执行结果
 const notifyCommandResult = (serverId: string, success: boolean, error?: string) => {
   if (window.opener) {
@@ -532,91 +530,6 @@ const checkConnectionAndSendCommand = (serverId: string) => {
   } else {
     // 继续检查连接状态
     setTimeout(() => checkConnectionAndSendCommand(serverId), 500);
-  }
-};
-
-// 等待收到第一条输出消息后发送命令
-const waitForFirstOutputAndSendCommand = (shellRef: any, serverId: string, command: string) => {
-  const socket = shellRef.getSocket();
-  if (!socket) {
-    console.error(`服务器 ${serverId} 无法获取Socket实例`);
-    notifyCommandResult(serverId, false, '无法获取Socket实例');
-    return;
-  }
-
-  let hasReceivedFirstOutput = false;
-  let lastOutputTime = 0;
-  let delayTimer: number | null = null;
-
-  // 总超时时间30秒
-  const totalTimeout = setTimeout(() => {
-    console.warn(`服务器 ${serverId} 总等待时间超时，强制发送命令`);
-    socket.off('ssh_output', onOutput);
-    if (delayTimer) {
-      clearTimeout(delayTimer);
-    }
-    sendCommandAfterDelay(shellRef, serverId, command);
-  }, 30000);
-
-  const onOutput = () => {
-    const currentTime = Date.now();
-    lastOutputTime = currentTime;
-
-    if (!hasReceivedFirstOutput) {
-      hasReceivedFirstOutput = true;
-      console.log(`服务器 ${serverId} 收到首次输出，开始动态延迟发送`);
-    }
-
-    // 清除之前的延迟定时器
-    if (delayTimer) {
-      clearTimeout(delayTimer);
-    }
-
-    // 设置新的延迟定时器
-    delayTimer = setTimeout(() => {
-      // 500ms后检查是否还有新的输出
-      const timeSinceLastOutput = Date.now() - lastOutputTime;
-      if (timeSinceLastOutput >= 500) {
-        console.log(`服务器 ${serverId} 输出已稳定500ms，发送命令`);
-        clearTimeout(totalTimeout);
-        socket.off('ssh_output', onOutput);
-        sendCommandAfterDelay(shellRef, serverId, command);
-      } else {
-        // 如果在这500ms内又有新输出，重新设置定时器
-        console.log(`服务器 ${serverId} 在延迟期间收到新输出，重新延迟`);
-        delayTimer = setTimeout(() => {
-          console.log(`服务器 ${serverId} 输出已稳定500ms，发送命令`);
-          clearTimeout(totalTimeout);
-          socket.off('ssh_output', onOutput);
-          sendCommandAfterDelay(shellRef, serverId, command);
-        }, 500 - timeSinceLastOutput);
-      }
-    }, 500);
-  };
-
-  socket.on('ssh_output', onOutput);
-};
-
-// 发送命令并处理结果
-const sendCommandAfterDelay = (shellRef: any, serverId: string, command: string) => {
-  const success = shellRef.sendCommand(command);
-
-  // if (isElectron) {
-  // Electron环境：通知主进程命令执行结果
-  (window as any).electronAPI.notifyCommandResult({
-    serverId: serverId.toString(),
-    success,
-    error: success ? undefined : '命令发送失败',
-  });
-  // } else {
-  //   // Web环境：通知父窗口
-  //   notifyCommandResult(serverId, success, success ? undefined : '命令发送失败');
-  // }
-
-  // 清除待发送命令
-  delete pendingCommands.value[serverId];
-  if (!isMultiMode.value) {
-    pendingCommand.value = '';
   }
 };
 

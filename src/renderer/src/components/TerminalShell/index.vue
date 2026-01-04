@@ -45,11 +45,22 @@ interface ServerInfo {
   name?: string;
   host?: string;
   port?: string | number;
+  // 云主机/服务器字段（历史逻辑）
+  ssh_user?: string;
+  username?: string;
+  instance_id?: string;
+  cloud_host_id?: string;
+  // K8s 字段
+  type?: 'k8s';
+  clusterId?: string;
+  namespace?: string;
+  podName?: string;
+  containerName?: string;
 }
 
 interface Props {
   standalone?: boolean; // 是否为独立模式（用于shell页面）
-  serverData?: ServerData; // 服务器完整数据（包含ssh_user等信息）
+  serverData?: ServerData | null; // 服务器完整数据（包含ssh_user等信息）
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -74,7 +85,7 @@ let isSocketConnected = false; // Socket连接状态
 let isSSHReady = false; // SSH连接就绪状态
 let hasReceivedOutput = false; // SSH输出状态标记
 let lastOutputTime = 0; // 最后输出时间
-let stabilityTimer: number | null = null; // 稳定性定时器
+let stabilityTimer: ReturnType<typeof setTimeout> | null = null; // 稳定性定时器
 let isTerminalReady = false; // 终端准备状态
 
 /**
@@ -160,7 +171,7 @@ const setupCopyPaste = () => {
   terminal.attachCustomKeyEventHandler(event => {
     // 检查是否是复制操作 (Ctrl+C 或 Cmd+C)
     if ((event.ctrlKey || event.metaKey) && event.code === 'KeyC' && event.type === 'keydown') {
-      const selection = terminal.getSelection();
+      const selection = terminal?.getSelection() || '';
       if (selection) {
         copyToClipboard(selection);
         return false; // 阻止默认行为
@@ -363,7 +374,7 @@ const showContextMenu = (event: MouseEvent) => {
     selectAllItem.style.backgroundColor = 'transparent';
   });
   selectAllItem.addEventListener('click', () => {
-    terminal.selectAll();
+    terminal?.selectAll();
     removeContextMenu();
   });
   menu.appendChild(selectAllItem);
@@ -507,7 +518,7 @@ const initTerminal = () => {
  */
 const initSocket = async () => {
   if (!terminal || !currentServer) return;
-
+  console.log('------------currentServer', currentServer);
   // 检查token是否存在
   if (!userStore.token) {
     terminal.writeln('\x1b[31m✗ 未找到认证token\x1b[0m');
@@ -517,6 +528,11 @@ const initSocket = async () => {
     token: string;
     host?: string;
     ec2?: string;
+    // k8s
+    clusterId?: string;
+    namespace?: string;
+    podName?: string;
+    containerName?: string;
   }
   // console.log(currentServer)
   try {
@@ -529,9 +545,21 @@ const initSocket = async () => {
     if (currentServer.id.includes('host_')) {
       query.ec2 = currentServer.id.replace('host_', '');
     }
-    // 创建独立的socket连接
 
-    socket = io(`${getApiBaseUrl()}/host`, {
+    const isK8s =
+      (currentServer as any)?.type === 'k8s' ||
+      String(currentServer.id || '').startsWith('k8s_') ||
+      !!(currentServer as any)?.clusterId;
+
+    if (isK8s) {
+      query.clusterId = String((currentServer as any).serverData.clusterId || '').trim();
+      query.namespace = String((currentServer as any).serverData.namespace || '').trim();
+      query.podName = String((currentServer as any).serverData.podName || '').trim();
+      query.containerName = String((currentServer as any).serverData.containerName || '').trim();
+    }
+    // 创建独立的socket连接
+    console.log('------------isK8s', query);
+    socket = io(`${getApiBaseUrl()}${isK8s ? '/k8s' : '/host'}`, {
       query: query,
       autoConnect: true,
       reconnection: true,
@@ -544,7 +572,7 @@ const initSocket = async () => {
 
     // 手动连接
     setTimeout(() => {
-      socket.connect();
+      socket?.connect();
     }, 1000);
     console.log(socket);
 
@@ -637,8 +665,9 @@ const registerSocketEvents = () => {
   });
 
   // 连接错误
-  socket.on('connect_error', (data: SSHErrorData) => {
-    terminal!.writeln(`\x1b[31m✗ 连接失败: ${data.msg || data}\x1b[0m`);
+  socket.on('connect_error', (err: any) => {
+    const msg = err?.message || err?.msg || String(err || '');
+    terminal!.writeln(`\x1b[31m✗ 连接失败: ${msg}\x1b[0m`);
   });
 
   // 断开连接
@@ -905,7 +934,7 @@ const close = () => {
  * 检查SSH连接状态
  */
 const isSSHConnected = (): boolean => {
-  return isSocketConnected && isSSHReady && socket && socket.connected;
+  return isSocketConnected && isSSHReady && !!socket && socket.connected;
 };
 
 /**
@@ -1066,7 +1095,7 @@ const handleResize = () => {
     // 使用 nextTick 确保 DOM 更新完成后再调整大小
     nextTick(() => {
       try {
-        fitAddon.fit();
+        fitAddon?.fit();
 
         // 获取调整后的终端尺寸并发送给后端
         const terminalSize = getTerminalSize();
@@ -1103,8 +1132,8 @@ onUnmounted(() => {
   window.removeEventListener('resize', handleResize);
 
   // 清理 ResizeObserver
-  if (terminalContainer.value && (terminalContainer.value as HTMLElementWithResizeObserver)._resizeObserver) {
-    (terminalContainer.value as HTMLElementWithResizeObserver)._resizeObserver.disconnect();
+  if (terminalContainer.value) {
+    (terminalContainer.value as HTMLElementWithResizeObserver)._resizeObserver?.disconnect();
   }
 
   close();

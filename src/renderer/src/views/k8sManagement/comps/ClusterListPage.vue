@@ -28,6 +28,7 @@
               <div class="card-head">
                 <div class="name" :title="c.cluster_name">{{ c.cluster_name }}</div>
                 <div class="actions">
+
                   <el-button size="small" type="danger" @click="$emit('delete', c)">删除</el-button>
                   <el-button size="small" type="primary" @click="$emit('open', c)">详情</el-button>
                 </div>
@@ -71,6 +72,7 @@ defineEmits<{
   create: [];
   open: [cluster: ClusterInfo];
   delete: [cluster: ClusterInfo];
+  shell: [cluster: ClusterInfo];
 }>();
 
 const shortId = (id: string) => (id ? `${id.slice(0, 8)}…${id.slice(-6)}` : '-');
