@@ -116,10 +116,16 @@ export function useK8sExplorer() {
     const res = await k8s.getDeployments({ cluster_id: id });
     deployments.value = normalizeList(res);
   };
+
+  const currentNamespaceParam = (): string => {
+    // 后端接口已改为必须携带 namespace 参数；“全部命名空间”用空字符串表示（由后端决定是否视为全部）
+    return selectedNamespace.value === ALL_NAMESPACE ? '' : selectedNamespace.value;
+  };
+
   const fetchPods = async () => {
     const id = requireClusterId();
     if (!id) return;
-    const res = await k8s.getPods({ cluster_id: id });
+    const res = await k8s.getPods({ cluster_id: id, namespace: currentNamespaceParam() });
     pods.value = normalizeList(res);
   };
   const fetchIngresses = async () => {
@@ -427,6 +433,17 @@ export function useK8sExplorer() {
 
   watch(
     () => nsTab.value,
+    () => {
+      if (activeTab.value !== 'namespaces') return;
+      if (nsTab.value === 'overview') refreshOverview();
+      else if (nsTab.value === 'workloads') refreshWorkloads();
+      else refreshCurrent();
+    }
+  );
+
+  // 切换命名空间：需要重新请求（后端 pods 接口已按 namespace 过滤）
+  watch(
+    () => selectedNamespace.value,
     () => {
       if (activeTab.value !== 'namespaces') return;
       if (nsTab.value === 'overview') refreshOverview();

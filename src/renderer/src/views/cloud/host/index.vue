@@ -171,7 +171,7 @@
                     <div class="monitor-panel">
                   <div class="monitor-head">
                     <div class="left">
-                      <div class="title">运行监控（最近 10 分钟）<el-button
+                      <div class="title">运行监控1<el-button
                         size="small"
                         :loading="metricsMap[row.instance_id]?.loading"
                         @click.stop="refreshHostMetrics(row)"

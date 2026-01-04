@@ -987,8 +987,8 @@ export const k8s = {
   getNamespaces: (data: { cluster_id: string }): Promise<any> => {
     return request.get(`/kubernetes/namespaces/${data.cluster_id}`);
   },
-  getPods: (data: { cluster_id: string }): Promise<any> => {
-    return request.get(`/kubernetes/pods/${data.cluster_id}`);
+  getPods: (data: { cluster_id: string, namespace: string }): Promise<any> => {
+    return request.get(`/kubernetes/pods/${data.cluster_id}`,{params:{namespace:data.namespace}});
   },
   getServices: (data: { cluster_id: string }): Promise<any> => {
     return request.get(`/kubernetes/services/${data.cluster_id}`);
