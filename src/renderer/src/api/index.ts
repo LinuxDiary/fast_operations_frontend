@@ -990,26 +990,26 @@ export const k8s = {
   getPods: (data: { cluster_id: string, namespace: string }): Promise<any> => {
     return request.get(`/kubernetes/pods/${data.cluster_id}`,{params:{namespace:data.namespace}});
   },
-  getServices: (data: { cluster_id: string }): Promise<any> => {
-    return request.get(`/kubernetes/services/${data.cluster_id}`);
+  getServices: (data: { cluster_id: string; namespace: string }): Promise<any> => {
+    return request.get(`/kubernetes/services/${data.cluster_id}`, { params: { namespace: data.namespace } });
   },
-  getDeployments: (data: { cluster_id: string }): Promise<any> => {
-    return request.get(`/kubernetes/deployments/${data.cluster_id}`);
+  getDeployments: (data: { cluster_id: string; namespace: string }): Promise<any> => {
+    return request.get(`/kubernetes/deployments/${data.cluster_id}`, { params: { namespace: data.namespace } });
   },
-  getIngresses: (data: { cluster_id: string }): Promise<any> => {
-    return request.get(`/kubernetes/ingresses/${data.cluster_id}`);
+  getIngresses: (data: { cluster_id: string; namespace: string }): Promise<any> => {
+    return request.get(`/kubernetes/ingresses/${data.cluster_id}`, { params: { namespace: data.namespace } });
   },
-  getConfigMaps: (data: { cluster_id: string }): Promise<any> => {
-    return request.get(`/kubernetes/configmaps/${data.cluster_id}`);
+  getConfigMaps: (data: { cluster_id: string; namespace: string }): Promise<any> => {
+    return request.get(`/kubernetes/configmaps/${data.cluster_id}`, { params: { namespace: data.namespace } });
   },
-  getSecrets: (data: { cluster_id: string }): Promise<any> => {
-    return request.get(`/kubernetes/secrets/${data.cluster_id}`);
+  getSecrets: (data: { cluster_id: string; namespace: string }): Promise<any> => {
+    return request.get(`/kubernetes/secrets/${data.cluster_id}`, { params: { namespace: data.namespace } });
   },
   getPersistentVolumes: (data: { cluster_id: string }): Promise<any> => {
     return request.get(`/kubernetes/persistentvolumes/${data.cluster_id}`);
   },
-  getPersistentVolumeClaims: (data: { cluster_id: string }): Promise<any> => {
-    return request.get(`/kubernetes/persistentvolumeclaims/${data.cluster_id}`);
+  getPersistentVolumeClaims: (data: { cluster_id: string; namespace: string }): Promise<any> => {
+    return request.get(`/kubernetes/persistentvolumeclaims/${data.cluster_id}`, { params: { namespace: data.namespace } });
   },
 
   deleteCluster: ( cluster_id: string ): Promise<any> => {

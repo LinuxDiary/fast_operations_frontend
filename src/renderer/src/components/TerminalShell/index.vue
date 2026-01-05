@@ -558,7 +558,6 @@ const initSocket = async () => {
       query.containerName = String((currentServer as any).serverData.containerName || '').trim();
     }
     // 创建独立的socket连接
-    console.log('------------isK8s', query);
     socket = io(`${getApiBaseUrl()}${isK8s ? '/k8s' : '/host'}`, {
       query: query,
       autoConnect: true,

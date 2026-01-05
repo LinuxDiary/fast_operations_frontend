@@ -107,13 +107,13 @@ export function useK8sExplorer() {
   const fetchServices = async () => {
     const id = requireClusterId();
     if (!id) return;
-    const res = await k8s.getServices({ cluster_id: id });
+    const res = await k8s.getServices({ cluster_id: id, namespace: currentNamespaceParam() });
     services.value = normalizeList(res);
   };
   const fetchDeployments = async () => {
     const id = requireClusterId();
     if (!id) return;
-    const res = await k8s.getDeployments({ cluster_id: id });
+    const res = await k8s.getDeployments({ cluster_id: id, namespace: currentNamespaceParam() });
     deployments.value = normalizeList(res);
   };
 
@@ -131,19 +131,19 @@ export function useK8sExplorer() {
   const fetchIngresses = async () => {
     const id = requireClusterId();
     if (!id) return;
-    const res = await k8s.getIngresses({ cluster_id: id });
+    const res = await k8s.getIngresses({ cluster_id: id, namespace: currentNamespaceParam() });
     ingresses.value = normalizeList(res);
   };
   const fetchConfigMaps = async () => {
     const id = requireClusterId();
     if (!id) return;
-    const res = await k8s.getConfigMaps({ cluster_id: id });
+    const res = await k8s.getConfigMaps({ cluster_id: id, namespace: currentNamespaceParam() });
     configmaps.value = normalizeList(res);
   };
   const fetchSecrets = async () => {
     const id = requireClusterId();
     if (!id) return;
-    const res = await k8s.getSecrets({ cluster_id: id });
+    const res = await k8s.getSecrets({ cluster_id: id, namespace: currentNamespaceParam() });
     secrets.value = normalizeList(res);
   };
   const fetchPVs = async () => {
@@ -155,7 +155,7 @@ export function useK8sExplorer() {
   const fetchPVCs = async () => {
     const id = requireClusterId();
     if (!id) return;
-    const res = await k8s.getPersistentVolumeClaims({ cluster_id: id });
+    const res = await k8s.getPersistentVolumeClaims({ cluster_id: id, namespace: currentNamespaceParam() });
     pvcs.value = normalizeList(res);
   };
 
