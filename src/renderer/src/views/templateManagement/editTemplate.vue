@@ -74,6 +74,43 @@ const pendingUpdateParams = ref<ProjectUpdateParams | null>(null);
 const loading = ref(false);
 
 const fieldGroupRef = useTemplateRef('FieldGroupRef');
+
+// 以 getDefault 的结构为准，只从 params 里取同名字段（多余字段丢弃）
+const buildParamsByDefaultShape = (formStr: string, params: any) => {
+  const defaults = (Handle.getDefault(Handle.parse(formStr)) || {}) as any;
+  const source = params || {};
+
+  const kind = (v: any): 'array' | 'object' | 'null' | 'other' => {
+    if (v === null) return 'null';
+    if (Array.isArray(v)) return 'array';
+    if (Object.prototype.toString.call(v) === '[object Object]') return 'object';
+    return 'other';
+  };
+
+  const pick = (shape: any, src: any): any => {
+    const sk = kind(shape);
+    const vk = kind(src);
+
+    // shape 为数组：优先使用 src 数组，否则用默认
+    if (sk === 'array') return vk === 'array' ? src : shape;
+
+    // shape 为对象：递归挑选 key
+    if (sk === 'object') {
+      const out: Record<string, any> = {};
+      for (const key in shape) {
+        if (src && Object.prototype.hasOwnProperty.call(src, key)) out[key] = pick(shape[key], src[key]);
+        else out[key] = shape[key];
+      }
+      return out;
+    }
+
+    // 其他：src 有值就用 src，否则用默认
+    return src === undefined ? shape : src;
+  };
+
+  return pick(defaults, source);
+};
+
 const getTemplateDetail = async (id: number) => {
   const res = await template.detail(id);
   if (isProject.value) {
@@ -98,7 +135,7 @@ const getTemplateDetail = async (id: number) => {
       scripts: item.scripts.map((script: any) => {
         return {
           script_name: script.script_entity?.name,
-          parameters: { ...(Handle.getDefault(Handle.parse(script.script_entity?.form_str)) || {}), ...script.params },
+          parameters: buildParamsByDefaultShape(script.script_entity?.form_str, script.params),
           form_str: script.script_entity?.form_str,
           script_type: script.script_entity?.script_type,
           description: script.script_entity?.description,
@@ -208,7 +245,7 @@ const getProjectDetail = async (id: number) => {
         return {
           script_name: script.script_entity?.name,
           _uuid: script._uuid,
-          parameters: { ...(Handle.getDefault(Handle.parse(script.script_entity?.form_str)) || {}), ...script.params },
+          parameters: buildParamsByDefaultShape(script.script_entity?.form_str, script.params),
           form_str: script.script_entity?.form_str,
           script_type: script.script_entity?.script_type,
           description: script.script_entity?.description,

@@ -254,7 +254,7 @@ const convertToPageFormat = (backendConfig: any) => {
       const groupName = item.param_key; // param_key 作为分组名
 
       pageConfig[groupName] = {
-        content: item.param_value,
+        content: {...item.param_value},
         description: item.description,
         form_str: item.form_str || item.param_str || '',
         // 保留原始 param_group，如果需要的话
@@ -279,7 +279,6 @@ const convertToPageFormat = (backendConfig: any) => {
       }
     });
   }
-
   return pageConfig;
 };
 
@@ -300,8 +299,10 @@ const formData = defineModel<any>({
 });
 // 初始化字段分组
 const initFieldGroups = (config: any) => {
+  console.log('------------config', config);
   if (config) {
     formData.value.config = convertToPageFormat(config);
+    console.log('------------formData.value.config', formData.value.config);
   }
   fieldGroups.value = [];
   originalGroupNames.value.clear();

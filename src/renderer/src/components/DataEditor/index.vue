@@ -102,7 +102,7 @@ const handleFormStrChange = () => {
 
   const getKind = (v: any): 'string' | 'array' | 'object' | 'null' | 'other' => {
     if (v === null) return 'null';
-    if (typeof v === 'string') return 'string';
+    if (typeof v === 'string' ||typeof v === 'number' ||typeof v === 'boolean') return 'string';
     if (Array.isArray(v)) return 'array';
     if (Object.prototype.toString.call(v) === '[object Object]') return 'object';
     return 'other';
