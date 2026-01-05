@@ -15,7 +15,7 @@
             @click="$emit('selectNamespace', ALL_NAMESPACE)"
           >
             <div class="ns-item-name">全部命名空间</div>
-            <el-tag size="small" v-if="nsTab==='pods'" type="info">{{ allNamespaceCount }}</el-tag>
+            <el-tag size="small" type="info">{{ allNamespaceCount }}</el-tag>
           </div>
 
           <div
@@ -27,7 +27,7 @@
           >
             <div class="ns-item-name">{{ ns?.metadata?.name || '-' }}</div>
             <div class="ns-item-right">
-              <el-tag size="small" v-if="nsTab==='pods'" type="info">{{ namespaceCountMap[String(ns?.metadata?.name || '')] || 0 }}</el-tag>
+              <el-tag size="small" type="info">{{ namespaceCountMap[String(ns?.metadata?.name || '')] || 0 }}</el-tag>
               <el-button link type="primary" @click.stop="$emit('openRaw', 'Namespace', ns)">原始</el-button>
             </div>
           </div>
