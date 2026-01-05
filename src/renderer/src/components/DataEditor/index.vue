@@ -37,6 +37,7 @@
 
         <!-- 变量值 (Value) -->
         <el-form-item label="变量值">
+          <!-- {{ localData.content }} -->
           <FastFormRender
             v-if="localData.form_str"
             :data="Handle.parse(localData.form_str)"
@@ -99,8 +100,9 @@ const handleFormStrChange = () => {
     localData.value.content = {};
   }
 
-  const getKind = (v: any): 'array' | 'object' | 'null' | 'other' => {
+  const getKind = (v: any): 'string' | 'array' | 'object' | 'null' | 'other' => {
     if (v === null) return 'null';
+    if (typeof v === 'string') return 'string';
     if (Array.isArray(v)) return 'array';
     if (Object.prototype.toString.call(v) === '[object Object]') return 'object';
     return 'other';
@@ -113,8 +115,24 @@ const handleFormStrChange = () => {
     // 默认值没有结构时，直接返回当前
     if (defKind === 'null' || defaults === undefined) return current;
 
-    // 类型不一致：以默认值类型为主（直接用默认值覆盖）
-    if (curKind !== defKind) return defaults;
+    // 类型不一致：按优先级处理
+    // 优先级最低：string；其次：array/object（同级）；array vs object -> 返回当前值
+    if (curKind !== defKind) {
+      // 数组 vs 对象：返回当前值（保留用户已填数据）
+      if (
+        (curKind === 'array' && defKind === 'object') ||
+        (curKind === 'object' && defKind === 'array')
+      ) {
+        return current;
+      }
+
+      // 字符串 vs 数组/对象：优先返回非字符串
+      if (curKind === 'string' && (defKind === 'array' || defKind === 'object')) return defaults;
+      if (defKind === 'string' && (curKind === 'array' || curKind === 'object')) return current;
+
+      // 其它类型不一致：仍以默认值类型为主
+      return defaults;
+    }
 
     // 同为数组：保留现有数组（避免丢数据）；若不是数组则上面已处理
     if (defKind === 'array') {
