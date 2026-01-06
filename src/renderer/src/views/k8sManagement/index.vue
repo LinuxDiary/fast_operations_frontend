@@ -40,7 +40,7 @@
       <div class="content">
         <template v-if="activeTab === 'nodes'">
           <el-empty v-if="!loading && filteredCurrentItems.length === 0" description="暂无数据" :image-size="90" />
-          <NodesPanel v-else :items="filteredCurrentItems" @open-raw="openRaw" />
+          <NodesPanel v-else :items="filteredCurrentItems" @open-raw="openRaw" @delete="deleteNode" />
         </template>
 
         <template v-else-if="activeTab === 'pvs'">
@@ -114,6 +114,21 @@ const handleAddNodes = (c: ClusterInfo) => {
   // currentCluster.value = c;
   if (!c) return;
   createKubernetesRef.value?.openAddNodes(c);
+};
+const deleteNode = (n: any) => {
+  console.log(n);
+  ElMessageBox.confirm('确定要删除该节点吗？', '提示', {
+    type: 'warning',
+  }).then(async () => {
+    try {
+      await k8s.deleteNode(clusterId.value, n.metadata.name);
+      ElMessage.success('删除成功');
+      refreshCurrent();
+    } catch (error) {
+      ElMessage.error('删除失败');
+      console.error('删除失败:', error);
+    }
+  });
 };
 const {
   clusterId,

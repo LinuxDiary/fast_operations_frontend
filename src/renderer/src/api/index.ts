@@ -1018,4 +1018,7 @@ export const k8s = {
   addNodes: (data: Param.addNodesReq): Promise<any> => {
     return request.post(`/kubernetes/add-node`, data);
   },
+  deleteNode: (cluster_id: string, node_name: string): Promise<any> => {
+    return request.delete(`/kubernetes/node/${cluster_id}/${node_name}`);
+  },
 };

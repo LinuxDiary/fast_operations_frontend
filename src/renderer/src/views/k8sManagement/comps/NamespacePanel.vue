@@ -231,6 +231,7 @@ const handleTabChange = () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  width: 135px;
 }
 .ns-item-right {
   display: flex;

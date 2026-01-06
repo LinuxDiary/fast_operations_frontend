@@ -8,7 +8,8 @@
             <el-tag size="small" :type="nodeReadyTagType(n)">{{ nodeReadyText(n) }}</el-tag>
           </div>
           <div class="card-actions">
-            <el-button size="small" @click="$emit('openRaw', 'Node', n)">原始数据</el-button>
+            <el-button size="small" type="danger" @click="$emit('delete', n)" v-if="nodeReadyText(n) === 'Ready'">删除</el-button>
+            <!-- <el-button size="small" @click="$emit('openRaw', 'Node', n)">原始数据</el-button> -->
           </div>
         </div>
       </template>
@@ -32,7 +33,8 @@
 defineProps<{ items: any[] }>();
 
 defineEmits<{
-  openRaw: [kind: string, obj: any];
+  openRaw: [kind: string, obj: any];  
+  delete: [node: any];
 }>();
 
 const nodeInternalIP = (n: any): string => {
