@@ -23,14 +23,15 @@
         <el-empty v-if="clusters.length === 0" description="暂无集群" :image-size="100" />
 
         <div v-else class="grid">
-          <el-card v-for="c in clusters" :key="c.cluster_id" class="card" shadow="hover">
+          <el-card v-for="c in clusters" :key="c.cluster_id" class="card" shadow="hover" @click="$emit('open', c)">
             <template #header>
               <div class="card-head">
                 <div class="name" :title="c.cluster_name">{{ c.cluster_name }}</div>
                 <div class="actions">
 
-                  <el-button size="small" type="danger" @click="$emit('delete', c)">删除</el-button>
-                  <el-button size="small" type="primary" @click="$emit('open', c)">详情</el-button>
+                  <el-button size="small" type="danger" @click.stop="$emit('delete', c)">删除</el-button>
+                  <el-button size="small" type="success" @click.stop="$emit('addNodes', c)">添加节点</el-button>
+                  <el-button size="small" type="primary" @click.stop="$emit('open', c)">详情</el-button>
                 </div>
               </div>
             </template>
@@ -73,6 +74,7 @@ defineEmits<{
   open: [cluster: ClusterInfo];
   delete: [cluster: ClusterInfo];
   shell: [cluster: ClusterInfo];
+  addNodes: [cluster: ClusterInfo];
 }>();
 
 const shortId = (id: string) => (id ? `${id.slice(0, 8)}…${id.slice(-6)}` : '-');
@@ -139,6 +141,7 @@ const nodeStatusTags = (c: ClusterInfo) => {
 
 .card {
   border-radius: 10px;
+  cursor: pointer;
 }
 
 .card-head {

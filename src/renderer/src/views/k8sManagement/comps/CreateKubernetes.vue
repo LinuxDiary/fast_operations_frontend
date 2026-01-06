@@ -1,10 +1,10 @@
 <template>
-  <el-dialog v-model="visible" title="创建集群" width="900px">
+  <el-dialog v-model="visible" :title="isAdd ? '添加节点' : '创建集群'" width="900px">
     <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
       <el-form-item label="集群名称" prop="clusterName">
-        <el-input v-model="form.clusterName" placeholder="请输入集群名称" />
+        <el-input v-model="form.clusterName" placeholder="请输入集群名称" :disabled="isAdd" />
       </el-form-item>
-      <el-form-item label="aws账号" prop="accountId">
+      <el-form-item v-if="!isAdd" label="aws账号" prop="accountId">
         <selectAwsAccount
           v-model:objValue="form.accountId"
           accountType="aws"
@@ -12,7 +12,7 @@
           @change="handleAccountChange"
         />
       </el-form-item>
-      <el-form-item label="地区" prop="region" v-loading="loadRegion">
+      <el-form-item v-if="!isAdd" label="地区" prop="region" v-loading="loadRegion">
         <el-select v-model="form.region" placeholder="请选择区域" style="width: 100%">
           <el-option v-for="region in regionList" :key="region.value" :label="region.label" :value="region.value" />
         </el-select>
@@ -49,7 +49,7 @@
     </el-form>
     <template #footer>
       <el-button @click="visible = false">取消</el-button>
-      <el-button type="primary" @click="handleCreateCluster">创建集群</el-button>
+      <el-button type="primary" @click="handleCreateCluster" :loading="loading">确定</el-button>
     </template>
   </el-dialog>
 </template>
@@ -63,11 +63,12 @@ import selectHostTemplate from '@renderer/components/selectHostTemplate/index.vu
 import { computed, nextTick, ref } from 'vue';
 import type { Param } from '@renderer/types/indexApi';
 import type { FormInstance, FormRules } from 'element-plus';
+import type { ClusterInfo } from '../composables/useK8sClusterList';
 const regionList = ref<{ label: string; value: string }[]>([]);
 
 const visible = ref(false);
 const formRef = ref<FormInstance>();
-
+const loading = ref(false);
 type NodeType = 'master' | 'worker';
 type NodeForm = {
   serviceName: string;
@@ -76,9 +77,10 @@ type NodeForm = {
   count: number;
 };
 type ClusterFormModel = {
+  clusterId?: string;
   clusterName: string;
-  accountId: string;
-  region: string;
+  accountId?: string;
+  region?: string;
   nodes: NodeForm[];
 };
 
@@ -112,8 +114,8 @@ const validateNodes = (_rule: any, value: any, callback: (err?: Error) => void) 
     return sum + (Number.isFinite(c) ? c : 0);
   }, 0);
 
-  if (masterCount < 1) return callback(new Error('master 最少为 1'));
-  if (workerCount < 2) return callback(new Error('worker 最少为 2'));
+  if (masterCount < 1 && !isAdd.value) return callback(new Error('master 最少为 1'));
+  if (workerCount < 2 && !isAdd.value) return callback(new Error('worker 最少为 2'));
   callback();
 };
 
@@ -170,11 +172,24 @@ const rules = computed<FormRules>(() => {
 
   return base;
 });
+const isAdd = ref(false);
 const open = () => {
+  isAdd.value = false;
   form.value = {
     clusterName: '',
     accountId: '',
     region: '',
+    nodes: [...defaultNodes.value],
+  };
+  visible.value = true;
+};
+const openAddNodes = (cluster: ClusterInfo) => {
+  isAdd.value = true;
+  form.value = {
+    clusterId: cluster.cluster_id,
+    clusterName: cluster.cluster_name,
+    // accountId: cluster.account_id,
+    // region: cluster.region,
     nodes: [...defaultNodes.value],
   };
   visible.value = true;
@@ -205,7 +220,7 @@ const loadRegion = ref(false);
 const getRegionList = async () => {
   try {
     loadRegion.value = true;
-    const res = await ec2instance.regionList(form.value.accountId);
+    const res = await ec2instance.regionList(form.value.accountId!);
     // 将字符串数组转换为包含 label 和 value 的选项格式
     regionList.value = reorderOptionsByRecent(convertRegionsToOptions(res.regions));
   } catch (error) {
@@ -218,27 +233,39 @@ const getRegionList = async () => {
 const emit = defineEmits(['refresh']);
 const handleCreateCluster = async () => {
   try {
+    loading.value = true;
     const ok = await formRef.value?.validate().catch(() => false);
     if (!ok) return;
+    if (isAdd.value) {
+      await k8s.addNodes(form.value as unknown as Param.addNodesReq);
+      ElMessage.success('添加节点成功');
+      visible.value = false;
+      emit('refresh');
+      // return;
+    } else {
 
-    await k8s.createCluster(form.value as unknown as Param.createClusterReq);
-    ElMessage.success('创建集群成功');
-    visible.value = false;
-    emit('refresh');
+      await k8s.createCluster(form.value as unknown as Param.createClusterReq);
+      ElMessage.success('创建集群成功');
+      visible.value = false;
+      emit('refresh');
+    }
   } catch (error) {
-    // console.error('创建集群失败:', error);
-    ElMessage.error('创建集群失败');
+    console.error( error);
+    // ElMessage.error('创建集群失败');
+  } finally {
+    loading.value = false;
   }
   // console.log(res);
 };
 
 defineExpose({
+  openAddNodes,
   open,
 });
 </script>
 
 <style scoped lang="scss">
-.el-form-item .el-form-item{
-    margin-bottom: 10px;
+.el-form-item .el-form-item {
+  margin-bottom: 20px;
 }
 </style>

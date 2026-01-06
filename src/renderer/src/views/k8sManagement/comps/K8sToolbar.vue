@@ -27,14 +27,14 @@
       <el-radio-group v-model="activeTab" size="small" class="tab-group" @change="$emit('refreshCurrent')">
         <el-radio-button label="nodes">节点</el-radio-button>
         <el-radio-button label="namespaces">命名空间</el-radio-button>
-        <el-radio-button label="pvs">PV</el-radio-button>
+        <!-- <el-radio-button label="pvs">PV</el-radio-button> -->
       </el-radio-group>
 
       <el-input v-model="keyword" clearable placeholder="搜索 name / namespace / node" style="width: 260px" />
 
       <el-button type="primary" :loading="loading" @click="$emit('refreshCurrent')">刷新</el-button>
       <el-button :loading="loadingAll" @click="$emit('refreshAll')">刷新全部</el-button>
-
+      <el-button type="primary" @click="$emit('addNodes', clusters?.[0])">添加节点</el-button>
       <el-switch v-model="autoRefresh" inline-prompt active-text="自动刷新" inactive-text="手动" />
       <el-select v-model="autoRefreshIntervalMs" style="width: 120px" :disabled="!autoRefresh">
         <el-option label="30s" :value="30_000" />
@@ -70,6 +70,7 @@ const emit = defineEmits<{
   refreshCurrent: [];
   refreshAll: [];
   rememberClusterId: [val: unknown];
+  addNodes: [cluster: ClusterInfo];
 }>();
 
 const emitRemember = (val: unknown) => {

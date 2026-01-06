@@ -8,6 +8,7 @@
       @create="handleCreateCluster"
       @open="openClusterDetail"
       @delete="deleteCluster"
+      @add-nodes="handleAddNodes"
     />
 
     <div v-else class="k8s-management">
@@ -33,6 +34,7 @@
         @remember-cluster-id="rememberClusterId"
         @refresh-current="refreshCurrent"
         @refresh-all="refreshAll"
+        @add-nodes="handleAddNodes"
       />
 
       <div class="content">
@@ -107,7 +109,12 @@ const handleCreateCluster = () => {
   // console.warn('[k8s] handleCreateCluster placeholder');
   createKubernetesRef.value?.open();
 };
-
+const handleAddNodes = (c: ClusterInfo) => {
+  // console.log(c);
+  // currentCluster.value = c;
+  if (!c) return;
+  createKubernetesRef.value?.openAddNodes(c);
+};
 const {
   clusterId,
   recentClusterIds,

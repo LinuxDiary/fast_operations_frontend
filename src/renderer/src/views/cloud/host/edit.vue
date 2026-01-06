@@ -65,6 +65,7 @@ const validateFormData = () => {
     { key: 'instance_type', label: '实例类型' },
     { key: 'max_count', label: '创建数量' },
     { key: 'region', label: '地区' },
+    { key: 'size', label: '硬盘大小' },
     // { key: 'security_group_ids', label: '策略安全组' },
     { key: 'subnet_id', label: '子网' },
   ];
@@ -361,7 +362,7 @@ defineExpose({
         </el-col>
         <el-col :span="12">
           <div class="form-warp">
-            <span class="form-title">硬盘配置</span>
+            <span class="form-title required">硬盘配置</span>
             <el-form-item label="大小：">
               <el-input v-model="serverData.size" style="width: 200px" step="1" min="1" max="100">
                 <template #append>
