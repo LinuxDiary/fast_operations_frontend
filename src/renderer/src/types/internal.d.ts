@@ -63,11 +63,11 @@ export namespace Param {
   }
   interface setUserRoleRequest {
     user_id: number;
-    role_ids: number[];
+    role_id?: number;
   }
   interface setAdminRoleRequest {
     admin_id: number;
-    role_ids: number[];
+    role_id?: number;
   }
   interface adminCreate extends userCreate {
     is_super: boolean;

@@ -10,6 +10,8 @@ export interface AdminInfo {
   fa2?: boolean;
   created_at?: string;
   updated_at?: string;
+  role_id?: number;
+  role_name?: string;
 }
 
 // 管理员编辑表单数据接口

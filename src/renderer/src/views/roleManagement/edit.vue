@@ -31,7 +31,12 @@
           <PermissionSelect v-model="formData.permission_ids" :options="permissionOptions" />
         </el-form-item>
       </div>
-
+      <div class="form-warp">
+        <span class="form-title">菜单权限</span>
+        <el-form-item>
+          <!-- <el-tree :data="menuOptions" :props="defaultProps" /> -->
+        </el-form-item>
+      </div>
       <template #footer>
         <el-button @click="drawer = false">取消</el-button>
         <el-button type="primary" @click="handleConfirm">确定</el-button>

@@ -273,7 +273,11 @@ export const userManage = {
   },
   // 设置用户角色
   setUserRole: (data: Param.setUserRoleRequest): Promise<any> => {
-    return request.post(`/users/setRoles`, data);
+    const roleId = (data as unknown as { role_id?: number }).role_id;
+    return request.post(`/users/setRoles`, {
+      user_id: data.user_id,
+      role_ids: typeof roleId === 'number' ? [roleId] : [],
+    });
   },
 };
 

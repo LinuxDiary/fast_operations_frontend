@@ -58,11 +58,11 @@
           /> -->
         </template>
       </el-table-column>
-      <el-table-column prop="roles" label="角色列表" min-width="150">
+      <el-table-column prop="role_name" label="绑定角色" min-width="150">
         <template #default="{ row }">
           <div style="display: flex; flex-wrap: wrap; gap: 5px">
-            <el-tag v-for="item in row.roles" :key="item">
-              {{ item.role_name }}
+            <el-tag v-if="row.role_name">
+              {{ row.role_name }}
             </el-tag>
           </div>
         </template>
@@ -191,7 +191,7 @@
   </el-dialog>
 
   <el-dialog v-model="showRoleDialog" title="设置管理员角色" width="520px">
-    <RoleSelect v-model="selectedRoleIds" :options="roleOptions" />
+    <RoleSelect v-model="selectedRoleId" :options="roleOptions" />
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="handleCloseRoleDialog">取消</el-button>
@@ -231,7 +231,7 @@ const totpCode = ref('');
 const qrCodeUrl = ref('');
 const showRoleDialog = ref(false);
 const roleOptions = ref<UI.Option[]>([]);
-const selectedRoleIds = ref<number[]>([]);
+const selectedRoleId = ref<number | undefined>(undefined);
 const currentAdminForRole = ref<AdminInfo | null>(null);
 // 查询方法
 const handleSearch = async (isResetting?: boolean | undefined) => {
@@ -281,15 +281,15 @@ const loadRoleOptions = async () => {
 
 const openSetRole = async (row: AdminInfo) => {
   currentAdminForRole.value = row;
-  const roles = (row as unknown as { roles?: Array<{ id?: number; role_id?: number }> }).roles || [];
-  const ids = roles
-    .map(r => {
-      const rid = (r as { role_id?: number }).role_id;
-      const id = (r as { id?: number }).id;
-      return typeof rid === 'number' ? rid : typeof id === 'number' ? id : NaN;
-    })
-    .filter(n => !Number.isNaN(n));
-  selectedRoleIds.value = ids as number[];
+  // const roles = (row as unknown as { roles?: Array<{ id?: number; role_id?: number }> }).roles || [];
+  // const ids = roles
+  //   .map(r => {
+  //     const rid = (r as { role_id?: number }).role_id;
+  //     const id = (r as { id?: number }).id;
+  //     return typeof rid === 'number' ? rid : typeof id === 'number' ? id : NaN;
+  //   })
+  //   .filter(n => !Number.isNaN(n));
+  selectedRoleId.value = row.role_id;
   await loadRoleOptions();
   showRoleDialog.value = true;
 };
@@ -298,19 +298,19 @@ const handleConfirmSetRole = async () => {
   if (!currentAdminForRole.value?.id) return;
   await administrator.setAdminRole({
     admin_id: currentAdminForRole.value.id as number,
-    role_ids: selectedRoleIds.value,
+    role_id: selectedRoleId.value,
   });
   ElMessage.success('设置角色成功');
   showRoleDialog.value = false;
   currentAdminForRole.value = null;
-  selectedRoleIds.value = [];
+  selectedRoleId.value = undefined;
   await handleSearch();
 };
 
 const handleCloseRoleDialog = () => {
   showRoleDialog.value = false;
   currentAdminForRole.value = null;
-  selectedRoleIds.value = [];
+  selectedRoleId.value = undefined;
 };
 // 删除用户
 const handleDelete = async (row: AdminInfo) => {

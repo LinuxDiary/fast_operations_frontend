@@ -1,7 +1,7 @@
 <template>
   <el-select
     v-model="internalValue"
-    multiple
+    
     placeholder="请选择角色"
     style="width: 100%"
     clearable
