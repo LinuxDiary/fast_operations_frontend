@@ -166,63 +166,69 @@
           >
             <vxe-column type="checkbox" field="checkbox" width="55" fixed="left"></vxe-column>
             <vxe-column type="expand" width="60" title="监控">
-               <template #content="{ row }">
-                  <div class="monitor-sticky">
-                    <div class="monitor-panel">
-                  <div class="monitor-head">
-                    <div class="left">
-                      <div class="title">运行监控1<el-button
-                        size="small"
-                        :loading="metricsMap[row.instance_id]?.loading"
-                        @click.stop="refreshHostMetrics(row)"
-                      >
-                        刷新
-                      </el-button></div>
-                      <div class="meta">
-                        <span class="k">实例：</span>
-                        <span class="v">{{ row.instance_id }}</span>
-                        <span v-if="metricsMap[row.instance_id]?.data?.updatedAt" class="sep">·</span>
-                        <span v-if="metricsMap[row.instance_id]?.data?.updatedAt" class="t">
-                          更新时间：{{ metricsMap[row.instance_id]?.data?.updatedAt }}
-                        </span>
-                      </div>
-                    </div>
-                    <div class="right">
-                      
-                    </div>
-                  </div>
-
-                  <el-skeleton v-if="metricsMap[row.instance_id]?.loading && !metricsMap[row.instance_id]?.data" animated>
-                    <template #template>
-                      <div class="monitor-cards">
-                        <div class="m-card" v-for="i in 5" :key="i">
-                          <el-skeleton-item variant="text" style="width: 60%; height: 14px" />
-                          <el-skeleton-item variant="h3" style="width: 40%; height: 22px; margin-top: 8px" />
-                          <el-skeleton-item variant="text" style="width: 80%; height: 12px; margin-top: 10px" />
+              <template #content="{ row }">
+                <div class="monitor-sticky">
+                  <div class="monitor-panel">
+                    <div class="monitor-head">
+                      <div class="left">
+                        <div class="title">
+                          <span>运行监控</span
+                          ><el-button
+                            size="small"
+                            style="margin-left: 10px"
+                            :loading="metricsMap[row.instance_id]?.loading"
+                            @click.stop="refreshHostMetrics(row)"
+                          >
+                            刷新
+                          </el-button>
+                        </div>
+                        <div class="meta">
+                          <span class="k">实例：</span>
+                          <span class="v">{{ row.instance_id }}</span>
+                          <span v-if="metricsMap[row.instance_id]?.data?.updatedAt" class="sep">·</span>
+                          <span v-if="metricsMap[row.instance_id]?.data?.updatedAt" class="t">
+                            更新时间：{{ metricsMap[row.instance_id]?.data?.updatedAt }}
+                          </span>
                         </div>
                       </div>
-                    </template>
-                  </el-skeleton>
+                      <div class="right"></div>
+                    </div>
 
-                  <el-alert
-                    v-else-if="metricsMap[row.instance_id]?.error"
-                    type="error"
-                    show-icon
-                    :title="metricsMap[row.instance_id]?.error"
-                  />
+                    <el-skeleton
+                      v-if="metricsMap[row.instance_id]?.loading && !metricsMap[row.instance_id]?.data"
+                      animated
+                    >
+                      <template #template>
+                        <div class="monitor-cards">
+                          <div class="m-card" v-for="i in 5" :key="i">
+                            <el-skeleton-item variant="text" style="width: 60%; height: 14px" />
+                            <el-skeleton-item variant="h3" style="width: 40%; height: 22px; margin-top: 8px" />
+                            <el-skeleton-item variant="text" style="width: 80%; height: 12px; margin-top: 10px" />
+                          </div>
+                        </div>
+                      </template>
+                    </el-skeleton>
 
-                  <div v-else class="monitor-cards">
-                    <div class="m-card" v-for="m in metricsToList(row.instance_id)" :key="m.id">
-                      <div class="m-top">
-                        <div class="m-label">{{ m.label }}</div>
-                        <el-tag v-if="m.display === '-'" size="small" type="info">无数据</el-tag>
+                    <el-alert
+                      v-else-if="metricsMap[row.instance_id]?.error"
+                      type="error"
+                      show-icon
+                      :title="metricsMap[row.instance_id]?.error"
+                    />
+
+                    <div v-else class="monitor-cards">
+                      <div class="m-card" v-for="m in metricsToList(row.instance_id)" :key="m.id">
+                        <div class="m-top">
+                          <div class="m-label">{{ m.label }}</div>
+                          <el-tag v-if="m.display === '-'" size="small" type="info">无数据</el-tag>
+                        </div>
+                        <div class="m-value">{{ m.display }}</div>
+                        <div v-if="m.sub" class="m-sub">{{ m.sub }}</div>
+                        <div class="m-time">{{ m.ts ? `采样时间：${m.ts}` : '采样时间：-' }}</div>
                       </div>
-                      <div class="m-value">{{ m.display }}</div>
-                      <div class="m-time">{{ m.ts ? `采样时间：${m.ts}` : '采样时间：-' }}</div>
                     </div>
                   </div>
-                    </div>
-                  </div>
+                </div>
               </template>
             </vxe-column>
             <!-- <vxe-column type="expand" width="120" title="终端">
@@ -720,7 +726,14 @@ const handleDelete = async (row: any) => {
 };
 import priceManager from '@/utils/priceManager';
 type MetricId = 'cpu' | 'mem' | 'disk' | 'netIn' | 'netOut';
-type LatestMetric = { id: MetricId; label: string; ts: string | null; value: number | null; display: string };
+type LatestMetric = {
+  id: MetricId;
+  label: string;
+  ts: string | null;
+  value: number | null;
+  display: string;
+  sub?: string;
+};
 type HostMetricsData = { updatedAt: string | null; metrics: Record<MetricId, LatestMetric> };
 type HostMetricsState = {
   loading: boolean;
@@ -741,6 +754,10 @@ const formatBytes = (bytes: number): string => {
     i++;
   }
   return `${v.toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
+};
+const formatBytesPerSec = (bytesPerSec: number): string => {
+  if (!Number.isFinite(bytesPerSec) || bytesPerSec < 0) return '-';
+  return `${formatBytes(bytesPerSec)}/s`;
 };
 const formatPercent = (v: number): string => {
   if (!Number.isFinite(v)) return '-';
@@ -763,25 +780,21 @@ const ensureMetricsState = (instanceId: string): HostMetricsState => {
   return metricsMap[instanceId]!;
 };
 
-const pickLatestPoint = (timestamps: any, values: any): { ts: string; value: number } | null => {
-  const tsArr: string[] = Array.isArray(timestamps) ? timestamps : [];
-  const valArr: number[] = Array.isArray(values) ? values : [];
-  const n = Math.min(tsArr.length, valArr.length);
-  let bestIdx = -1;
+const pickLatestSample = (raw: any): any => {
+  // 兼容返回为单对象或数组；只取 timestamp 最新的一条
+  const list = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : null;
+  if (!list) return raw;
+  let best: any = null;
   let bestTime = -1;
-  for (let i = 0; i < n; i++) {
-    const t = new Date(tsArr[i] as any).getTime();
+  for (const it of list) {
+    const t = new Date(it?.timestamp as any).getTime();
     if (!Number.isFinite(t)) continue;
     if (t > bestTime) {
       bestTime = t;
-      bestIdx = i;
+      best = it;
     }
   }
-  if (bestIdx < 0) return null;
-  const ts = tsArr[bestIdx]!;
-  const value = Number(valArr[bestIdx]);
-  if (!Number.isFinite(value)) return null;
-  return { ts, value };
+  return best || (list.length ? list[0] : raw);
 };
 
 const normalizeEc2Metrics = (raw: any): HostMetricsData => {
@@ -793,28 +806,66 @@ const normalizeEc2Metrics = (raw: any): HostMetricsData => {
     netOut: { id: 'netOut', label: '网络出站', ts: null, value: null, display: '-' },
   };
 
-  const list = Array.isArray(raw?.MetricDataResults) ? raw.MetricDataResults : [];
-  let updatedAt: string | null = null;
-  for (const item of list) {
-    const id = String(item?.Id || '') as MetricId;
-    if (!(['cpu', 'mem', 'disk', 'netIn', 'netOut'] as string[]).includes(id)) continue;
-    const latest = pickLatestPoint(item?.Timestamps, item?.Values);
-    if (!latest) continue;
+  const sample = pickLatestSample(raw);
+  const tsText = formatTs(sample?.timestamp ? String(sample.timestamp) : null);
+  const updatedAt = tsText;
 
-    const tsText = formatTs(latest.ts);
-    if (tsText) {
-      const t = new Date(latest.ts).getTime();
-      const cur = updatedAt ? new Date(updatedAt).getTime() : -1;
-      if (Number.isFinite(t) && t > cur) updatedAt = tsText;
-    }
+  const cpu = Number(sample?.cpu?.usage_percent);
+  if (Number.isFinite(cpu)) {
+    defaults.cpu = { ...defaults.cpu, ts: tsText, value: cpu, display: formatPercent(cpu) };
+  } else {
+    defaults.cpu = { ...defaults.cpu, ts: tsText };
+  }
 
-    const v = latest.value;
-    defaults[id] = {
-      ...defaults[id],
+  const memPct = Number(sample?.memory?.usage_percent);
+  const memUsed = Number(sample?.memory?.used_bytes);
+  const memTotal = Number(sample?.memory?.total_bytes);
+  if (Number.isFinite(memPct)) {
+    const sub =
+      Number.isFinite(memUsed) && Number.isFinite(memTotal) ? `${formatBytes(memUsed)} / ${formatBytes(memTotal)}` : '';
+    defaults.mem = {
+      ...defaults.mem,
       ts: tsText,
-      value: v,
-      display: id === 'netIn' || id === 'netOut' ? formatBytes(v) : formatPercent(v),
+      value: memPct,
+      display: formatPercent(memPct),
+      sub: sub || undefined,
     };
+  } else {
+    defaults.mem = { ...defaults.mem, ts: tsText };
+  }
+
+  const diskPct = Number(sample?.disk?.usage_percent);
+  const diskUsed = Number(sample?.disk?.used_bytes);
+  const diskTotal = Number(sample?.disk?.total_bytes);
+  const devCount = Array.isArray(sample?.disk?.devices) ? sample.disk.devices.length : 0;
+  if (Number.isFinite(diskPct)) {
+    const parts: string[] = [];
+    if (Number.isFinite(diskUsed) && Number.isFinite(diskTotal))
+      parts.push(`${formatBytes(diskUsed)} / ${formatBytes(diskTotal)}`);
+    if (devCount > 0) parts.push(`${devCount} 分区`);
+    defaults.disk = {
+      ...defaults.disk,
+      ts: tsText,
+      value: diskPct,
+      display: formatPercent(diskPct),
+      sub: parts.length ? parts.join(' · ') : undefined,
+    };
+  } else {
+    defaults.disk = { ...defaults.disk, ts: tsText };
+  }
+
+  const rx = Number(sample?.network?.rx_bytes_per_sec);
+  if (Number.isFinite(rx)) {
+    defaults.netIn = { ...defaults.netIn, ts: tsText, value: rx, display: formatBytesPerSec(rx) };
+  } else {
+    defaults.netIn = { ...defaults.netIn, ts: tsText };
+  }
+
+  const tx = Number(sample?.network?.tx_bytes_per_sec);
+  if (Number.isFinite(tx)) {
+    defaults.netOut = { ...defaults.netOut, ts: tsText, value: tx, display: formatBytesPerSec(tx) };
+  } else {
+    defaults.netOut = { ...defaults.netOut, ts: tsText };
   }
 
   return { updatedAt, metrics: defaults };
@@ -824,6 +875,57 @@ const fetchHostMetrics = async (row: any, opts?: { force?: boolean }) => {
   const instanceId = String(row?.instance_id || '');
   if (!instanceId) return;
   const st = ensureMetricsState(instanceId);
+  /**
+   * {
+    "timestamp": "2026-01-08T03:50:16.663056554Z",
+    "host": {
+        "hostname": "ip-172-31-88-220.ec2.internal",
+        "instance_id": "i-075e28f3ea2253815"
+    },
+    "cpu": {
+        "usage_percent": 0.15
+    },
+    "memory": {
+        "total_bytes": 8115552256,
+        "used_bytes": 224436224,
+        "usage_percent": 2.765507718024606
+    },
+    "disk": {
+        "total_bytes": 10668152832,
+        "used_bytes": 1990002688,
+        "usage_percent": 18.653676220599536,
+        "devices": [
+            {
+                "device": "/dev/nvme0n1p1",
+                "path": "/",
+                "fstype": "xfs",
+                "total_bytes": 10657705984,
+                "used_bytes": 1988657152,
+                "usage_percent": 18.659335836299988
+            },
+            {
+                "device": "/dev/nvme0n1p128",
+                "path": "/boot/efi",
+                "fstype": "vfat",
+                "total_bytes": 10446848,
+                "used_bytes": 1345536,
+                "usage_percent": 12.8798274848069
+            }
+        ]
+    },
+    "network": {
+        "rx_bytes_per_sec": 837.3146908891382,
+        "tx_bytes_per_sec": 1265.5176437086523,
+        "interfaces": [
+            {
+                "name": "ens5",
+                "rx_bytes_per_sec": 837.3146908891382,
+                "tx_bytes_per_sec": 1265.5176437086523
+            }
+        ]
+    }
+}
+   */
   if (st.loading) return;
 
   // 避免频繁展开/收起导致重复请求
@@ -1535,7 +1637,7 @@ const securityVisible = ref(false);
 const securityData = ref<any>({});
 const editSecurityGroups = (row: any) => {
   securityVisible.value = true;
-  securityData.value = row;
+  securityData.value = JSON.parse(JSON.stringify(row));
 };
 
 const handleSecuritySubmit = async () => {
@@ -1731,6 +1833,13 @@ const getCloseCallBack = () => {
     font-weight: 800;
     color: #303133;
     letter-spacing: 0.2px;
+  }
+
+  .m-sub {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #909399;
+    line-height: 16px;
   }
 
   .m-time {
