@@ -3,11 +3,12 @@ import { onMounted, nextTick } from 'vue';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
 import { RouterView } from 'vue-router';
 import { ElMessageBox } from 'element-plus';
-
+import { useUserStore } from '@renderer/stores/user';
+const userStore = useUserStore();
 // 初始化热更新检测
 onMounted(() => {
   // hotReloadDetector.init(20000) // 每20秒检查一次
-
+  userStore.ensureUserInfoLoaded();
   // 在Electron环境中设置更新弹窗监听器
   setupUpdateDialogListener();
 });

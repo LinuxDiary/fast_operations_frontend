@@ -294,12 +294,7 @@ export const appRoutes: AppRouteRecord[] = [
             component: () => import('@/views/logList/index.vue'),
             meta: { title: '日志管理', icon: 'log', componentKey: 'log-manage', description: '查看和分析系统日志' },
           },
-          {
-            path: '/operation',
-            name: 'operation',
-            component: () => import('@/views/operation/index.vue'),
-            meta: { title: '运维服务', icon: 'log', componentKey: 'operation-manage', description: '运维服务与操作入口' },
-          },
+
           {
             path: '/manual',
             name: 'manual',
@@ -345,6 +340,53 @@ export const appRoutes: AppRouteRecord[] = [
   // 404页面路由 - 必须放在最后
   { path: '/:pathMatch(.*)*', redirect: '/404', meta: { hideInMenu: true } },
 ];
+
+/**
+ * 仅按 layout（path:'/'）children 这棵树做 pages 权限裁剪
+ * - pages 里存的是允许访问的 path 数组
+ * - 仅隐藏没有权限的节点；父节点无权限但子节点有权限时，父节点保留（避免子节点丢失）
+ * - 其它非 layout 路由（/login、/shell 等）不参与 pages 权限判断
+ */
+export function buildAuthorizedAppRoutes(pages: string[] | undefined | null): AppRouteRecord[] {
+  const allowed = new Set((pages || []).map(p => String(p)));
+  // 首页永远显示（菜单与默认入口），不受 pages 控制
+  allowed.add('/home');
+  const list = appRoutes as AppRouteRecord[];
+
+  const cloneWith = (r: AppRouteRecord, children?: AppRouteRecord[]): AppRouteRecord => {
+    const next: AppRouteRecord = { ...(r as any) };
+    if (children) next.children = children;
+    else delete (next as any).children;
+    return next;
+  };
+
+  const filterNode = (r: AppRouteRecord): AppRouteRecord | null => {
+    const kids = Array.isArray(r.children) ? (r.children.map(filterNode).filter(Boolean) as AppRouteRecord[]) : [];
+    const keepSelf = allowed.has(String(r.path));
+    if (keepSelf || kids.length) return cloneWith(r, kids.length ? kids : undefined);
+    return null;
+  };
+
+  return list.map(r => {
+    if (r.path !== '/') return r;
+    const roots = Array.isArray(r.children) ? (r.children.map(filterNode).filter(Boolean) as AppRouteRecord[]) : [];
+    return cloneWith(r, roots);
+  });
+}
+
+export function getLayoutRoutePaths(routes: AppRouteRecord[] = appRoutes): string[] {
+  const layout = routes.find(r => r.path === '/');
+  const roots = (layout?.children || []) as AppRouteRecord[];
+  const out: string[] = [];
+  const walk = (nodes: AppRouteRecord[]) => {
+    for (const n of nodes) {
+      if (n?.path) out.push(String(n.path));
+      if (Array.isArray(n.children) && n.children.length) walk(n.children);
+    }
+  };
+  walk(roots);
+  return out;
+}
 
 /**
  * 详情窗口可加载的“非菜单组件”也注册到 routes 里（满足“映射能从 routes 找到”的要求）

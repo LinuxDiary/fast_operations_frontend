@@ -2,7 +2,9 @@ import request from './request';
 import type { Param, Response } from '../types/indexApi';
 export type * from './type';
 export { Statement, resourceSpace } from './internal';
-
+export const userInfo = (): Promise<any> => {
+  return request.get('/admins/info');
+};
 // export const getTemplateList = (data: any): Promise<any> => {
 //   return request.post('/template/list', data);
 // };

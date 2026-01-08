@@ -207,6 +207,9 @@ const handleLogin = async () => {
     // 登录成功后初始化Socket连接
     await socketInitializer.checkTokenAndInitialize();
 
+    // 登录后强制刷新一次用户信息（pages/is_super），确保菜单与权限立刻生效
+    await userStore.getUserInfo();
+
     ElMessage.success('登录成功！');
 
     // 跳转到主页面

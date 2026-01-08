@@ -47,7 +47,8 @@ class SocketManager {
     // 检查token是否存在
     const userStore = useUserStore();
     if (!userStore.token) {
-      throw new Error('No token available for socket connection');
+      
+      // throw new Error('No token available for socket connection');
     }
 
     const defaultOptions = {

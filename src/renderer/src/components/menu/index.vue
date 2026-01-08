@@ -69,7 +69,8 @@ const route = useRoute();
 const menuStore = useMenuStore();
 const windowManagerStore = useWindowManagerStore();
 const activeMenu = ref('');
-const menus = computed(() => menuStore.menus);
+// Pinia setup store 中 menus 本身就是 computed ref，直接使用即可，确保 userInfo/pages 更新后菜单能响应式刷新
+const menus = menuStore.menus;
 const menuRef = ref<HTMLElement>();
 const indicatorRef = ref();
 const indicatorVisible = ref(false);
@@ -97,7 +98,7 @@ const handleOpenMenuInNewWindow = async (data: any) => {
  * 根据当前路由更新活跃菜单项
  */
 const updateActiveMenu = () => {
-  const currentPath = route.path;
+  const currentPath = route.path === '/' ? '/home' : route.path;
   // 如果是 API 详情页面，设置为对应的菜单项
   if (currentPath.startsWith('/api/')) {
     activeMenu.value = currentPath;

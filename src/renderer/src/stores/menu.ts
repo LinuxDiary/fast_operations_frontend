@@ -2,7 +2,8 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 
 import type { AppRouteRecord } from '@/router/appRoutes';
-import { appRoutes } from '@/router/appRoutes';
+import { appRoutes, buildAuthorizedAppRoutes } from '@/router/appRoutes';
+import { useUserStore } from '@/stores/user';
 
 export interface MenuItem {
   path: string;
@@ -74,8 +75,10 @@ const buildMenusFromRoutes = (routes: AppRouteRecord[]): MenuItem[] => {
 };
 
 export const useMenuStore = defineStore('menu', () => {
-  // 未来可在此接入权限：先裁剪 appRoutes，再生成 menus
-  const menus = computed<MenuItem[]>(() => buildMenusFromRoutes(appRoutes));
+  const userStore = useUserStore();
+
+  // 按 pages 权限裁剪 layout children，再生成 menus
+  const menus = computed<MenuItem[]>(() => buildMenusFromRoutes(buildAuthorizedAppRoutes(userStore.pages)));
 
   // 预留：可用路由 path 列表（未来权限/快捷入口时复用）
   const routes = ref<string[]>([]);
