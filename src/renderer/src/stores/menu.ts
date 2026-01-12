@@ -77,8 +77,11 @@ const buildMenusFromRoutes = (routes: AppRouteRecord[]): MenuItem[] => {
 export const useMenuStore = defineStore('menu', () => {
   const userStore = useUserStore();
 
-  // 按 pages 权限裁剪 layout children，再生成 menus
-  const menus = computed<MenuItem[]>(() => buildMenusFromRoutes(buildAuthorizedAppRoutes(userStore.pages)));
+  // is_super=true：不做权限判断，直接展示全部菜单；否则按 pages 权限裁剪
+  const menus = computed<MenuItem[]>(() => {
+    if (userStore.is_super) return buildMenusFromRoutes(appRoutes);
+    return buildMenusFromRoutes(buildAuthorizedAppRoutes(userStore.pages));
+  });
 
   // 预留：可用路由 path 列表（未来权限/快捷入口时复用）
   const routes = ref<string[]>([]);

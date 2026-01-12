@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, nextTick } from 'vue';
+import { onMounted } from 'vue';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
 import { RouterView } from 'vue-router';
 import { ElMessageBox } from 'element-plus';
@@ -15,9 +15,9 @@ onMounted(() => {
 
 // 设置更新弹窗监听器
 const setupUpdateDialogListener = () => {
-  if (window.electronAPI && window.electronAPI.onUpdateReadyDialog) {
+  if ((window as any).electronAPI && (window as any).electronAPI.onUpdateReadyDialog) {
     console.log('设置更新弹窗监听器');
-    window.electronAPI.onUpdateReadyDialog((event: any, data: { version: string; message: string }) => {
+    (window as any).electronAPI.onUpdateReadyDialog((_event: any, data: { version: string; message: string }) => {
       console.log('收到更新准备就绪通知:', data);
 
       // 确保在下一个事件循环中显示弹窗
@@ -32,11 +32,11 @@ const setupUpdateDialogListener = () => {
           .then(() => {
             // 用户选择立即更新
             console.log('用户选择立即更新');
-            window.electronAPI.toInstall();
+            (window as any).electronAPI.toInstall();
           })
           .catch(() => {
             // 用户选择稍后更新，不做任何处理
-            console.log('用户选择稍后更新，将在应用关闭时自动更新');
+            console.log('用户选择稍后更新');
           });
       }, 100);
     });

@@ -47,6 +47,13 @@ router.beforeEach(async (to, _from, next) => {
       // ignore
     }
   }
+
+  // info.is_super=true：不做路由 pages 权限判断，直接放行
+  if (userStore.is_super) {
+    next();
+    return;
+  }
+
   // 只对 layout children（appRoutes.ts:51-339）做 pages 权限判断
   if (protectedLayoutPaths.has(to.path)) {
     const allowed = new Set((userStore.pages || []).map(p => String(p)));

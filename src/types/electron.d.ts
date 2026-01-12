@@ -136,10 +136,13 @@ interface ElectronAPI {
 
     // 应用更新相关API
     checkForUpdates: () => Promise<{ success: boolean; updateInfo?: unknown }>;
+    downloadUpdate: () => Promise<{ success: boolean; error?: string }>;
     restartApp: () => Promise<void>;
     getVersion: () => Promise<string>;
     checkUpdateStatus: () => Promise<unknown>;
-    toInstall: () => Promise<void>;
+    toInstall: (opts?: { forceRunAfterInstall?: boolean }) => Promise<void>;
+    getAutoUpdateEnabled: () => Promise<{ success: boolean; enabled: boolean; error?: string }>;
+    setAutoUpdateEnabled: (enabled: boolean) => Promise<{ success: boolean; enabled: boolean; error?: string }>;
     onUpdateAvailable: (callback: (event: unknown, info: unknown) => void) => void;
     onUpdateNotAvailable: (callback: (event: unknown, info: unknown) => void) => void;
     onUpdateDownloaded: (callback: (event: unknown, info: unknown) => void) => void;

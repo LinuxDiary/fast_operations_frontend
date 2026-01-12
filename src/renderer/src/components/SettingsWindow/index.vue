@@ -19,7 +19,11 @@
               <p v-if="updateInfo.hasUpdate" class="update-description">{{ updateInfo.description }}</p>
             </div>
 
-            <div class="update-actions" v-if="!isMac">
+            <div class="update-actions">
+              <el-checkbox v-model="autoUpdateEnabled" @change="handleAutoUpdateChange">
+                自动更新（发现新版本将自动下载，关闭应用时自动安装）
+              </el-checkbox>
+
               <el-button @click="checkForUpdates" :loading="checkingUpdate" type="primary"> 检查更新 </el-button>
 
               <el-button
@@ -196,6 +200,7 @@ const updateInfo = reactive({
 const updateStatus = ref<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
 const showRestartButton = ref(false);
 const isMac = window.electronAPI ? window.electronAPI.platform === 'darwin' : false;
+const autoUpdateEnabled = ref(false);
 const installingToast = ref<{ visible: boolean; title: string; message: string }>({
   visible: false,
   title: '安装更新中',
@@ -390,14 +395,15 @@ const downloadUpdate = async () => {
   try {
     // 检测是否在Electron环境
     if ((window as any).electronAPI) {
-      // 直接调用autoUpdater的下载功能
       updateStatus.value = {
         type: 'info',
         message: '正在下载更新文件...',
       };
-
-      // 开始下载更新 - 由于已经在update-available事件中触发了下载，这里不需要再次调用
-      console.log('开始下载更新...');
+      const res = await (window as any).electronAPI.downloadUpdate?.();
+      if (res && res.success === false) {
+        throw new Error(res.error || '下载失败');
+      }
+      console.log('已触发下载更新');
     }
   } catch (error) {
     console.error('下载更新失败:', error);
@@ -407,6 +413,22 @@ const downloadUpdate = async () => {
     };
     ElMessage.error('下载更新失败');
     downloadingUpdate.value = false;
+  }
+};
+
+// 切换自动更新（持久化到主进程）
+const handleAutoUpdateChange = async () => {
+  try {
+    if ((window as any).electronAPI?.setAutoUpdateEnabled) {
+      const res = await (window as any).electronAPI.setAutoUpdateEnabled(autoUpdateEnabled.value);
+      if (res?.success === false) {
+        throw new Error(res.error || '设置失败');
+      }
+      autoUpdateEnabled.value = !!res?.enabled;
+      ElMessage.success(autoUpdateEnabled.value ? '已开启自动更新' : '已关闭自动更新');
+    }
+  } catch (e) {
+    ElMessage.error(`设置自动更新失败: ${(e as Error).message}`);
   }
 };
 
@@ -483,6 +505,17 @@ onMounted(async () => {
   syncFormWithStore();
   // 获取当前版本
   await getCurrentVersion();
+  // 读取自动更新开关（来自主进程）
+  try {
+    if ((window as any).electronAPI?.getAutoUpdateEnabled) {
+      const res = await (window as any).electronAPI.getAutoUpdateEnabled();
+      if (res?.success) {
+        autoUpdateEnabled.value = !!res.enabled;
+      }
+    }
+  } catch (e) {
+    console.warn('读取自动更新开关失败:', e);
+  }
 
   // 监听更新事件
   (window as any).electronAPI.onUpdateAvailable((event: any, info: any) => {
@@ -492,10 +525,12 @@ onMounted(async () => {
     updateInfo.description = info.releaseNotes || '发现新版本';
     updateStatus.value = {
       type: 'success',
-      message: `发现新版本 ${info.version}，正在下载...`,
+      message: autoUpdateEnabled.value
+        ? `发现新版本 ${info.version}，已开启自动更新，正在下载...`
+        : `发现新版本 ${info.version}，请点击“下载更新”`,
     };
-    // 自动开始下载
-    downloadUpdate();
+    // 开启自动更新时，主进程会自动下载，这里仅更新按钮状态展示
+    downloadingUpdate.value = !!autoUpdateEnabled.value;
   });
 
   (window as any).electronAPI.onUpdateNotAvailable(() => {
@@ -524,7 +559,9 @@ onMounted(async () => {
       downloadProgress.value = 100;
       updateStatus.value = {
         type: 'success',
-        message: '更新文件已下载完成！点击"立即重启更新"或关闭应用时将自动更新。',
+        message: autoUpdateEnabled.value
+          ? '更新文件已下载完成！点击“立即更新”可马上安装；或关闭应用时将自动安装更新。'
+          : '更新文件已下载完成！点击“立即更新”安装（关闭应用不会自动更新）。',
       };
       showRestartButton.value = true;
       downloadingUpdate.value = false;

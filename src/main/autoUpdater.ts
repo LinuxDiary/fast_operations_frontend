@@ -7,6 +7,7 @@ import { app, BrowserWindow, ipcMain } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { is } from '@electron-toolkit/utils'
 import { resolveReachableUrl } from './utils/network'
+import { readUpdatePreferences, setAutoUpdateEnabled, type UpdatePreferences } from './updatePreferences'
 
 class AutoUpdaterManager {
   private mainWindow: BrowserWindow | null = null;
@@ -20,8 +21,13 @@ class AutoUpdaterManager {
   private readonly INTERNAL_PRIVATE_TOKEN = 'glpat-N6Jcw3t9er86BsxfQwBN';
   private readonly PUBLIC_PRIVATE_TOKEN = 'glpat-UAzVnsm7bnwrLGhPV-mj';
   private currentFeedBaseUrl: string | null = null;
+  private prefs: UpdatePreferences = { autoUpdateEnabled: false };
 
   constructor() {
+    // 注意：务必在 main/index.ts 统一 userData 路径之后再读取
+    //（避免读取到默认 userData 路径下的配置）
+    this.prefs = readUpdatePreferences();
+
     // 配置 autoUpdater
     this.setupAutoUpdater();
 
@@ -76,8 +82,9 @@ class AutoUpdaterManager {
     // https://team.superbullb.com/api/v4/projects/36/packages/generic/fast_operation_backend/latest/fast_operation_backend-latest.tar.gz?private_token=glpat-abyUA59nVRURTNxi_xcX
     //`https://team.superbullb.com/api/v4/projects/37/packages/generic/fast_operation/latest?private_token=glpat-dXwsKG4BpNHGgDWEg4Bb
     // 配置 autoUpdater 选项
-    autoUpdater.autoDownload = true;
-    autoUpdater.autoInstallOnAppQuit = true; // 应用退出时自动安装
+    // 默认：不自动下载/不自动安装，只有用户主动点击或开启“自动更新”才会下载并在退出时安装
+    autoUpdater.autoDownload = !!this.prefs.autoUpdateEnabled;
+    autoUpdater.autoInstallOnAppQuit = !!this.prefs.autoUpdateEnabled; // 仅开启自动更新时，退出自动安装
     // 默认：仅“静默安装”，不自动拉起（满足：用户正常关闭应用后更新完成不做任何操作）
     // 只有用户点了“立即更新”才 forceRunAfter
     autoUpdater.autoRunAppAfterInstall = false;
@@ -159,9 +166,9 @@ class AutoUpdaterManager {
         releaseDate: info.releaseDate,
       });
 
-      // 设置应用退出时自动安装
-      autoUpdater.autoInstallOnAppQuit = true;
-      console.log('已设置应用退出时自动安装更新');
+      // 是否在退出时自动安装：仅由“自动更新”开关决定
+      autoUpdater.autoInstallOnAppQuit = !!this.prefs.autoUpdateEnabled;
+      console.log('退出时自动安装更新:', autoUpdater.autoInstallOnAppQuit ? '开启' : '关闭');
 
       // 显示更新准备就绪的弹窗提示
       this.showUpdateReadyDialog(info.version);
@@ -207,7 +214,9 @@ class AutoUpdaterManager {
       // 直接发送消息到渲染进程显示弹窗，不使用重试机制
       this.sendToRenderer('show-update-ready-dialog', {
         version: version,
-        message: `最新版本 ${version} 已准备好，将在关闭后自动更新。是否立即更新？`
+        message: this.prefs.autoUpdateEnabled
+          ? `最新版本 ${version} 已下载完成，关闭应用后将自动安装更新。是否立即更新？`
+          : `最新版本 ${version} 已下载完成。是否立即更新？（不更新的话，下次可在设置中点击“立即更新”安装）`
       });
     }, 10000); // 延迟10秒
   }
@@ -225,6 +234,28 @@ class AutoUpdaterManager {
       } catch (error) {
         console.error('检查更新失败:', error);
         return { success: false, error: (error as Error).message };
+      }
+    });
+
+    // 获取/设置“自动更新”开关（持久化到 userData）
+    ipcMain.handle('get-auto-update-enabled', async () => {
+      try {
+        this.prefs = readUpdatePreferences();
+        return { success: true, enabled: !!this.prefs.autoUpdateEnabled };
+      } catch (error) {
+        return { success: false, enabled: false, error: (error as Error).message };
+      }
+    });
+
+    ipcMain.handle('set-auto-update-enabled', async (_event, enabled: boolean) => {
+      try {
+        this.prefs = setAutoUpdateEnabled(!!enabled);
+        // 动态同步到 autoUpdater（影响后续 checkForUpdates 的自动下载、以及退出时是否自动安装）
+        autoUpdater.autoDownload = !!this.prefs.autoUpdateEnabled;
+        autoUpdater.autoInstallOnAppQuit = !!this.prefs.autoUpdateEnabled;
+        return { success: true, enabled: !!this.prefs.autoUpdateEnabled };
+      } catch (error) {
+        return { success: false, enabled: !!this.prefs.autoUpdateEnabled, error: (error as Error).message };
       }
     });
     ipcMain.handle('to-install-update', async (_event, opts?: { forceRunAfterInstall?: boolean }) => {

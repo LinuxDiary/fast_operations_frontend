@@ -242,10 +242,13 @@ interface ElectronAPI {
 
   // 应用更新相关API
   checkForUpdates: () => Promise<UpdateCheckResult>;
+  downloadUpdate: () => Promise<{ success: boolean; error?: string }>;
   saveUpdateFile: (fileData: ArrayBuffer | Uint8Array, fileName: string) => Promise<SaveFileResult>;
   restartApp: () => Promise<void>;
   getVersion: () => Promise<string>;
   installUpdate: () => Promise<UpdateInstallResult>;
+  getAutoUpdateEnabled: () => Promise<{ success: boolean; enabled: boolean; error?: string }>;
+  setAutoUpdateEnabled: (enabled: boolean) => Promise<{ success: boolean; enabled: boolean; error?: string }>;
   setupLocalUpdate: (updateInfo: UpdateInfo) => Promise<UpdateSetupResult>;
   processUpdatePackage: (zipFilePath: string, version: string) => Promise<UpdateProcessResult>;
   getUpdateStatus?: () => Promise<UpdateStatus>;
@@ -256,6 +259,9 @@ interface ElectronAPI {
   onUpdateNotAvailable: (callback: (event: UpdateEvent, info: UpdateInfo) => void) => void;
   onUpdateDownloaded: (callback: (event?: UpdateEvent, info?: UpdateInfo) => void) => void;
   onUpdateError: (callback: (event: UpdateEvent, error: UpdateError) => void) => void;
+  onDownloadProgress: (callback: (event: any, progress: any) => void) => void;
+  onUpdateReadyDialog?: (callback: (event: any, data: { version: string; message: string }) => void) => void;
+  onUpdateInstalling?: (callback: (event: any, data: { message?: string }) => void) => void;
 
   // 初始化窗口相关API
   openInitializationWindow: () => Promise<InitializationWindowResult>;

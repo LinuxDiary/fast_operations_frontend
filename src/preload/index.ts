@@ -52,10 +52,13 @@ try {
 
     // 应用更新相关
     checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
+    downloadUpdate: () => ipcRenderer.invoke('download-update'),
     restartApp: () => ipcRenderer.invoke('restart-app'),
     getVersion: () => ipcRenderer.invoke('get-version'),
     checkUpdateStatus: () => ipcRenderer.invoke('check-update-status'),
     toInstall: (opts?: { forceRunAfterInstall?: boolean }) => ipcRenderer.invoke('to-install-update', opts),
+    getAutoUpdateEnabled: () => ipcRenderer.invoke('get-auto-update-enabled'),
+    setAutoUpdateEnabled: (enabled: boolean) => ipcRenderer.invoke('set-auto-update-enabled', enabled),
     // 监听更新事件
     onUpdateAvailable: callback => ipcRenderer.on('update-available', callback),
     onUpdateNotAvailable: callback => ipcRenderer.on('update-not-available', callback),
