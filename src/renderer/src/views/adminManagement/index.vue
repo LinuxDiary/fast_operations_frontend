@@ -289,7 +289,7 @@ const openSetRole = async (row: AdminInfo) => {
   //     return typeof rid === 'number' ? rid : typeof id === 'number' ? id : NaN;
   //   })
   //   .filter(n => !Number.isNaN(n));
-  selectedRoleId.value = row.role_id;
+  selectedRoleId.value = row.role_id===0?undefined:row.role_id;
   await loadRoleOptions();
   showRoleDialog.value = true;
 };
