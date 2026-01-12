@@ -17,6 +17,10 @@
           <el-option v-for="region in regionList" :key="region.value" :label="region.label" :value="region.value" />
         </el-select>
       </el-form-item>
+      <el-form-item v-if="!isAdd" label="Token" prop="token">
+        <!-- <el-input v-model="form.token" placeholder="请输入Token" /> -->
+        <RandomStringInput v-model:objValue="form.token!" placeholder="请输入Token" />
+      </el-form-item>
       <el-form-item label="节点" prop="nodes">
         <div style="width: 100%">
           <el-button type="primary" @click="handleAddNode">添加节点</el-button>
@@ -64,6 +68,7 @@ import { computed, nextTick, ref } from 'vue';
 import type { Param } from '@renderer/types/indexApi';
 import type { FormInstance, FormRules } from 'element-plus';
 import type { ClusterInfo } from '../composables/useK8sClusterList';
+import RandomStringInput from '@renderer/components/RandomStringInput/index.vue';
 const regionList = ref<{ label: string; value: string }[]>([]);
 
 const visible = ref(false);
@@ -81,6 +86,7 @@ type ClusterFormModel = {
   clusterName: string;
   accountId?: string;
   region?: string;
+  token?: string;
   nodes: NodeForm[];
 };
 
