@@ -12,7 +12,7 @@
         <div class="system-settings">
           <h3>应用更新</h3>
 
-          <div class="update-section">
+          <div class="update-section" v-if="! isMac">
             <div class="update-info">
               <p><strong>当前版本：</strong>{{ currentVersion }}</p>
               <p v-if="updateInfo.hasUpdate"><strong>最新版本：</strong>{{ updateInfo.latestVersion }}</p>

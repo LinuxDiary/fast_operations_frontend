@@ -197,6 +197,11 @@ const formatConnectionTime = (lastChecked: number) => {
 
 // 切换线路
 const handleSwitchRoute = async (id: string) => {
+  // 切换线路前：清空本地持久化中的“用户信息/权限缓存”，避免切换后用旧 pages 直接做权限判断
+  // （保留各线路 token 映射，切换到已有 token 的线路时可免登录）
+  const userStore = useUserStore();
+  userStore.clearUserInfoCache();
+
   // 使用store切换线路
   const targetRoute = routesStore.switchRoute(id);
 
@@ -206,7 +211,7 @@ const handleSwitchRoute = async (id: string) => {
     // 更新全局线路配置
     await updateGlobalRoute(targetRoute);
 
-    useUserStore().useTokenForRoute(targetRoute.id);
+    userStore.useTokenForRoute(targetRoute.id);
     window.location.reload();
   }
 
@@ -365,7 +370,7 @@ const handleClickOutside = (event: MouseEvent) => {
     visible.value = false;
   }
 };
-const timer = ref<number>();
+const timer = ref<ReturnType<typeof setInterval> | null>(null);
 onMounted(() => {
   // 初始化routes store
   routesStore.initRoutes();
@@ -378,7 +383,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside);
-  clearInterval(timer.value);
+  if (timer.value) clearInterval(timer.value);
 });
 </script>
 

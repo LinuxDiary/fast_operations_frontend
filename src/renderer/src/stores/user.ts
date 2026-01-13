@@ -13,17 +13,27 @@ export const useUserStore = defineStore('user', {
     routeAuthArtifacts: {} as Record<string, API.RouteAuthArtifacts>,
   }),
   actions: {
+    /**
+     * 仅清空“用户信息/权限缓存”，保留各线路 token 映射（用于线路切换）
+     * - 目的：切换线路后必须重新拉取 /admins/info，再做权限判断
+     */
+    clearUserInfoCache() {
+      this.username = '';
+      this.pages = [];
+      this.is_super = false;
+      this.userInfoLoaded = false;
+      const self = this as any;
+      self.__userInfoPromise = null;
+    },
     setToken(token: string) {
       this.token = `Bearer ${token}`;
       // token 变化后需要重新拉取用户信息
-      this.userInfoLoaded = false;
-      this.pages = [];
+      this.clearUserInfoCache();
     },
     setTokenForRoute(routeId: string, token: string) {
       this.routeTokens[routeId] = `Bearer ${token}`;
       // token 变更后，下次需要重新拉取用户信息（保留 pages 缓存，等 info 返回后再更新）
-      this.userInfoLoaded = false;
-      this.is_super = false;
+      this.clearUserInfoCache();
     },
     setTokenForActiveRoute(token: string) {
       const activeRouteId = localStorage.getItem('activeRouteId');
@@ -33,14 +43,12 @@ export const useUserStore = defineStore('user', {
       } else {
         this.token = `Bearer ${token}`;
       }
-      this.userInfoLoaded = false;
-      this.is_super = false;
+      this.clearUserInfoCache();
     },
     useTokenForRoute(routeId: string) {
       const t = this.routeTokens[routeId];
       this.token = t ?? '';
-      this.userInfoLoaded = false;
-      this.is_super = false;
+      this.clearUserInfoCache();
     },
     getRouteToken(routeId: string): string | undefined {
       return this.routeTokens[routeId];

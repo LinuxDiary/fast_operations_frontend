@@ -6,6 +6,9 @@
     style="width: 100%"
     clearable
     popper-class="permission-select__popper"
+    collapse-tags
+    collapse-tags-tooltip
+    :max-collapse-tags="3"
   >
     <template #header>
       <div class="permission-select__header">

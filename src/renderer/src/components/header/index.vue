@@ -56,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import DownloadDrawer from '@/components/downloadDrawer/index.vue';
 import RouteManager from '@/components/RouteManager/index.vue';
 import router from '@/router';
@@ -89,7 +89,8 @@ const windowManagerStore = useWindowManagerStore();
 const { logDrawerVisibel } = storeToRefs(logStore);
 const { resetAllGuides } = useGuide();
 const userStore = useUserStore();
-const userName = userStore.getUsername();
+// 注意：切换线路后 username/pages 会异步刷新，必须用 computed 保持响应式
+const userName = computed(() => userStore.username || '');
 
 const handleDocumentClick = () => {
   // logDrawerVisibel.value = true;
