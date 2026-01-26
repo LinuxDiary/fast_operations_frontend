@@ -1,18 +1,12 @@
 <template>
-  <el-dialog
-    v-model="visible"
-    title="设置"
-    width="600px"
-    :close-on-click-modal="false"
-    :close-on-press-escape="true"
-    class="settings-dialog"
-  >
+  <el-dialog v-model="visible" title="设置" width="600px" :close-on-click-modal="false" :close-on-press-escape="true"
+    class="settings-dialog">
     <el-tabs v-model="activeTab" class="settings-tabs">
       <el-tab-pane label="系统" name="system">
         <div class="system-settings">
           <h3>应用更新</h3>
 
-          <div class="update-section" v-if="! isMac">
+          <div class="update-section" v-if="!isMac">
             <div class="update-info">
               <p><strong>当前版本：</strong>{{ currentVersion }}</p>
               <p v-if="updateInfo.hasUpdate"><strong>最新版本：</strong>{{ updateInfo.latestVersion }}</p>
@@ -23,15 +17,12 @@
               <el-checkbox v-model="autoUpdateEnabled" @change="handleAutoUpdateChange">
                 自动更新（发现新版本将自动下载，关闭应用时自动安装）
               </el-checkbox>
-
+            </div>
+            <div class="update-actions">
               <el-button @click="checkForUpdates" :loading="checkingUpdate" type="primary"> 检查更新 </el-button>
 
-              <el-button
-                v-if="updateInfo.hasUpdate"
-                @click="downloadUpdate"
-                :loading="downloadingUpdate"
-                type="success"
-              >
+              <el-button v-if="updateInfo.hasUpdate" @click="downloadUpdate" :loading="downloadingUpdate"
+                type="success">
                 下载更新
               </el-button>
 
@@ -82,23 +73,13 @@
             </el-form-item>
 
             <el-form-item label="密码">
-              <el-input
-                v-model="proxyForm.password"
-                type="password"
-                placeholder="可选"
-                show-password
-                style="width: 200px"
-              />
+              <el-input v-model="proxyForm.password" type="password" placeholder="可选" show-password
+                style="width: 200px" />
             </el-form-item>
 
             <el-form-item label="绕过代理">
-              <el-input
-                v-model="proxyForm.bypass"
-                type="textarea"
-                :rows="3"
-                placeholder="不使用代理的地址，每行一个，例如：&#10;localhost&#10;127.0.0.1&#10;*.local"
-                style="width: 400px"
-              />
+              <el-input v-model="proxyForm.bypass" type="textarea" :rows="3"
+                placeholder="不使用代理的地址，每行一个，例如：&#10;localhost&#10;127.0.0.1&#10;*.local" style="width: 400px" />
             </el-form-item>
           </el-form>
 
@@ -140,7 +121,9 @@
   <div v-if="installingToast.visible" class="update-install-toast">
     <div class="card">
       <div class="row">
-        <el-icon class="spin"><Loading /></el-icon>
+        <el-icon class="spin">
+          <Loading />
+        </el-icon>
         <div class="title">{{ installingToast.title }}</div>
       </div>
       <div class="desc">{{ installingToast.message }}</div>
@@ -805,6 +788,7 @@ onMounted(async () => {
   0% {
     transform: rotate(0deg);
   }
+
   100% {
     transform: rotate(360deg);
   }

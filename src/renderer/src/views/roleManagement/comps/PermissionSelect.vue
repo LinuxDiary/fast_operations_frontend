@@ -12,6 +12,14 @@
   >
     <template #header>
       <div class="permission-select__header">
+        <el-checkbox
+          class="permission-select__checkall"
+          :model-value="checkAll"
+          :indeterminate="indeterminate"
+          @change="toggleCheckAll"
+        >
+          全选
+        </el-checkbox>
         <el-input
           v-model="inputText"
           placeholder="搜索权限（名称/键/组）"
@@ -70,6 +78,26 @@ const filteredOptions = computed<UI.Option[]>(() => {
     return label.includes(k) || valueStr.includes(k);
   });
 });
+
+const selectableValues = computed<number[]>(() => {
+  return filteredOptions.value
+    .filter(opt => !opt.disabled)
+    .map(opt => Number(opt.value))
+    .filter(v => Number.isFinite(v));
+});
+
+const selectedSet = computed(() => new Set((internalValue.value ?? []).map(v => Number(v))));
+
+const checkedCount = computed(() => selectableValues.value.filter(v => selectedSet.value.has(v)).length);
+
+const checkAll = computed(() => selectableValues.value.length > 0 && checkedCount.value === selectableValues.value.length);
+
+const indeterminate = computed(() => checkedCount.value > 0 && checkedCount.value < selectableValues.value.length);
+
+const toggleCheckAll = (val: boolean | string | number) => {
+  const on = Boolean(val);
+  internalValue.value = on ? [...selectableValues.value] : [];
+};
 </script>
 
 <style scoped lang="scss">
@@ -79,6 +107,10 @@ const filteredOptions = computed<UI.Option[]>(() => {
   padding: 8px;
   border-bottom: 1px solid var(--el-border-color-light);
   background: var(--el-bg-color);
+}
+.permission-select__checkall {
+  margin-right: 10px;
+  flex-shrink: 0;
 }
 .permission-select__popper {
   min-width: 300px;
