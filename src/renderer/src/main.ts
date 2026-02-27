@@ -73,45 +73,58 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 }
 app.use(pinia);
 app.use(router).use(ElementPlus).use(VXETable).use(VxeUIAll).use(createTerminal());
-
-const fastFormTypes: ReadonlyArray<ExternalOption> = [
-  { type: 'selectAwsAccount', label: 'AWS账户选择器', component:() => import('@/components/selectAwsAccount/index.vue') },
-  { type: 'selectCFAccount', label: 'Cloudflare账户选择器', component:() => import('@/components/selectCFAccount/index.vue') },
-  { type: 'selectHost', label: '服务器选择器', component:() => import('@/components/selectHost/index.vue') },
-  { type: 'selectCloudHost', label: '云服务器选择器', component:() => import('@/components/selectCloudHost/index.vue') },
-  { type: 'selectCfDomain', label: 'Cloudflare域名选择器', component:() => import('@/components/selectCfDomain/index.vue') },
-  {
-    type: 'selectCloudBuilder',
-    label: '云构建器选择器',
-    component: () => import('@/components/selectCloudBuilder/index.vue'),
-  },
-  {
-    type: 'onOrOff',
-    label: '自定义开关选择器',
-    component: () => import('@/components/switchOnOrOff/index.vue'),
-  },
-  {
-    type: 'cloudflareSSLMode',
-    label: 'Cloudflare SSL模式选择器',
-    component: () => import('@/components/customRadio/index.vue'),
-  },
-  {
-    type: 'selectScript',
-    label: '脚本选择器',
-    component: () => import('@/components/selectScript/index.vue'),
-  },
-  {
-    type: 'selectHostTemplate',
-    label: '开机模板选择器',
-    component: () => import('@/components/selectHostTemplate/index.vue'),
-  },
-  {
-    type:"randomString",
-    label: '随机字符串选择器',
-    component: () => import('@/components/RandomStringInput/index.vue'),
-  }
-];
-app.provide('fastFormOptions', fastFormTypes);
+import { Register } from 'fast-form'
+Register.setExternalOptions([
+  { type: 'selectAwsAccount', label: 'AWS账户选择器', component:() => import('@/components/selectAwsAccount/index.vue'), default: '' },
+  { type: 'selectCFAccount', label: 'Cloudflare账户选择器', component:() => import('@/components/selectCFAccount/index.vue'), default: '' },
+  { type: 'selectHost', label: '服务器选择器', component:() => import('@/components/selectHost/index.vue'), default: [] },
+  { type: 'selectCloudHost', label: '云服务器选择器', component:() => import('@/components/selectCloudHost/index.vue'), default: [] },
+  { type: 'selectCfDomain', label: 'Cloudflare域名选择器', component:() => import('@/components/selectCfDomain/index.vue'), default: '' },
+  { type: 'selectCloudBuilder', label: '云构建器选择器', component:() => import('@/components/selectCloudBuilder/index.vue'), default: '' },
+  { type: 'onOrOff', label: '自定义开关选择器', component:() => import('@/components/switchOnOrOff/index.vue'), default: '' },
+  { type: 'cloudflareSSLMode', label: 'Cloudflare SSL模式选择器', component:() => import('@/components/customRadio/index.vue'), default: '' },
+  { type: 'selectScript', label: '脚本选择器', component:() => import('@/components/selectScript/index.vue'), default: '' },
+  { type: 'selectHostTemplate', label: '开机模板选择器', component:() => import('@/components/selectHostTemplate/index.vue'), default: '' },
+  { type: 'randomString', label: '随机字符串选择器', component:() => import('@/components/RandomStringInput/index.vue'), default: '' },
+])
+// const fastFormTypes: ReadonlyArray<ExternalOption> = [
+//   { type: 'selectAwsAccount', label: 'AWS账户选择器', component:() => import('@/components/selectAwsAccount/index.vue') },
+//   { type: 'selectCFAccount', label: 'Cloudflare账户选择器', component:() => import('@/components/selectCFAccount/index.vue') },
+//   { type: 'selectHost', label: '服务器选择器', component:() => import('@/components/selectHost/index.vue') },
+//   { type: 'selectCloudHost', label: '云服务器选择器', component:() => import('@/components/selectCloudHost/index.vue') },
+//   { type: 'selectCfDomain', label: 'Cloudflare域名选择器', component:() => import('@/components/selectCfDomain/index.vue') },
+//   {
+//     type: 'selectCloudBuilder',
+//     label: '云构建器选择器',
+//     component: () => import('@/components/selectCloudBuilder/index.vue'),
+//   },
+//   {
+//     type: 'onOrOff',
+//     label: '自定义开关选择器',
+//     component: () => import('@/components/switchOnOrOff/index.vue'),
+//   },
+//   {
+//     type: 'cloudflareSSLMode',
+//     label: 'Cloudflare SSL模式选择器',
+//     component: () => import('@/components/customRadio/index.vue'),
+//   },
+//   {
+//     type: 'selectScript',
+//     label: '脚本选择器',
+//     component: () => import('@/components/selectScript/index.vue'),
+//   },
+//   {
+//     type: 'selectHostTemplate',
+//     label: '开机模板选择器',
+//     component: () => import('@/components/selectHostTemplate/index.vue'),
+//   },
+//   {
+//     type:"randomString",
+//     label: '随机字符串选择器',
+//     component: () => import('@/components/RandomStringInput/index.vue'),
+//   }
+// ];
+// app.provide('fastFormOptions', fastFormTypes);
 // app.use(FastFormPlugin, { types: fastFormTypes });
 
 // 初始化路由配置
