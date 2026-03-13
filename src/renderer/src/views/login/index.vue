@@ -318,7 +318,11 @@ checkRememberedUser();
   align-items: center;
   justify-content: center;
 }
-
+@media (max-width: 1200px) {
+  .login-lottie {
+    display: none;
+  }
+}
 .login-wrapper {
   position: relative;
   z-index: 10;
