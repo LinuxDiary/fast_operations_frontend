@@ -34,6 +34,7 @@ export namespace Param {
     role_description?: string;
     param_security_level?: 'CRITICAL' | 'SENSITIVE' | 'NORMAL'; //最大参数安全等级
     permission_ids?: number[]; //角色拥有的权限ID列表
+    pages?: string[]; //角色可访问的菜单页面路径列表
   }
   export interface UpdateRoleParam extends CreateRoleParam {
     role_id: number;
@@ -115,6 +116,7 @@ export interface RoleEditData {
   role_description?: string;
   param_security_level?: 'CRITICAL' | 'SENSITIVE' | 'NORMAL';
   permission_ids?: number[];
+  pages?: string[];
 }
 export interface RoleDetail {
   role_id: number;
@@ -122,6 +124,7 @@ export interface RoleDetail {
   role_description?: string | null;
   param_security_level: 'CRITICAL' | 'SENSITIVE' | 'NORMAL';
   role_permissions: number[] | { permission_id: number }[];
+  pages?: string[];
 }
 export interface AuditLogItem {
   create_time: string;
