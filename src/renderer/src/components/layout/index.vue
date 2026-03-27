@@ -17,6 +17,12 @@
         <div class="sidebar-toggle">
           <el-button type="text" @click="toggleSidebar" class="toggle-btn" :icon="isCollapsed ? Expand : Fold">
           </el-button>
+          <el-popover placement="bottom-start" :width="280" trigger="click" popper-class="favorite-popover">
+            <template #reference>
+              <el-button type="text" class="toggle-btn favorite-toggle-btn" :icon="StarFilled" title="收藏夹" />
+            </template>
+            <FavoritePanel />
+          </el-popover>
         </div>
         <Header />
       </el-header>
@@ -33,10 +39,11 @@
 <script setup lang="ts">
 import { watch, onMounted, onUnmounted, computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { Expand, Fold } from '@element-plus/icons-vue';
+import { Expand, Fold, StarFilled } from '@element-plus/icons-vue';
 import CustomMenu from '@/components/menu/index.vue';
 import Header from '@/components/header/index.vue';
 import LogDrawer from '@/components/logDrawer/index.vue';
+import FavoritePanel from '@/components/FavoritePanel/index.vue';
 import { useGuide } from '@/composables/useGuide';
 import router from '@/router';
 import { useUserStore } from '@/stores/user';
@@ -470,6 +477,15 @@ watch(
 
       :deep(.el-icon) {
         margin-right: 4px;
+      }
+    }
+
+    .favorite-toggle-btn {
+      color: #f5a623;
+
+      &:hover {
+        color: #e6951a;
+        background-color: #fdf6ec;
       }
     }
   }

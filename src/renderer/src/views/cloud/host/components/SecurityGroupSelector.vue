@@ -174,6 +174,7 @@ interface Props {
   placeholder?: string;
   disabled?: boolean;
   region?: string;
+  vpc_id?: string;
 }
 
 interface Emits {
@@ -186,6 +187,7 @@ const props = withDefaults(defineProps<Props>(), {
   placeholder: '请选择策略安全组',
   disabled: false,
   region: '',
+  vpc_id: '',
 });
 
 const emit = defineEmits<Emits>();
@@ -239,6 +241,7 @@ const getSecurityGroupsList = async (reset = false) => {
       page: pagination.value.page,
       pageSize: pagination.value.size,
       active: true,
+      ...(props.vpc_id ? { vpc_id: props.vpc_id } : {}),
     };
 
     // 如果有搜索关键词，添加到请求参数中
@@ -308,6 +311,13 @@ watch(
     if (props.region) {
       getSecurityGroupsList(true);
     }
+  }
+);
+
+watch(
+  () => props.vpc_id,
+  () => {
+    getSecurityGroupsList(true);
   }
 );
 // 组件挂载时获取数据

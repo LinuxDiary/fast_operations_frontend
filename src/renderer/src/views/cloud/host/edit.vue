@@ -14,6 +14,8 @@ import { windowCommunication } from '@renderer/utils/windowCommunication';
 import AddView from '@/views/internalNetworkManagement/add.vue';
 import { convertRegionsToOptions, reorderOptionsByRecent, addRecentRegion } from '@renderer/utils/aws-regions';
 import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
+import VpcSelector from '@/components/VpcSelector/index.vue';
+import type { Response } from '@/types/internal';
 
 onMounted(() => {
   // getAwsAccountListDate();
@@ -200,8 +202,12 @@ const handleTemplateChange = async (val: any) => {
 const addRef = ref();
 const subnetSelectorRef = ref();
 // 创建子网
-const handleCreateSubnet = (row: any) => {
-  addRef.value.open({ aws_account_id: row });
+const handleCreateSubnet = () => {
+  addRef.value.open({
+    aws_account_id: serverData.value.account_id,
+    region: serverData.value.region,
+    vpcid: serverData.value.vpc_id,
+  });
 };
 // 创建子网回调
 const getCloseCallBack = () => {
@@ -211,9 +217,20 @@ const getCloseCallBack = () => {
 const handleRegionChange = (val: any) => {
   if (val) {
     addRecentRegion(String(val));
+    serverData.value.vpc_id = '';
     serverData.value.subnet_id = '';
     serverData.value.security_group_ids = [];
     serverData.value.key_id = '';
+  }
+};
+
+const handleVpcChange = (item: Response.vpsRes | null) => {
+  serverData.value.subnet_id = '';
+  serverData.value.security_group_ids = [];
+  if (item) {
+    serverData.value.vpc_cidr = item.cidr_block;
+  } else {
+    serverData.value.vpc_cidr = '';
   }
 };
 const handleAccountChange = (val: any) => {
@@ -403,24 +420,42 @@ defineExpose({
     </el-col>
 
     <el-col :span="12" v-if="serverData.region">
-      <div class="form-warp">
-        <span class="form-title">策略安全组</span>
-        <el-form-item label="策略安全组：">
-          <SecurityGroupSelector
-            v-model="serverData.security_group_ids"
-            :aws_account_id="serverData.account_id"
-            :region="serverData.region"
-          />
-        </el-form-item>
-      </div>
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <div class="form-warp">
+            <span class="form-title required">VPC</span>
+            <el-form-item label="VPC：">
+              <VpcSelector
+                v-model="serverData.vpc_id"
+                :aws_account_id="serverData.account_id"
+                :region="serverData.region"
+                @change="handleVpcChange"
+              />
+            </el-form-item>
+          </div>
+        </el-col>
+        <el-col :span="12">
+          <div class="form-warp" v-if="serverData.vpc_id">
+            <span class="form-title">策略安全组</span>
+            <el-form-item label="策略安全组：">
+              <SecurityGroupSelector
+                v-model="serverData.security_group_ids"
+                :aws_account_id="serverData.account_id"
+                :region="serverData.region"
+                :vpc_id="serverData.vpc_id"
+              />
+            </el-form-item>
+          </div>
+        </el-col>
+      </el-row>
     </el-col>
-    <el-col :span="12" v-if="serverData.region">
+    <el-col :span="12" v-if="serverData.vpc_id">
       <div class="form-warp">
         <span class="form-title required"
           >子网<el-button
             type="primary"
             style="margin-left: 20px; padding: 10px; height: 16px"
-            @click="handleCreateSubnet(serverData.account_id)"
+            @click="handleCreateSubnet"
             >新建子网</el-button
           ></span
         >
@@ -430,6 +465,7 @@ defineExpose({
             v-model="serverData.subnet_id"
             :aws_account_id="serverData.account_id"
             :region="serverData.region"
+            :vpc_id="serverData.vpc_id"
           />
         </el-form-item>
       </div>

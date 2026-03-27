@@ -7,6 +7,8 @@ export namespace Param {
     region?: string;
     name?: string;
     tags?: string[];
+    vpc_id?: string;
+    keyword?: string;
   }
   interface createVpcRequest {
     cidr_block: string;
@@ -154,6 +156,7 @@ export namespace Response {
   interface vpsRes {
     cidr_block: string;
     id: string;
+    vpc_name?: string;
   }
   interface Subnet {
     State: string;

@@ -187,11 +187,17 @@ const getList = async () => {
       delete params[key];
     }
   });
-  await getkeyList(params).then(res => {
-    listData.value = res.list;
-    total.value = res.total;
-  });
-  tableLoading.value = false;
+  try {
+    
+    await getkeyList(params).then(res => {
+      listData.value = res.list;
+      total.value = res.total;
+    });
+  } catch (error) {
+    
+  }finally {
+    tableLoading.value = false;
+  }
 };
 // 处理账号选择变化
 const handleAccountChange = (selectedAccount: any) => {

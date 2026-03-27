@@ -36,7 +36,21 @@
       <img style="width: 18px; height: 18px; margin-right: 10px" :src="getImageUrl(item)" alt="" />
       <template #title>
         <div class="menu-item-content">
-          <div class="menu-title">{{ item.meta?.title }}</div>
+          <div class="menu-title-row">
+            <span class="menu-title">{{ item.meta?.title }}</span>
+            <el-icon
+              class="favorite-icon"
+              :class="{
+                'favorite-icon--visible': hoveredMenuPath === item.path || favoritesStore.isFavorite(item.path),
+                'favorite-icon--active': favoritesStore.isFavorite(item.path),
+              }"
+              @click.stop="handleToggleFavorite"
+              :title="favoritesStore.isFavorite(item.path) ? '取消收藏' : '收藏'"
+            >
+              <StarFilled v-if="favoritesStore.isFavorite(item.path)" />
+              <Star v-else />
+            </el-icon>
+          </div>
           <div v-if="item.meta?.description" class="menu-description">{{ item.meta.description }}</div>
         </div>
       </template>
@@ -48,8 +62,11 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { componentMap } from '@/utils/pageMapping';
+import { Star, StarFilled } from '@element-plus/icons-vue';
+import { useFavoritesStore } from '@/stores/favorites';
 
 const router = useRouter();
+const favoritesStore = useFavoritesStore();
 
 /**
  * 计算是否应该保持hover样式
@@ -139,6 +156,18 @@ const handleLink = (item: MenuItem) => {
 };
 
 /**
+ * 切换当前菜单项的收藏状态
+ */
+const handleToggleFavorite = () => {
+  favoritesStore.toggleFavorite({
+    path: props.item.path,
+    title: props.item.meta?.title || props.item.path,
+    icon: props.item.meta?.icon,
+    componentKey: componentMap[props.item.path],
+  });
+};
+
+/**
  * 处理鼠标进入菜单项事件
  * @param event 鼠标事件
  */
@@ -223,6 +252,12 @@ const getComponentName = (path: string): string => {
   transition: all 0.1s ease;
   position: relative;
 
+  :deep(.el-menu-item__content) {
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+
   &:hover {
     background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.2) 100%);
     padding-left: 33px !important;
@@ -242,11 +277,23 @@ const getComponentName = (path: string): string => {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    flex: 1;
+    min-width: 0;
+
+    .menu-title-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+    }
 
     .menu-title {
       font-size: 16px;
       font-weight: 500;
       line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .menu-description {
@@ -290,5 +337,29 @@ const getComponentName = (path: string): string => {
 /* 菜单项悬停弹跳动画 */
 .menu-item-hover {
   // transition: all 0.2s ease;
+}
+
+/* 收藏图标 */
+.favorite-icon {
+  opacity: 0;
+  font-size: 14px;
+  color: #bfcbd9;
+  transition: opacity 0.15s, color 0.15s;
+  flex-shrink: 0;
+  padding: 2px;
+  border-radius: 4px;
+
+  &--visible {
+    opacity: 1;
+  }
+
+  &--active {
+    color: #f5a623;
+  }
+
+  &:hover {
+    color: #f5a623;
+    background: rgba(255, 255, 255, 0.1);
+  }
 }
 </style>

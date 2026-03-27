@@ -111,6 +111,7 @@ interface Props {
   placeholder?: string;
   disabled?: boolean;
   region?: string;
+  vpc_id?: string;
 }
 
 interface Emits {
@@ -123,6 +124,7 @@ const props = withDefaults(defineProps<Props>(), {
   placeholder: '请选择子网',
   disabled: false,
   region: '',
+  vpc_id: '',
 });
 
 const emit = defineEmits<Emits>();
@@ -168,6 +170,15 @@ watch(
   }
 );
 
+watch(
+  () => props.vpc_id,
+  () => {
+    if (props.aws_account_id) {
+      getSubnetsList(true);
+    }
+  }
+);
+
 /**
  * 获取子网列表
  */
@@ -188,6 +199,7 @@ const getSubnetsList = async (reset = false) => {
       page_size: pagination.value.size,
       active: true,
       region: props.region,
+      ...(props.vpc_id ? { vpc_id: props.vpc_id } : {}),
     };
 
     // 如果有搜索关键词，添加到请求参数中

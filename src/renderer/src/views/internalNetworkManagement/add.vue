@@ -151,19 +151,38 @@ const serverData = ref<SubnetData>({
 });
 const closeCallBack = () => {
   serverData.value.name = '';
+  serverData.value.region = '';
   serverData.value.vpcid = '';
   serverData.value.cidr_block = '';
   serverData.value.availability_zone = '';
   serverData.value.tags = [];
   ipCount.value = 0;
+  currentIp.value = '';
+  vpcList.value = [];
+  subnetList.value = [];
+  availableList.value = [];
+  regionList.value = [];
 };
 
 const currentAwsId = ref();
 // 开启弹框方法
-const open = async (row: { aws_account_id: string }) => {
+const open = async (row: { aws_account_id: string; region?: string; vpcid?: string }) => {
   drawer.value = true;
   currentAwsId.value = row.aws_account_id;
-  getRegionList();
+  await getRegionList();
+
+  if (row.region) {
+    serverData.value.region = row.region;
+    // 区域已知，立即加载 VPC 列表和可用区
+    getVpcList();
+    getAvailableList();
+  }
+
+  if (row.vpcid) {
+    serverData.value.vpcid = row.vpcid;
+    // VPC 已知，加载子网推荐（需等 vpcList 加载后获取 cidr）
+    // 通过 watch 或在 getVpcList 完成后更新 currentIp
+  }
 };
 const regionList = ref<{ label: string; value: string }[]>([]);
 const getRegionList = async () => {
@@ -245,6 +264,11 @@ const getVpcList = async () => {
     vpcLoading.value = true;
     const res = await internalNetwork.getVpcList(currentAwsId.value, serverData.value.region);
     vpcList.value = res;
+    // 如果已有预填 vpcid，自动同步 cidr 块用于子网推荐
+    if (serverData.value.vpcid) {
+      const found = vpcList.value.find(v => v.id === serverData.value.vpcid);
+      if (found) currentIp.value = found.cidr_block;
+    }
   } catch (error) {
     console.error('获取VPC列表失败:', error);
     ElMessage.error('获取VPC列表失败');

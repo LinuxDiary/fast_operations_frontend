@@ -56,5 +56,6 @@ export interface SubnetQueryParams {
   page?: number;
   page_size?: number;
   region?: string;
-  // keyword?: string;
+  vpc_id?: string;
+  keyword?: string;
 }

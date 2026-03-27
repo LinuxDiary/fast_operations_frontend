@@ -255,34 +255,46 @@ const clearAllLogData = () => {
 };
 
 /**
- * 监听当前日志数据变化，自动滚动到最新内容
+ * 防抖写入终端——在外部创建唯一实例，避免每次触发都产生独立计时器
+ * 同时用 pendingTimer 管理 clear→write 之间的 20ms 间隙，
+ * 确保新的防抖触发能取消上一次尚未执行的 write，防止 xterm.js 追加写入导致重复内容
+ */
+let stdoutWriteTimer: ReturnType<typeof setTimeout> | null = null;
+let stderrWriteTimer: ReturnType<typeof setTimeout> | null = null;
+
+const debouncedWriteStdout = useDebounceFn((stdout: string) => {
+  if (stdoutWriteTimer !== null) {
+    clearTimeout(stdoutWriteTimer);
+    stdoutWriteTimer = null;
+  }
+  terminal?.clear();
+  stdoutWriteTimer = setTimeout(() => {
+    if (stdout) terminal?.write(stdout);
+    stdoutWriteTimer = null;
+  }, 20);
+}, 120);
+
+const debouncedWriteStderr = useDebounceFn((stderr: string) => {
+  if (stderrWriteTimer !== null) {
+    clearTimeout(stderrWriteTimer);
+    stderrWriteTimer = null;
+  }
+  stderrTerminal?.clear();
+  stderrWriteTimer = setTimeout(() => {
+    if (stderr) stderrTerminal?.write(stderr);
+    stderrWriteTimer = null;
+  }, 20);
+}, 120);
+
+/**
+ * 监听当前日志数据变化，自动写入终端
  */
 watch(
   () => getCurrentLog(),
-  async (newLog, oldLog) => {
+  (newLog, oldLog) => {
     if (newLog && oldLog && newLog.log_id === currentLogId.value) {
-      // 检查 stdout 是否有新内容
-      // if (!terminal || !stderrTerminal) {
-      //   await initTerminal();
-      // }
-
-      // if (newLog.stdout !== oldLog.stdout) {
-      useDebounceFn(() => {
-        terminal?.clear();
-        setTimeout(() => {
-          terminal?.write(newLog.stdout);
-        }, 20);
-      }, 120)();
-      // }
-      // 检查 stderr 是否有新内容
-      // if (newLog.stderr !== oldLog.stderr) {
-      useDebounceFn(() => {
-        stderrTerminal?.clear();
-        setTimeout(() => {
-          stderrTerminal?.write(newLog.stderr);
-        }, 20);
-      }, 120)();
-      // }
+      debouncedWriteStdout(newLog.stdout || '');
+      debouncedWriteStderr(newLog.stderr || '');
     }
   },
   { deep: true }
