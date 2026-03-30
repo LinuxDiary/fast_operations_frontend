@@ -177,8 +177,14 @@ const getProjectDetail = async (id: number) => {
     // artifact: res.artifact ? res.artifact : [{ artifact_path: '', scp_remote_path: '' }],
   };
   fieldGroupRef.value?.initFieldGroups(res.params);
-  console.log('[工作流加载] workflow_definition 节点数:', res.workflow_definition?.nodes?.length, '节点类型:', res.workflow_definition?.nodes?.map((n: any) => n.type));
-  workflowDefinition.value = res.workflow_definition || createDefaultWorkflowDefinition();
+  // 优先使用 workflow_definition（富化版），回退到 workflow_definitions（原始列）
+  const wfFromApi = res.workflow_definition || res.workflow_definitions;
+  const hasValidWf = wfFromApi && Array.isArray((wfFromApi as any).nodes) && (wfFromApi as any).nodes.length > 0;
+  console.log('[工作流加载] workflow_definition 节点数:', res.workflow_definition?.nodes?.length,
+    '| workflow_definitions 节点数:', (res.workflow_definitions as any)?.nodes?.length,
+    '| 最终使用节点数:', hasValidWf ? (wfFromApi as any).nodes.length : '(默认)',
+    '| 节点类型:', hasValidWf ? (wfFromApi as any).nodes.map((n: any) => n.type) : '(默认)');
+  workflowDefinition.value = hasValidWf ? wfFromApi : createDefaultWorkflowDefinition();
 
   // const premissionRes =await project.permission({ project_id: id });
   // console.log(premissionRes)
