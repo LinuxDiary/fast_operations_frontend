@@ -1,3 +1,5 @@
+import type { ProjectWorkflowDefinition, WorkflowRuntimeSnapshot } from './project-workflow';
+
 export namespace Param {
   interface getProjectListRequest {
     name?: string;
@@ -52,6 +54,7 @@ export namespace Param {
     cloud_hosts?: number[];
     form_str?: string;
     script_groups?: ScriptGroup[];
+    workflow_definition?: ProjectWorkflowDefinition;
     description?: string;
     tags?: string[];
     resource_mapping?: ResourceMapping[];
@@ -59,6 +62,12 @@ export namespace Param {
   interface updateProjectRequest extends Omit<createProjectRequest, 'name'> {
     id: string;
     name?: string;
+  }
+  interface runProjectRequest {
+    id: string | number;
+    script_uuid?: string;
+    group_uuid?: string;
+    node_id?: string;
   }
   interface getServerListRequest {
     tags?: string[];
@@ -905,6 +914,8 @@ export namespace Param {
     }>;
     total: number;
   }
+
+  interface workflowRunStatusResp extends WorkflowRuntimeSnapshot {}
 
   interface LoginResponse {
     token: string;

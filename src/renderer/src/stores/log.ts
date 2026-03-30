@@ -4,6 +4,7 @@ import { socketManager } from '@/utils/socketManager';
 import { logDatabase } from '@/utils/logDatabase';
 import { applyTimeoutIfNeeded, checkAndUpdateTimeoutForAll } from '@/utils/logTimeout';
 import { useWindowManagerStore } from './windowManager';
+import type { WorkflowRuntimeSnapshot } from '@/types/project-workflow';
 
 // 滚动事件类型
 type ScrollCallback = (logId: string) => void;
@@ -62,6 +63,7 @@ export const useLogStore = defineStore('log', () => {
   const logDrawerVisibel = ref(false);
   const currentLogId = ref<string>('');
   const logs = reactive<Map<string, LogData>>(new Map());
+  const workflowStates = reactive<Map<string, WorkflowRuntimeSnapshot>>(new Map());
   const logIds = ref<string[]>([]);
   const isSocketInitialized = ref(false);
   let timeoutCheckTimer: ReturnType<typeof setInterval> | null = null;
@@ -82,6 +84,7 @@ export const useLogStore = defineStore('log', () => {
     // 先移除可能存在的旧监听器
     socketManager.off(NAMESPACE, 'logs', `${HANDLER_ID}_logs`);
     socketManager.off(NAMESPACE, 'complete', `${HANDLER_ID}_complete`);
+    socketManager.off(NAMESPACE, 'workflow-state', `${HANDLER_ID}_workflow_state`);
 
     // 注册日志数据监听器
     socketManager.on(
@@ -101,6 +104,15 @@ export const useLogStore = defineStore('log', () => {
         completeLog(data.log_id, data.time, data.result_status || '');
       },
       `${HANDLER_ID}_complete`
+    );
+
+    socketManager.on(
+      NAMESPACE,
+      'workflow-state',
+      (data: WorkflowRuntimeSnapshot) => {
+        workflowStates.set(data.runId, data);
+      },
+      `${HANDLER_ID}_workflow_state`
     );
 
     isSocketInitialized.value = true;
@@ -318,6 +330,8 @@ export const useLogStore = defineStore('log', () => {
     return logs.get(logId);
   };
 
+  const getWorkflowState = (runId: string) => workflowStates.get(runId);
+
   /**
    * 切换当前查看的日志
    * @param logId 日志ID
@@ -485,6 +499,7 @@ export const useLogStore = defineStore('log', () => {
     logDrawerVisibel,
     currentLogId,
     logs,
+    workflowStates,
     logIds,
 
     // 方法
@@ -494,6 +509,7 @@ export const useLogStore = defineStore('log', () => {
     completeLog,
     getCurrentLog,
     getLogById,
+    getWorkflowState,
     switchToLog,
     removeLog,
 

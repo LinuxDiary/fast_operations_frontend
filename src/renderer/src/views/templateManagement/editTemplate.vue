@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick, useTemplateRef, computed } from 'vue';
+import { ref, onMounted, onUnmounted, nextTick, useTemplateRef, computed, watch } from 'vue';
 import { getCloudFuncs, project, template, script } from '@/api';
 import type { Param } from '@/types/indexApi';
 
 import ScriptDetail from '@/views/templateManagement/components/scriptDetail/index.vue';
 import GroupList from '@/views/templateManagement/components/groupList/index.vue';
+// ProjectWorkflowEditorPanel 已被新的 WorkflowCanvasLF 布局替代，保留以备运行时模板模式参考
 import selectHost from '@/components/selectHost/index.vue';
 import selectCloudHost from '@/components/selectCloudHost/index.vue';
 import selectUserList from '@/components/selectUserList/index.vue';
@@ -26,6 +27,11 @@ import DataEditor from '@/components/DataEditor/index.vue';
 import { CaretBottom, CaretRight } from '@element-plus/icons-vue';
 import scriptItem from '@/views/templateManagement/components/scriptItem.vue';
 import { Handle } from 'fast-form';
+import {
+  createDefaultWorkflowDefinition,
+  ProjectWorkflowNodeType,
+  type ProjectWorkflowDefinition,
+} from '@/types/project-workflow';
 
 // 兼容外部窗口/容器通过 attrs 透传的参数，避免 “Extraneous non-props attributes ... at <EditTemplate>” 警告
 const props = withDefaults(
@@ -171,6 +177,8 @@ const getProjectDetail = async (id: number) => {
     // artifact: res.artifact ? res.artifact : [{ artifact_path: '', scp_remote_path: '' }],
   };
   fieldGroupRef.value?.initFieldGroups(res.params);
+  console.log('[工作流加载] workflow_definition 节点数:', res.workflow_definition?.nodes?.length, '节点类型:', res.workflow_definition?.nodes?.map((n: any) => n.type));
+  workflowDefinition.value = res.workflow_definition || createDefaultWorkflowDefinition();
 
   // const premissionRes =await project.permission({ project_id: id });
   // console.log(premissionRes)
@@ -327,7 +335,8 @@ const initData = () => {
 // 确定设置模板
 const handleConfirm = async () => {
   // groupList.value[currentGroupIndex.value] = scriptList.value
-  const script_groups = groupList.value.map((item: any, index: number) => {
+  const sourceGroups = isProject.value ? buildScriptGroupsFromWorkflow() : groupList.value;
+  const script_groups = sourceGroups.map((item: any, index: number) => {
     item.hosts = item.hosts?.filter((host: any) => formData.value.hosts.findIndex((i: any) => i === host) > -1) ?? [];
     item.cloudHosts =
       item.cloudHosts?.filter((host: any) => formData.value.cloudHosts.findIndex((i: any) => i === host) > -1) ?? [];
@@ -372,9 +381,11 @@ const handleConfirm = async () => {
     cloud_hosts: formData.value.cloudHosts,
     params: fieldGroupRef.value?.getBackendFormat(),
     script_groups,
+    workflow_definition: isProject.value
+      ? (canvasRef.value?.getWorkflowData() ?? workflowDefinition.value)
+      : undefined,
   };
-  // console.log(params)
-  // return
+  console.log('[工作流保存] workflow_definition 节点数:', (params as any).workflow_definition?.nodes?.length, '节点类型:', (params as any).workflow_definition?.nodes?.map((n: any) => n.type));
   try {
     await formRef.value.validate();
     if (isProject.value) {
@@ -464,8 +475,11 @@ const handleConfirm = async () => {
     }
     // await setClientTemplate(formData.value);
     emit('callback');
-  } catch (err) {
-    console.log(err);
+  } catch (err: any) {
+    console.error('[保存失败]', err);
+    if (err?.message) {
+      ElMessage.error('保存失败：' + err.message);
+    }
   }
 };
 const handleCancel = () => {
@@ -525,6 +539,48 @@ const currentGroupIndex = ref(-1);
 
 const selectedIndex = ref(-1);
 const fieldGroups = ref<any>({ config: {} });
+const workflowDefinition = ref<ProjectWorkflowDefinition>(createDefaultWorkflowDefinition());
+
+const buildScriptGroupsFromWorkflow = () => {
+  return (workflowDefinition.value?.nodes || [])
+    .filter(node => node.type === ProjectWorkflowNodeType.TASK_GROUP)
+    .map((node, index) => {
+      const data = node.data as any;
+      return {
+        name: data.name || `工作流节点${index + 1}`,
+        _uuid: node.id,
+        index,
+        hosts: [],
+        cloudHosts: [],
+        scripts: (data.scripts || []).map((script: any, scriptIndex: number) => ({
+          _uuid: script._uuid,
+          script_id: script.script_id,
+          parameters: script.parameters || script.params || {},
+          params: script.params || script.parameters || {},
+          form_str: script.form_str || script.script_entity?.form_str,
+          script_type: script.script_type || script.script_entity?.script_type,
+          description: script.description || script.script_entity?.description,
+          tags: script.tags || script.script_entity?.tags,
+          script_name: script.script_name || script.script_entity?.name,
+          remark: script.remark,
+          name: script.name,
+          hosts: script.hosts || [],
+          cloudHosts: script.cloud_hosts || [],
+          run_env: script.hosts?.length === 0 && script.cloud_hosts?.length === 0 ? 1 : 2,
+          index: scriptIndex,
+        })),
+      };
+    });
+};
+
+watch(
+  workflowDefinition,
+  () => {
+    if (!isProject.value) return;
+    groupList.value = buildScriptGroupsFromWorkflow();
+  },
+  { deep: true },
+);
 
 const handleScriptChange = (index: number, value: any) => {
   scriptList.value[index].form_str = value.form_str;
@@ -599,8 +655,11 @@ const editScript = (index: number) => {
 // });
 
 import selectResource from '@/components/selectResource/index.vue';
-
 import ResourceConfig from './components/resourceConfig/index.vue';
+import WorkflowCanvasLF from '@/components/projectWorkflow/WorkflowCanvasLF.vue';
+import WorkflowNodePalette from '@/components/projectWorkflow/WorkflowNodePalette.vue';
+import WorkflowNodeEditor from '@/components/projectWorkflow/WorkflowNodeEditor.vue';
+import { Setting } from '@element-plus/icons-vue';
 import { useRoute } from 'vue-router';
 import { windowCommunication } from '@renderer/utils/windowCommunication';
 import type { ResourceConfigItem } from '@/types/typeTeam/resource-config';
@@ -610,6 +669,41 @@ import { ElMessage } from 'element-plus';
 const selectedResourceId = ref<Array<string | number>>([]);
 const selectedResources = ref<ResourceConfigItem[]>([]);
 const selectResourceRef = ref<{ syncSelectedTags: (nodes: SelectResourceTagNode[]) => void }>();
+
+// ── 项目工作流画布新状态 ─────────────────────────────────────────────────
+const canvasRef = ref<InstanceType<typeof WorkflowCanvasLF> | null>(null);
+const nodeDrawerVisible = ref(false);
+const selectedNodeForDrawer = ref<any>(null);
+const selectedEdgeForDrawer = ref<any>(null);
+
+const handleNodeSelect = (node: any) => {
+  selectedNodeForDrawer.value = node;
+  selectedEdgeForDrawer.value = null;
+  nodeDrawerVisible.value = true;
+};
+const handleEdgeSelect = (_edge: any) => {
+  // 连线点击不弹抽屉
+};
+const handleDeselect = () => {
+  // 点空白时不关闭抽屉，让用户可以继续编辑
+};
+const handleWorkflowUpdate = (newDef: ProjectWorkflowDefinition) => {
+  workflowDefinition.value = newDef;
+  // 同步更新画布中选中节点的显示文本
+  if (selectedNodeForDrawer.value) {
+    const updated = newDef.nodes.find(n => n.id === selectedNodeForDrawer.value?.id);
+    if (updated) {
+      selectedNodeForDrawer.value = updated;
+      canvasRef.value?.updateNodeData(updated.id, (updated.data as any));
+    }
+  }
+};
+const handleAddNodeFromPalette = (type: any) => {
+  canvasRef.value?.addNode(type);
+};
+const handleDragStartFromPalette = (type: any) => {
+  canvasRef.value?.startDrag(type);
+};
 
 const unresolvedDialogVisible = ref(false);
 const unresolvedDisplayItems = ref<ReadonlyArray<UnresolvedDisplayItem>>([]);
@@ -1200,6 +1294,141 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
 };
 </script>
 <template>
+  <!-- ══ 项目模式：流程图为主的新布局 ══ -->
+  <template v-if="isProject">
+    <div class="project-workflow-page" v-loading="loading">
+      <!-- 顶部配置栏 -->
+      <div class="wf-config-bar">
+        <el-form
+          :model="formData"
+          ref="formRef"
+          :rules="rulesDataRules"
+          class="wf-name-form"
+          @submit.prevent
+        >
+          <el-form-item prop="name" style="margin: 0; flex: 1; min-width: 200px; max-width: 320px;">
+            <el-input
+              v-model="formData.name"
+              placeholder="请输入项目名称"
+              clearable
+              size="default"
+            />
+          </el-form-item>
+        </el-form>
+
+        <!-- 项目配置气泡 -->
+        <el-popover
+          trigger="click"
+          placement="bottom-start"
+          :width="760"
+          popper-class="wf-config-popover"
+        >
+          <template #reference>
+            <el-button plain>
+              <el-icon style="margin-right: 4px"><Setting /></el-icon>项目配置
+            </el-button>
+          </template>
+          <div class="wf-config-popover-body">
+            <el-scrollbar max-height="520px">
+              <el-form :model="formData" label-width="90px" style="padding: 4px 8px;">
+                <el-row :gutter="16">
+                  <el-col :span="12">
+                    <el-form-item label="标签">
+                      <TagSelector v-model="formData.tags" style="width: 100%" type="template" />
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="12">
+                    <el-form-item label="描述">
+                      <el-input v-model="formData.description" placeholder="请输入描述" />
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="12">
+                    <el-form-item label="服务器">
+                      <selectHost v-model="formData.hosts" placeholder="请选择服务器" style="width: 100%" />
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="12">
+                    <el-form-item label="云主机">
+                      <selectCloudHost v-model="formData.cloudHosts" placeholder="请选择云主机" style="width: 100%" />
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="24">
+                    <el-form-item label="资源配置">
+                      <ResourceConfig
+                        v-model="selectedResources"
+                        :host-ids="formData.hosts || []"
+                        :cloud-host-ids="formData.cloudHosts || []"
+                        @change="handleResourceConfigChange"
+                      />
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="24" v-if="selectedResources.length > 0">
+                    <el-form-item label="选择资源">
+                      <selectResource
+                        ref="selectResourceRef"
+                        style="width: 100%"
+                        multiple
+                        v-model="selectedResources"
+                        placeholder="请选择资源文件夹"
+                        :onlyDirectory="true"
+                        rootPath="/"
+                      />
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="24">
+                    <el-form-item label="自定义字段">
+                      <fieldGruop ref="FieldGroupRef" v-model="fieldGroups" />
+                    </el-form-item>
+                  </el-col>
+                </el-row>
+              </el-form>
+            </el-scrollbar>
+          </div>
+        </el-popover>
+
+        <div class="wf-config-bar__spacer" />
+
+        <el-button @click="handleCancel">关闭</el-button>
+        <el-button type="primary" @click="handleConfirm">保存</el-button>
+      </div>
+
+      <!-- 画布主区域：左侧节点面板 + 中间 LogicFlow 画布 -->
+      <div class="wf-main-area">
+        <WorkflowNodePalette
+          @add-node="handleAddNodeFromPalette"
+          @drag-start="handleDragStartFromPalette"
+        />
+        <WorkflowCanvasLF
+          ref="canvasRef"
+          v-model="workflowDefinition"
+          @select-node="handleNodeSelect"
+          @select-edge="handleEdgeSelect"
+          @deselect="handleDeselect"
+        />
+      </div>
+    </div>
+
+    <!-- 节点配置抽屉（右侧） -->
+    <el-drawer
+      v-model="nodeDrawerVisible"
+      :title="selectedNodeForDrawer ? '节点配置' : '连线配置'"
+      direction="rtl"
+      size="680px"
+      :close-on-click-modal="true"
+      destroy-on-close
+    >
+      <WorkflowNodeEditor
+        :workflow="workflowDefinition"
+        :selected-node="selectedNodeForDrawer"
+        :selected-edge="selectedEdgeForDrawer"
+        :field-groups="fieldGroups.config"
+        @update:workflow="handleWorkflowUpdate"
+      />
+    </el-drawer>
+  </template>
+
+  <!-- ══ 模板模式：保留原有布局 ══ -->
+  <template v-else>
   <el-row class="row-box" v-loading="loading">
     <el-col :span="12" class="tmp-drawer-left">
       <div class="templat-left-top">
@@ -1212,14 +1441,9 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
         >
           <div style="margin-bottom: 20px">
             <el-row :gutter="20">
-              <el-col :span="12" v-if="!isProject">
+              <el-col :span="12">
                 <el-form-item label="模板名称" prop="name" class="template-name-field">
                   <el-input v-model="formData.name" placeholder="请输入模板名称" style="width: 100%" clearable />
-                </el-form-item>
-              </el-col>
-              <el-col :span="12" v-if="isProject">
-                <el-form-item label="项目名称" prop="name" class="template-name-field">
-                  <el-input v-model="formData.name" placeholder="请输入项目名称" style="width: 100%" clearable />
                 </el-form-item>
               </el-col>
               <!-- <el-col :span="12" v-if="isProject">
@@ -1348,6 +1572,7 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
     <el-button @click="handleCancel">关闭</el-button>
     <el-button type="primary" @click="handleConfirm">保存</el-button>
   </span>
+  </template><!-- 模板模式结束 -->
   <el-dialog v-model="confirmDialogVisible" title="确认修改内容" width="70%" align-center>
     <el-scrollbar max-height="75vh">
       <el-row :gutter="24" style="width: 98%; margin: 0 auto">
@@ -1732,6 +1957,54 @@ const handleResourceConfigChange = (resources: ReadonlyArray<ResourceConfigItem>
 <style lang="scss">
 .row-box {
   height: calc(100% - 60px);
+}
+
+/* ── 项目工作流新布局 ── */
+.project-workflow-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #f0f2f5;
+  overflow: hidden;
+}
+
+.wf-config-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #fff;
+  border-bottom: 1px solid #e4e7ed;
+  flex-shrink: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+
+  .el-form-item {
+    margin-bottom: 0 !important;
+  }
+}
+
+.wf-name-form {
+  display: flex;
+  align-items: center;
+}
+
+.wf-config-bar__spacer {
+  flex: 1;
+}
+
+.wf-main-area {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.wf-config-popover-body {
+  padding: 0;
+}
+
+.wf-config-popover {
+  padding: 0 !important;
 }
 .dialog-footer {
   display: flex;

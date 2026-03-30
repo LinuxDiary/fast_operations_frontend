@@ -22,9 +22,13 @@
     "build:all": "npm run build && electron-builder -mwl  --publish=never"
   },
   "dependencies": {
+    "@antv/x6": "^3.1.7",
+    "@antv/x6-vue-shape": "^3.0.2",
     "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0",
     "@guolao/vue-monaco-editor": "^1.5.5",
+    "@logicflow/core": "2.1.11",
+    "@logicflow/extension": "2.1.15",
     "@tato30/vue-pdf": "^1.11.3",
     "adm-zip": "^0.5.16",
     "animate.css": "^4.1.1",

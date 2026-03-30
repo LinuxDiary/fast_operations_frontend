@@ -74,7 +74,7 @@ export const importProject = (formData: FormData): Promise<any> => {
 //   return request.post(`/project/files/delete/${data.id}`, data);
 // };
 
-export const runProject = (data: { id: string | number; script_uuid?: string; group_uuid?: string }): Promise<any> => {
+export const runProject = (data: Param.runProjectRequest): Promise<any> => {
   return request.post(`/project/run/${data.id}`, data);
 };
 
@@ -974,6 +974,9 @@ export const workflows = {
   // 搜索工作流运行记录
   searchRuns: (data: Param.workflowsSearchRunsReq): Promise<Param.workflowsSearchRunsResp> => {
     return request.post('/workflows/runs/search', data);
+  },
+  getRun: (runId: string): Promise<Param.workflowRunStatusResp> => {
+    return request.get(`/workflows/runs/${runId}`);
   },
 };
 export const k8s = {

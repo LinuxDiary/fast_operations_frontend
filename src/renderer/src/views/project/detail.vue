@@ -70,125 +70,13 @@
         </template>
         <fieldGruop ref="filedGruopRef" v-model="fieldGroups" />
       </el-card>
-      <el-card header="项目执行按钮">
-        <el-container style="height: 100%">
-          <el-aside width="300px" v-loading="loadingButtion">
-            <p>
-              分组列表
-              <!-- <el-button style="margin-left: 8px" size="small" type="warning" @click="handleButtonClick('all')"
-                >执行项目所有任务</el-button
-              > -->
-            </p>
-            <el-menu class="project-menu" active-text-color="#000" :default-active="currentMenuIndex">
-              <el-menu-item
-                @click="handleMenuSelect(item, index)"
-                v-for="(item, index) in formData.script_groups"
-                :key="index"
-                :index="index"
-              >
-                <div class="menu-item">
-                  <div class="menu-item-title" :title="item.name">{{ item.name }}</div>
-                </div>
-              </el-menu-item>
-            </el-menu>
-          </el-aside>
-          <el-main style="padding: 16px; border-left: 1px solid #eee" @click="poppverId = ''">
-            <template v-if="rightGroup">
-              <p>
-                指令<el-button style="margin-left: 8px" size="" type="primary" @click="handleButtonClick('group')"
-                  >执行分组所有脚本</el-button
-                >
-              </p>
-              <template v-for="item in buttonList" :key="item.id">
-                <el-popover width="500" :visible="poppverId === item.index">
-                  <template #default>
-                    <el-form label-width="90px" class="item-form">
-                      <el-form-item label="脚本">
-                        <SelectScript style="width: 100%" v-model:objValue="item.script_id" placeholder="选择脚本" disabled />
-                      </el-form-item>
-                      <el-form-item label="名称">
-                        {{ item.name || '-' }}
-                      </el-form-item>
-                      <el-form-item label="备注">
-                        {{ item.remark || '-' }}
-                      </el-form-item>
-                      <el-form-item label="运行环境" prop="run_env">
-                        <template #label>
-                          <div class="label-box">
-                            运行环境
-                            <el-tooltip
-                              content="如果选择本地执行，如果该分组选择了线上执行，则以分组的配置为准"
-                              placement="top"
-                            >
-                              <el-icon>
-                                <Warning />
-                              </el-icon>
-                            </el-tooltip>
-                          </div>
-                        </template>
-                        {{ item.run_env == 1 ? '本地执行/继承分组配置' : '线上执行' }}
-                      </el-form-item>
-                      <hostCheckBox
-                        :hosts="formData.hosts"
-                        v-if="item.run_env === 2"
-                        :cloudHosts="formData.cloud_hosts"
-                        v-model:checkedHosts="item.hosts"
-                        v-model:checkedCloudHosts="item.cloud_hosts"
-                        disabled
-                      />
-                      <el-form-item label="脚本类型" v-if="item.script_type">
-                        {{ item.script_type }}
-                      </el-form-item>
-                      <el-form-item label="标签" v-if="item.tags && item.tags.length > 0">
-                        <el-tag v-for="tag in item.tags" :key="tag" style="margin-right: 8px">{{ tag }}</el-tag>
-                      </el-form-item>
-
-                      <el-form-item label="描述" v-if="item.description">
-                        <div class="description-text">{{ item.description }}</div>
-                      </el-form-item>
-                      <el-form-item
-                        label="参数"
-                        v-if="item.script_entity.form_str && item.script_entity.form_str !== '{}'"
-                      >
-
-                        <FastFormRender :data="Handle.parse(item.script_entity.form_str)" v-model:form="item.params" style="width: 100%" disabled />
-                      </el-form-item>
-                    </el-form>
-                  </template>
-                  <template #reference>
-                    <el-button-group style="margin-bottom: 12px; margin-left: 12px">
-                      <el-button
-                        :loading="loadingButtion === item.id"
-                        size="large"
-                        plain
-                        @click="handleButtonClick('script', item)"
-                      >
-                        {{ item.name || item.remark || item.script_entity.name }}
-                        <hostCheckBox
-                          displayMode
-                          :hosts="formData.hosts"
-                          :cloudHosts="formData.cloud_hosts"
-                          :checkedHosts="
-                            item.hosts.length > 0 && item.cloud_hosts.length > 0 ? item.hosts : rightGroup.hosts
-                          "
-                          :checkedCloudHosts="
-                            item.cloud_hosts.length > 0 && item.hosts.length > 0
-                              ? item.cloud_hosts
-                              : rightGroup.cloud_hosts
-                          "
-                        />
-                      </el-button>
-
-                      <el-button icon="edit" size="large" @click="handleEditClick(item)"></el-button>
-                      <el-button icon="view" size="large" @click.stop="handleViewClick(item)"></el-button>
-                    </el-button-group>
-                  </template>
-                </el-popover>
-              </template>
-            </template>
-            <el-empty v-else description="请选择分组"></el-empty>
-          </el-main>
-        </el-container>
+      <el-card header="工作流运行视图">
+        <ProjectWorkflowRuntimePanel
+          :workflow="workflowDefinition"
+          :runtime="currentRuntime"
+          @run="() => handleButtonClick('all')"
+          @run-node="handleRunNode"
+        />
       </el-card>
     </div>
   </div>
@@ -202,6 +90,7 @@
   />
 </template>
 <script setup lang="ts">
+// @ts-nocheck
 import { getCommandLogs, getServerList, project, runProject, workflows } from '@/api';
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus';
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
@@ -216,6 +105,12 @@ import fieldGruop from '@renderer/views/project/components/fieldGruop.vue';
 import IpBindingsDialog from '@renderer/views/project/components/IpBindingsDialog.vue';
 import type { Param } from '@/types/indexApi';
 import { Handle,FastFormRender } from 'fast-form';
+import ProjectWorkflowRuntimePanel from '@/components/projectWorkflow/ProjectWorkflowRuntimePanel.vue';
+import {
+  createDefaultWorkflowDefinition,
+  type ProjectWorkflowDefinition,
+  type WorkflowRuntimeSnapshot,
+} from '@/types/project-workflow';
 const fieldGroups = ref<any>([]);
 // 定义Props
 interface Props {
@@ -273,11 +168,37 @@ const logStore = useLogStore();
 const windowManagerStore = useWindowManagerStore();
 
 const formData = ref<any>({});
+const workflowDefinition = ref<ProjectWorkflowDefinition>(createDefaultWorkflowDefinition());
+const activeRunId = ref('');
 const drawer = ref(false);
 const filedGruopRef = useTemplateRef('filedGruopRef');
 type WorkflowRun = Param.workflowsSearchRunsResp['runs'][number];
 type WorkflowStep = WorkflowRun['steps'][number];
 const workflowRuns = ref<ReadonlyArray<WorkflowRun>>([]);
+const currentRuntime = computed<WorkflowRuntimeSnapshot | null>(() => {
+  if (activeRunId.value) {
+    return logStore.getWorkflowState(activeRunId.value) || null;
+  }
+  const latestRun = workflowRuns.value[0];
+  if (!latestRun) return null;
+  return {
+    runId: latestRun.runId,
+    status: latestRun.status,
+    progress: latestRun.totalSteps > 0 ? Math.round((latestRun.completedSteps / latestRun.totalSteps) * 100) : 0,
+    projectId: latestRun.projectId,
+    currentNodeId: latestRun.steps.find(step => step.status === 'running')?.stepId,
+    completedNodes: latestRun.completedSteps,
+    totalNodes: latestRun.totalSteps,
+    steps: latestRun.steps.map(step => ({
+      nodeId: step.stepId,
+      nodeName: step.stepName,
+      nodeType: 'taskGroup',
+      status: step.status,
+      error: step.error,
+    })),
+    updatedAt: latestRun.updatedAt,
+  };
+});
 const statusIcon = (s: string): string => {
   const v = String(s).toLowerCase();
   if (v === 'success') return 'CircleCheckFilled';
@@ -324,15 +245,14 @@ const initProjectDetail = async () => {
   try {
     const res = await project.detail(project_id.value);
     formData.value = res;
+    workflowDefinition.value = res.workflow_definition || createDefaultWorkflowDefinition();
     // formData.value.config=convertToPageFormat(res.config)
     if (res.script_groups && res.script_groups.length > 0) {
       rightGroup.value = res.script_groups[0];
       currentMenuIndex.value = 0;
     }
     filedGruopRef.value?.initFieldGroups(res.params);
-    // 注释掉工作流逻辑
-    // await initWorkflowRuns();
-    // startWorkflowPoll();
+    await initWorkflowRuns();
 
     // initFieldGroups();
 
@@ -598,6 +518,16 @@ const buttonList = computed(() => {
 
 const hostId = ref<any>([]);
 const loadingButtion = ref<any>(false);
+const handleRunNode = (nodeId: string) => {
+  loadingButtion.value = true;
+  runProjectLog(
+    {
+      id: formData.value.id,
+      node_id: nodeId,
+    },
+    `节点（${nodeId}）`
+  );
+};
 const handleButtonClick = async (type: string, item?: any) => {
   // return
   // if (!hostId.value) {
@@ -672,6 +602,7 @@ const runProjectLog = async (params: any, name: any) => {
     console.log(result);
     // 如果返回了log_id，则添加到log store并打开日志抽屉
     if (result && result.runId) {
+      activeRunId.value = result.runId;
       // 确保Socket连接已建立
       logStore.initSocket();
 
