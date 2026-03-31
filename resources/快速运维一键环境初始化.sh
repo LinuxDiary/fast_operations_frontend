@@ -372,24 +372,7 @@ services:
     networks:
       - app-network
 
-  rainbond:
-    image: rainbond/rainbond:v6.3.4-release-k3s
-    container_name: rainbond
-    restart: always
-    privileged: true
-    ports:
-      - "7070:7070"
-      - "80:80"
-      - "443:443"
-      - "6060:6060"
-      - "30000-30010:30000-30010"
-    volumes:
-      - rainbond_data:/opt/rainbond
-    environment:
-      EIP: "${EIP}"
-      UUID: "${UUID}"
-    networks:
-      - app-network
+
 
 networks:
   app-network:
@@ -404,8 +387,7 @@ volumes:
     driver: local
   openobserve_data:
     driver: local
-  rainbond_data:
-    driver: local
+
 EOF
 
     log_info "Docker Compose 配置创建完成"

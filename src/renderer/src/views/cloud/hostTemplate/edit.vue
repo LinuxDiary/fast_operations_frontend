@@ -12,6 +12,8 @@ import SecurityGroupSelector from '@/views/cloud/host/components/SecurityGroupSe
 import SubnetSelector from '@/views/cloud/host/components/SubnetSelector.vue';
 import SelectStartupTask from '@/components/selectStartupTask/index.vue';
 import KeyPairSelector from '@/views/cloud/host/components/KeyPairSelector.vue';
+import VpcSelector from '@/components/VpcSelector/index.vue';
+import type { Response } from '@/types/internal';
 
 onMounted(() => {});
 
@@ -26,7 +28,14 @@ const open = async (row: any) => {
   drawer.value = true;
   serverData.value = row
     ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } }
-    : { max_count: 1, boot_task_id: '', security_group_ids: [], subnet_id: '', image_des: '' };
+    : {
+        max_count: 1,
+        boot_task_id: '',
+        vpc_id: '',
+        security_group_ids: [],
+        subnet_id: '',
+        image_des: '',
+      };
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
   await nextTick();
@@ -50,7 +59,14 @@ const accoundOpen = (row: any) => {
   drawer.value = true;
   serverData.value = row
     ? { ...deepClone(row), ...{ max_count: 1 } }
-    : { max_count: 1, boot_task_id: '', security_group_ids: [], subnet_id: '', image_des: '' };
+    : {
+        max_count: 1,
+        boot_task_id: '',
+        vpc_id: '',
+        security_group_ids: [],
+        subnet_id: '',
+        image_des: '',
+      };
   isEdit.value = false;
   title.value = '修改';
 };
@@ -79,6 +95,10 @@ const validateFormData = () => {
     }
   }
   if (serverData.value.region) {
+    if (!serverData.value.vpc_id) {
+      ElMessage.warning('请选择 VPC');
+      return false;
+    }
     const sg = serverData.value.security_group_ids;
     if (!sg || (Array.isArray(sg) && sg.length === 0)) {
       ElMessage.warning('请选择策略安全组');
@@ -129,6 +149,10 @@ const handleAccountChange = (val: any) => {
     // serverData.value.account_id = val;
     // serverData.value.key_id = null;
     serverData.value.region = '';
+    serverData.value.vpc_id = '';
+    serverData.value.subnet_id = '';
+    serverData.value.security_group_ids = [];
+    serverData.value.key_id = '';
     getRegionList();
     // serverData.value.region = find?.extra_info?.region || '';
   }
@@ -150,9 +174,20 @@ const getRegionList = async () => {
 const regionLoading = ref(false);
 const handleRegionChange = (val: any) => {
   if (val) {
+    serverData.value.vpc_id = '';
     serverData.value.subnet_id = '';
     serverData.value.security_group_ids = [];
     serverData.value.key_id = '';
+  }
+};
+
+const handleVpcChange = (item: Response.vpsRes | null) => {
+  serverData.value.subnet_id = '';
+  serverData.value.security_group_ids = [];
+  if (item) {
+    serverData.value.vpc_cidr = item.cidr_block;
+  } else {
+    serverData.value.vpc_cidr = '';
   }
 };
 const createLoading = ref(false);
@@ -170,6 +205,7 @@ const handleConfirm = async () => {
       subnet_id: serverData.value.subnet_id || null,
       boot_task_id: serverData.value.boot_task_id || null,
       key_id: serverData.value.key_id || null,
+      vpc_id: serverData.value.vpc_id || null,
     };
 
     if (serverData.value.id) {
@@ -264,22 +300,35 @@ defineExpose({
         </el-form-item>
       </div>
       <div class="form-warp" v-if="serverData.region">
+        <span class="form-title required">VPC</span>
+        <el-form-item label="VPC：">
+          <VpcSelector
+            v-model="serverData.vpc_id"
+            :aws_account_id="serverData.account_id"
+            :region="serverData.region"
+            @change="handleVpcChange"
+          />
+        </el-form-item>
+      </div>
+      <div class="form-warp" v-if="serverData.vpc_id">
         <span class="form-title required">策略安全组</span>
         <el-form-item label="策略安全组：">
           <SecurityGroupSelector
             v-model="serverData.security_group_ids"
             :aws_account_id="serverData.account_id"
             :region="serverData.region"
+            :vpc_id="serverData.vpc_id"
           />
         </el-form-item>
       </div>
-      <div class="form-warp" v-if="serverData.region">
+      <div class="form-warp" v-if="serverData.vpc_id">
         <span class="form-title required">子网</span>
         <el-form-item label="子网：">
           <SubnetSelector
             v-model="serverData.subnet_id"
             :aws_account_id="serverData.account_id"
             :region="serverData.region"
+            :vpc_id="serverData.vpc_id"
           />
         </el-form-item>
       </div>
@@ -319,10 +368,6 @@ defineExpose({
 </template>
 
 <style lang="scss" scoped>
-:deep(.el-drawer__body) {
-  // border-top: 1px solid #dedede;
-}
-
 .form-warp {
   margin-bottom: 40px;
 }

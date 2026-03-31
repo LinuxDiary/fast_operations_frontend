@@ -27,6 +27,7 @@
               <el-option v-for="region in regionList" :key="region.value" :label="region.label" :value="region.value" />
             </el-select>
           </el-form-item>
+          
           <el-form-item label="描述">
             <el-input
               style="width: 200px"
@@ -103,6 +104,13 @@
               {{ getRegionDisplayName(row.region) }}
             </template>
           </el-table-column>
+          <el-table-column prop="vpc_id" label="vpc_id" width="200">
+        <template #default="{ row }">
+          <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.vpc_id)" title="点击复制实例ID">
+            {{ row.vpc_id }}
+          </el-tag>
+        </template>
+      </el-table-column>
           <el-table-column prop="tags" label="标签">
             <template #default="{ row }">
               <el-tag style="margin: 5px" v-for="tag in row.tags" :key="tag">{{ tag }}</el-tag>

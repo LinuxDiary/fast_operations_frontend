@@ -178,6 +178,8 @@ const handleTemplateChange = async (val: any) => {
     serverData.value.tags = val.tags;
     serverData.value.region = val.region;
     serverData.value.account_id = val.account_id;
+    serverData.value.vpc_id = val.vpc_id || '';
+    serverData.value.vpc_cidr = val.vpc_cidr || '';
 
     serverData.value.image_des = val.image_des;
     serverData.value.instance_type = val.instance_type;
@@ -495,10 +497,6 @@ defineExpose({
 </template>
 
 <style lang="scss" scoped>
-:deep(.el-drawer__body) {
-  // border-top: 1px solid #dedede;
-}
-
 .form-warp {
   margin-bottom: 40px;
 }
