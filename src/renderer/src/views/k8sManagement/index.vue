@@ -38,7 +38,11 @@
       />
 
       <div class="content">
-        <template v-if="activeTab === 'nodes'">
+        <template v-if="activeTab === 'yaml-editor'">
+          <YamlEditorPanel />
+        </template>
+
+        <template v-else-if="activeTab === 'nodes'">
           <el-empty v-if="!loading && filteredCurrentItems.length === 0" description="暂无数据" :image-size="90" />
           <NodesPanel v-else :items="filteredCurrentItems" @open-raw="openRaw" @delete="deleteNode" />
         </template>
@@ -87,6 +91,7 @@
 import { computed, ref, watch, useTemplateRef } from 'vue';
 import ClusterListPage from './comps/ClusterListPage.vue';
 import K8sToolbar from './comps/K8sToolbar.vue';
+import YamlEditorPanel from './comps/YamlEditorPanel.vue';
 import NodesPanel from './comps/NodesPanel.vue';
 import NamespacePanel from './comps/NamespacePanel.vue';
 import PvPanel from './comps/PvPanel.vue';

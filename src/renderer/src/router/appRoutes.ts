@@ -294,6 +294,12 @@ export const appRoutes: AppRouteRecord[] = [
             component: () => import('@/views/logList/index.vue'),
             meta: { title: '日志管理', icon: 'log', componentKey: 'log-manage', description: '查看和分析系统日志' },
           },
+          {
+            path: '/registryManagement',
+            name: 'registryManagement',
+            component: () => import('@/views/registryManagement/index.vue'),
+            meta: { title: '镜像仓库', icon: 'log', componentKey: 'registry-management', description: '管理 Docker Registry 镜像仓库' },
+          },
 
           {
             path: '/manual',

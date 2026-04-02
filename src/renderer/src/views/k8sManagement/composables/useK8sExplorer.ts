@@ -2,7 +2,7 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { k8s } from '@/api';
 
-export type ResourceTab = 'nodes' | 'namespaces' | 'pvs';
+export type ResourceTab = 'nodes' | 'namespaces' | 'pvs' | 'yaml-editor';
 export type NsResourceTab =
   | 'overview'
   | 'workloads'

@@ -1027,3 +1027,16 @@ export const k8s = {
     return request.delete(`/kubernetes/node/${cluster_id}/${node_name}`);
   },
 };
+
+export const registry = {
+  catalog: (data?: { limit?: number; last?: string }): Promise<any> =>
+    request.post('/registry/catalog', data ?? {}),
+  tags: (data: { repository: string; limit?: number; last?: string }): Promise<any> =>
+    request.post('/registry/tags', data),
+  manifest: (data: { repository: string; reference: string }): Promise<any> =>
+    request.post('/registry/manifest', data),
+  deleteManifest: (data: { repository: string; reference: string }): Promise<any> =>
+    request.delete('/registry/manifest', { data }),
+  deleteTag: (data: { repository: string; tag: string }): Promise<any> =>
+    request.delete('/registry/tag', { data }),
+};

@@ -24,25 +24,26 @@
         </template>
       </el-select>
 
-      <el-radio-group v-model="activeTab" size="small" class="tab-group" @change="$emit('refreshCurrent')">
+      <el-radio-group v-model="activeTab" size="small" class="tab-group" @change="handleTabChange">
         <el-radio-button label="nodes">节点</el-radio-button>
         <el-radio-button label="namespaces">命名空间</el-radio-button>
+        <el-radio-button label="yaml-editor">YAML 编辑器</el-radio-button>
         <!-- <el-radio-button label="pvs">PV</el-radio-button> -->
       </el-radio-group>
 
-      <el-input v-model="keyword" clearable placeholder="搜索 name / namespace / node" style="width: 260px" />
-
-      <el-button type="primary" :loading="loading" @click="$emit('refreshCurrent')">刷新</el-button>
-      <el-button :loading="loadingAll" @click="$emit('refreshAll')">刷新全部</el-button>
-      <el-button type="primary" @click="$emit('addNodes', clusters?.[0])">添加节点</el-button>
-      <el-switch v-model="autoRefresh" inline-prompt active-text="自动刷新" inactive-text="手动" />
-      <el-select v-model="autoRefreshIntervalMs" style="width: 120px" :disabled="!autoRefresh">
-        <el-option label="30s" :value="30_000" />
-        <el-option label="1m" :value="60_000" />
-        <el-option label="5m" :value="300_000" />
-      </el-select>
-
-      <div class="last-updated">上次更新：{{ lastUpdatedText }}</div>
+      <template v-if="activeTab !== 'yaml-editor'">
+        <el-input v-model="keyword" clearable placeholder="搜索 name / namespace / node" style="width: 260px" />
+        <el-button type="primary" :loading="loading" @click="$emit('refreshCurrent')">刷新</el-button>
+        <el-button :loading="loadingAll" @click="$emit('refreshAll')">刷新全部</el-button>
+        <el-button type="primary" @click="$emit('addNodes', clusters?.[0])">添加节点</el-button>
+        <el-switch v-model="autoRefresh" inline-prompt active-text="自动刷新" inactive-text="手动" />
+        <el-select v-model="autoRefreshIntervalMs" style="width: 120px" :disabled="!autoRefresh">
+          <el-option label="30s" :value="30_000" />
+          <el-option label="1m" :value="60_000" />
+          <el-option label="5m" :value="300_000" />
+        </el-select>
+        <div class="last-updated">上次更新：{{ lastUpdatedText }}</div>
+      </template>
     </div>
   </el-card>
 </template>
@@ -70,12 +71,19 @@ const emit = defineEmits<{
   refreshCurrent: [];
   refreshAll: [];
   rememberClusterId: [val: unknown];
-  addNodes: [cluster: ClusterInfo];
+  addNodes: [cluster: ClusterOption | undefined];
 }>();
 
 const emitRemember = (val: unknown) => {
   emit('rememberClusterId', val);
   emit('refreshCurrent');
+};
+
+// YAML 编辑器标签不需要触发集群刷新
+const handleTabChange = (val: string) => {
+  if (val !== 'yaml-editor') {
+    emit('refreshCurrent');
+  }
 };
 </script>
 
