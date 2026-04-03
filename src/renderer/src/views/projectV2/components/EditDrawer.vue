@@ -41,9 +41,31 @@
       <el-divider content-position="left">Git 仓库</el-divider>
 
       <el-form-item label="仓库地址" prop="gitRepo.repository">
-        <el-input
+        <el-select
+          v-if="repoOptions.length > 0"
           v-model="form.gitRepo.repository"
-          placeholder="如：https://gitlab.example.com/group/repo"
+          filterable
+          allow-create
+          default-first-option
+          placeholder="搜索或输入仓库地址"
+          style="width: 100%"
+          :loading="repoLoading"
+          @change="handleRepositoryChange(form.gitRepo.repository)"
+        >
+          <el-option
+            v-for="repo in repoOptions"
+            :key="repo.value"
+            :label="repo.label"
+            :value="repo.value"
+          >
+            <span style="font-size: 13px">{{ repo.label }}</span>
+            <span style="font-size: 11px; color: #999; margin-left: 6px">{{ repo.value }}</span>
+          </el-option>
+        </el-select>
+        <el-input
+          v-else
+          v-model="form.gitRepo.repository"
+          placeholder="如：https://gitlab.example.com/group/repo（授权后可从下拉选择）"
           clearable
           @change="handleRepositoryChange"
         />
@@ -155,6 +177,8 @@ const oauthLoading = ref(false);
 const branchLoading = ref(false);
 const accessToken = ref('');
 const branches = ref<string[]>([]);
+const repoOptions = ref<{ label: string; value: string }[]>([]);
+const repoLoading = ref(false);
 
 // token 在 localStorage 中的 key，按 GitLab base URL 区分
 const TOKEN_STORAGE_KEY = 'projectV2.gitlabToken';
@@ -228,6 +252,7 @@ const loadCachedToken = () => {
   const token = saved.data as Partial<OAuthStoredToken>;
   if (token?.access_token && token.expires_at && Date.now() < token.expires_at - 5000) {
     accessToken.value = token.access_token;
+    fetchRepos();
     fetchBranches();
   }
 };
@@ -253,6 +278,7 @@ const handleAuthorize = () => {
 
   if (match && valid) {
     accessToken.value = match.access_token;
+    fetchRepos();
     fetchBranches();
     return;
   }
@@ -272,6 +298,7 @@ const handleAuthorize = () => {
       .then((data: OAuthTokenResponse) => {
         storeToken(base, clientId, data);
         accessToken.value = data.access_token;
+        fetchRepos();
         fetchBranches();
       })
       // refresh_token 失效时回退到完整授权流程
@@ -330,6 +357,7 @@ const handleDeepLink = (payload: DeepLinkPayload) => {
     .then((data: OAuthTokenResponse) => {
       storeToken(base, clientId, data);
       accessToken.value = data.access_token;
+      fetchRepos();
       fetchBranches();
       ElMessage.success('GitLab 授权成功');
     })
@@ -359,7 +387,33 @@ const storeToken = (base: string, clientId: string, data: OAuthTokenResponse) =>
 const handleClearToken = () => {
   accessToken.value = '';
   branches.value = [];
+  repoOptions.value = [];
   form.gitRepo.branch = '';
+};
+
+// 授权成功后从 GitLab 拉取当前用户有权限的仓库列表
+const fetchRepos = async () => {
+  const base = (form.gitlabUrl || '').trim().replace(/\/+$/, '');
+  if (!base || !accessToken.value) return;
+  repoLoading.value = true;
+  try {
+    const url = `${base}/api/v4/projects?membership=true&simple=true&order_by=last_activity_at&per_page=100`;
+    const data = await gitlabGetJsonWithFallback<{ name_with_namespace: string; http_url_to_repo: string }[]>(
+      url,
+      accessToken.value,
+      {},
+    );
+    repoOptions.value = data.map(p => ({
+      label: p.name_with_namespace,
+      value: p.http_url_to_repo,
+    }));
+    // 若当前仓库地址已在列表中，保持选中；否则不覆盖用户已填内容
+  } catch {
+    // 拉取失败时静默降级，保留手动输入模式
+    repoOptions.value = [];
+  } finally {
+    repoLoading.value = false;
+  }
 };
 
 // 拉取分支列表
@@ -437,6 +491,7 @@ const open = (row?: any) => {
   Object.assign(form, defaultForm());
   accessToken.value = '';
   branches.value = [];
+  repoOptions.value = [];
 
   if (row) {
     isEdit.value = true;

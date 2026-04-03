@@ -229,25 +229,31 @@ const editorOptions = computed(() => ({
 function parseConfigContent(content: string): ParsedParam[] {
   const lines = content.split('\n');
   const params: ParsedParam[] = [];
-  let currentSection = '';
+  // # --- xxx --- 显式分组标题（优先级最高）
+  let sectionHeader = '';
+  // YAML 父级 key（如 OpenObserve:），作为次级分组来源
+  let yamlParent = '';
   let pendingAnnotation: { formStr: string; securityLevel: 'NORMAL' | 'SENSITIVE'; description: string } | null = null;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const trimmed = line.trim();
 
+    // 显式分组 # --- xxx ---，重置 yamlParent
     const sectionMatch = trimmed.match(/^#\s*---\s*(.+?)\s*---/);
     if (sectionMatch) {
-      currentSection = sectionMatch[1].trim();
+      sectionHeader = sectionMatch[1].trim();
+      yamlParent = '';
       pendingAnnotation = null;
       continue;
     }
 
+    // 注解行
     const annotMatch = trimmed.match(/^#\s*@(Public|Private)\((.+)\)\s*$/);
     if (annotMatch) {
       const level: 'NORMAL' | 'SENSITIVE' = annotMatch[1] === 'Public' ? 'NORMAL' : 'SENSITIVE';
       const schema = annotMatch[2];
-      const descMatch = schema.match(/\.describe\("([^"]+)"\)/);
+      const descMatch = schema.match(/\.describe\(["']([^"']+)["']\)/);
       pendingAnnotation = {
         formStr: schema,
         securityLevel: level,
@@ -256,18 +262,32 @@ function parseConfigContent(content: string): ParsedParam[] {
       continue;
     }
 
+    // 空行或其他注释行，跳过但保留 pending 状态
     if (!trimmed || trimmed.startsWith('#')) continue;
 
     if (pendingAnnotation) {
+      // 有注解时解析值行
       const yamlMatch = line.match(/^(\s*)([a-zA-Z_][a-zA-Z0-9_.-]*)\s*:\s*(.*?)\s*$/);
       const envMatch = !yamlMatch && line.match(/^([A-Z_a-z][A-Z0-9_a-z]*)\s*=\s*(.*?)\s*$/);
+      // sectionHeader 优先，否则用 yamlParent
+      const effectiveSection = sectionHeader || yamlParent;
 
       if (yamlMatch) {
-        params.push({ key: yamlMatch[2], rawValue: yamlMatch[3], ...pendingAnnotation, section: currentSection, format: 'yaml' });
+        params.push({ key: yamlMatch[2], rawValue: yamlMatch[3], ...pendingAnnotation, section: effectiveSection, format: 'yaml' });
         pendingAnnotation = null;
       } else if (envMatch) {
-        params.push({ key: envMatch[1], rawValue: envMatch[2], ...pendingAnnotation, section: currentSection, format: 'env' });
+        params.push({ key: envMatch[1], rawValue: envMatch[2], ...pendingAnnotation, section: effectiveSection, format: 'env' });
         pendingAnnotation = null;
+      }
+    } else {
+      // 无注解时：检测 YAML 父级 key（行末为冒号且无值，如 "OpenObserve:"）
+      const parentMatch = line.match(/^([a-zA-Z_][a-zA-Z0-9_.-]*)\s*:\s*(#.*)?$/);
+      if (parentMatch) {
+        yamlParent = parentMatch[1];
+      } else {
+        // 顶层有值的 key 行，清除 yamlParent（新的顶层块开始）
+        const indent = (line.match(/^(\s*)/)?.[1] ?? '').length;
+        if (indent === 0) yamlParent = '';
       }
     }
   }
