@@ -1,0 +1,526 @@
+<template>
+  <el-drawer
+    v-model="visible"
+    :title="`参数配置 — ${projectName}`"
+    size="80%"
+    destroy-on-close
+    :body-style="{ padding: 0, overflow: 'hidden', height: 'calc(100% - 55px)' }"
+  >
+    <div v-loading="loading" class="three-col-layout">
+      <!-- 第一栏：文件菜单 -->
+      <aside class="file-menu">
+        <div class="col-title">配置文件</div>
+        <el-menu :default-active="activeFileId" @select="activeFileId = $event">
+          <el-menu-item
+            v-for="file in configFiles"
+            :key="file.id"
+            :index="String(file.id)"
+          >
+            <el-icon><Document /></el-icon>
+            <span class="file-name" :title="file.git_file_path">{{ file.file_name }}</span>
+          </el-menu-item>
+        </el-menu>
+        <div v-if="configFiles.length === 0 && !loading" class="col-empty">
+          <el-empty :image-size="48" description="暂无文件" />
+        </div>
+      </aside>
+
+      <!-- 第二栏：Monaco 原始编辑 -->
+      <section class="monaco-col">
+        <div class="col-title">
+          <span>原始文件</span>
+          <span v-if="activeFile" class="file-path">{{ activeFile.git_file_path }}</span>
+        </div>
+        <div class="monaco-wrap">
+          <codeEdit
+            v-if="activeFile"
+            :key="activeFile.id"
+            v-model="activeEditorContent"
+            code-height="100%"
+            :options="editorOptions"
+          />
+          <div v-else class="col-empty">
+            <el-empty description="请在左侧选择配置文件" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 第三栏：可视化编辑 -->
+      <section class="visual-col">
+        <div class="col-title">可视化编辑</div>
+        <template v-if="activeFile">
+          <el-scrollbar class="visual-scroll">
+            <div v-if="activeParams.length === 0" class="col-empty" style="height: 200px">
+              <el-empty :image-size="48" description="无可编辑的注解参数" />
+            </div>
+
+            <el-form v-else label-position="top" size="default" style="padding: 8px 12px">
+              <template v-for="section in groupBySection(activeParams)" :key="section.name">
+                <!-- 有多个分组时显示分组标题 -->
+                <div v-if="section.name" class="section-title">{{ section.name }}</div>
+                <el-form-item
+                  v-for="param in section.params"
+                  :key="param.key"
+                  style="margin-bottom: 12px"
+                >
+                  <template #label>
+                    <div class="param-label-row">
+                      <span class="param-desc">{{ param.description || param.key }}</span>
+                      <el-tag
+                        v-if="param.securityLevel !== 'NORMAL'"
+                        :type="levelTagType(param.securityLevel)"
+                        size="small"
+                      >{{ levelLabel(param.securityLevel) }}</el-tag>
+                    </div>
+                    <div class="param-key">{{ param.key }}</div>
+                  </template>
+
+                  <!-- 枚举 → select -->
+                  <el-select
+                    v-if="parseField(param.formStr).type === 'select'"
+                    v-model="draftValues[activeFile!.id][param.key]"
+                    style="width: 100%"
+                    placeholder="请选择"
+                    @change="onVisualChange(activeFile!.id, param)"
+                  >
+                    <el-option
+                      v-for="opt in parseField(param.formStr).options"
+                      :key="opt"
+                      :label="opt"
+                      :value="opt"
+                    />
+                  </el-select>
+
+                  <!-- 布尔 → switch -->
+                  <el-switch
+                    v-else-if="parseField(param.formStr).type === 'boolean'"
+                    v-model="draftValues[activeFile!.id][param.key]"
+                    @change="onVisualChange(activeFile!.id, param)"
+                  />
+
+                  <!-- 数字 → input-number -->
+                  <el-input-number
+                    v-else-if="parseField(param.formStr).type === 'number'"
+                    v-model="draftValues[activeFile!.id][param.key]"
+                    :min="parseField(param.formStr).min"
+                    :max="parseField(param.formStr).max"
+                    controls-position="right"
+                    style="width: 100%"
+                    @change="onVisualChange(activeFile!.id, param)"
+                  />
+
+                  <!-- 默认 → text -->
+                  <el-input
+                    v-else
+                    v-model="draftValues[activeFile!.id][param.key]"
+                    :placeholder="`请输入${param.description || param.key}`"
+                    clearable
+                    @input="onVisualChange(activeFile!.id, param)"
+                  />
+                </el-form-item>
+              </template>
+            </el-form>
+          </el-scrollbar>
+
+          <div class="save-bar">
+            <el-button
+              type="primary"
+              :loading="savingFile[activeFile.id]"
+              @click="saveFile(activeFile)"
+            >
+              保存此文件
+            </el-button>
+          </div>
+        </template>
+
+        <div v-else class="col-empty">
+          <el-empty description="请在左侧选择配置文件" />
+        </div>
+      </section>
+    </div>
+  </el-drawer>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, computed } from 'vue';
+import { ElMessage } from 'element-plus';
+import { Document } from '@element-plus/icons-vue';
+import { project } from '@/api';
+import codeEdit from '@/components/codeEdit/index.vue';
+
+/* ===================== 类型定义 ===================== */
+
+interface ParsedParam {
+  key: string;
+  rawValue: string;
+  formStr: string;
+  securityLevel: 'NORMAL' | 'SENSITIVE';
+  description: string;
+  section: string;
+  format: 'yaml' | 'env';
+}
+
+interface ConfigFile {
+  id: number;
+  file_name: string;
+  git_file_path: string;
+  content: string;
+  sort_order: number;
+}
+
+/* ===================== 状态 ===================== */
+
+const visible = ref(false);
+const loading = ref(false);
+const projectId = ref<number>(0);
+const projectName = ref('');
+const configFiles = ref<ConfigFile[]>([]);
+const activeFileId = ref('');
+
+// Monaco 编辑器内容（每个文件独立，是保存的唯一数据源）
+const editorContent = reactive<Record<number, string>>({});
+// 解析出的注解参数：fileId → ParsedParam[]
+const parsedMap = reactive<Record<number, ParsedParam[]>>({});
+// 可视化编辑草稿：fileId → { key: value }
+const draftValues = reactive<Record<number, Record<string, any>>>({});
+// 正在保存的文件
+const savingFile = reactive<Record<number, boolean>>({});
+// Monaco → 可视化同步的防抖 timer
+let syncTimer: ReturnType<typeof setTimeout> | null = null;
+
+const activeFile = computed(() =>
+  configFiles.value.find(f => String(f.id) === activeFileId.value) ?? null
+);
+
+const activeParams = computed(() =>
+  activeFile.value ? (parsedMap[activeFile.value.id] ?? []) : []
+);
+
+// codeEdit 组件通过 v-model 双向绑定，setter 负责触发防抖重解析
+const activeEditorContent = computed({
+  get: () => (activeFile.value ? (editorContent[activeFile.value.id] ?? '') : ''),
+  set: (v: string) => {
+    if (!activeFile.value) return;
+    const fileId = activeFile.value.id;
+    editorContent[fileId] = v;
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      const params = parseConfigContent(v);
+      parsedMap[fileId] = params;
+      const drafts = draftValues[fileId] ?? {};
+      for (const p of params) drafts[p.key] = toEditValue(p.rawValue, p.formStr);
+      draftValues[fileId] = { ...drafts };
+    }, 400);
+  },
+});
+
+const editorOptions = computed(() => ({
+  language: activeFile.value ? detectLanguage(activeFile.value.file_name) : 'plaintext',
+  theme: 'vs-dark',
+  minimap: { enabled: false },
+  fontSize: 13,
+  scrollBeyondLastLine: false,
+  wordWrap: 'on',
+  tabSize: 2,
+}));
+
+/* ===================== 解析逻辑 ===================== */
+
+function parseConfigContent(content: string): ParsedParam[] {
+  const lines = content.split('\n');
+  const params: ParsedParam[] = [];
+  let currentSection = '';
+  let pendingAnnotation: { formStr: string; securityLevel: 'NORMAL' | 'SENSITIVE'; description: string } | null = null;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    const sectionMatch = trimmed.match(/^#\s*---\s*(.+?)\s*---/);
+    if (sectionMatch) {
+      currentSection = sectionMatch[1].trim();
+      pendingAnnotation = null;
+      continue;
+    }
+
+    const annotMatch = trimmed.match(/^#\s*@(Public|Private)\((.+)\)\s*$/);
+    if (annotMatch) {
+      const level: 'NORMAL' | 'SENSITIVE' = annotMatch[1] === 'Public' ? 'NORMAL' : 'SENSITIVE';
+      const schema = annotMatch[2];
+      const descMatch = schema.match(/\.describe\("([^"]+)"\)/);
+      pendingAnnotation = {
+        formStr: schema,
+        securityLevel: level,
+        description: descMatch ? descMatch[1] : '',
+      };
+      continue;
+    }
+
+    if (!trimmed || trimmed.startsWith('#')) continue;
+
+    if (pendingAnnotation) {
+      const yamlMatch = line.match(/^(\s*)([a-zA-Z_][a-zA-Z0-9_.-]*)\s*:\s*(.*?)\s*$/);
+      const envMatch = !yamlMatch && line.match(/^([A-Z_a-z][A-Z0-9_a-z]*)\s*=\s*(.*?)\s*$/);
+
+      if (yamlMatch) {
+        params.push({ key: yamlMatch[2], rawValue: yamlMatch[3], ...pendingAnnotation, section: currentSection, format: 'yaml' });
+        pendingAnnotation = null;
+      } else if (envMatch) {
+        params.push({ key: envMatch[1], rawValue: envMatch[2], ...pendingAnnotation, section: currentSection, format: 'env' });
+        pendingAnnotation = null;
+      }
+    }
+  }
+  return params;
+}
+
+function toEditValue(rawValue: string, formStr: string): any {
+  const v = rawValue.trim().replace(/^["']|["']$/g, '');
+  if (/z\.boolean\(\)/.test(formStr)) return v === 'true';
+  if (/z\.number\(\)/.test(formStr)) { const n = Number(v); return isNaN(n) ? v : n; }
+  return v;
+}
+
+function serializeValue(value: any, originalRaw: string): string {
+  const t = originalRaw.trim();
+  const dq = t.startsWith('"') && t.endsWith('"');
+  const sq = t.startsWith("'") && t.endsWith("'");
+  const s = String(value);
+  if (dq) return `"${s}"`;
+  if (sq) return `'${s}'`;
+  return s;
+}
+
+/* ===================== 双向同步 ===================== */
+
+// 可视化 → Monaco：在当前 Monaco 内容中找到对应行并替换值
+function onVisualChange(fileId: number, param: ParsedParam) {
+  const drafts = draftValues[fileId] ?? {};
+  const content = editorContent[fileId] ?? '';
+  const lines = content.split('\n');
+  const newVal = serializeValue(drafts[param.key], param.rawValue);
+
+  for (let i = 0; i < lines.length; i++) {
+    if (param.format === 'yaml') {
+      const m = lines[i].match(/^(\s*)([a-zA-Z_][a-zA-Z0-9_.-]*)\s*:/);
+      if (m && m[2] === param.key) {
+        lines[i] = `${m[1]}${param.key}: ${newVal}`;
+        break;
+      }
+    } else {
+      const m = lines[i].match(/^([A-Z_a-z][A-Z0-9_a-z]*)\s*=/);
+      if (m && m[1] === param.key) {
+        lines[i] = `${param.key}=${newVal}`;
+        break;
+      }
+    }
+  }
+  editorContent[fileId] = lines.join('\n');
+}
+
+
+/* ===================== 表单类型 ===================== */
+
+function parseField(formStr: string): { type: string; min?: number; max?: number; options?: string[] } {
+  if (!formStr) return { type: 'text' };
+  const enumMatch = formStr.match(/z\.enum\(\[([^\]]+)\]\)/);
+  if (enumMatch) {
+    return { type: 'select', options: (enumMatch[1].match(/"([^"]+)"/g) ?? []).map(s => s.replace(/"/g, '')) };
+  }
+  if (/z\.boolean\(\)/.test(formStr)) return { type: 'boolean' };
+  if (/z\.number\(\)/.test(formStr)) {
+    const minM = formStr.match(/\.min\((-?\d+(?:\.\d+)?)\)/);
+    const maxM = formStr.match(/\.max\((-?\d+(?:\.\d+)?)\)/);
+    return { type: 'number', min: minM ? Number(minM[1]) : undefined, max: maxM ? Number(maxM[1]) : undefined };
+  }
+  return { type: 'text' };
+}
+
+function groupBySection(params: ParsedParam[]): { name: string; params: ParsedParam[] }[] {
+  const map = new Map<string, ParsedParam[]>();
+  for (const p of params) {
+    if (!map.has(p.section)) map.set(p.section, []);
+    map.get(p.section)!.push(p);
+  }
+  return Array.from(map.entries()).map(([name, ps]) => ({ name, params: ps }));
+}
+
+function levelTagType(level: string) { return level === 'SENSITIVE' ? 'warning' : 'info'; }
+function levelLabel(level: string) { return level === 'SENSITIVE' ? '敏感' : ''; }
+
+function detectLanguage(fileName: string): string {
+  if (/\.(ya?ml)$/i.test(fileName)) return 'yaml';
+  if (/\.json$/i.test(fileName)) return 'json';
+  if (/\.(toml|ini|conf|config|properties)$/i.test(fileName)) return 'ini';
+  return 'plaintext';
+}
+
+/* ===================== 加载 & 保存 ===================== */
+
+const saveFile = async (file: ConfigFile) => {
+  savingFile[file.id] = true;
+  try {
+    const content = editorContent[file.id] ?? file.content;
+    await project.configFileUpdate(projectId.value, file.id, { content });
+    file.content = content;
+    ElMessage.success(`「${file.file_name}」保存成功`);
+  } catch {
+    ElMessage.error('保存失败');
+  } finally {
+    savingFile[file.id] = false;
+  }
+};
+
+const open = async (row: { id: number; name: string }) => {
+  projectId.value = row.id;
+  projectName.value = row.name;
+  configFiles.value = [];
+  activeFileId.value = '';
+  visible.value = true;
+  loading.value = true;
+
+  try {
+    const res = await project.configFileList(row.id);
+    const files: ConfigFile[] = res.data ?? res ?? [];
+    configFiles.value = files;
+
+    for (const file of files) {
+      editorContent[file.id] = file.content ?? '';
+      const params = parseConfigContent(file.content ?? '');
+      parsedMap[file.id] = params;
+      const drafts: Record<string, any> = {};
+      for (const p of params) drafts[p.key] = toEditValue(p.rawValue, p.formStr);
+      draftValues[file.id] = drafts;
+    }
+
+    if (files.length > 0) activeFileId.value = String(files[0].id);
+  } catch {
+    ElMessage.error('加载配置文件失败');
+  } finally {
+    loading.value = false;
+  }
+};
+
+defineExpose({ open });
+</script>
+
+<style scoped>
+/* ======= 三栏主布局 ======= */
+.three-col-layout {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ======= 第一栏：文件菜单 ======= */
+.file-menu {
+  width: 200px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--el-border-color-light);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.file-menu .el-menu {
+  border-right: none;
+  flex: 1;
+  overflow-y: auto;
+}
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+/* ======= 第二栏：Monaco ======= */
+.monaco-col {
+  flex: 1;
+  min-width: 0;
+  border-right: 1px solid var(--el-border-color-light);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.monaco-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  /* codeEdit 内部 div 需要 height:100% 生效，flex item 有确定高度即可 */
+  height: 0;
+
+}
+
+/* ======= 第三栏：可视化编辑 ======= */
+.visual-col {
+  width: 360px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.visual-scroll {
+  flex: 1;
+  overflow: hidden;
+}
+.save-bar {
+  padding: 10px 12px;
+  text-align: right;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+
+/* ======= 公共 ======= */
+.col-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 6px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  background: var(--el-fill-color-lighter);
+}
+.file-path {
+  font-family: monospace;
+  font-size: 11px;
+  color: var(--el-text-color-placeholder);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.col-empty {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+}
+
+/* ======= 参数表单 ======= */
+.section-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--el-text-color-secondary);
+  padding: 4px 0 8px;
+  margin-top: 4px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  margin-bottom: 12px;
+}
+.param-label-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.param-desc {
+  font-weight: 500;
+  font-size: 13px;
+}
+.param-key {
+  font-size: 11px;
+  color: #999;
+  font-family: monospace;
+  line-height: 1.3;
+}
+</style>

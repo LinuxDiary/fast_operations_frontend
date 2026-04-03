@@ -84,6 +84,12 @@ export const appRoutes: AppRouteRecord[] = [
             meta: { title: '项目管理', icon: 'project', componentKey: 'project-manage', description: '创建和管理项目' },
           },
           {
+            path: '/projectV2',
+            name: 'projectV2',
+            component: () => import('@/views/projectV2/index.vue'),
+            meta: { title: '项目管理v2', icon: 'project', componentKey: 'project-manage-v2', description: '带 Git 仓库的项目管理' },
+          },
+          {
             path: '/cloudBuild',
             name: 'cloudBuild',
             component: () => import('@/views/cloud/builderManager/index.vue'),

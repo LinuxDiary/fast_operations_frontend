@@ -22,6 +22,9 @@
         <el-button id="set-rule-btn" :disabled="selectedDomains.length === 0" @click="openBulkDialog">
           批量设置ssl模式 https模式 waf规则模板({{ selectedDomains.length }})
         </el-button>
+        <el-button :disabled="selectedDomains.length === 0" @click="openBatchCertDialog">
+          批量申请域名证书({{ selectedDomains.length }})
+        </el-button>
       </div>
       <div>
         <el-table
@@ -288,7 +291,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="365" fixed="right">
+          <el-table-column label="操作" width="560" fixed="right">
             <template #default="{ row }">
               <div class="dns-operation-buttons">
                 <el-button type="primary" plain size="small" @click.stop="openWafRuleSetDrawer(row)"
@@ -296,6 +299,25 @@
                 >
                 <el-button type="primary" plain size="small" @click.stop="openClientCertDialog(row)"
                   >创建客户端证书</el-button
+                >
+                <el-button type="primary" plain size="small" @click.stop="openCertStatusDialog(row)"
+                  >查看证书状态</el-button
+                >
+                <el-button
+                  type="success"
+                  plain
+                  size="small"
+                  :loading="certApplyingMap[row.id]"
+                  @click.stop="applyCertForRow(row, true)"
+                  >申请证书</el-button
+                >
+                <el-button
+                  type="warning"
+                  plain
+                  size="small"
+                  :loading="certApplyingMap[row.id]"
+                  @click.stop="applyCertForRow(row, false)"
+                  >关闭证书</el-button
                 >
                 <el-button
                   v-if="row.status == 'active'"
@@ -343,6 +365,8 @@
   />
 
   <BulkRuleSetDialog v-model:visible="bulkDialogVisible" :domains="selectedDomains" @submitted="onBulkSubmitted" />
+  <BatchCertDialog v-model:visible="batchCertDialogVisible" :domains="selectedDomains" @submitted="onBatchCertSubmitted" />
+  <CertStatusDialog v-model:visible="certStatusDialogVisible" :domain="certStatusDomain" />
 
   <!-- WAF规则集配置弹窗由组件内部管理，这里移除内联弹窗 -->
 </template>
@@ -362,6 +386,8 @@ import { searchParams } from '@/utils';
 import WafRuleSetDrawer from './comps/WafRuleSetDrawer.vue';
 import ClientCertDialog from './comps/ClientCertDialog.vue';
 import BulkRuleSetDialog from './comps/BulkRuleSetDialog.vue';
+import BatchCertDialog from './comps/BatchCertDialog.vue';
+import CertStatusDialog from './comps/CertStatusDialog.vue';
 import type { DnsDomain, DnsRecord, DnsRecordForm, DnsRecordDialogParams } from '@/types/dns';
 import type { Param } from '@/types/indexApi';
 import { bindElTableDragScroll } from '@/utils/dragScroll';
@@ -460,6 +486,46 @@ const onBulkSubmitted = () => {
   setTimeout(() => {
     getData();
   }, 800);
+};
+
+const batchCertDialogVisible = ref(false);
+const certStatusDialogVisible = ref(false);
+const certStatusDomain = ref<DnsDomain | null>(null);
+
+const openBatchCertDialog = () => {
+  const ids = Array.from(new Set(selectedDomains.value.map(d => String(d.account_id))));
+  if (ids.length !== 1) {
+    ElMessage.error('请选择同一账号下的域名');
+    return;
+  }
+  batchCertDialogVisible.value = true;
+};
+const onBatchCertSubmitted = () => {
+  batchCertDialogVisible.value = false;
+};
+
+const openCertStatusDialog = (row: DnsDomain) => {
+  certStatusDomain.value = row;
+  certStatusDialogVisible.value = true;
+};
+
+// key 为 domain.id，记录单行证书操作的加载状态
+const certApplyingMap = ref<Record<string, boolean>>({});
+
+const applyCertForRow = async (row: DnsDomain, enabled: boolean) => {
+  certApplyingMap.value[row.id] = true;
+  try {
+    await cloudflare.batchApplyCertificate({
+      account_id: row.account_id,
+      enabled,
+      zone_ids: [row.id],
+    });
+    ElMessage.success(enabled ? '证书申请成功' : '证书已关闭');
+  } catch {
+    ElMessage.error(enabled ? '证书申请失败' : '关闭证书失败');
+  } finally {
+    certApplyingMap.value[row.id] = false;
+  }
 };
 
 /**

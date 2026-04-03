@@ -167,19 +167,18 @@ if (typeof window !== 'undefined') {
         router.push('/login');
       });
 
-      // 全局 Deep Link 监听：收到 OAuth 回调时跳转到资源管理页
+      // 全局 Deep Link 监听：唯一持久 IPC 监听器，不跳转路由，广播给各页面组件
       if (window.electronAPI.onDeepLink) {
         window.electronAPI.onDeepLink((payload: DeepLinkPayload) => {
           try {
-            // 仅处理 fastops://oauth/gitlab 回调
             if (payload.path === 'oauth/gitlab') {
-              // 保存最近一次 deep-link 负载，供页面挂载后读取
+              // 存储供冷启动场景（组件尚未挂载时）的 onMounted 兜底读取
               window.__DEEPLINK_LAST__ = payload;
-              // 聚焦并跳转到资源管理页
-              router.push('/resource');
+              // 广播给当前已挂载的所有监听组件，各组件自行处理 token 换取
+              window.dispatchEvent(new CustomEvent('fastops:deeplink', { detail: payload }));
             }
           } catch (e) {
-            console.warn('处理 deep-link 跳转失败:', e);
+            console.warn('处理 deep-link 失败:', e);
           }
         });
       }

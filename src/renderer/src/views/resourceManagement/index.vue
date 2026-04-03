@@ -1580,10 +1580,11 @@ const handleClickProject = (row: any) => {
   }
 };
 
+const onDeepLinkEvent = (e: Event) =>
+  handleDeepLink((e as CustomEvent<DeepLinkPayload>).detail);
+
 onMounted(() => {
-  if (window.electronAPI && window.electronAPI.onDeepLink) {
-    window.electronAPI.onDeepLink(handleDeepLink);
-  }
+  window.addEventListener('fastops:deeplink', onDeepLinkEvent);
   if (window.__DEEPLINK_LAST__) {
     handleDeepLink(window.__DEEPLINK_LAST__);
     window.__DEEPLINK_LAST__ = undefined;
@@ -1591,9 +1592,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  if (window.electronAPI && window.electronAPI.removeDeepLinkListener) {
-    window.electronAPI.removeDeepLinkListener();
-  }
+  window.removeEventListener('fastops:deeplink', onDeepLinkEvent);
 });
 
 // 接收项目选择弹窗同步完成事件，仅关闭弹窗并刷新当前页面

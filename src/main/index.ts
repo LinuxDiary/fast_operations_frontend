@@ -29,6 +29,29 @@ try {
 
 // 单实例锁：必须尽早设置，防止第二实例创建窗口
 let mainWindow: BrowserWindow | null;
+
+// macOS：应用已运行时系统通过 open-url 事件传递自定义协议链接
+// 必须在 app.whenReady() 之前注册，否则早期事件会丢失
+app.on('open-url', (event, url) => {
+  event.preventDefault();
+  try {
+    const u = new URL(url);
+    if (u.protocol === 'fastops:') {
+      const query: Record<string, string> = {};
+      for (const [k, v] of u.searchParams.entries()) query[k] = v;
+      const payload = { url, path: `${u.hostname}${u.pathname}`, query };
+      const win = mainWindow ?? (BrowserWindow.getAllWindows()[0] ?? null);
+      if (win && !win.isDestroyed()) {
+        if (win.isMinimized()) win.restore();
+        win.focus();
+        win.webContents.send('deep-link', payload);
+      }
+    }
+  } catch (e) {
+    console.warn('处理 open-url 深链接失败:', e);
+  }
+});
+
 const gotEarlyLock = app.requestSingleInstanceLock();
 if (!gotEarlyLock) {
   app.quit();

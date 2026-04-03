@@ -599,6 +599,31 @@ export const project = {
   setProjectParams: (data: Param.setProjectParamsReq): Promise<any> => {
     return request.post('/project/setProjectParams', data);
   },
+  getProjectParams: (project_id: number): Promise<any> => {
+    return request.post('/project/getProjectParams', { project_id });
+  },
+  updateProjectParam: (data: {
+    project_param_id: number;
+    project_id: number;
+    param_key: string;
+    param_value: any;
+    param_group?: string;
+    param_type?: string;
+    description?: string;
+    security_level?: string;
+    sort?: number;
+  }): Promise<any> => {
+    return request.post('/project/updateProjectParam', data);
+  },
+  revokePermission: (data: { project_id: number; uid: number }): Promise<any> => {
+    return request.post('/project/permission/revoke', data);
+  },
+  configFileList: (projectId: number): Promise<any> => {
+    return request.post(`/project/${projectId}/config-files/list`, {});
+  },
+  configFileUpdate: (projectId: number, nodeId: number, data: { content: string }): Promise<any> => {
+    return request.post(`/project/${projectId}/config-files/update/${nodeId}`, data);
+  },
 };
 export const cronJob = {
   getList: (data: Param.cronJobGetListReq): Promise<any> => {
@@ -943,6 +968,10 @@ export const cloudflare = {
   setRuleSet: (data: Param.cloudflareSetRuleSetReq): Promise<any> => {
     return request.post('/cloudflare/bulk/setting', data);
   },
+  batchApplyCertificate: (data: { account_id: number; enabled: boolean; zone_ids: string[] }): Promise<any> =>
+    request.post('/cloudflare/certificate/batch/apply', data),
+  getCertificateStatus: (params: { account_id: number | string; zone_id: string }): Promise<any> =>
+    request.post('/cloudflare/certificate/status', params),
 };
 
 // CF规则集
