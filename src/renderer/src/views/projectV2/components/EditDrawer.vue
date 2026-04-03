@@ -233,6 +233,11 @@ const handleRepositoryChange = (val: string) => {
   } catch {
     // 非法 URL，不处理
   }
+  // 有 token 时立即刷新分支（仓库地址变化）
+  if (accessToken.value) {
+    form.gitRepo.branch = '';
+    fetchBranches();
+  }
 };
 
 // 加载指定 base 的历史 Client ID，并预填第一条（最近使用）
@@ -244,7 +249,7 @@ const refreshClientIds = (base: string) => {
   }
 };
 
-// 读取缓存 token
+// 从 localStorage 中读取指定 base 下的 token，若有效则激活
 const loadCachedToken = () => {
   const base = (form.gitlabUrl || '').trim().replace(/\/+$/, '');
   if (!base) return;
@@ -252,9 +257,42 @@ const loadCachedToken = () => {
   const token = saved.data as Partial<OAuthStoredToken>;
   if (token?.access_token && token.expires_at && Date.now() < token.expires_at - 5000) {
     accessToken.value = token.access_token;
+    // 同步恢复 clientId，避免用户重填
+    if (!form.clientId && token.client_id) form.clientId = token.client_id;
     fetchRepos();
     fetchBranches();
   }
+};
+
+// 新建项目时：扫描所有已缓存的 token，使用最近一次有效的授权
+// 存储结构：{ remember: true, data: OAuthStoredToken }
+const autoLoadLastToken = () => {
+  let best: (Partial<OAuthStoredToken> & { _base: string }) | null = null;
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key?.startsWith(`${TOKEN_STORAGE_KEY}.`)) continue;
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as { data?: Partial<OAuthStoredToken> };
+      const token = parsed?.data;
+      if (!token?.access_token || !token.expires_at) continue;
+      if (Date.now() >= token.expires_at - 5000) continue;
+      if (!best || (token.created_at ?? 0) > (best.created_at ?? 0)) {
+        best = { ...token, _base: token.base_url ?? key.slice(`${TOKEN_STORAGE_KEY}.`.length) };
+      }
+    } catch { /* 数据损坏则跳过 */ }
+  }
+
+  if (!best) return;
+
+  form.gitlabUrl = best._base;
+  if (best.client_id) form.clientId = best.client_id;
+  accessToken.value = best.access_token!;
+  refreshClientIds(best._base);
+  // 拉取仓库列表供用户选择；分支待选仓库后再拉取
+  fetchRepos();
 };
 
 // OAuth 授权入口：先查缓存，若无效则打开浏览器
@@ -519,6 +557,8 @@ const open = (row?: any) => {
   } else {
     isEdit.value = false;
     editId.value = '';
+    // 新建：自动使用最近一次有效授权，省去重新授权步骤
+    autoLoadLastToken();
   }
 
   visible.value = true;
