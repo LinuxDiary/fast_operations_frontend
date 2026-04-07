@@ -624,6 +624,9 @@ export const project = {
   configFileUpdate: (projectId: number, nodeId: number, data: { content: string }): Promise<any> => {
     return request.post(`/project/${projectId}/config-files/update/${nodeId}`, data);
   },
+  configFilePull: (projectId: number, data: { git_file_path: string; branch?: string }): Promise<any> => {
+    return request.post(`/project/${projectId}/config-files/pull`, data);
+  },
 };
 export const cronJob = {
   getList: (data: Param.cronJobGetListReq): Promise<any> => {

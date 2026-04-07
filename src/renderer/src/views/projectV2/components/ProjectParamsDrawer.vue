@@ -30,6 +30,17 @@
         <div class="col-title">
           <span>原始文件</span>
           <span v-if="activeFile" class="file-path">{{ activeFile.git_file_path }}</span>
+          <el-button
+            v-if="activeFile"
+            size="small"
+            type="primary"
+            plain
+            :loading="pulling"
+            style="margin-left: auto; flex-shrink: 0"
+            @click="handlePull(activeFile)"
+          >
+            Pull
+          </el-button>
         </div>
         <div class="monaco-wrap">
           <codeEdit
@@ -134,10 +145,12 @@
         </template>
 
         <div v-else class="col-empty">
-          <el-empty description="请在左侧选择配置文件" />
-        </div>
+            <el-empty description="请在左侧选择配置文件" />
+          </div>
       </section>
     </div>
+
+    <DiffDialog ref="diffDialogRef" @accept="onDiffAccept" />
   </el-drawer>
 </template>
 
@@ -147,6 +160,7 @@ import { ElMessage } from 'element-plus';
 import { Document } from '@element-plus/icons-vue';
 import { project } from '@/api';
 import codeEdit from '@/components/codeEdit/index.vue';
+import DiffDialog from './DiffDialog.vue';
 
 /* ===================== 类型定义 ===================== */
 
@@ -187,6 +201,11 @@ const draftValues = reactive<Record<number, Record<string, any>>>({});
 const savingFile = reactive<Record<number, boolean>>({});
 // Monaco → 可视化同步的防抖 timer
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
+// Pull 状态
+const pulling = ref(false);
+const diffDialogRef = ref<InstanceType<typeof DiffDialog>>();
+// 记录当前正在 diff 的文件，accept 时用于更新内容
+let diffTargetFile: ConfigFile | null = null;
 
 const activeFile = computed(() =>
   configFiles.value.find(f => String(f.id) === activeFileId.value) ?? null
@@ -374,6 +393,49 @@ function detectLanguage(fileName: string): string {
   if (/\.(toml|ini|conf|config|properties)$/i.test(fileName)) return 'ini';
   return 'plaintext';
 }
+
+/* ===================== Pull & Diff ===================== */
+
+const handlePull = async (file: ConfigFile) => {
+  if (!file.git_file_path) {
+    ElMessage.warning('该文件未配置 Git 路径，无法 Pull');
+    return;
+  }
+  pulling.value = true;
+  try {
+    const res = await project.configFilePull(projectId.value, { git_file_path: file.git_file_path });
+    const pulled = res?.data ?? res;
+    const pulledContent: string = pulled?.content ?? '';
+    const currentContent = editorContent[file.id] ?? file.content ?? '';
+
+    diffTargetFile = file;
+    diffDialogRef.value?.open({
+      fileName: file.file_name,
+      original: currentContent,
+      modified: pulledContent,
+      branch: pulled?.branch,
+    });
+  } catch (e: any) {
+    ElMessage.error(`Pull 失败：${e?.message ?? '未知错误'}`);
+  } finally {
+    pulling.value = false;
+  }
+};
+
+// 用户在 DiffDialog 点击"使用仓库内容覆盖本地"后触发
+const onDiffAccept = (newContent: string) => {
+  if (!diffTargetFile) return;
+  const fileId = diffTargetFile.id;
+  editorContent[fileId] = newContent;
+  // 重新解析注解参数
+  const params = parseConfigContent(newContent);
+  parsedMap[fileId] = params;
+  const drafts: Record<string, any> = {};
+  for (const p of params) drafts[p.key] = toEditValue(p.rawValue, p.formStr);
+  draftValues[fileId] = drafts;
+  ElMessage.success(`「${diffTargetFile.file_name}」已更新为仓库内容，请记得保存`);
+  diffTargetFile = null;
+};
 
 /* ===================== 加载 & 保存 ===================== */
 
