@@ -56,10 +56,11 @@
           <el-table-column label="创建时间" width="160">
             <template #default="{ row }">{{ formatDate(row.create_time) }}</template>
           </el-table-column>
-          <el-table-column label="操作" width="380" fixed="right">
+          <el-table-column label="操作" width="460" fixed="right">
             <template #default="{ row }">
               <el-button type="primary" plain size="small" @click="openDrawer(row)">修改</el-button>
               <el-button type="default" plain size="small" @click="openParamsDrawer(row)">参数配置</el-button>
+              <el-button type="warning" plain size="small" @click="openBuildDialog(row)">一键构建</el-button>
               <el-button type="success" plain size="small" @click="openDeployDialog(row)">一键部署</el-button>
               <el-button type="default" plain size="small" @click="handleClone(row)">克隆</el-button>
               <el-popconfirm title="确定要删除吗？" @confirm="handleDelete(row.id)">
@@ -84,24 +85,27 @@
       />
     </div>
 
-    <EditDrawer ref="editDrawerRef" @saved="getList" />
     <ProjectParamsDrawer ref="paramsDrawerRef" />
+    <BuildDialog ref="buildDialogRef" />
     <DeployDialog ref="deployDialogRef" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, onUnmounted } from 'vue';
 import { ElMessage } from 'element-plus';
 import { project, cloneProject } from '@/api';
 import { formatDate } from '@/utils/date';
 import TagSelector from '@/components/TagSelector/index.vue';
-import EditDrawer from './components/EditDrawer.vue';
 import ProjectParamsDrawer from './components/ProjectParamsDrawer.vue';
+import BuildDialog from './components/BuildDialog.vue';
 import DeployDialog from './components/DeployDialog.vue';
+import { useWindowManagerStore } from '@/stores/windowManager';
+import { windowCommunication } from '@/utils/windowCommunication';
 
-const editDrawerRef = ref<InstanceType<typeof EditDrawer>>();
+const windowManagerStore = useWindowManagerStore();
 const paramsDrawerRef = ref<InstanceType<typeof ProjectParamsDrawer>>();
+const buildDialogRef = ref<InstanceType<typeof BuildDialog>>();
 const deployDialogRef = ref<InstanceType<typeof DeployDialog>>();
 const loading = ref(false);
 const tableData = ref<any[]>([]);
@@ -134,11 +138,29 @@ const handleReset = () => {
 };
 
 const openDrawer = (row?: any) => {
-  editDrawerRef.value?.open(row);
+  if (row) {
+    windowManagerStore.openDetailWindow({
+      windowId: `project-v2-edit-${row.id}`,
+      title: `修改项目 - ${row.name}`,
+      component: 'project-v2-create',
+      params: { id: row.id },
+    });
+  } else {
+    windowManagerStore.openDetailWindow({
+      windowId: `project-v2-create`,
+      title: '创建项目',
+      component: 'project-v2-create',
+      params: {},
+    });
+  }
 };
 
 const openParamsDrawer = (row: any) => {
   paramsDrawerRef.value?.open(row);
+};
+
+const openBuildDialog = (row: any) => {
+  buildDialogRef.value?.open(row);
 };
 
 const openDeployDialog = (row: any) => {
@@ -157,7 +179,21 @@ const handleClone = async (row: any) => {
   getList();
 };
 
-onMounted(getList);
+let unsubscribe: (() => void) | null = null;
+
+onMounted(() => {
+  getList();
+  // 监听独立编辑窗口保存后的通知，刷新列表
+  unsubscribe = windowCommunication.onOperationComplete((operation, success) => {
+    if (operation === 'project-v2-save' && success) {
+      getList();
+    }
+  });
+});
+
+onUnmounted(() => {
+  unsubscribe?.();
+});
 </script>
 
 <style scoped>

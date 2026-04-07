@@ -409,6 +409,7 @@ export const detailComponentRoutes: AppRouteRecord[] = [
   { path: '/__detail/script-create', name: 'detailScriptCreate', component: () => import('@/views/scriptManagement/edit.vue'), meta: { hideInMenu: true, componentKey: 'script-create' } },
   { path: '/__detail/script-edit', name: 'detailScriptEdit', component: () => import('@/views/scriptManagement/edit.vue'), meta: { hideInMenu: true, componentKey: 'script-edit' } },
   { path: '/__detail/project-create', name: 'detailProjectCreate', component: () => import('@/views/templateManagement/editTemplate.vue'), meta: { hideInMenu: true, componentKey: 'project-create' } },
+  { path: '/__detail/project-v2-create', name: 'detailProjectV2Create', component: () => import('@/views/projectV2/components/EditWindow.vue'), meta: { hideInMenu: true, componentKey: 'project-v2-create' } },
   { path: '/__detail/cloud-host-create', name: 'detailCloudHostCreate', component: () => import('@/views/cloud/host/edit.vue'), meta: { hideInMenu: true, componentKey: 'cloud-host-create' } },
   { path: '/__detail/log-drawer', name: 'detailLogDrawer', component: () => import('@/components/logDrawer/index.vue'), meta: { hideInMenu: true, componentKey: 'log-drawer' } },
   { path: '/__detail/log-window', name: 'detailLogWindow', component: () => import('@/views/logWindow/index.vue'), meta: { hideInMenu: true, componentKey: 'log-window' } },
