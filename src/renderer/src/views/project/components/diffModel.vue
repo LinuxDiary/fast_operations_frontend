@@ -148,6 +148,37 @@
           </div>
         </div> -->
       </div>
+      <!-- Git 仓库 -->
+      <div class="section-title section-git" @click="toggleSection('git')">
+        <el-icon class="collapse-arrow">
+          <CaretBottom v-if="!collapsedSections.git" />
+          <CaretRight v-else />
+        </el-icon>
+        <span>Git 仓库</span>
+      </div>
+      <div v-show="!collapsedSections.git">
+        <div v-for="field in gitRepoPairs" :key="field.id" class="pair-row">
+          <div class="cell left">
+            <el-checkbox
+              :disabled="!field.node?.left"
+              :model-value="field.node?.selection === 'left'"
+              @change="(val: boolean) => onToggleGitLeft(field.id, val)"
+            >
+              <span class="label"><b>{{ field.label }}：</b>{{ field.leftVal }}</span>
+            </el-checkbox>
+          </div>
+          <div class="cell right">
+            <el-checkbox
+              :disabled="!field.node?.right"
+              :model-value="field.node?.selection === 'right'"
+              @change="(val: boolean) => onToggleGitRight(field.id, val)"
+            >
+              <span class="label"><b>{{ field.label }}：</b>{{ field.rightVal }}</span>
+            </el-checkbox>
+          </div>
+        </div>
+      </div>
+
       <div class="section-title section-tags" v-if="tagPairs.length > 0" @click="toggleSection('tags')">
         <el-icon class="collapse-arrow">
           <CaretBottom v-if="!collapsedSections.tags" />
@@ -662,9 +693,46 @@ const configGroupPairs = computed<ReadonlyArray<{ name: string; order: number; n
   }
 );
 
-type SectionKey = 'basic' | 'tags' | 'resources' | 'config' | 'groups';
+// git_repo 三个字段的元数据，用于模板循环
+const GIT_REPO_FIELDS = [
+  { key: 'branch', label: 'Git 分支' },
+  { key: 'repository', label: 'Git 仓库地址' },
+  { key: 'authorization', label: 'Git 授权 Token' },
+] as const;
+
+const gitRepoPairs = computed(() =>
+  GIT_REPO_FIELDS.map(({ key, label }) => {
+    const node = diffRoot.value?.children.find(c => c.id === `git_repo:${key}`) ?? null;
+    const leftPayload = node?.left as FieldNodeData | undefined;
+    const rightPayload = node?.right as FieldNodeData | undefined;
+    return {
+      id: `git_repo:${key}`,
+      label,
+      node,
+      leftVal: leftPayload ? String(leftPayload.value) : '',
+      rightVal: rightPayload ? String(rightPayload.value) : '',
+    };
+  })
+);
+
+const onToggleGitLeft = (nodeId: string, checked: boolean): void => {
+  const node = diffRoot.value?.children.find(c => c.id === nodeId);
+  if (!node) return;
+  toggleLeft(node, checked);
+  updateHeaderSelectState();
+};
+
+const onToggleGitRight = (nodeId: string, checked: boolean): void => {
+  const node = diffRoot.value?.children.find(c => c.id === nodeId);
+  if (!node) return;
+  toggleRight(node, checked);
+  updateHeaderSelectState();
+};
+
+type SectionKey = 'basic' | 'git' | 'tags' | 'resources' | 'config' | 'groups';
 const collapsedSections = ref<Record<SectionKey, boolean>>({
   basic: false,
+  git: false,
   tags: false,
   resources: false,
   config: false,
@@ -1031,6 +1099,13 @@ const confirmSelection = async (isCreate = false): void => {
   const cloud_hosts = selectedArrayNumbers(root, 'field:cloud_host');
   const script_groups = extractSelectedGroups(root);
 
+  // 从选择结果还原 git_repo 对象（三个子字段各自独立选择）
+  const gitRepo: Record<string, string> = {};
+  for (const { key } of GIT_REPO_FIELDS) {
+    const val = selectedFieldValue(root, `git_repo:${key}`);
+    if (val) gitRepo[key] = val;
+  }
+
   const output: ProjectDiffData = {
     name: nameVal,
     params: paramsArr,
@@ -1042,6 +1117,7 @@ const confirmSelection = async (isCreate = false): void => {
     tags,
     files: base?.files ?? [],
     resource_mapping,
+    git_repo: Object.keys(gitRepo).length > 0 ? gitRepo : undefined,
   };
   const maybeCfg = (base as unknown as { config?: unknown })?.config;
   const hasCfg = (() => {
@@ -1118,6 +1194,9 @@ defineExpose({
 }
 .section-basic {
   background: #f5f7fa;
+}
+.section-git {
+  background: #e6f4ff;
 }
 .section-tags {
   background: #f0f9eb;

@@ -58,6 +58,12 @@ export interface ResourceMappingItem {
   auto_sync: boolean;
 }
 
+export interface GitRepoConfig {
+  branch?: string;
+  repository?: string;
+  authorization?: string;
+}
+
 export interface ProjectDiffData {
   id?: string;
   name: string;
@@ -71,6 +77,7 @@ export interface ProjectDiffData {
   tags?: ReadonlyArray<string>;
   files?: ReadonlyArray<unknown>;
   resource_mapping?: ReadonlyArray<ResourceMappingItem>;
+  git_repo?: GitRepoConfig;
 }
 
 export type DiffNodeType = 'project' | 'group' | 'script' | 'field';

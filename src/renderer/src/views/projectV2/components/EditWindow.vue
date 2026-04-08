@@ -524,15 +524,11 @@ const closeCurrentWindow = () => {
   }
 };
 
-// 用具名函数引用，保证 removeEventListener 能精准移除自己的监听器
-const onDeepLinkEvent = (e: Event) =>
-  handleDeepLink((e as CustomEvent<DeepLinkPayload>).detail);
-
 onMounted(async () => {
-  window.addEventListener('fastops:deeplink', onDeepLinkEvent);
-  if (window.__DEEPLINK_LAST__) {
-    handleDeepLink(window.__DEEPLINK_LAST__);
-    window.__DEEPLINK_LAST__ = undefined;
+  // EditWindow 运行在独立 Electron 窗口（独立渲染进程），
+  // 无法接收主窗口的 DOM CustomEvent，必须直接监听 IPC deep-link 事件
+  if (window.electronAPI?.onDeepLink) {
+    window.electronAPI.onDeepLink(handleDeepLink);
   }
 
   // 从 URL query 或 props 读取 project id
@@ -574,7 +570,8 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
-  window.removeEventListener('fastops:deeplink', onDeepLinkEvent);
+  // 移除当前渲染进程内全部 deep-link IPC 监听器（独立窗口只有此一处注册）
+  window.electronAPI?.removeDeepLinkListener?.();
 });
 </script>
 

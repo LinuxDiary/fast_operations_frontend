@@ -403,6 +403,8 @@ const openOAuthBrowser = (base: string, clientId: string) => {
 
 // ─── Deep Link 回调 ─────────────────────────────────────
 const handleDeepLink = (payload: DeepLinkPayload) => {
+  // 对话框未显示时不处理，避免与其他页面 OAuth 冲突
+  if (!visible.value) return;
   if (payload.path !== 'oauth/gitlab') return;
   const code = payload.query?.code;
   if (!code) return;

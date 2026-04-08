@@ -32,6 +32,13 @@ let mainWindow: BrowserWindow | null;
 
 // macOS：应用已运行时系统通过 open-url 事件传递自定义协议链接
 // 必须在 app.whenReady() 之前注册，否则早期事件会丢失
+// 广播深链接到所有已打开的 Electron 窗口（主窗口 + 所有独立子窗口）
+function broadcastDeepLink(payload: { url: string; path: string; query: Record<string, string> }) {
+  BrowserWindow.getAllWindows().forEach(w => {
+    if (!w.isDestroyed()) w.webContents.send('deep-link', payload);
+  });
+}
+
 app.on('open-url', (event, url) => {
   event.preventDefault();
   try {
@@ -40,12 +47,13 @@ app.on('open-url', (event, url) => {
       const query: Record<string, string> = {};
       for (const [k, v] of u.searchParams.entries()) query[k] = v;
       const payload = { url, path: `${u.hostname}${u.pathname}`, query };
+      // 聚焦主窗口后广播给全部窗口
       const win = mainWindow ?? (BrowserWindow.getAllWindows()[0] ?? null);
       if (win && !win.isDestroyed()) {
         if (win.isMinimized()) win.restore();
         win.focus();
-        win.webContents.send('deep-link', payload);
       }
+      broadcastDeepLink(payload);
     }
   } catch (e) {
     console.warn('处理 open-url 深链接失败:', e);
@@ -67,14 +75,14 @@ if (!gotEarlyLock) {
       targetWin.focus();
 
       try {
-        // 提取并派发深链接（fastops://...）
+        // 提取并广播深链接（fastops://...）到所有窗口
         const linkArg = argv.find(a => typeof a === 'string' && a.startsWith('fastops://')) || null;
         if (linkArg) {
           const u = new URL(linkArg);
           const query: Record<string, string> = {};
           for (const [k, v] of u.searchParams.entries()) query[k] = v;
           const payload = { url: linkArg, path: `${u.hostname}${u.pathname}`, query };
-          targetWin.webContents.send('deep-link', payload);
+          broadcastDeepLink(payload);
         }
       } catch (e) {
         console.warn('处理第二实例深链接失败:', e);

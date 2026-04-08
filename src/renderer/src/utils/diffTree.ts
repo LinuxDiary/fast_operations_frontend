@@ -86,6 +86,27 @@ export function buildProjectDiff(
   };
   rootChildren.push(descNode);
 
+  // git_repo：branch / repository / authorization 三个子字段独立对比
+  const gitFields: Array<{ key: string; label: string }> = [
+    { key: 'branch', label: 'Git 分支' },
+    { key: 'repository', label: 'Git 仓库地址' },
+    { key: 'authorization', label: 'Git 授权 Token' },
+  ];
+  for (const { key, label } of gitFields) {
+    const oldVal = (oldRes.git_repo as Record<string, string> | undefined)?.[key] ?? '';
+    const newVal = (newRes.git_repo as Record<string, string> | undefined)?.[key] ?? '';
+    const hasOld = !!(oldRes.git_repo as Record<string, string> | undefined)?.[key];
+    const hasNew = !!(newRes.git_repo as Record<string, string> | undefined)?.[key];
+    rootChildren.push({
+      id: `git_repo:${key}`,
+      type: 'field',
+      left: hasOld || oldVal ? { label, value: oldVal } : undefined,
+      right: hasNew || newVal ? { label, value: newVal } : undefined,
+      children: [],
+      selection: prefer,
+    } satisfies DiffNode);
+  }
+
   // Tags
   const oldTags: ReadonlyArray<string> = oldRes.tags ?? [];
   const newTags: ReadonlyArray<string> = newRes.tags ?? [];
