@@ -12,12 +12,12 @@ const title = ref('修改');
 
 const isEdit = ref(false);
 const cloudflareAuthTab = ref<'token' | 'apikey'>('token');
-// 开启弹框方法
-const open = async (row: any) => {
+// 开启弹框方法，defaultType 用于新建时预设当前 Tab 类型
+const open = async (row: any, defaultType: string = 'aws') => {
   drawer.value = true;
   serverData.value = row
     ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } }
-    : { type: 'aws', extra_info: {} };
+    : { type: defaultType, extra_info: {} };
   isEdit.value = row ? true : false;
   title.value = row ? '修改' : '创建';
 };
@@ -36,9 +36,15 @@ const validateFormData = () => {
 
   if (serverData.value.type === 'aws') {
     typeSpecificFields = [
-      // { key: 'region', label: '区域', path: 'extra_info' },
       { key: 'access_key_id', label: 'access_key_id', path: 'extra_info' },
       { key: 'secret_access_key', label: 'secret_access_key', path: 'extra_info' },
+    ];
+  } else if (serverData.value.type === 'aws_s3') {
+    typeSpecificFields = [
+      { key: 'access_key_id', label: 'access_key_id', path: 'extra_info' },
+      { key: 'secret_access_key', label: 'secret_access_key', path: 'extra_info' },
+      { key: 'region', label: 'region', path: 'extra_info' },
+      { key: 's3_bucket', label: 's3_bucket', path: 'extra_info' },
     ];
   } else if (serverData.value.type === 'cloudflare') {
     const ei = serverData.value?.extra_info ?? {};
@@ -74,7 +80,7 @@ const validateFormData = () => {
 
   // 校验类型特定字段
   for (const field of typeSpecificFields) {
-    // 编辑模式下跳过敏感字段的校验
+    // 编辑模式下跳过敏感凭证字段（密钥可不重填）
     if (isEdit.value && (field.key === 'access_key_id' || field.key === 'secret_access_key' || field.key === 'cfid')) {
       continue;
     }
@@ -145,10 +151,9 @@ defineExpose({
         <el-form-item>
           <!-- <el-input v-model="serverData.name" placeholder="请输入名称" /> -->
           <el-radio-group v-model="serverData.type">
-            <el-radio label="aws">AWS账号</el-radio>
-            <el-radio label="cloudflare">Cloudflare账号</el-radio>
-            <!-- <el-radio label="tencent">腾讯云账号</el-radio>
-            <el-radio label="aliyun">阿里云账号</el-radio> -->
+            <el-radio label="aws">AWS 账号</el-radio>
+            <el-radio label="cloudflare">Cloudflare 账号</el-radio>
+            <el-radio label="aws_s3">S3 账号</el-radio>
           </el-radio-group>
         </el-form-item>
       </div>
@@ -189,6 +194,45 @@ defineExpose({
               :disabled="isEdit"
               v-model="serverData.extra_info.secret_access_key"
               placeholder="请输入secret_access_key"
+            />
+          </el-form-item>
+        </div>
+      </template>
+      <template v-else-if="serverData.type === 'aws_s3'">
+        <div class="form-warp">
+          <span class="form-title required">access_key_id</span>
+          <el-form-item>
+            <el-input
+              :disabled="isEdit"
+              v-model="serverData.extra_info.access_key_id"
+              placeholder="请输入 access_key_id"
+            />
+          </el-form-item>
+        </div>
+        <div class="form-warp" v-if="!isEdit">
+          <span class="form-title required">secret_access_key</span>
+          <el-form-item>
+            <el-input
+              v-model="serverData.extra_info.secret_access_key"
+              placeholder="请输入 secret_access_key"
+            />
+          </el-form-item>
+        </div>
+        <div class="form-warp">
+          <span class="form-title required">region</span>
+          <el-form-item>
+            <el-input
+              v-model="serverData.extra_info.region"
+              placeholder="如：us-east-1"
+            />
+          </el-form-item>
+        </div>
+        <div class="form-warp">
+          <span class="form-title required">s3_bucket</span>
+          <el-form-item>
+            <el-input
+              v-model="serverData.extra_info.s3_bucket"
+              placeholder="S3 存储桶名称"
             />
           </el-form-item>
         </div>

@@ -207,6 +207,12 @@ export const appRoutes: AppRouteRecord[] = [
             meta: { title: '云平台账号管理', icon: 'cloud-account', componentKey: 'account-manage', description: '管理云平台账户信息' },
           },
           {
+            path: '/cloudStorage',
+            name: 'cloudStorage',
+            component: () => import('@/views/cloudStorage/index.vue'),
+            meta: { title: '云存储管理', icon: 'storage', componentKey: 'cloud-storage', description: '管理 S3 云存储文件' },
+          },
+          {
             path: '/key',
             name: 'key',
             component: () => import('@/views/keyManagement/index.vue'),

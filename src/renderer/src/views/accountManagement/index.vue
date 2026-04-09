@@ -1,5 +1,11 @@
 <template>
   <div class="page_client_config cloud-host-container">
+    <el-tabs v-model="activeTab" @tab-change="handleTabChange" class="account-tabs">
+      <el-tab-pane label="AWS 账号" name="aws" />
+      <el-tab-pane label="Cloudflare 账号" name="cloudflare" />
+      <el-tab-pane label="S3 账号" name="aws_s3" />
+    </el-tabs>
+
     <div class="table_date host-list">
       <div class="host-search">
         <el-form :inline="true" :model="searchForm" class="demo-form-inline">
@@ -31,20 +37,11 @@
         </el-form>
       </div>
       <div class="create_btn host-actions">
-        <div class="action-flex">
-          <el-button id="create-host-btn" type="primary" @click="createClientHandler" style="text-align: right"
-            >添加账号</el-button
-          >
-          <el-radio-group v-model="searchForm.type" style="margin-left: 30px" @change="handleSearchClick">
-            <el-radio label="">全部</el-radio>
-            <el-radio label="aws">aws</el-radio>
-            <el-radio label="cloudflare">cloudflare</el-radio>
-          </el-radio-group>
-        </div>
+        <el-button id="create-host-btn" type="primary" @click="createClientHandler">添加账号</el-button>
       </div>
       <div>
         <el-table
-          height="calc(100vh - 300px)"
+          height="calc(100vh - 340px)"
           :data="listData"
           ref="tableRef"
           row-key="id"
@@ -54,7 +51,6 @@
         >
           <el-table-column prop="name" label="名称"></el-table-column>
           <el-table-column prop="type" label="账号类型"></el-table-column>
-          <!-- <el-table-column prop="access_key_id" label="access_key_id"></el-table-column>-->
           <el-table-column prop="email" label="邮箱"></el-table-column>
           <el-table-column prop="remark" label="备注"></el-table-column>
           <el-table-column prop="tags" label="标签">
@@ -84,20 +80,13 @@
             </template>
           </el-table-column>
 
-          <el-table-column label="操作" :width="280" fixed="right">
+          <el-table-column label="操作" :width="220" fixed="right">
             <template #default="{ row }">
               <div class="host-operation-buttons">
                 <el-button type="primary" plain size="small" @click="updateClientConfigHandler(row)">修改</el-button>
                 <el-button type="danger" plain size="small" @click="handleDeleteClick(row)">删除</el-button>
-                <el-button type="default" plain size="small" @click="handleSyncClick(row)">同步</el-button>
-                <!-- <el-button
-                  type="default"
-                  plain
-                  size="small"
-                  v-if="row.type === 'aws'"
-                  @click="handleCreateHostClick(row)"
-                  >创建云主机</el-button
-                > -->
+                <!-- aws_s3 不支持同步云主机 -->
+                <el-button v-if="row.type !== 'aws_s3'" type="default" plain size="small" @click="handleSyncClick(row)">同步</el-button>
               </div>
             </template>
           </el-table-column>
@@ -139,26 +128,25 @@ import type { Param } from '@/types/indexApi';
 const tableRef = ref();
 const tableLoading = ref(false);
 const total = ref(0);
-const query = ref({
-  page: 1,
-  size: 10,
-});
+const query = ref({ page: 1, size: 10 });
+// 当前激活的账号类型 Tab
+const activeTab = ref<'aws' | 'cloudflare' | 'aws_s3'>('aws');
 import TagSelector from '@/components/TagSelector/index.vue';
 import { useRouter } from 'vue-router';
 const editAccountRef = ref();
 const listData = ref<any>([]);
 
-//默认查询
+//默认查询，始终以当前 Tab 类型过滤
 const getData = async () => {
   tableLoading.value = true;
   const params: Param.accountGetListReq = {
-    // ...query.value,
     page: query.value.page,
     page_size: query.value.size,
     ...searchForm,
+    type: activeTab.value,
   };
   Object.keys(params).forEach(key => {
-    if (params[key] === '' || params[key]?.length === 0) {
+    if (params[key] === '' || (params[key] as any)?.length === 0) {
       delete params[key];
     }
   });
@@ -168,9 +156,16 @@ const getData = async () => {
   });
   tableLoading.value = false;
 };
-//创建项目
+
+// Tab 切换：重置到第 1 页并按新类型查询
+const handleTabChange = () => {
+  query.value.page = 1;
+  getData();
+};
+
+// 新建时预设当前 Tab 类型
 const createClientHandler = () => {
-  editAccountRef.value.open();
+  editAccountRef.value.open(null, activeTab.value);
 };
 //修改项目主机
 const updateClientConfigHandler = (row: any) => {
@@ -263,8 +258,7 @@ const searchForm = reactive({
   name: '',
   email: '',
   key: '',
-  tags: [],
-  type: '',
+  tags: [] as string[],
 });
 const handleSearchClick = () => {
   query.value.page = 1;
@@ -276,7 +270,6 @@ const handleResetClick = () => {
   searchForm.email = '';
   searchForm.key = '';
   searchForm.tags = [];
-  searchForm.type = '';
   getData();
 };
 
@@ -500,5 +493,10 @@ const parseExtraInfo = (extraInfo: any) => {
 .no-info {
   color: #c0c4cc;
   font-style: italic;
+}
+
+.account-tabs {
+  padding: 0 16px;
+  margin-bottom: 0;
 }
 </style>

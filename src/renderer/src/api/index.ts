@@ -1072,3 +1072,19 @@ export const registry = {
   deleteTag: (data: { repository: string; tag: string }): Promise<any> =>
     request.delete('/registry/tag', { data }),
 };
+
+// S3 云存储接口（需要先配置 aws_s3 类型账号）
+export const s3Storage = {
+  // 列出对象，prefix 为目录前缀（以 / 结尾表示目录），返回 { key, type, size?, lastModified? }[]
+  list: (params: { prefix?: string; limit?: number }): Promise<any> =>
+    request.get('/s3-storate/list', { params }),
+  // 获取上传预签名 URL，前端直接 PUT 文件到此 URL
+  presignUpload: (data: { key: string; contentType?: string; expires?: number }): Promise<string> =>
+    request.post('/s3-storate/presign/upload', data),
+  // 获取下载预签名 URL
+  presignDownload: (params: { key: string; expires?: number }): Promise<string> =>
+    request.get('/s3-storate/presign/download', { params }),
+  // 删除对象
+  deleteObject: (data: { key: string }): Promise<any> =>
+    request.delete('/s3-storate/object', { data }),
+};
