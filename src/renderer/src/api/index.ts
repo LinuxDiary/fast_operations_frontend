@@ -500,8 +500,8 @@ export const account = {
   update: (data: Param.accountUpdateReq): Promise<any> => {
     return request.post('/account/update/' + data.id, data);
   },
-  delete: (data: string | number): Promise<any> => {
-    return request.post('/account/delete/' + data);
+  delete: (id: string | number, type: string): Promise<any> => {
+    return request.post('/account/delete/' + id, { type });
   },
 };
 // 模板
@@ -626,6 +626,15 @@ export const project = {
   },
   configFilePull: (projectId: number, data: { git_file_path: string; branch?: string }): Promise<any> => {
     return request.post(`/project/${projectId}/config-files/pull`, data);
+  },
+  configFileCreate: (
+    projectId: number,
+    data: { project_id: number; file_name: string; git_file_path: string; sort_order?: number },
+  ): Promise<any> => {
+    return request.post(`/project/${projectId}/config-files`, data);
+  },
+  configFileDelete: (projectId: number, nodeId: number): Promise<any> => {
+    return request.post(`/project/${projectId}/config-files/delete/${nodeId}`, {});
   },
 };
 export const cronJob = {

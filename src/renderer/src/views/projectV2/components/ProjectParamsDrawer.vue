@@ -9,21 +9,83 @@
     <div v-loading="loading" class="three-col-layout">
       <!-- 第一栏：文件菜单 -->
       <aside class="file-menu">
-        <div class="col-title">配置文件</div>
+        <div class="col-title">
+          <span>配置文件</span>
+          <el-button size="small" type="primary" plain @click="openCreateDialog">新建</el-button>
+        </div>
         <el-menu :default-active="activeFileId" @select="activeFileId = $event">
           <el-menu-item
             v-for="file in configFiles"
             :key="file.id"
             :index="String(file.id)"
+            class="file-menu-item"
           >
             <el-icon><Document /></el-icon>
             <span class="file-name" :title="file.git_file_path">{{ file.file_name }}</span>
+            <el-popconfirm
+              :title="`确定删除文件 ${file.file_name}？`"
+              @confirm="handleDeleteFile(file)"
+              @click.stop
+            >
+              <template #reference>
+                <el-icon class="file-delete-btn" @click.stop><Delete /></el-icon>
+              </template>
+            </el-popconfirm>
           </el-menu-item>
         </el-menu>
         <div v-if="configFiles.length === 0 && !loading" class="col-empty">
           <el-empty :image-size="48" description="暂无文件" />
         </div>
       </aside>
+
+      <!-- 新建配置文件对话框：仅填元数据，内容在创建后于主编辑器中编写 -->
+      <el-dialog
+        v-model="createDialogVisible"
+        title="新建配置文件"
+        width="480px"
+        :close-on-click-modal="false"
+        append-to-body
+      >
+        <el-form
+          ref="createFormRef"
+          :model="createForm"
+          :rules="createRules"
+          label-width="90px"
+        >
+          <el-form-item label="文件名" prop="file_name">
+            <el-input
+              v-model="createForm.file_name"
+              placeholder="如：development.yaml"
+              clearable
+              @keyup.enter="handleCreateFile"
+            />
+          </el-form-item>
+          <el-form-item label="Git 路径" prop="git_file_path">
+            <el-input
+              v-model="createForm.git_file_path"
+              placeholder="如：config/development.yaml"
+              clearable
+              @keyup.enter="handleCreateFile"
+            />
+            <div class="form-tip">文件在 Git 仓库中的相对路径</div>
+          </el-form-item>
+          <el-form-item label="排序权重">
+            <el-input-number
+              v-model="createForm.sort_order"
+              :min="0"
+              controls-position="right"
+              style="width: 160px"
+            />
+          </el-form-item>
+        </el-form>
+        <el-alert type="info" :closable="false" style="margin-top: 4px">
+          创建成功后将自动打开该文件，在编辑器中填写内容后点击「保存此文件」即可。
+        </el-alert>
+        <template #footer>
+          <el-button @click="createDialogVisible = false">取消</el-button>
+          <el-button type="primary" :loading="creating" @click="handleCreateFile">创建</el-button>
+        </template>
+      </el-dialog>
 
       <!-- 第二栏：Monaco 原始编辑 -->
       <section class="monaco-col">
@@ -157,7 +219,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed } from 'vue';
 import { ElMessage } from 'element-plus';
-import { Document } from '@element-plus/icons-vue';
+import { Document, Delete } from '@element-plus/icons-vue';
 import { project } from '@/api';
 import codeEdit from '@/components/codeEdit/index.vue';
 import DiffDialog from './DiffDialog.vue';
@@ -206,6 +268,20 @@ const pulling = ref(false);
 const diffDialogRef = ref<InstanceType<typeof DiffDialog>>();
 // 记录当前正在 diff 的文件，accept 时用于更新内容
 let diffTargetFile: ConfigFile | null = null;
+
+// 新建配置文件对话框：仅收集元数据，内容由主编辑器编写
+const createDialogVisible = ref(false);
+const creating = ref(false);
+const createFormRef = ref();
+const createForm = reactive({
+  file_name: '',
+  git_file_path: '',
+  sort_order: 0,
+});
+const createRules = {
+  file_name: [{ required: true, message: '请输入文件名', trigger: 'blur' }],
+  git_file_path: [{ required: true, message: '请输入 Git 仓库路径', trigger: 'blur' }],
+};
 
 const activeFile = computed(() =>
   configFiles.value.find(f => String(f.id) === activeFileId.value) ?? null
@@ -453,6 +529,62 @@ const saveFile = async (file: ConfigFile) => {
   }
 };
 
+// 打开新建文件对话框
+const openCreateDialog = () => {
+  createForm.file_name = '';
+  createForm.git_file_path = '';
+  createForm.sort_order = 0;
+  createFormRef.value?.clearValidate();
+  createDialogVisible.value = true;
+};
+
+// 提交新建文件
+// 后端验证管道在路由处理前运行，project_id 必须随请求体携带，
+// 否则 @IsDefined() 校验失败（控制器里的赋值时机晚于验证）
+const handleCreateFile = async () => {
+  await createFormRef.value?.validate();
+  creating.value = true;
+  try {
+    const res = await project.configFileCreate(projectId.value, {
+      project_id: projectId.value,
+      file_name: createForm.file_name,
+      git_file_path: createForm.git_file_path,
+      sort_order: createForm.sort_order,
+    });
+    const newFile: ConfigFile = res.data ?? res;
+    configFiles.value.push(newFile);
+    editorContent[newFile.id] = newFile.content ?? '';
+    parsedMap[newFile.id] = parseConfigContent(newFile.content ?? '');
+    draftValues[newFile.id] = {};
+    activeFileId.value = String(newFile.id);
+    createDialogVisible.value = false;
+    ElMessage.success('文件创建成功');
+  } catch (e: any) {
+    ElMessage.error('创建失败：' + (e?.message ?? '未知错误'));
+  } finally {
+    creating.value = false;
+  }
+};
+
+// 删除配置文件
+const handleDeleteFile = async (file: ConfigFile) => {
+  try {
+    await project.configFileDelete(projectId.value, file.id);
+    const idx = configFiles.value.findIndex(f => f.id === file.id);
+    if (idx !== -1) configFiles.value.splice(idx, 1);
+    // 若删除的是当前激活文件，切换到第一个
+    if (activeFileId.value === String(file.id)) {
+      activeFileId.value = configFiles.value.length > 0 ? String(configFiles.value[0].id) : '';
+    }
+    delete editorContent[file.id];
+    delete parsedMap[file.id];
+    delete draftValues[file.id];
+    ElMessage.success('删除成功');
+  } catch (e: any) {
+    ElMessage.error('删除失败：' + (e?.message ?? '未知错误'));
+  }
+};
+
 const open = async (row: { id: number; name: string }) => {
   projectId.value = row.id;
   projectName.value = row.name;
@@ -550,6 +682,36 @@ defineExpose({ open });
   text-align: right;
   border-top: 1px solid var(--el-border-color-lighter);
 }
+
+/* ======= 文件菜单项删除按钮 ======= */
+.file-menu-item {
+  display: flex;
+  align-items: center;
+
+  .file-delete-btn {
+    margin-left: auto;
+    flex-shrink: 0;
+    color: var(--el-text-color-placeholder);
+    font-size: 14px;
+    visibility: hidden;
+
+    &:hover {
+      color: var(--el-color-danger);
+    }
+  }
+
+  &:hover .file-delete-btn {
+    visibility: visible;
+  }
+}
+
+.form-tip {
+  font-size: 11px;
+  color: var(--el-text-color-placeholder);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
 
 /* ======= 公共 ======= */
 .col-title {

@@ -178,7 +178,7 @@ const handleDeleteClick = (row: any) => {
     type: 'warning',
   })
     .then(async () => {
-      await account.delete(row.id);
+      await account.delete(row.id, row.type ?? activeTab.value);
       getData();
     })
     .catch(() => {
