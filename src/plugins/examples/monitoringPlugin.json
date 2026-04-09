@@ -1,0 +1,48 @@
+{
+  "name": "monitoring-plugin",
+  "version": "1.0.0",
+  "displayName": "系统监控插件",
+  "description": "实时监控系统性能和资源使用情况",
+  "author": "FastOps Team",
+  "icon": "monitoring.png",
+  "categories": ["监控", "系统"],
+  "tags": ["监控", "性能", "资源"],
+  "platforms": ["win32", "darwin", "linux"],
+  "main": "dist/index.js",
+  "dependencies": {
+    "systeminformation": "^5.21.0",
+    "chart.js": "^4.4.0"
+  },
+  "permissions": [
+    "storage",
+    "network",
+    "system-info"
+  ],
+  "permissionRequests": [
+    {
+      "permission": "storage",
+      "reason": "用于保存监控数据到本地存储",
+      "required": true
+    },
+    {
+      "permission": "system-info",
+      "reason": "需要获取系统性能数据",
+      "required": true
+    }
+  ],
+  "api": "1.0.0",
+  "keywords": ["monitoring", "performance", "system"],
+  "screenshots": [
+    "screenshot1.png",
+    "screenshot2.png"
+  ],
+  "changelog": "1.0.0 - 初始版本，支持系统监控功能",
+  "minElectronVersion": "13.0.0",
+  "fileSize": 1024000,
+  "checksum": "sha256:abc123...",
+  "publishedAt": "2024-01-01T00:00:00Z",
+  "updatedAt": "2024-01-01T00:00:00Z",
+  "downloads": 1000,
+  "rating": 4.5,
+  "ratingCount": 100
+}

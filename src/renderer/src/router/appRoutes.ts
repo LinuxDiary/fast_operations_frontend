@@ -66,7 +66,12 @@ export const appRoutes: AppRouteRecord[] = [
         path: '/serverManage',
         name: 'serverManage',
         component: () => import('@/views/server/index.vue'),
-        meta: { title: '服务器管理', icon: 'server', componentKey: 'server-manage', description: '管理和监控服务器状态' },
+        meta: {
+          title: '服务器管理',
+          icon: 'server',
+          componentKey: 'server-manage',
+          description: '管理和监控服务器状态',
+        },
       },
 
       // 项目管理组
@@ -87,20 +92,89 @@ export const appRoutes: AppRouteRecord[] = [
             path: '/projectV2',
             name: 'projectV2',
             component: () => import('@/views/projectV2/index.vue'),
-            meta: { title: '项目管理v2', icon: 'project', componentKey: 'project-manage-v2', description: '带 Git 仓库的项目管理' },
+            meta: {
+              title: '项目管理v2',
+              icon: 'project',
+              componentKey: 'project-manage-v2',
+              description: '带 Git 仓库的项目管理',
+            },
           },
           {
             path: '/cloudBuild',
             name: 'cloudBuild',
             component: () => import('@/views/cloud/builderManager/index.vue'),
-            meta: { title: '云打包', icon: 'cloud-build', componentKey: 'cloud-build', description: '云端构建和打包服务' },
+            meta: {
+              title: '云打包',
+              icon: 'cloud-build',
+              componentKey: 'cloud-build',
+              description: '云端构建和打包服务',
+            },
           },
           // 路由存在但不在菜单（原 menu.ts 注释项）
           {
             path: '/template',
             name: 'template',
             component: () => import('@/views/templateManagement/index.vue'),
-            meta: { title: '模板管理', icon: 'template', hideInMenu: true, componentKey: 'template-manage', description: '管理项目模板和配置' },
+            meta: {
+              title: '模板管理',
+              icon: 'template',
+              hideInMenu: true,
+              componentKey: 'template-manage',
+              description: '管理项目模板和配置',
+            },
+          },
+        ],
+      },
+
+      // 插件管理组
+      {
+        path: '/pluginManage',
+        name: 'pluginManage',
+        component: RouteView,
+        redirect: '/pluginStore',
+        meta: { title: '插件管理', icon: 'extension' },
+        children: [
+          {
+            path: '/pluginStore',
+            name: 'pluginStore',
+            component: () => import('@/views/pluginStore/index.vue'),
+            meta: { title: '插件商店', icon: 'extension', componentKey: 'plugin-store', description: '浏览和下载插件' },
+          },
+          {
+            path: '/myPlugins',
+            name: 'myPlugins',
+            component: () => import('@/views/myPlugins/index.vue'),
+            meta: { title: '我的插件', icon: 'extension', componentKey: 'my-plugins', description: '管理已安装的插件' },
+          },
+          {
+            path: '/pluginUpload',
+            name: 'pluginUpload',
+            component: () => import('@/views/pluginUpload/index.vue'),
+            meta: { title: '上传插件', icon: 'upload', componentKey: 'plugin-upload', description: '上传新插件到商店' },
+          },
+          {
+            path: '/pluginDetail',
+            name: 'pluginDetail',
+            component: () => import('@/views/pluginDetail/index.vue'),
+            meta: {
+              title: '插件详情',
+              icon: 'info',
+              hideInMenu: true,
+              componentKey: 'plugin-detail',
+              description: '查看插件详细信息',
+            },
+          },
+          {
+            path: '/pluginConfig',
+            name: 'pluginConfig',
+            component: () => import('@/views/pluginConfig/index.vue'),
+            meta: {
+              title: '插件配置',
+              icon: 'settings',
+              hideInMenu: true,
+              componentKey: 'plugin-config',
+              description: '配置插件参数',
+            },
           },
         ],
       },
@@ -117,7 +191,12 @@ export const appRoutes: AppRouteRecord[] = [
             path: '/cloudHost',
             name: 'cloudHost',
             component: () => import('@/views/cloud/host/index.vue'),
-            meta: { title: '云主机管理', icon: 'cloud-serve', componentKey: 'cloud-host', description: '管理云主机实例和配置' },
+            meta: {
+              title: '云主机管理',
+              icon: 'cloud-serve',
+              componentKey: 'cloud-host',
+              description: '管理云主机实例和配置',
+            },
           },
           {
             path: '/cloudeHostTemplate',
@@ -134,7 +213,12 @@ export const appRoutes: AppRouteRecord[] = [
             path: '/security',
             name: 'security',
             component: () => import('@/views/securityGroupManagement/index.vue'),
-            meta: { title: '安全组管理', icon: 'security', componentKey: 'security-manage', description: '配置和管理安全组规则' },
+            meta: {
+              title: '安全组管理',
+              icon: 'security',
+              componentKey: 'security-manage',
+              description: '配置和管理安全组规则',
+            },
           },
           {
             path: '/cloudDns',
@@ -152,7 +236,12 @@ export const appRoutes: AppRouteRecord[] = [
             path: '/startTask',
             name: 'startTask',
             component: () => import('@/views/startTaskManagement/index.vue'),
-            meta: { title: '开机任务管理', icon: 'start-task', componentKey: 'start-task', description: '配置开机自动执行任务' },
+            meta: {
+              title: '开机任务管理',
+              icon: 'start-task',
+              componentKey: 'start-task',
+              description: '配置开机自动执行任务',
+            },
           },
           {
             path: '/k8sManagement',
@@ -181,7 +270,12 @@ export const appRoutes: AppRouteRecord[] = [
             path: '/cron-job-management',
             name: 'cronJobManagement',
             component: () => import('@/views/cronJobManagement/index.vue'),
-            meta: { title: '定时任务管理', icon: 'cron', componentKey: 'cron-job-management', description: '配置和管理定时任务' },
+            meta: {
+              title: '定时任务管理',
+              icon: 'cron',
+              componentKey: 'cron-job-management',
+              description: '配置和管理定时任务',
+            },
           },
           {
             path: '/task',
@@ -204,13 +298,23 @@ export const appRoutes: AppRouteRecord[] = [
             path: '/account',
             name: 'account',
             component: () => import('@/views/accountManagement/index.vue'),
-            meta: { title: '云平台账号管理', icon: 'cloud-account', componentKey: 'account-manage', description: '管理云平台账户信息' },
+            meta: {
+              title: '云平台账号管理',
+              icon: 'cloud-account',
+              componentKey: 'account-manage',
+              description: '管理云平台账户信息',
+            },
           },
           {
             path: '/cloudStorage',
             name: 'cloudStorage',
             component: () => import('@/views/cloudStorage/index.vue'),
-            meta: { title: '云存储管理', icon: 'storage', componentKey: 'cloud-storage', description: '管理 S3 云存储文件' },
+            meta: {
+              title: '云存储管理',
+              icon: 'storage',
+              componentKey: 'cloud-storage',
+              description: '管理 S3 云存储文件',
+            },
           },
           {
             path: '/key',
@@ -233,13 +337,24 @@ export const appRoutes: AppRouteRecord[] = [
             path: '/awsStatementAnalyze',
             name: 'awsStatementAnalyze',
             component: () => import('@/views/awsStatementAnalyze/index.vue'),
-            meta: { title: 'aws账单分析', icon: 'order', componentKey: 'aws-statement-analyze', description: '分析AWS账户账单信息' },
+            meta: {
+              title: 'aws账单分析',
+              icon: 'order',
+              componentKey: 'aws-statement-analyze',
+              description: '分析AWS账户账单信息',
+            },
           },
           {
             path: '/awsStatement',
             name: 'awsStatement',
             component: () => import('@/views/awsStatement/index.vue'),
-            meta: { title: 'aws账户账单', icon: 'order', hideInMenu: true, componentKey: 'aws-statement', description: '查看AWS账户账单信息' },
+            meta: {
+              title: 'aws账户账单',
+              icon: 'order',
+              hideInMenu: true,
+              componentKey: 'aws-statement',
+              description: '查看AWS账户账单信息',
+            },
           },
         ],
       },
@@ -256,31 +371,56 @@ export const appRoutes: AppRouteRecord[] = [
             path: '/integration',
             name: 'integration',
             component: () => import('@/views/integrationManagement/index.vue'),
-            meta: { title: '集成服务管理', icon: 'integration', componentKey: 'integration-manage', description: '管理第三方服务集成' },
+            meta: {
+              title: '集成服务管理',
+              icon: 'integration',
+              componentKey: 'integration-manage',
+              description: '管理第三方服务集成',
+            },
           },
           {
             path: '/workOrder',
             name: 'workOrder',
             component: () => import('@/views/workOrder/index.vue'),
-            meta: { title: '工单模块管理', icon: 'order', componentKey: 'work-order', description: '处理和跟踪工单流程' },
+            meta: {
+              title: '工单模块管理',
+              icon: 'order',
+              componentKey: 'work-order',
+              description: '处理和跟踪工单流程',
+            },
           },
           {
             path: '/userManagement',
             name: 'userManagement',
             component: () => import('@/views/userManagement/index.vue'),
-            meta: { title: '用户管理', icon: 'user', componentKey: 'user-management', description: '管理系统用户和权限' },
+            meta: {
+              title: '用户管理',
+              icon: 'user',
+              componentKey: 'user-management',
+              description: '管理系统用户和权限',
+            },
           },
           {
             path: '/adminManagement',
             name: 'adminManagement',
             component: () => import('@/views/adminManagement/index.vue'),
-            meta: { title: '管理员管理', icon: 'admin', componentKey: 'admin-management', description: '管理系统管理员账户' },
+            meta: {
+              title: '管理员管理',
+              icon: 'admin',
+              componentKey: 'admin-management',
+              description: '管理系统管理员账户',
+            },
           },
           {
             path: '/resource',
             name: 'resource',
             component: () => import('@/views/resourceManagement/index.vue'),
-            meta: { title: '资源管理', icon: 'resource', componentKey: 'resource-manage', description: '管理系统资源和配额' },
+            meta: {
+              title: '资源管理',
+              icon: 'resource',
+              componentKey: 'resource-manage',
+              description: '管理系统资源和配额',
+            },
           },
           {
             path: '/roleManagement',
@@ -292,7 +432,12 @@ export const appRoutes: AppRouteRecord[] = [
             path: '/permissionManagement',
             name: 'permissionManagement',
             component: () => import('@/views/permissionManagement/index.vue'),
-            meta: { title: '权限管理', icon: 'admin', componentKey: 'permission-management', description: '管理系统用户权限' },
+            meta: {
+              title: '权限管理',
+              icon: 'admin',
+              componentKey: 'permission-management',
+              description: '管理系统用户权限',
+            },
           },
           {
             path: '/auditLog',
@@ -310,20 +455,37 @@ export const appRoutes: AppRouteRecord[] = [
             path: '/registryManagement',
             name: 'registryManagement',
             component: () => import('@/views/registryManagement/index.vue'),
-            meta: { title: '镜像仓库', icon: 'log', componentKey: 'registry-management', description: '管理 Docker Registry 镜像仓库' },
+            meta: {
+              title: '镜像仓库',
+              icon: 'log',
+              componentKey: 'registry-management',
+              description: '管理 Docker Registry 镜像仓库',
+            },
           },
 
           {
             path: '/manual',
             name: 'manual',
             component: () => import('@/views/manual/index.vue'),
-            meta: { title: '使用说明', icon: 'guid', hideInMenu: true, componentKey: 'manual', description: '系统使用手册' },
+            meta: {
+              title: '使用说明',
+              icon: 'guid',
+              hideInMenu: true,
+              componentKey: 'manual',
+              description: '系统使用手册',
+            },
           },
           {
             path: '/rustFs',
             name: 'rustFs',
             component: () => import('@/views/rustFs/index.vue'),
-            meta: { title: 'rustFs管理', icon: 'log', hideInMenu: true, componentKey: 'rust-fs', description: '文件系统管理' },
+            meta: {
+              title: 'rustFs管理',
+              icon: 'log',
+              hideInMenu: true,
+              componentKey: 'rust-fs',
+              description: '文件系统管理',
+            },
           },
           {
             path: '/pushManagement',
@@ -411,15 +573,64 @@ export function getLayoutRoutePaths(routes: AppRouteRecord[] = appRoutes): strin
  * 注意：这些路径不用于正常导航，仅作为组件注册表。
  */
 export const detailComponentRoutes: AppRouteRecord[] = [
-  { path: '/__detail/project-detail', name: 'detailProject', component: () => import('@/views/project/detail.vue'), meta: { hideInMenu: true, componentKey: 'project-detail' } },
-  { path: '/__detail/script-create', name: 'detailScriptCreate', component: () => import('@/views/scriptManagement/edit.vue'), meta: { hideInMenu: true, componentKey: 'script-create' } },
-  { path: '/__detail/script-edit', name: 'detailScriptEdit', component: () => import('@/views/scriptManagement/edit.vue'), meta: { hideInMenu: true, componentKey: 'script-edit' } },
-  { path: '/__detail/project-create', name: 'detailProjectCreate', component: () => import('@/views/templateManagement/editTemplate.vue'), meta: { hideInMenu: true, componentKey: 'project-create' } },
-  { path: '/__detail/project-v2-create', name: 'detailProjectV2Create', component: () => import('@/views/projectV2/components/EditWindow.vue'), meta: { hideInMenu: true, componentKey: 'project-v2-create' } },
-  { path: '/__detail/cloud-host-create', name: 'detailCloudHostCreate', component: () => import('@/views/cloud/host/edit.vue'), meta: { hideInMenu: true, componentKey: 'cloud-host-create' } },
-  { path: '/__detail/log-drawer', name: 'detailLogDrawer', component: () => import('@/components/logDrawer/index.vue'), meta: { hideInMenu: true, componentKey: 'log-drawer' } },
-  { path: '/__detail/log-window', name: 'detailLogWindow', component: () => import('@/views/logWindow/index.vue'), meta: { hideInMenu: true, componentKey: 'log-window' } },
-  { path: '/__detail/download-window', name: 'detailDownloadWindow', component: () => import('@/views/downloadWindow/index.vue'), meta: { hideInMenu: true, componentKey: 'download-window' } },
-  { path: '/__detail/project-logs', name: 'detailProjectLogs', component: () => import('@/views/project/components/projectLogList.vue'), meta: { hideInMenu: true, componentKey: 'project-logs' } },
+  {
+    path: '/__detail/project-detail',
+    name: 'detailProject',
+    component: () => import('@/views/project/detail.vue'),
+    meta: { hideInMenu: true, componentKey: 'project-detail' },
+  },
+  {
+    path: '/__detail/script-create',
+    name: 'detailScriptCreate',
+    component: () => import('@/views/scriptManagement/edit.vue'),
+    meta: { hideInMenu: true, componentKey: 'script-create' },
+  },
+  {
+    path: '/__detail/script-edit',
+    name: 'detailScriptEdit',
+    component: () => import('@/views/scriptManagement/edit.vue'),
+    meta: { hideInMenu: true, componentKey: 'script-edit' },
+  },
+  {
+    path: '/__detail/project-create',
+    name: 'detailProjectCreate',
+    component: () => import('@/views/templateManagement/editTemplate.vue'),
+    meta: { hideInMenu: true, componentKey: 'project-create' },
+  },
+  {
+    path: '/__detail/project-v2-create',
+    name: 'detailProjectV2Create',
+    component: () => import('@/views/projectV2/components/EditWindow.vue'),
+    meta: { hideInMenu: true, componentKey: 'project-v2-create' },
+  },
+  {
+    path: '/__detail/cloud-host-create',
+    name: 'detailCloudHostCreate',
+    component: () => import('@/views/cloud/host/edit.vue'),
+    meta: { hideInMenu: true, componentKey: 'cloud-host-create' },
+  },
+  {
+    path: '/__detail/log-drawer',
+    name: 'detailLogDrawer',
+    component: () => import('@/components/logDrawer/index.vue'),
+    meta: { hideInMenu: true, componentKey: 'log-drawer' },
+  },
+  {
+    path: '/__detail/log-window',
+    name: 'detailLogWindow',
+    component: () => import('@/views/logWindow/index.vue'),
+    meta: { hideInMenu: true, componentKey: 'log-window' },
+  },
+  {
+    path: '/__detail/download-window',
+    name: 'detailDownloadWindow',
+    component: () => import('@/views/downloadWindow/index.vue'),
+    meta: { hideInMenu: true, componentKey: 'download-window' },
+  },
+  {
+    path: '/__detail/project-logs',
+    name: 'detailProjectLogs',
+    component: () => import('@/views/project/components/projectLogList.vue'),
+    meta: { hideInMenu: true, componentKey: 'project-logs' },
+  },
 ];
-
