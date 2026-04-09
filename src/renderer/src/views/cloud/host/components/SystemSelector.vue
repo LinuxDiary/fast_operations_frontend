@@ -58,6 +58,91 @@
       class="system-selector-dialog"
     >
       <div class="dialog-container">
+        <!-- Tab 切换：快速启动 / 我的镜像 -->
+        <el-tabs v-model="activeTab" class="image-tabs" @tab-change="handleTabChange">
+          <el-tab-pane label="快速启动" name="quickstart" />
+          <el-tab-pane label="我的镜像" name="myami" />
+        </el-tabs>
+
+        <!-- ===== 快速启动面板 ===== -->
+        <template v-if="activeTab === 'quickstart'">
+          <!-- 平台筛选 -->
+          <div class="qs-platform-bar">
+            <div
+              class="qs-platform-item"
+              v-for="p in qsPlatforms"
+              :key="p.key"
+              :class="{ active: qsActivePlatform === p.key }"
+              @click="qsActivePlatform = p.key"
+            >
+              <span v-if="!p.icon" class="qs-all-icon">全</span>
+              <component v-else :is="p.icon" class="type-icon" />
+              <span class="type-name">{{ p.name }}</span>
+            </div>
+          </div>
+
+          <!-- 加载状态 -->
+          <div v-if="qsLoading" class="qs-loading">
+            <el-icon class="is-loading"><Loading /></el-icon>
+            <span>正在加载快速启动列表…</span>
+          </div>
+          <div v-else-if="qsError" class="qs-error">
+            <el-alert type="error" :title="qsError" :closable="false" show-icon />
+          </div>
+
+          <!-- AMI 卡片列表 -->
+          <el-scrollbar v-else class="qs-scroll">
+            <div class="qs-list">
+              <div
+                class="qs-card"
+                v-for="item in filteredQsItems"
+                :key="item.title"
+                :class="{ 'qs-card--selected': qsSelected?.title === item.title }"
+                @click="selectQsItem(item)"
+              >
+                <div class="qs-card-left">
+                  <component :is="getPlatformIcon(item.platform)" class="qs-logo" />
+                </div>
+                <div class="qs-card-body">
+                  <div class="qs-title">{{ item.title }}</div>
+                  <div class="qs-desc">{{ item.description }}</div>
+                  <div class="qs-meta">
+                    <el-tag v-if="item.freeTierEligible" type="warning" size="small">免费套餐</el-tag>
+                    <el-tag type="info" size="small">{{ item.totalImageSize }} GiB</el-tag>
+                    <el-tag type="info" size="small">{{ item.rootDeviceType }}</el-tag>
+                    <el-tag type="info" size="small">{{ item.virtualizationType }}</el-tag>
+                  </div>
+                  <!-- 架构选择 -->
+                  <div class="qs-archs" v-if="getQsArchitectures(item).length > 0">
+                    <span class="qs-arch-label">架构：</span>
+                    <el-radio-group
+                      :model-value="qsSelected?.title === item.title ? qsArchType : ''"
+                      size="small"
+                      @change="(v: string) => selectQsArch(item, v)"
+                      @click.stop
+                    >
+                      <el-radio-button
+                        v-for="arch in getQsArchitectures(item)"
+                        :key="arch.type"
+                        :value="arch.type"
+                      >{{ arch.label }}</el-radio-button>
+                    </el-radio-group>
+                  </div>
+                  <div v-if="qsSelected?.title === item.title && qsImageId" class="qs-selected-id">
+                    <el-icon><Check /></el-icon>
+                    已选择：{{ qsImageId }}
+                  </div>
+                </div>
+              </div>
+              <div v-if="filteredQsItems.length === 0" class="qs-empty">
+                <el-empty description="该平台暂无快速启动镜像" :image-size="80" />
+              </div>
+            </div>
+          </el-scrollbar>
+        </template>
+
+        <!-- ===== 我的镜像面板（原有逻辑） ===== -->
+        <template v-else>
         <!-- 对话框头部筛选区域 -->
         <div class="dialog-header">
           <!-- 系统类型选择 -->
@@ -252,13 +337,20 @@
             />
           </div>
         </div>
+        </template><!-- end v-else (我的镜像) -->
       </div>
 
       <!-- 对话框底部 -->
       <template #footer>
         <div class="dialog-footer">
           <el-button @click="dialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="confirmSelection"> 确定 </el-button>
+          <el-button
+            v-if="activeTab === 'quickstart'"
+            type="primary"
+            :disabled="!qsSelected || !qsImageId"
+            @click="confirmQsSelection"
+          >确定</el-button>
+          <el-button v-else type="primary" @click="confirmSelection">确定</el-button>
         </div>
       </template>
     </el-dialog>
@@ -421,7 +513,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, reactive, defineAsyncComponent, nextTick } from 'vue';
-import { ArrowDown } from '@element-plus/icons-vue';
+import { ArrowDown, Loading, Check } from '@element-plus/icons-vue';
 import { ec2instance, searchAmiList } from '@/api';
 import { ElMessage } from 'element-plus';
 import {
@@ -437,6 +529,153 @@ import domZIndex from 'dom-zindex';
 import { storeToRefs } from 'pinia';
 import type { DragConfig } from '@/types/table-drag';
 domZIndex.setCurrent(3000);
+
+// ===== Tab 状态 =====
+const activeTab = ref<'quickstart' | 'myami'>('quickstart');
+
+const handleTabChange = (tab: string) => {
+  if (tab === 'myami' && imageList.value.length === 0) {
+    loadImages();
+  }
+};
+
+// ===== 快速启动相关 =====
+
+// platform → svgIcon 组件映射（与 systemTypeList 图标一致）
+const platformIconMap: Record<string, any> = {
+  amazon: defineAsyncComponent(() => import('@/components/svgIcon/amazon.vue')),
+  x86_64_mac: defineAsyncComponent(() => import('@/components/svgIcon/macos.vue')),
+  ubuntu: defineAsyncComponent(() => import('@/components/svgIcon/ubuntu.vue')),
+  windows: defineAsyncComponent(() => import('@/components/svgIcon/windows.vue')),
+  rhel: defineAsyncComponent(() => import('@/components/svgIcon/redhat.vue')),
+  suse: defineAsyncComponent(() => import('@/components/svgIcon/suse linux.vue')),
+  debian: defineAsyncComponent(() => import('@/components/svgIcon/debian.vue')),
+};
+
+const qsPlatforms = [
+  { key: 'all', name: '全部', icon: null },
+  { key: 'amazon', name: 'Amazon Linux', icon: platformIconMap.amazon },
+  { key: 'x86_64_mac', name: 'macOS', icon: platformIconMap.x86_64_mac },
+  { key: 'ubuntu', name: 'Ubuntu', icon: platformIconMap.ubuntu },
+  { key: 'windows', name: 'Windows', icon: platformIconMap.windows },
+  { key: 'rhel', name: 'Red Hat', icon: platformIconMap.rhel },
+  { key: 'suse', name: 'SUSE Linux', icon: platformIconMap.suse },
+  { key: 'debian', name: 'Debian', icon: platformIconMap.debian },
+];
+
+const getPlatformIcon = (platform: string) => platformIconMap[platform] ?? platformIconMap.amazon;
+
+const qsActivePlatform = ref('all');
+const qsLoading = ref(false);
+const qsError = ref('');
+const qsRawItems = ref<any[]>([]);
+const qsSelected = ref<any>(null); // 当前选中的快速启动条目
+const qsArchType = ref('');        // 当前选中架构类型，如 x86_64 / arm64
+const qsImageId = ref('');         // 解析后的 AMI ID
+
+// 过滤后的快速启动列表
+const filteredQsItems = computed(() => {
+  if (qsActivePlatform.value === 'all') return qsRawItems.value;
+  return qsRawItems.value.filter(i => i.platform === qsActivePlatform.value);
+});
+
+// 获取某条目可选架构列表，统一为 { type, id, label } 格式
+const getQsArchitectures = (item: any) => {
+  const archs: { type: string; id: string; label: string }[] = [];
+  const archLabelMap: Record<string, string> = {
+    x86_64: 'x86_64',
+    arm64: 'arm64',
+    arm64_mac: 'arm64 (Mac)',
+    x86_64_mac: 'x86_64 (Mac)',
+  };
+  if (Array.isArray(item.architectures) && item.architectures.length > 0) {
+    item.architectures.forEach((a: any) => {
+      archs.push({ type: a.architectureType, id: a.imageId, label: archLabelMap[a.architectureType] ?? a.architectureType });
+    });
+  } else {
+    if (item.imageId64) archs.push({ type: 'x86_64', id: item.imageId64, label: 'x86_64' });
+    if (item.imageIdArm64) archs.push({ type: 'arm64', id: item.imageIdArm64, label: 'arm64' });
+  }
+  return archs;
+};
+
+// 点击 AMI 卡片：默认选第一个架构
+const selectQsItem = (item: any) => {
+  qsSelected.value = item;
+  const archs = getQsArchitectures(item);
+  if (archs.length > 0) {
+    qsArchType.value = archs[0].type;
+    qsImageId.value = archs[0].id;
+  } else {
+    qsArchType.value = '';
+    qsImageId.value = '';
+  }
+};
+
+// 在架构单选按钮变化时更新 AMI ID
+const selectQsArch = (item: any, archType: string) => {
+  qsSelected.value = item;
+  qsArchType.value = archType;
+  const archs = getQsArchitectures(item);
+  const found = archs.find(a => a.type === archType);
+  qsImageId.value = found?.id ?? '';
+};
+
+// 加载快速启动数据（region 变化时重新请求）
+const loadQuickStart = async (region: string) => {
+  if (!region) return;
+  qsLoading.value = true;
+  qsError.value = '';
+  qsRawItems.value = [];
+  try {
+    const url = `https://${region}.console.aws.amazon.com/ec2/quickstart/get_quickstart_list_zh_CN.json`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    qsRawItems.value = (data.amiList ?? []).sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0));
+  } catch (e: any) {
+    qsError.value = '快速启动列表加载失败：' + (e?.message ?? '网络错误');
+  } finally {
+    qsLoading.value = false;
+  }
+};
+
+// 确认快速启动选择
+// 先用 title 临时填充以保证交互即时响应，再后台用 ImageId 查库回填真实 Description
+const confirmQsSelection = async () => {
+  if (!qsSelected.value || !qsImageId.value) return;
+  const item = qsSelected.value;
+  // arm64_mac → arm64，x86_64_mac → x86_64
+  const normalizedArch = qsArchType.value.includes('mac')
+    ? qsArchType.value.startsWith('arm') ? 'arm64' : 'x86_64'
+    : qsArchType.value;
+
+  const imageInfo = {
+    ImageId: qsImageId.value,
+    Description: item.title,
+    Name: item.title,
+    Architecture: normalizedArch,
+    PlatformDetails: item.platform,
+    VirtualizationType: item.virtualizationType,
+    RootDeviceType: item.rootDeviceType,
+    EnaSupport: item.enaSupport,
+    FreeTierEligible: item.freeTierEligible,
+    State: 'available',
+    Public: true,
+  };
+
+  // 立即回显 + 关闭对话框，保证交互流畅
+  selectedImage.value = imageInfo;
+  selectedImageDesc.value = item.title;
+  emit('update:modelValue', item.title);
+  emit('system-change', imageInfo);
+  dialogVisible.value = false;
+
+  // 后台用 ImageId 查询真实镜像详情回填（不阻塞关闭）
+  // 若镜像已同步到本地库，会更新 image_des 为真实 Description
+  fetchImageInfo(qsImageId.value);
+};
+
 const syncLoading = ref(false);
 const syncImages = async () => {
   try {
@@ -558,26 +797,22 @@ const displayValue = computed(() => {
   }
   return '';
 });
-const fetchImageInfo = async (imageId: string) => {
+const fetchImageInfo = async (imageId: string, isRetry = false) => {
   try {
-    // 构建查询参数，根据ImageId查找镜像
-    const params = {
-      page: 1,
-      size: 1,
-      find: [{ key: 'ImageId', value: imageId }],
-      sort: [],
-    };
+    const response = await ec2instance.imageDetailById(imageId, props.region);
+    // 接口直接返回镜像对象，无外层包装
+    const image = response?.ImageId ? response : response?.image;
 
-    const response = await searchAmiList(params);
-
-    if (response && response.list && response.list.length > 0) {
-      const imageData = response.list[0];
-      selectedImage.value = imageData.image;
-      selectedImageDesc.value = imageData.image.Description;
-      emit('update:modelValue', imageData.image.Description);
-      // 触发SystemSelector组件的system-change事件
+    if (image?.ImageId) {
+      selectedImage.value = image;
+      selectedImageDesc.value = image.Description;
+      emit('update:modelValue', image.Description);
+    } else if (!isRetry) {
+      // 本地库无此镜像，先同步再重试一次
+      await ec2instance.syncImage({ region: props.region });
+      await fetchImageInfo(imageId, true);
     } else {
-      console.warn('未找到对应的镜像信息:', imageId);
+      console.warn('同步后仍未找到对应镜像:', imageId);
     }
   } catch (error) {
     console.error('获取镜像信息失败:', error);
@@ -880,15 +1115,21 @@ const openDialog = async () => {
   if (!props.disabled) {
     dialogVisible.value = true;
     await nextTick();
-    const $table = tableRef.value;
-    const $toolbar = toolbarRef.value;
-    if ($table && $toolbar) {
-      $table.connect($toolbar);
-    }
-    loadImages();
 
-    // 在对话框打开后初始化拖动功能
-    await initDragWhenTableReady();
+    if (activeTab.value === 'quickstart') {
+      // 只有尚未加载过（或 region 对应数据为空）时才请求
+      if (qsRawItems.value.length === 0) {
+        loadQuickStart(props.region);
+      }
+    } else {
+      const $table = tableRef.value;
+      const $toolbar = toolbarRef.value;
+      if ($table && $toolbar) {
+        $table.connect($toolbar);
+      }
+      loadImages();
+      await initDragWhenTableReady();
+    }
   }
 };
 
@@ -1175,20 +1416,43 @@ const formatBlockDeviceMappings = (blockDeviceMappings: any[]) => {
   return mappings.join(', ');
 };
 
+// region 变化时清空快速启动缓存，下次打开对话框时重新拉取
+watch(
+  () => props.region,
+  (newRegion, oldRegion) => {
+    if (newRegion && newRegion !== oldRegion) {
+      qsRawItems.value = [];
+      qsSelected.value = null;
+      qsImageId.value = '';
+      qsArchType.value = '';
+      // 如果对话框是开着且当前在快速启动 tab，立刻刷新
+      if (dialogVisible.value && activeTab.value === 'quickstart') {
+        loadQuickStart(newRegion);
+      }
+    }
+  }
+);
+
 // 监听modelValue变化
+// 注意：只有 newValue 为空时才重置显示；imageList 为空（如仅用了快速启动tab）
+// 不代表没有选中镜像，不能在此时清空 selectedImage
 watch(
   () => props.modelValue,
   newValue => {
-    if (newValue && imageList.value.length > 0) {
-      const item = imageList.value.find(item => item.image?.ImageId === newValue);
+    if (!newValue) {
+      selectedImageDesc.value = '';
+      selectedImage.value = null;
+      return;
+    }
+    // 尝试在已加载的列表中匹配，找到则同步显示
+    if (imageList.value.length > 0) {
+      const item = imageList.value.find(item => item.image?.ImageId === newValue || item.image?.Description === newValue);
       if (item && item.image) {
         selectedImageDesc.value = newValue;
         selectedImage.value = item.image;
       }
-    } else {
-      selectedImageDesc.value = '';
-      selectedImage.value = null;
     }
+    // 列表为空或未匹配时保留 selectedImage 当前值（快速启动已设置）
   },
   { immediate: true }
 );
@@ -1673,6 +1937,192 @@ onUnmounted(() => {
 
     .vxe-cell {
       cursor: pointer;
+    }
+  }
+}
+
+/* ===== 快速启动样式 ===== */
+.image-tabs {
+  margin-bottom: 12px;
+  :deep(.el-tabs__header) {
+    margin-bottom: 0;
+  }
+}
+
+.qs-platform-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+
+  .qs-platform-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 14px;
+    border: 1px solid #dcdfe6;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 70px;
+
+    &:hover {
+      border-color: #409eff;
+      box-shadow: 0 2px 8px rgba(64, 158, 255, 0.2);
+    }
+
+    &.active {
+      border-color: #409eff;
+      background-color: #ecf5ff;
+      color: #409eff;
+    }
+
+    .type-icon {
+      width: 28px;
+      height: 28px;
+      max-width: 36px;
+      max-height: 28px;
+      margin-bottom: 6px;
+      object-fit: contain;
+    }
+
+    .type-name {
+      font-size: 11px;
+      text-align: center;
+      line-height: 1.2;
+    }
+  }
+}
+
+.qs-all-icon {
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  background: #e4e7ed;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  color: #606266;
+}
+
+.qs-loading,
+.qs-error {
+  padding: 32px;
+  text-align: center;
+  color: #909399;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.qs-scroll {
+  // 与原表格高度保持一致
+  height: calc(100vh - 380px);
+}
+
+.qs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 8px;
+}
+
+.qs-empty {
+  padding: 40px 0;
+  display: flex;
+  justify-content: center;
+}
+
+.qs-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
+  border: 1.5px solid #e4e7ed;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fff;
+
+  &:hover {
+    border-color: #409eff;
+    box-shadow: 0 2px 10px rgba(64, 158, 255, 0.15);
+  }
+
+  &.qs-card--selected {
+    border-color: #409eff;
+    background-color: #f0f7ff;
+  }
+
+  .qs-card-left {
+    flex-shrink: 0;
+    width: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .qs-logo {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+    }
+  }
+
+  .qs-card-body {
+    flex: 1;
+    min-width: 0;
+
+    .qs-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #303133;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .qs-desc {
+      font-size: 12px;
+      color: #606266;
+      margin-bottom: 8px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .qs-meta {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .qs-archs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+
+      .qs-arch-label {
+        font-size: 12px;
+        color: #909399;
+        white-space: nowrap;
+      }
+    }
+
+    .qs-selected-id {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #67c23a;
+      display: flex;
+      align-items: center;
+      gap: 4px;
     }
   }
 }
