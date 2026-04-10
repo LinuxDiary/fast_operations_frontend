@@ -61,7 +61,7 @@
         <!-- Tab 切换：快速启动 / 我的镜像 -->
         <el-tabs v-model="activeTab" class="image-tabs" @tab-change="handleTabChange">
           <el-tab-pane label="快速启动" name="quickstart" />
-          <el-tab-pane label="我的镜像" name="myami" />
+          <el-tab-pane label="全部镜像" name="myami" />
         </el-tabs>
 
         <!-- ===== 快速启动面板 ===== -->
@@ -641,8 +641,8 @@ const loadQuickStart = async (region: string) => {
 };
 
 // 确认快速启动选择
-// 先用 title 临时填充以保证交互即时响应，再后台用 ImageId 查库回填真实 Description
-const confirmQsSelection = async () => {
+// 快速启动直接使用 ImageId，不传描述，父组件通过 _source 区分处理
+const confirmQsSelection = () => {
   if (!qsSelected.value || !qsImageId.value) return;
   const item = qsSelected.value;
   // arm64_mac → arm64，x86_64_mac → x86_64
@@ -662,18 +662,16 @@ const confirmQsSelection = async () => {
     FreeTierEligible: item.freeTierEligible,
     State: 'available',
     Public: true,
+    // 标识来源，供父组件区分快速启动与全部镜像
+    _source: 'quickstart',
   };
 
-  // 立即回显 + 关闭对话框，保证交互流畅
   selectedImage.value = imageInfo;
   selectedImageDesc.value = item.title;
-  emit('update:modelValue', item.title);
+  // 快速启动不传 image_des，父组件负责设置 image_id
+  emit('update:modelValue', '');
   emit('system-change', imageInfo);
   dialogVisible.value = false;
-
-  // 后台用 ImageId 查询真实镜像详情回填（不阻塞关闭）
-  // 若镜像已同步到本地库，会更新 image_des 为真实 Description
-  fetchImageInfo(qsImageId.value);
 };
 
 const syncLoading = ref(false);

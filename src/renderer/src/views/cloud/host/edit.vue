@@ -63,7 +63,6 @@ const validateFormData = () => {
     { key: 'name', label: '名称' },
     { key: 'account_id', label: '用户' },
     { key: 'key_id', label: '密钥' },
-    { key: 'image_des', label: '系统' },
     { key: 'instance_type', label: '实例类型' },
     { key: 'max_count', label: '创建数量' },
     { key: 'region', label: '地区' },
@@ -79,19 +78,32 @@ const validateFormData = () => {
       return false;
     }
   }
+
+  // 快速启动传 image_id，全部镜像传 image_des，两者至少有一个
+  if (!serverData.value.image_id && !serverData.value.image_des) {
+    ElMessage.warning('请选择系统镜像');
+    return false;
+  }
+
   return true;
 };
 /**
  * 处理系统选择变化
- * @param imageInfo 选中的镜像信息
+ * @param imageInfo 选中的镜像信息，快速启动时含 _source: 'quickstart'
  */
 const handleSystemChange = (imageInfo: any) => {
-  console.log('imageInfo', imageInfo);
-  if (imageInfo && imageInfo.Architecture) {
+  if (imageInfo?._source === 'quickstart') {
+    // 快速启动：只传 image_id，清空 image_des
+    serverData.value.image_id = imageInfo.ImageId;
+    serverData.value.image_des = '';
+  } else {
+    // 全部镜像：只传 image_des，清空 image_id
+    serverData.value.image_id = '';
+  }
+
+  if (imageInfo?.Architecture) {
     selectedImageArchitecture.value = imageInfo.Architecture;
-    // 清空当前选择的实例类型，因为架构可能不匹配
     serverData.value.instance_type = null;
-    // 清空当前选择的实例类型详情
     instanceTypeRef.value?.clearValue();
   } else {
     selectedImageArchitecture.value = '';
@@ -412,7 +424,7 @@ defineExpose({
           <InstanceTypeSelector
             v-model="serverData.instance_type"
             :architecture-filter="selectedImageArchitecture"
-            :disabled="!serverData.image_des"
+            :disabled="!serverData.image_des&&!serverData.image_id"
             ref="instanceTypeRef"
           />
         </el-form-item>
