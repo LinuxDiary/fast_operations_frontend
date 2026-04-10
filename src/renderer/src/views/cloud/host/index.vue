@@ -810,14 +810,19 @@ const normalizeEc2Metrics = (raw: any): HostMetricsData => {
   const tsText = formatTs(sample?.timestamp ? String(sample.timestamp) : null);
   const updatedAt = tsText;
 
-  const cpu = Number(sample?.cpu?.usage_percent);
+  // 兼容两种格式：
+  // 新格式（MetricSnapshot）：sample.values.cpu_usage_percent
+  // 旧格式（原始上报）：sample.cpu.usage_percent
+  const v = sample?.values;
+
+  const cpu = Number(v?.cpu_usage_percent ?? sample?.cpu?.usage_percent);
   if (Number.isFinite(cpu)) {
     defaults.cpu = { ...defaults.cpu, ts: tsText, value: cpu, display: formatPercent(cpu) };
   } else {
     defaults.cpu = { ...defaults.cpu, ts: tsText };
   }
 
-  const memPct = Number(sample?.memory?.usage_percent);
+  const memPct = Number(v?.memory_usage_percent ?? sample?.memory?.usage_percent);
   const memUsed = Number(sample?.memory?.used_bytes);
   const memTotal = Number(sample?.memory?.total_bytes);
   if (Number.isFinite(memPct)) {
@@ -834,7 +839,7 @@ const normalizeEc2Metrics = (raw: any): HostMetricsData => {
     defaults.mem = { ...defaults.mem, ts: tsText };
   }
 
-  const diskPct = Number(sample?.disk?.usage_percent);
+  const diskPct = Number(v?.disk_usage_percent ?? sample?.disk?.usage_percent);
   const diskUsed = Number(sample?.disk?.used_bytes);
   const diskTotal = Number(sample?.disk?.total_bytes);
   const devCount = Array.isArray(sample?.disk?.devices) ? sample.disk.devices.length : 0;
@@ -854,14 +859,14 @@ const normalizeEc2Metrics = (raw: any): HostMetricsData => {
     defaults.disk = { ...defaults.disk, ts: tsText };
   }
 
-  const rx = Number(sample?.network?.rx_bytes_per_sec);
+  const rx = Number(v?.network_rx_bytes_per_sec ?? sample?.network?.rx_bytes_per_sec);
   if (Number.isFinite(rx)) {
     defaults.netIn = { ...defaults.netIn, ts: tsText, value: rx, display: formatBytesPerSec(rx) };
   } else {
     defaults.netIn = { ...defaults.netIn, ts: tsText };
   }
 
-  const tx = Number(sample?.network?.tx_bytes_per_sec);
+  const tx = Number(v?.network_tx_bytes_per_sec ?? sample?.network?.tx_bytes_per_sec);
   if (Number.isFinite(tx)) {
     defaults.netOut = { ...defaults.netOut, ts: tsText, value: tx, display: formatBytesPerSec(tx) };
   } else {

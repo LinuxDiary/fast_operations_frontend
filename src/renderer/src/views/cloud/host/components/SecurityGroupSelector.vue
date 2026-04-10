@@ -42,7 +42,7 @@
             <div class="security-group-wrap">
               <div class="security-group-name">
                 <span class="option-name"
-                  >{{ item.description || item.group_id }}
+                  >{{ item.group_name}}
                   <span v-if="item.region" class="group-region">
                     {{ getRegionDisplayName(item.region) ?? getRegionDisplayName(item.group.Region) }}
                   </span>
