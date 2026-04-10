@@ -640,6 +640,9 @@ const loadQuickStart = async (region: string) => {
   }
 };
 
+// 快速启动确认时，emit 空字符串会触发 watcher 清空 selectedImage，用此标志跳过一次
+let skipNextWatcherReset = false;
+
 // 确认快速启动选择
 // 快速启动直接使用 ImageId，不传描述，父组件通过 _source 区分处理
 const confirmQsSelection = () => {
@@ -668,7 +671,8 @@ const confirmQsSelection = () => {
 
   selectedImage.value = imageInfo;
   selectedImageDesc.value = item.title;
-  // 快速启动不传 image_des，父组件负责设置 image_id
+  // emit 空值让父组件 image_des 保持为空，同时跳过 watcher 的清空逻辑
+  skipNextWatcherReset = true;
   emit('update:modelValue', '');
   emit('system-change', imageInfo);
   dialogVisible.value = false;
@@ -1438,6 +1442,11 @@ watch(
   () => props.modelValue,
   newValue => {
     if (!newValue) {
+      // 快速启动 emit 空值时跳过一次，避免清掉刚设置的 selectedImage
+      if (skipNextWatcherReset) {
+        skipNextWatcherReset = false;
+        return;
+      }
       selectedImageDesc.value = '';
       selectedImage.value = null;
       return;
