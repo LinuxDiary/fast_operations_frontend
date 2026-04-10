@@ -272,8 +272,8 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
-import { pluginApiService } from '@/plugins/services/pluginService';
-import type { PluginMetadata, PluginInstance, PluginConfigSchema } from '@/plugins/types/plugin';
+import { pluginApiService } from '@plugins/services/pluginService';
+import type { PluginMetadata, PluginInstance, PluginConfigSchema } from '@plugins/types/plugin';
 
 const route = useRoute();
 const router = useRouter();

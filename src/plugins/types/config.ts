@@ -15,7 +15,7 @@ export interface PluginConfigDefinition {
 
   // 配置项
   settings: PluginSetting[];
-  permissions: PluginPermission[];
+  permissions: ConfigPermissionEnum[];
   defaultConfig: Record<string, any>;
 
   // 高级设置
@@ -34,8 +34,8 @@ export interface PluginConfigDefinition {
   };
 
   // 权限
-  requiredPermissions?: PluginPermission[];
-  optionalPermissions?: PluginPermission[];
+  requiredPermissions?: ConfigPermissionEnum[];
+  optionalPermissions?: ConfigPermissionEnum[];
 
   // 平台支持
   platforms?: string[];
@@ -71,8 +71,8 @@ export interface PluginSetting {
   };
 }
 
-// 插件权限
-export enum PluginPermission {
+// 插件权限枚举
+export enum ConfigPermissionEnum {
   STORAGE = 'storage',
   NETWORK = 'network',
   SHELL = 'shell',
@@ -149,7 +149,7 @@ export interface PluginConfigManager {
   getSettingsByGroup(pluginId: string, groupId: string): PluginSetting[];
 
   // 配置模板
-  getConfigTemplate(pluginId: string): PluginConfigDefinition;
+  getConfigTemplate(pluginId: string): PluginConfigDefinition | null;
   getDefaultConfig(pluginId: string): Record<string, any>;
 
   // 事件通知

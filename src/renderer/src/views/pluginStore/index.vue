@@ -7,6 +7,57 @@
         <p>浏览、搜索并安装各种插件，扩展你的应用功能</p>
       </div>
 
+      <!-- 统计信息 -->
+      <div class="stats-section">
+        <el-row :gutter="16">
+          <el-col :span="6">
+            <div class="stat-item">
+              <div class="stat-icon total">
+                <el-icon><Collection /></el-icon>
+              </div>
+              <div class="stat-content">
+                <h3>{{ total }}</h3>
+                <p>总插件数</p>
+              </div>
+            </div>
+          </el-col>
+          <el-col :span="6">
+            <div class="stat-item">
+              <div class="stat-icon installed">
+                <el-icon><CircleCheck /></el-icon>
+              </div>
+              <div class="stat-content">
+                <h3>{{ userPlugins.length }}</h3>
+                <p>已安装</p>
+              </div>
+            </div>
+          </el-col>
+          <el-col :span="6">
+            <div class="stat-item">
+              <div class="stat-icon downloads">
+                <el-icon><Download /></el-icon>
+              </div>
+              <div class="stat-content">
+                <h3>{{ totalDownloads }}</h3>
+                <p>总下载量</p>
+              </div>
+            </div>
+          </el-col>
+          <el-col :span="6">
+            <div class="stat-item">
+              <div class="stat-icon categories">
+                <el-icon><Grid /></el-icon>
+              </div>
+              <div class="stat-content">
+                <h3>{{ categories.length }}</h3>
+                <p>分类数</p>
+              </div>
+            </div>
+          </el-col>
+        </el-row>
+      </div>
+    </div>
+
       <!-- 搜索和筛选 -->
       <div class="search-section">
         <el-input
@@ -156,16 +207,15 @@
         />
       </div>
     </div>
-  </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Search, Download } from '@element-plus/icons-vue';
-import { pluginApiService } from '@/plugins/services/pluginService';
-import type { PluginMetadata } from '@/plugins/types/plugin';
+import { Search, Download, Collection, CircleCheck, Grid } from '@element-plus/icons-vue';
+import { pluginApiService } from '@plugins/services/pluginService';
+import type { PluginMetadata } from '@plugins/types/plugin';
 
 const router = useRouter();
 
@@ -206,6 +256,11 @@ const searchParams = computed(() => ({
   page: currentPage.value,
   limit: pageSize.value,
 }));
+
+// 总下载量
+const totalDownloads = computed(() => {
+  return plugins.value.reduce((sum, plugin) => sum + (plugin.downloads || 0), 0);
+});
 
 // 获取插件列表
 const fetchPlugins = async () => {
@@ -366,6 +421,69 @@ onMounted(() => {
     p {
       color: var(--el-text-color-secondary);
       font-size: 16px;
+    }
+  }
+
+  .stats-section {
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px;
+      background: var(--el-bg-color);
+      border-radius: 12px;
+      border: 1px solid var(--el-border-color);
+      transition: all 0.3s;
+
+      &:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+      }
+
+      .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+
+        &.total {
+          background: var(--el-color-primary-light-9);
+          color: var(--el-color-primary);
+        }
+
+        &.installed {
+          background: var(--el-color-success-light-9);
+          color: var(--el-color-success);
+        }
+
+        &.downloads {
+          background: var(--el-color-warning-light-9);
+          color: var(--el-color-warning);
+        }
+
+        &.categories {
+          background: var(--el-color-info-light-9);
+          color: var(--el-color-info);
+        }
+      }
+
+      .stat-content {
+        h3 {
+          font-size: 24px;
+          font-weight: 600;
+          margin: 0 0 4px 0;
+          color: var(--el-text-color-primary);
+        }
+
+        p {
+          font-size: 14px;
+          color: var(--el-text-color-secondary);
+          margin: 0;
+        }
+      }
     }
   }
 

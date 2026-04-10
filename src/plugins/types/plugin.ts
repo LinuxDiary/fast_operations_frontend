@@ -2,6 +2,8 @@
  * 插件系统类型定义
  */
 
+import { CommandAPI, StorageAPI, NetworkAPI, EventAPI, UIAPI, ConfigAPI } from '../api';
+
 // 插件状态枚举
 export enum PluginStatus {
   INSTALLED = 'installed',
@@ -108,6 +110,7 @@ export interface PluginMetadata {
 
 // 插件实例
 export interface PluginInstance {
+  id: string;
   pluginId: string;
   name: string;
   version: string;
@@ -115,6 +118,10 @@ export interface PluginInstance {
   installedAt: string;
   updatedAt: string;
   config: Record<string, any>;
+  enabled: boolean;
+  permissions: PluginPermission[];
+  installedPath: string;
+  metadata?: PluginMetadata;
   downloads?: number;
 }
 
@@ -202,6 +209,94 @@ export interface Plugin {
   // 内部使用
   metadata: PluginMetadata;
   instance: PluginInstance;
+}
+
+// 插件贡献配置
+export interface PluginContribution {
+  commands?: Command[];
+  views?: View[];
+  services?: Service[];
+  menus?: MenuItem[];
+}
+
+// 插件命令
+export interface Command {
+  id: string;
+  title: string;
+  category?: string;
+  description?: string;
+  icon?: string;
+}
+
+// 插件视图
+export interface View {
+  id: string;
+  title: string;
+  component: string;
+  icon?: string;
+  description?: string;
+  category?: string;
+}
+
+// 插件服务
+export interface Service {
+  id: string;
+  type: 'http' | 'websocket' | 'ipc';
+  endpoints?: string[];
+  description?: string;
+}
+
+// 插件菜单项
+export interface MenuItem {
+  id: string;
+  label: string;
+  icon?: string;
+  action?: string;
+  submenu?: MenuItem[];
+}
+
+// 插件激活事件
+export interface PluginActivationEvent {
+  type: 'onCommand' | 'onView' | 'onStartup' | 'onFile' | 'onConfig';
+  value: string;
+}
+
+// 插件配置格式
+export interface PluginConfig {
+  name: string;
+  version: string;
+  displayName: string;
+  description?: string;
+  author: string;
+  homepage?: string;
+  repository?: string;
+  license?: string;
+  icon: string;
+  categories: string[];
+  tags: string[];
+  platforms: string[];
+  main: string;
+  dependencies: Record<string, string>;
+  permissions: PluginPermission[];
+  permissionRequests?: PluginPermissionRequest[];
+  apiVersion: string;
+  keywords: string[];
+  screenshots?: string[];
+  changelog?: string;
+  minElectronVersion?: string;
+  maxElectronVersion?: string;
+  activationEvents?: PluginActivationEvent[];
+  contributes?: PluginContribution;
+}
+
+// 插件 API 接口
+export interface PluginAPI {
+  commands: CommandAPI;
+  storage: StorageAPI;
+  network: NetworkAPI;
+  events: EventAPI;
+  ui: UIAPI;
+  config: ConfigAPI;
 }
 
 // 插件管理器接口
@@ -308,7 +403,7 @@ export interface PluginConfigSchema {
 }
 
 // 配置权限
-export interface PluginPermission {
+export interface ConfigPermissionInterface {
   id: string;
   name: string;
   description: string;

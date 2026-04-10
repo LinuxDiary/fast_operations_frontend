@@ -1,0 +1,49 @@
+{
+  "name": "demo-plugin",
+  "version": "1.0.0",
+  "displayName": "演示插件",
+  "description": "这是一个演示插件，用于测试插件系统的基本功能",
+  "author": "Fast Operations Team",
+  "homepage": "https://github.com/fast-operations/demo-plugin",
+  "repository": "https://github.com/fast-operations/demo-plugin",
+  "license": "MIT",
+  "icon": "",
+  "categories": ["monitoring"],
+  "tags": ["demo", "test"],
+  "platforms": ["win32", "darwin", "linux"],
+  "main": "index.js",
+  "dependencies": {},
+  "permissions": [],
+  "apiVersion": "1.0.0",
+  "keywords": ["demo", "test", "plugin"],
+  "screenshots": [],
+  "changelog": "1.0.0 - 初始版本",
+  "activationEvents": ["onCommand:demo.activate"],
+  "contributes": {
+    "commands": [
+      {
+        "id": "demo.activate",
+        "title": "激活演示插件",
+        "category": "Demo"
+      },
+      {
+        "id": "demo.hello",
+        "title": "打招呼",
+        "category": "Demo"
+      },
+      {
+        "id": "demo.getTime",
+        "title": "获取当前时间",
+        "category": "Demo"
+      }
+    ],
+    "views": [
+      {
+        "id": "demo.dashboard",
+        "title": "演示仪表板",
+        "component": "Dashboard.vue",
+        "category": "Demo"
+      }
+    ]
+  }
+}

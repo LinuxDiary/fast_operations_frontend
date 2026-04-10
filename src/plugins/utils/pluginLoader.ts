@@ -1,6 +1,7 @@
-import { Plugin, PluginInstance, PluginMetadata, PluginStatus } from '../types/plugin';
-import { PluginConfigDefinition } from '../types/config';
+import { Plugin, PluginInstance, PluginMetadata, PluginStatus, PluginAPI } from '../types/plugin';
 import { EventEmitter } from 'events';
+import { SimpleSandbox, PluginSandbox } from './sandbox';
+import { CommandAPI, StorageAPI, NetworkAPI, EventAPI, UIAPI, ConfigAPI } from '../api';
 
 /**
  * 插件加载器
@@ -9,7 +10,8 @@ import { EventEmitter } from 'events';
 export class PluginLoader extends EventEmitter {
   private plugins = new Map<string, Plugin>();
   private instances = new Map<string, PluginInstance>();
-  private configDefinitions = new Map<string, PluginConfigDefinition>();
+  private sandboxes = new Map<string, PluginSandbox | SimpleSandbox>();
+  private apiInstances = new Map<string, PluginAPI>();
 
   /**
    * 加载插件
@@ -29,7 +31,7 @@ export class PluginLoader extends EventEmitter {
       const pluginCode = await this.loadPluginCode(pluginPath, sandbox);
 
       // 4. 实例化插件
-      const plugin = await this.instantiatePlugin(pluginCode, pluginInfo);
+      const plugin = await this.instantiatePlugin(pluginCode, pluginInfo, pluginPath);
 
       // 5. 注册插件
       this.plugins.set(plugin.id, plugin);
@@ -259,13 +261,26 @@ export class PluginLoader extends EventEmitter {
   /**
    * 实例化插件
    */
-  private async instantiatePlugin(pluginCode: any, metadata: PluginMetadata): Promise<Plugin> {
+  private async instantiatePlugin(pluginCode: any, metadata: PluginMetadata, pluginPath: string): Promise<Plugin> {
     if (!pluginCode) {
       throw new Error('Plugin code does not export a valid Plugin class');
     }
 
-    // 创建插件实例
-    const plugin = new pluginCode({
+    // 创建插件 API 实例
+    const pluginAPI: PluginAPI = {
+      commands: new CommandAPI(),
+      storage: new StorageAPI(),
+      network: new NetworkAPI(),
+      events: new EventAPI(),
+      ui: new UIAPI(),
+      config: new ConfigAPI(),
+    };
+
+    // 存储 API 实例
+    this.apiInstances.set(metadata.id, pluginAPI);
+
+    // 创建插件上下文
+    const context = {
       id: metadata.id,
       name: metadata.name,
       version: metadata.version,
@@ -274,14 +289,21 @@ export class PluginLoader extends EventEmitter {
       author: metadata.author,
       icon: metadata.icon,
       metadata,
-    });
+      api: pluginAPI,
+    };
+
+    // 创建插件实例
+    const plugin = new pluginCode(context);
 
     // 创建插件实例信息
     const instance: PluginInstance = {
       id: metadata.id,
+      pluginId: metadata.id,
+      name: metadata.name,
+      version: metadata.version,
       metadata,
-      status: PluginStatus.INSTALLED,
-      installedPath: '', // 实际需要设置
+      status: 'disabled',
+      installedPath: pluginPath,
       enabled: false,
       config: {},
       permissions: metadata.permissions,
@@ -298,8 +320,21 @@ export class PluginLoader extends EventEmitter {
    * 清理插件资源
    */
   private async cleanupPlugin(plugin: Plugin): Promise<void> {
-    // 清理插件占用的资源
-    // 关闭文件句柄、网络连接等
+    try {
+      // 停止并清理插件沙箱
+      const sandbox = this.sandboxes.get(plugin.id);
+      if (sandbox) {
+        if (sandbox instanceof PluginSandbox) {
+          await sandbox.stop();
+        }
+        this.sandboxes.delete(plugin.id);
+      }
+
+      // 清理插件占用的资源
+      // 关闭文件句柄、网络连接等
+    } catch (error) {
+      console.error(`Failed to cleanup plugin ${plugin.id}:`, error);
+    }
   }
 
   /**

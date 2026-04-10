@@ -1,5 +1,5 @@
-import { PluginConfigManager, PluginConfigDefinition, PluginConfigStorage } from '../types/config';
-import { PluginPermission } from '../types/config';
+import { PluginConfigDefinition, PluginConfigStorage, ConfigPermissionEnum } from '../types/config';
+import type { PluginConfigManager as IPluginConfigManager } from '../types/config';
 
 /**
  * 插件配置存储实现（使用 localStorage）
@@ -45,9 +45,9 @@ class LocalStorageConfigStorage implements PluginConfigStorage {
 }
 
 /**
- * 插件配置管理器
+ * 插件配置管理器实现
  */
-export class PluginConfigManager implements PluginConfigManager {
+export class PluginConfigManager implements IPluginConfigManager {
   private storage: PluginConfigStorage;
   private configDefinitions = new Map<string, PluginConfigDefinition>();
   private configCallbacks = new Map<string, Set<(config: Record<string, any>) => void>>();

@@ -1,8 +1,14 @@
 {
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
-  "include": ["electron.vite.config.*", "src/main/**/*", "src/preload/**/*", "src/types/**/*", "src/renderer/src/types/task-status.d.ts", "src/renderer/src/types/typeTeam"],
+  "include": ["electron.vite.config.*", "src/main/**/*", "src/preload/**/*", "src/types/**/*", "src/renderer/src/types/task-status.d.ts", "src/renderer/src/types/typeTeam", "src/plugins/**/*"],
   "compilerOptions": {
     "composite": true,
+    "baseUrl": ".",
+    "paths": {
+      "@plugins/*": [
+        "src/plugins/*"
+      ]
+    },
     "types": ["electron-vite/node"]
   }
 }

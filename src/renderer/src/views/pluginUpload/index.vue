@@ -300,8 +300,8 @@
 import { ref, computed } from 'vue';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules, type UploadInstance } from 'element-plus';
 import { UploadFilled, Document, Delete, InfoFilled } from '@element-plus/icons-vue';
-import { pluginApiService } from '@/plugins/services/pluginService';
-import type { PluginMetadata } from '@/plugins/types/plugin';
+import { pluginApiService } from '@plugins/services/pluginService';
+import type { PluginMetadata } from '@plugins/types/plugin';
 
 // 响应式数据
 const uploadRef = ref<UploadInstance>();

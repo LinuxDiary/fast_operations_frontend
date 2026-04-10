@@ -940,6 +940,152 @@ ipcMain.handle('close-all-child-windows', async () => {
   }
 });
 
+// 插件相关 IPC 处理器
+// 导入插件系统
+let pluginSystem: any = null;
+
+// 延迟加载插件系统，避免循环依赖
+function getPluginSystem() {
+  if (!pluginSystem) {
+    try {
+      pluginSystem = require('../plugins/index');
+    } catch (error) {
+      console.error('Failed to load plugin system:', error);
+    }
+  }
+  return pluginSystem;
+}
+
+// 插件列表
+ipcMain.handle('plugin:list', async () => {
+  try {
+    const system = getPluginSystem();
+    if (!system) {
+      return { success: false, error: 'Plugin system not available' };
+    }
+    const plugins = system.pluginLoader?.getLoadedPlugins() || [];
+    return { success: true, plugins };
+  } catch (error) {
+    console.error('Failed to list plugins:', error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
+// 激活插件
+ipcMain.handle('plugin:activate', async (event, pluginId: string) => {
+  try {
+    const system = getPluginSystem();
+    if (!system) {
+      return { success: false, error: 'Plugin system not available' };
+    }
+    await system.pluginLoader?.enablePlugin(pluginId);
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to activate plugin:', error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
+// 禁用插件
+ipcMain.handle('plugin:deactivate', async (event, pluginId: string) => {
+  try {
+    const system = getPluginSystem();
+    if (!system) {
+      return { success: false, error: 'Plugin system not available' };
+    }
+    await system.pluginLoader?.disablePlugin(pluginId);
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to deactivate plugin:', error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
+// 获取插件配置
+ipcMain.handle('plugin:get-config', async (event, pluginId: string) => {
+  try {
+    const system = getPluginSystem();
+    if (!system) {
+      return { success: false, error: 'Plugin system not available' };
+    }
+    const config = await system.configManager?.getPluginConfig(pluginId);
+    return { success: true, config };
+  } catch (error) {
+    console.error('Failed to get plugin config:', error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
+// 设置插件配置
+ipcMain.handle('plugin:set-config', async (event, pluginId: string, config: any) => {
+  try {
+    const system = getPluginSystem();
+    if (!system) {
+      return { success: false, error: 'Plugin system not available' };
+    }
+    await system.configManager?.setPluginConfig(pluginId, config);
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to set plugin config:', error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
+// 调用插件方法
+ipcMain.handle('plugin:invoke', async (event, pluginId: string, method: string, ...args: any[]) => {
+  try {
+    const system = getPluginSystem();
+    if (!system) {
+      return { success: false, error: 'Plugin system not available' };
+    }
+    const plugin = system.pluginLoader?.getPluginInstance(pluginId);
+    if (!plugin) {
+      return { success: false, error: 'Plugin not found' };
+    }
+    const result = await plugin.metadata?.[method]?.(...args);
+    return { success: true, result };
+  } catch (error) {
+    console.error('Failed to invoke plugin method:', error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
+// 发送消息到插件
+ipcMain.on('plugin:send', (event, pluginId: string, data: any) => {
+  try {
+    const system = getPluginSystem();
+    if (!system) {
+      console.error('Plugin system not available');
+      return;
+    }
+    // TODO: 实现插件消息传递
+  } catch (error) {
+    console.error('Failed to send message to plugin:', error);
+  }
+});
+
+// 注册插件组件
+ipcMain.handle('plugin:register-component', async (event, name: string, component: any) => {
+  try {
+    // TODO: 实现组件注册
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to register plugin component:', error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
+// 获取插件组件
+ipcMain.handle('plugin:get-components', async () => {
+  try {
+    // TODO: 实现组件获取
+    return { success: true, components: [] };
+  } catch (error) {
+    console.error('Failed to get plugin components:', error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
 // 处理登录过期事件
 ipcMain.on('login-expired', event => {
   console.log('收到登录过期通知，开始处理...');

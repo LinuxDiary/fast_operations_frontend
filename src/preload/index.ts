@@ -204,11 +204,35 @@ try {
     },
 
     // Deep Link 相关API：监听与移除
-    onDeepLink: (callback: (payload: DeepLinkPayload) => void) => {
-      ipcRenderer.on('deep-link', (_event, data: DeepLinkPayload) => callback(data));
+    onDeepLink: (callback: (payload: any) => void) => {
+      ipcRenderer.on('deep-link', (_event, data: any) => callback(data));
     },
     removeDeepLinkListener: () => {
       ipcRenderer.removeAllListeners('deep-link');
+    },
+
+    // 插件相关API
+    plugin: {
+      // 插件管理
+      list: () => ipcRenderer.invoke('plugin:list'),
+      activate: (pluginId: string) => ipcRenderer.invoke('plugin:activate', pluginId),
+      deactivate: (pluginId: string) => ipcRenderer.invoke('plugin:deactivate', pluginId),
+      getConfig: (pluginId: string) => ipcRenderer.invoke('plugin:get-config', pluginId),
+      setConfig: (pluginId: string, config: any) => ipcRenderer.invoke('plugin:set-config', pluginId, config),
+
+      // 插件通信
+      invoke: (pluginId: string, method: string, ...args: any[]) => ipcRenderer.invoke('plugin:invoke', pluginId, method, ...args),
+      send: (pluginId: string, data: any) => ipcRenderer.send('plugin:send', pluginId, data),
+      on: (pluginId: string, event: string, callback: Function) => {
+        ipcRenderer.on(`plugin:${pluginId}:${event}`, (_event, data) => callback(data));
+      },
+      off: (pluginId: string, event: string) => {
+        ipcRenderer.removeAllListeners(`plugin:${pluginId}:${event}`);
+      },
+
+      // UI 组件
+      registerComponent: (name: string, component: any) => ipcRenderer.invoke('plugin:register-component', name, component),
+      getComponents: () => ipcRenderer.invoke('plugin:get-components'),
     },
   });
   console.log('electronAPI exposed successfully');

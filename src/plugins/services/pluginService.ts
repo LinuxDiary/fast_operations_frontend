@@ -1,6 +1,5 @@
-import { request } from '@/api/request';
-import { PluginService, PluginMetadata, PluginSearchParams, PluginInstallOptions, PluginInstance, ProgressEvent } from '../types/plugin';
-import { PluginPermission } from '../types/config';
+import request from '../../renderer/src/api/request';
+import { PluginService, PluginMetadata, PluginSearchParams, PluginInstallOptions, PluginInstance, ProgressEvent, PluginPermission } from '../types/plugin';
 
 /**
  * 插件 API 服务
@@ -29,8 +28,8 @@ export class PluginApiService implements PluginService {
 
       const response = await request.get(`${this.baseUrl}?${queryParams}`);
       return {
-        plugins: response.data || [],
-        total: response.total || 0,
+        plugins: (response as any).data || [],
+        total: (response as any).total || 0,
       };
     } catch (error) {
       console.error('Failed to fetch plugins:', error);
@@ -44,7 +43,7 @@ export class PluginApiService implements PluginService {
   async getPluginDetail(pluginId: string): Promise<PluginMetadata> {
     try {
       const response = await request.get(`${this.baseUrl}/${pluginId}`);
-      return response.data;
+      return (response as any).data;
     } catch (error) {
       console.error(`Failed to fetch plugin detail for ${pluginId}:`, error);
       throw error;
@@ -61,7 +60,7 @@ export class PluginApiService implements PluginService {
         const response = request.get(`${this.baseUrl}/${pluginId}/download`, {
           params: { version },
           responseType: 'blob',
-          onDownloadProgress: (progressEvent) => {
+          onDownloadProgress: (progressEvent: any) => {
             if (progressEvent.lengthComputable) {
               const percentCompleted = Math.round(
                 (progressEvent.loaded * 100) / progressEvent.total
@@ -85,14 +84,14 @@ export class PluginApiService implements PluginService {
             type: 'complete',
             progress: 100,
           });
-        }).catch((error) => {
+        }).catch((error: any) => {
           reject({
             type: 'error',
             progress: 0,
             error: error.message,
           });
         });
-      } catch (error) {
+      } catch (error: any) {
         reject({
           type: 'error',
           progress: 0,
@@ -129,7 +128,7 @@ export class PluginApiService implements PluginService {
   async getUserPlugins(): Promise<PluginInstance[]> {
     try {
       const response = await request.get('/api/user/plugins');
-      return response.data || [];
+      return (response as any).data || [];
     } catch (error) {
       console.error('Failed to fetch user plugins:', error);
       return [];
@@ -181,7 +180,7 @@ export class PluginApiService implements PluginService {
   async getPluginConfig(pluginId: string): Promise<Record<string, any>> {
     try {
       const response = await request.get(`/api/user/plugins/${pluginId}/config`);
-      return response.data || {};
+      return (response as any).data || {};
     } catch (error) {
       console.error('Failed to fetch plugin config:', error);
       throw error;
@@ -221,10 +220,10 @@ export class PluginApiService implements PluginService {
   async getPluginPermissions(pluginId: string): Promise<PluginPermission[]> {
     try {
       const response = await request.get(`/api/plugins/${pluginId}/permissions`);
-      return response.data || [];
+      return (response as any).data || [];
     } catch (error) {
       console.error('Failed to fetch plugin permissions:', error);
-      throw error;
+      return [];
     }
   }
 
@@ -249,7 +248,7 @@ export class PluginApiService implements PluginService {
   async checkPluginUpdates(): Promise<{ pluginId: string; hasUpdate: boolean; latestVersion?: string }[]> {
     try {
       const response = await request.get('/api/user/plugins/check-updates');
-      return response.data || [];
+      return (response as any).data || [];
     } catch (error) {
       console.error('Failed to check plugin updates:', error);
       return [];
@@ -267,7 +266,12 @@ export class PluginApiService implements PluginService {
   }> {
     try {
       const response = await request.get('/api/user/plugins/stats');
-      return response.data;
+      return (response as any).data as {
+        totalPlugins: number;
+        enabledPlugins: number;
+        disabledPlugins: number;
+        installedPlugins: number;
+      };
     } catch (error) {
       console.error('Failed to fetch plugin stats:', error);
       throw error;

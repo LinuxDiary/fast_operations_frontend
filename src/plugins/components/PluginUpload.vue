@@ -303,6 +303,7 @@ import { ref, computed } from 'vue';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules, type UploadInstance } from 'element-plus';
 import { UploadFilled, Document, Delete, InfoFilled } from '@element-plus/icons-vue';
 import { pluginApiService } from '../services/pluginService';
+import { parsePluginPackage, validatePluginStructure } from '../utils/pluginParser';
 import type { PluginMetadata } from '../types/plugin';
 
 // 响应式数据
@@ -443,52 +444,21 @@ const parsePluginFile = async (file: File) => {
       return;
     }
 
-    // 检查文件大小
-    const maxSize = 50 * 1024 * 1024; // 50MB
-    if (file.size > maxSize) {
-      ElMessage.error('插件包大小不能超过 50MB');
+    // 验证插件包结构
+    const validation = await validatePluginStructure(file);
+    if (!validation.valid) {
+      ElMessage.error('插件包验证失败：' + validation.errors.join('; '));
       return;
     }
 
-    // 解析 ZIP 文件（简化实现）
-    // 实际应该使用 JSZip 库来解压
-    pluginInfo.value = {
-      id: '',
-      name: '',
-      version: '1.0.0',
-      displayName: '',
-      description: '',
-      author: '',
-      icon: '',
-      categories: [],
-      tags: [],
-      platforms: ['win32', 'darwin', 'linux'],
-      main: 'index.js',
-      dependencies: {},
-      permissions: [],
-      api: '1.0.0',
-      keywords: [],
-      publishedAt: '',
-      updatedAt: '',
-      downloads: 0,
-      rating: 0,
-      ratingCount: 0,
-    };
+    // 解析插件包
+    pluginInfo.value = await parsePluginPackage(file);
 
-    // 这里应该实际解析 ZIP 中的 plugin.json
-    // 模拟解析成功
-    pluginInfo.value = {
-      ...pluginInfo.value,
-      name: file.name.replace('.zip', ''),
-      displayName: file.name.replace('.zip', ''),
-      description: '示例插件描述',
-      author: 'Unknown Author',
-      categories: ['monitoring'],
-    };
+    ElMessage.success('插件包解析成功');
 
   } catch (error) {
     console.error('Failed to parse plugin file:', error);
-    ElMessage.error('插件包解析失败');
+    ElMessage.error('插件包解析失败：' + (error instanceof Error ? error.message : String(error)));
   }
 };
 
@@ -527,12 +497,12 @@ const handleUpload = async () => {
     return;
   }
 
-  // 表单验证
-  const formRef = document.querySelector('.form-card .el-form') as FormInstance;
-  if (!formRef) return;
+  // 获取表单引用
+  const formRefInstance = document.querySelector('.form-card .el-form') as FormInstance;
+  if (!formRefInstance) return;
 
   try {
-    await formRef.validate();
+    await formRefInstance.validate();
   } catch (error) {
     return;
   }
@@ -543,19 +513,30 @@ const handleUpload = async () => {
   showProgress.value = true;
 
   try {
-    // 上传文件
-    await pluginApiService.uploadPlugin(selectedFile.value, {
-      onProgress: (progress: number) => {
-        uploadProgress.value = progress;
-        if (progress === 100) {
-          uploadStatus.value = 'success';
-        }
-      },
-    });
+    // 创建 FormData
+    const formData = new FormData();
+    formData.append('file', selectedFile.value);
+    formData.append('metadata', JSON.stringify({
+      name: form.value.name,
+      displayName: form.value.displayName,
+      description: form.value.description,
+      author: form.value.author,
+      email: form.value.email,
+      homepage: form.value.homepage,
+      repository: form.value.repository,
+      license: form.value.license,
+      categories: form.value.categories,
+      tags: form.value.tags,
+      keywords: form.value.keywords.split(',').map(k => k.trim()).filter(k => k),
+      changelog: form.value.changelog,
+      updateNotes: form.value.updateNotes,
+    }));
 
-    // 保存插件信息
-    // 这里应该调用后端 API 保存插件信息
-    await savePluginInfo();
+    // 上传插件
+    const response = await pluginApiService.uploadPlugin(selectedFile.value);
+
+    uploadProgress.value = 100;
+    uploadStatus.value = 'success';
 
     ElMessage.success('插件上传成功！提交审核中...');
 
@@ -577,12 +558,6 @@ const handleUpload = async () => {
       showProgress.value = false;
     }, 2000);
   }
-};
-
-const savePluginInfo = async () => {
-  // 这里应该调用后端 API 保存插件信息
-  // 实际实现需要与后端配合
-  console.log('Saving plugin info:', form.value);
 };
 
 // 暴露方法给父组件

@@ -247,8 +247,8 @@ import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { ArrowLeft, Download, Monitor, Shield, Setting, Warning, Link, Document } from '@element-plus/icons-vue';
-import { pluginApiService } from '@/plugins/services/pluginService';
-import type { PluginMetadata, PluginInstance } from '@/plugins/types/plugin';
+import { pluginApiService } from '@plugins/services/pluginService';
+import type { PluginMetadata, PluginInstance } from '@plugins/types/plugin';
 
 const route = useRoute();
 const router = useRouter();
