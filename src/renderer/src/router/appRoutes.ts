@@ -160,6 +160,12 @@ export const appRoutes: AppRouteRecord[] = [
             component: () => import('@/views/k8sManagement/index.vue'),
             meta: { title: 'K8s管理', icon: 'start-task', componentKey: 'k8s-management', description: '管理K8s集群' },
           },
+          {
+            path: '/cloudMonitor',
+            name: 'cloudMonitor',
+            component: () => import('@/views/cloud/monitor/index.vue'),
+            meta: { title: '云主机监控', icon: 'monitor', componentKey: 'cloud-monitor', description: '实时监控云主机指标并管理告警规则' },
+          },
         ],
       },
 

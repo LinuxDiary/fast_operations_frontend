@@ -1085,6 +1085,22 @@ export const registry = {
     request.delete('/registry/tag', { data }),
 };
 
+// 云主机监控
+export const monitor = {
+  getMetrics: (instanceId: string): Promise<any> =>
+    request.get(`/monitor/metrics/${instanceId}`),
+  getRules: (data: { keyword?: string; instance_id?: string; enabled?: boolean; page?: number; pageSize?: number }): Promise<any> =>
+    request.post('/monitor/list', data),
+  createRule: (data: any): Promise<any> =>
+    request.post('/monitor', data),
+  getRule: (id: number): Promise<any> =>
+    request.get(`/monitor/${id}`),
+  updateRule: (id: number, data: any): Promise<any> =>
+    request.post(`/monitor/update/${id}`, data),
+  deleteRule: (id: number): Promise<any> =>
+    request.post(`/monitor/delete/${id}`),
+};
+
 // S3 云存储接口（需要先配置 aws_s3 类型账号）
 export const s3Storage = {
   // 列出对象，prefix 为目录前缀（以 / 结尾表示目录），返回 { key, type, size?, lastModified? }[]
