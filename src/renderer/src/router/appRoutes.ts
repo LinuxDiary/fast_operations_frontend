@@ -166,6 +166,18 @@ export const appRoutes: AppRouteRecord[] = [
             component: () => import('@/views/cloud/monitor/index.vue'),
             meta: { title: '云主机监控', icon: 'monitor', componentKey: 'cloud-monitor', description: '实时监控云主机指标并管理告警规则' },
           },
+          {
+            path: '/cloudWorkers',
+            name: 'cloudWorkers',
+            component: () => import('@/views/cloud/workers/index.vue'),
+            meta: { title: 'Workers & Pages', icon: 'cloud-serve', componentKey: 'cloud-workers', description: '管理 Cloudflare Workers 和 Pages' },
+          },
+          {
+            path: '/amplify',
+            name: 'amplify',
+            component: () => import('@/views/cloud/amplify/index.vue'),
+            meta: { title: 'AWS Amplify', icon: 'cloud-serve', componentKey: 'amplify', description: '管理 AWS Amplify 应用程序' },
+          },
         ],
       },
 

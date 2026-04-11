@@ -1101,6 +1101,40 @@ export const monitor = {
     request.post(`/monitor/delete/${id}`),
 };
 
+// Cloudflare Workers
+export const cfWorker = {
+  list: (account_id: number): Promise<any> =>
+    request.post('/cloudflare/worker/list', { account_id }),
+  detail: (account_id: number, worker_id: string): Promise<any> =>
+    request.post('/cloudflare/worker/detail', { account_id, worker_id }),
+  deploy: (data: { account_id: number; worker_id: string; content: string; force_update?: boolean }): Promise<any> =>
+    request.post('/cloudflare/worker/deploy', data),
+  delete: (account_id: number, worker_id: string, force?: boolean): Promise<any> =>
+    request.post('/cloudflare/worker/delete', { account_id, worker_id, force }),
+};
+
+// AWS Amplify
+export const amplify = {
+  listApps: (data: { aws_account_id: number; region: string; nextToken?: string; maxResults?: number }): Promise<any> =>
+    request.post('/amplify/apps/list', data),
+  appDetail: (data: { aws_account_id: number; region: string; appId: string }): Promise<any> =>
+    request.post('/amplify/app/detail', data),
+  createApp: (data: any): Promise<any> =>
+    request.post('/amplify/app/create', data),
+  updateApp: (data: any): Promise<any> =>
+    request.post('/amplify/app/update', data),
+  deleteApp: (data: { aws_account_id: number; region: string; appId: string }): Promise<any> =>
+    request.post('/amplify/app/delete', data),
+  listBranches: (data: { aws_account_id: number; region: string; appId: string }): Promise<any> =>
+    request.post('/amplify/branches/list', data),
+  createBranch: (data: any): Promise<any> =>
+    request.post('/amplify/branch/create', data),
+  deleteBranch: (data: { aws_account_id: number; region: string; appId: string; branchName: string }): Promise<any> =>
+    request.post('/amplify/branch/delete', data),
+  listJobs: (data: { aws_account_id: number; region: string; appId: string; branchName: string }): Promise<any> =>
+    request.post('/amplify/jobs/list', data),
+};
+
 // S3 云存储接口（需要先配置 aws_s3 类型账号）
 export const s3Storage = {
   // 列出对象，prefix 为目录前缀（以 / 结尾表示目录），返回 { key, type, size?, lastModified? }[]

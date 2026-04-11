@@ -1,0 +1,827 @@
+<template>
+  <div class="amplify-page">
+
+    <!-- 应用列表视图 -->
+    <template v-if="!currentApp">
+      <!-- 顶部 -->
+      <div class="page-header">
+        <div class="header-brand">
+          <span class="amplify-logo">Amplify</span>
+        </div>
+        <div class="header-actions">
+          <el-button
+            :loading="listLoading"
+            @click="loadApps"
+            :disabled="!baseParams.aws_account_id || !baseParams.region"
+          >
+            <el-icon><Refresh /></el-icon>
+          </el-button>
+          <el-button
+            type="primary"
+            :disabled="!baseParams.aws_account_id || !baseParams.region"
+            @click="openCreateDialog"
+          >
+            新建应用程序
+          </el-button>
+        </div>
+      </div>
+
+      <!-- 账号/区域选择栏 -->
+      <div class="filter-bar">
+        <el-form :inline="true" :model="baseParams">
+          <el-form-item label="AWS 账号">
+            <selectAwsAccount
+              v-model:objValue="baseParams.aws_account_id"
+              placeholder="请选择 AWS 账号"
+              accountType="aws"
+              style="width: 240px"
+              @change="handleAccountChange"
+            />
+          </el-form-item>
+          <el-form-item label="区域" v-if="baseParams.aws_account_id">
+            <el-select
+              v-model="baseParams.region"
+              placeholder="请选择区域"
+              style="width: 200px"
+              :loading="regionLoading"
+              filterable
+              @change="loadApps"
+            >
+              <el-option
+                v-for="r in regionList"
+                :key="r.value"
+                :label="r.label"
+                :value="r.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-input
+              v-model="appKeyword"
+              placeholder="搜索..."
+              clearable
+              style="width: 200px"
+            >
+              <template #prefix><el-icon><Search /></el-icon></template>
+            </el-input>
+          </el-form-item>
+        </el-form>
+      </div>
+
+      <!-- 应用表格 -->
+      <div class="app-table-wrap" v-loading="listLoading">
+        <div v-if="!baseParams.aws_account_id || !baseParams.region" class="empty-hint">
+          <el-empty description="请选择 AWS 账号和区域" :image-size="80" />
+        </div>
+        <template v-else>
+          <el-table
+            :data="filteredApps"
+            border
+            stripe
+            size="small"
+            class="app-table"
+            @row-click="openAppDetail"
+          >
+            <el-table-column label="应用程序名称" min-width="200">
+              <template #default="{ row }">
+                <span class="app-name-link">{{ row.name }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="状态" width="140">
+              <template #default="{ row }">
+                <el-tag :type="getStatusType(row.defaultDomain)" size="small">
+                  {{ getStatusLabel(row) }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="生产分支" width="160">
+              <template #default="{ row }">
+                {{ row.productionBranch?.branchName || '-' }}
+              </template>
+            </el-table-column>
+            <el-table-column label="已更新" width="160">
+              <template #default="{ row }">
+                {{ formatDate(row.updateTime) }}
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="100" align="center">
+              <template #default="{ row }">
+                <el-button
+                  size="small"
+                  text
+                  type="danger"
+                  @click.stop="handleDeleteApp(row)"
+                >删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+
+          <div v-if="filteredApps.length === 0 && !listLoading" class="empty-hint" style="padding: 40px 0">
+            <el-empty description="暂无应用程序" :image-size="80">
+              <el-button type="primary" @click="openCreateDialog">新建应用程序</el-button>
+            </el-empty>
+          </div>
+
+          <div class="table-footer" v-if="filteredApps.length > 0">
+            显示 {{ filteredApps.length }} / {{ appList.length }} 条
+          </div>
+        </template>
+      </div>
+    </template>
+
+    <!-- 应用详情视图 -->
+    <template v-else>
+      <!-- 面包屑导航 -->
+      <div class="detail-nav">
+        <el-button text @click="currentApp = null" class="back-btn">
+          <el-icon><ArrowLeft /></el-icon> 返回应用列表
+        </el-button>
+        <span class="nav-sep">/</span>
+        <span class="nav-current">{{ currentApp.name }}</span>
+      </div>
+
+      <div class="detail-page">
+        <!-- 常规设置卡片 -->
+        <div class="detail-card">
+          <div class="card-header">
+            <span class="card-title">常规设置</span>
+            <el-button size="small" @click="openEditDialog">
+              <el-icon><Edit /></el-icon> 编辑
+            </el-button>
+          </div>
+
+          <div class="settings-grid">
+            <div class="setting-item">
+              <div class="setting-label">应用程序名称</div>
+              <div class="setting-value">{{ currentApp.name }}</div>
+            </div>
+            <div class="setting-item">
+              <div class="setting-label">平台</div>
+              <div class="setting-value">{{ currentApp.platform || '-' }}</div>
+            </div>
+            <div class="setting-item">
+              <div class="setting-label">客户分支 URL</div>
+              <div class="setting-value">
+                <a
+                  v-if="currentApp.defaultDomain"
+                  :href="`https://${currentApp.defaultDomain}`"
+                  target="_blank"
+                  class="url-link"
+                >
+                  https://{{ currentApp.defaultDomain }}
+                </a>
+                <span v-else>-</span>
+              </div>
+            </div>
+            <div class="setting-item">
+              <div class="setting-label">应用程序 ARN</div>
+              <div class="setting-value arn-value">{{ currentApp.appArn || '-' }}</div>
+            </div>
+            <div class="setting-item">
+              <div class="setting-label">创建时间</div>
+              <div class="setting-value">{{ formatDate(currentApp.createTime) }}</div>
+            </div>
+            <div class="setting-item">
+              <div class="setting-label">状态</div>
+              <div class="setting-value">
+                <el-tag size="small" :type="getStatusType(currentApp.defaultDomain)">
+                  {{ getStatusLabel(currentApp) }}
+                </el-tag>
+              </div>
+            </div>
+            <div class="setting-item">
+              <div class="setting-label">更新时间</div>
+              <div class="setting-value">{{ formatDate(currentApp.updateTime) }}</div>
+            </div>
+            <div class="setting-item" v-if="currentApp.description">
+              <div class="setting-label">描述</div>
+              <div class="setting-value">{{ currentApp.description || '-' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分支列表卡片 -->
+        <div class="detail-card">
+          <div class="card-header">
+            <span class="card-title">分支</span>
+            <el-button size="small" type="primary" @click="openCreateBranchDialog">
+              添加分支
+            </el-button>
+          </div>
+          <el-table
+            :data="branchList"
+            v-loading="branchLoading"
+            size="small"
+            border
+          >
+            <el-table-column prop="branchName" label="分支名称" min-width="160" />
+            <el-table-column label="阶段" width="120">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.stage === 'PRODUCTION' ? 'success' : 'info'">
+                  {{ row.stage || '-' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="framework" label="框架" width="120" />
+            <el-table-column label="自动构建" width="100" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.enableAutoBuild ? 'success' : 'info'">
+                  {{ row.enableAutoBuild ? '已启用' : '禁用' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="更新时间" width="160">
+              <template #default="{ row }">{{ formatDate(row.updateTime) }}</template>
+            </el-table-column>
+            <el-table-column label="操作" width="80" align="center">
+              <template #default="{ row }">
+                <el-button size="small" text type="danger" @click="handleDeleteBranch(row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+
+        <!-- 危险区域：删除应用 -->
+        <div class="detail-card danger-card">
+          <div class="card-header">
+            <span class="card-title">删除应用程序</span>
+          </div>
+          <div class="danger-body">
+            <p class="danger-desc">应用程序一旦被删除，将无法恢复。</p>
+            <el-button type="danger" plain @click="handleDeleteApp(currentApp)">
+              <el-icon><Delete /></el-icon> 删除应用程序
+            </el-button>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- 新建应用对话框 -->
+    <el-dialog
+      v-model="createAppVisible"
+      title="新建应用程序"
+      width="580px"
+      :close-on-click-modal="false"
+    >
+      <el-form :model="createAppForm" label-width="120px" size="default">
+        <el-form-item label="应用名称" required>
+          <el-input v-model="createAppForm.name" placeholder="请输入应用名称" />
+        </el-form-item>
+        <el-form-item label="描述">
+          <el-input v-model="createAppForm.description" type="textarea" :rows="2" placeholder="可选" />
+        </el-form-item>
+        <el-form-item label="平台">
+          <el-select v-model="createAppForm.platform" style="width: 100%">
+            <el-option label="WEB" value="WEB" />
+            <el-option label="WEB_COMPUTE" value="WEB_COMPUTE" />
+            <el-option label="WEB_DYNAMIC" value="WEB_DYNAMIC" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="自动构建">
+          <el-switch v-model="createAppForm.enableBranchAutoBuild" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="createAppVisible = false">取消</el-button>
+        <el-button type="primary" :loading="createLoading" @click="handleCreateApp">创建</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 编辑应用对话框 -->
+    <el-dialog
+      v-model="editAppVisible"
+      title="编辑应用程序"
+      width="580px"
+      :close-on-click-modal="false"
+    >
+      <el-form :model="editAppForm" label-width="120px" size="default">
+        <el-form-item label="应用名称">
+          <el-input v-model="editAppForm.name" />
+        </el-form-item>
+        <el-form-item label="描述">
+          <el-input v-model="editAppForm.description" type="textarea" :rows="2" />
+        </el-form-item>
+        <el-form-item label="平台">
+          <el-select v-model="editAppForm.platform" style="width: 100%">
+            <el-option label="WEB" value="WEB" />
+            <el-option label="WEB_COMPUTE" value="WEB_COMPUTE" />
+            <el-option label="WEB_DYNAMIC" value="WEB_DYNAMIC" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="自动构建">
+          <el-switch v-model="editAppForm.enableBranchAutoBuild" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editAppVisible = false">取消</el-button>
+        <el-button type="primary" :loading="editLoading" @click="handleEditApp">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 新建分支对话框 -->
+    <el-dialog
+      v-model="createBranchVisible"
+      title="添加分支"
+      width="500px"
+      :close-on-click-modal="false"
+    >
+      <el-form :model="createBranchForm" label-width="110px" size="default">
+        <el-form-item label="分支名称" required>
+          <el-input v-model="createBranchForm.branchName" placeholder="例如: main" />
+        </el-form-item>
+        <el-form-item label="阶段">
+          <el-select v-model="createBranchForm.stage" style="width: 100%">
+            <el-option label="PRODUCTION" value="PRODUCTION" />
+            <el-option label="BETA" value="BETA" />
+            <el-option label="DEVELOPMENT" value="DEVELOPMENT" />
+            <el-option label="EXPERIMENTAL" value="EXPERIMENTAL" />
+            <el-option label="PULL_REQUEST" value="PULL_REQUEST" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="框架">
+          <el-input v-model="createBranchForm.framework" placeholder="例如: React" />
+        </el-form-item>
+        <el-form-item label="自动构建">
+          <el-switch v-model="createBranchForm.enableAutoBuild" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="createBranchVisible = false">取消</el-button>
+        <el-button type="primary" :loading="branchCreateLoading" @click="handleCreateBranch">创建</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, computed } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { Search, Refresh, ArrowLeft, Edit, Delete } from '@element-plus/icons-vue';
+import { amplify, ec2instance } from '@/api/index';
+import selectAwsAccount from '@/components/selectAwsAccount/index.vue';
+import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
+
+// ====== 账号/区域 ======
+const baseParams = reactive<{ aws_account_id: number | string; region: string }>({
+  aws_account_id: '',
+  region: '',
+});
+const regionList = ref<{ label: string; value: string }[]>([]);
+const regionLoading = ref(false);
+
+const handleAccountChange = async () => {
+  baseParams.region = '';
+  regionList.value = [];
+  appList.value = [];
+  currentApp.value = null;
+  if (!baseParams.aws_account_id) return;
+  regionLoading.value = true;
+  try {
+    const res = await ec2instance.regionList(String(baseParams.aws_account_id));
+    // res.regions 可能为 undefined（账号无权限或接口异常），加容错保护
+    const regions = Array.isArray(res?.regions) ? res.regions : [];
+    regionList.value = convertRegionsToOptions(regions);
+  } catch (e: any) {
+    ElMessage.error(e?.message || '获取区域列表失败');
+  } finally {
+    regionLoading.value = false;
+  }
+};
+
+// ====== 应用列表 ======
+const listLoading = ref(false);
+const appList = ref<any[]>([]);
+const appKeyword = ref('');
+const currentApp = ref<any>(null);
+
+const filteredApps = computed(() => {
+  const kw = appKeyword.value.trim().toLowerCase();
+  if (!kw) return appList.value;
+  return appList.value.filter(a => (a.name || '').toLowerCase().includes(kw));
+});
+
+const loadApps = async () => {
+  if (!baseParams.aws_account_id || !baseParams.region) return;
+  listLoading.value = true;
+  try {
+    const res = await amplify.listApps({
+      aws_account_id: Number(baseParams.aws_account_id),
+      region: baseParams.region,
+      maxResults: 100,
+    });
+    // 后端直接透传 SDK 响应，apps 在顶层或 res 本身可能就是数组
+    const list = Array.isArray(res?.apps) ? res.apps : Array.isArray(res) ? res : [];
+    appList.value = list;
+  } catch (e: any) {
+    ElMessage.error(e?.message || '加载应用列表失败');
+  } finally {
+    listLoading.value = false;
+  }
+};
+
+const getStatusType = (domain: string) => (domain ? 'success' : 'info');
+const getStatusLabel = (row: any) => {
+  if (row.productionBranch?.status) return row.productionBranch.status;
+  return row.defaultDomain ? '可用' : '待配置';
+};
+
+const formatDate = (ts: string | number | undefined) => {
+  if (!ts) return '-';
+  try {
+    return new Date(ts).toLocaleString('zh-CN', { hour12: false });
+  } catch {
+    return String(ts);
+  }
+};
+
+// ====== 应用详情 ======
+const branchList = ref<any[]>([]);
+const branchLoading = ref(false);
+
+const openAppDetail = async (row: any) => {
+  currentApp.value = row;
+  loadBranches(row);
+};
+
+const loadBranches = async (app: any) => {
+  branchLoading.value = true;
+  branchList.value = [];
+  try {
+    const res = await amplify.listBranches({
+      aws_account_id: Number(baseParams.aws_account_id),
+      region: baseParams.region,
+      appId: app.appId,
+    });
+    const list = Array.isArray(res?.branches) ? res.branches : Array.isArray(res) ? res : [];
+    branchList.value = list;
+  } catch {
+    // 加载失败不阻断详情展示
+  } finally {
+    branchLoading.value = false;
+  }
+};
+
+// ====== 新建应用 ======
+const createAppVisible = ref(false);
+const createLoading = ref(false);
+const createAppForm = reactive({
+  name: '',
+  description: '',
+  platform: 'WEB',
+  enableBranchAutoBuild: false,
+});
+
+const openCreateDialog = () => {
+  Object.assign(createAppForm, { name: '', description: '', platform: 'WEB', enableBranchAutoBuild: false });
+  createAppVisible.value = true;
+};
+
+const handleCreateApp = async () => {
+  if (!createAppForm.name.trim()) {
+    ElMessage.warning('请输入应用名称');
+    return;
+  }
+  createLoading.value = true;
+  try {
+    await amplify.createApp({
+      aws_account_id: Number(baseParams.aws_account_id),
+      region: baseParams.region,
+      ...createAppForm,
+    });
+    ElMessage.success('应用创建成功');
+    createAppVisible.value = false;
+    loadApps();
+  } catch (e: any) {
+    ElMessage.error(e?.message || '创建失败');
+  } finally {
+    createLoading.value = false;
+  }
+};
+
+// ====== 编辑应用 ======
+const editAppVisible = ref(false);
+const editLoading = ref(false);
+const editAppForm = reactive({
+  name: '',
+  description: '',
+  platform: 'WEB',
+  enableBranchAutoBuild: false,
+});
+
+const openEditDialog = () => {
+  if (!currentApp.value) return;
+  Object.assign(editAppForm, {
+    name: currentApp.value.name || '',
+    description: currentApp.value.description || '',
+    platform: currentApp.value.platform || 'WEB',
+    enableBranchAutoBuild: currentApp.value.enableBranchAutoBuild || false,
+  });
+  editAppVisible.value = true;
+};
+
+const handleEditApp = async () => {
+  if (!currentApp.value) return;
+  editLoading.value = true;
+  try {
+    const res = await amplify.updateApp({
+      aws_account_id: Number(baseParams.aws_account_id),
+      region: baseParams.region,
+      appId: currentApp.value.appId,
+      ...editAppForm,
+    });
+    ElMessage.success('更新成功');
+    currentApp.value = { ...currentApp.value, ...res };
+    editAppVisible.value = false;
+    loadApps();
+  } catch (e: any) {
+    ElMessage.error(e?.message || '更新失败');
+  } finally {
+    editLoading.value = false;
+  }
+};
+
+// ====== 删除应用 ======
+const handleDeleteApp = (app: any) => {
+  ElMessageBox.confirm(`确定删除应用程序「${app.name}」吗？删除后无法恢复。`, '删除确认', {
+    type: 'warning',
+    confirmButtonText: '删除',
+    confirmButtonClass: 'el-button--danger',
+  }).then(async () => {
+    try {
+      await amplify.deleteApp({
+        aws_account_id: Number(baseParams.aws_account_id),
+        region: baseParams.region,
+        appId: app.appId,
+      });
+      ElMessage.success('已删除');
+      if (currentApp.value?.appId === app.appId) {
+        currentApp.value = null;
+      }
+      loadApps();
+    } catch (e: any) {
+      ElMessage.error(e?.message || '删除失败');
+    }
+  }).catch(() => {});
+};
+
+// ====== 新建分支 ======
+const createBranchVisible = ref(false);
+const branchCreateLoading = ref(false);
+const createBranchForm = reactive({
+  branchName: '',
+  stage: 'PRODUCTION',
+  framework: '',
+  enableAutoBuild: false,
+});
+
+const openCreateBranchDialog = () => {
+  Object.assign(createBranchForm, { branchName: '', stage: 'PRODUCTION', framework: '', enableAutoBuild: false });
+  createBranchVisible.value = true;
+};
+
+const handleCreateBranch = async () => {
+  if (!createBranchForm.branchName.trim()) {
+    ElMessage.warning('请输入分支名称');
+    return;
+  }
+  branchCreateLoading.value = true;
+  try {
+    await amplify.createBranch({
+      aws_account_id: Number(baseParams.aws_account_id),
+      region: baseParams.region,
+      appId: currentApp.value.appId,
+      ...createBranchForm,
+    });
+    ElMessage.success('分支创建成功');
+    createBranchVisible.value = false;
+    loadBranches(currentApp.value);
+  } catch (e: any) {
+    ElMessage.error(e?.message || '创建失败');
+  } finally {
+    branchCreateLoading.value = false;
+  }
+};
+
+// ====== 删除分支 ======
+const handleDeleteBranch = (branch: any) => {
+  ElMessageBox.confirm(`确定删除分支「${branch.branchName}」吗？`, '删除确认', {
+    type: 'warning',
+    confirmButtonText: '删除',
+    confirmButtonClass: 'el-button--danger',
+  }).then(async () => {
+    try {
+      await amplify.deleteBranch({
+        aws_account_id: Number(baseParams.aws_account_id),
+        region: baseParams.region,
+        appId: currentApp.value.appId,
+        branchName: branch.branchName,
+      });
+      ElMessage.success('已删除');
+      loadBranches(currentApp.value);
+    } catch (e: any) {
+      ElMessage.error(e?.message || '删除失败');
+    }
+  }).catch(() => {});
+};
+</script>
+
+<style scoped lang="scss">
+.amplify-page {
+  padding: 20px 24px;
+  min-height: 100%;
+  background: #f5f7fa;
+}
+
+// 应用列表头部
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+
+  .header-brand {
+    .amplify-logo {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ff9900;
+      letter-spacing: -0.5px;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 10px;
+  }
+}
+
+.filter-bar {
+  background: #fff;
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+
+  :deep(.el-form-item) {
+    margin-bottom: 0;
+  }
+}
+
+.app-table-wrap {
+  background: #fff;
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  padding: 16px;
+  min-height: 200px;
+}
+
+.app-table {
+  width: 100%;
+
+  :deep(tr) {
+    cursor: pointer;
+
+    &:hover td {
+      background: #f0f7ff !important;
+    }
+  }
+
+  .app-name-link {
+    color: #409eff;
+    font-weight: 500;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.table-footer {
+  font-size: 12px;
+  color: #909399;
+  padding: 10px 0 0;
+  text-align: right;
+}
+
+.empty-hint {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 160px;
+}
+
+// 详情视图
+.detail-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+
+  .back-btn {
+    color: #409eff;
+    padding: 0;
+  }
+
+  .nav-sep {
+    color: #c0c4cc;
+  }
+
+  .nav-current {
+    font-size: 14px;
+    font-weight: 600;
+    color: #303133;
+  }
+}
+
+.detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.detail-card {
+  background: #fff;
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  overflow: hidden;
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid #f0f0f0;
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #303133;
+    }
+  }
+
+  &.danger-card {
+    border-color: #fde2e2;
+
+    .card-header {
+      background: #fff5f5;
+      border-bottom-color: #fde2e2;
+
+      .card-title {
+        color: #f56c6c;
+      }
+    }
+  }
+
+  .danger-body {
+    padding: 16px 20px;
+
+    .danger-desc {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: #606266;
+    }
+  }
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0;
+
+  .setting-item {
+    padding: 14px 20px;
+    border-bottom: 1px solid #f5f5f5;
+    border-right: 1px solid #f5f5f5;
+
+    &:nth-child(even) {
+      border-right: none;
+    }
+
+    .setting-label {
+      font-size: 12px;
+      color: #909399;
+      margin-bottom: 6px;
+    }
+
+    .setting-value {
+      font-size: 13px;
+      color: #303133;
+      word-break: break-all;
+
+      &.arn-value {
+        font-size: 11px;
+        font-family: monospace;
+        color: #606266;
+      }
+    }
+  }
+}
+
+.url-link {
+  color: #409eff;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+</style>
