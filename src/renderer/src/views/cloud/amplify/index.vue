@@ -409,9 +409,7 @@ const loadApps = async () => {
       region: baseParams.region,
       maxResults: 100,
     });
-    // 后端直接透传 SDK 响应，apps 在顶层或 res 本身可能就是数组
-    const list = Array.isArray(res?.apps) ? res.apps : Array.isArray(res) ? res : [];
-    appList.value = list;
+    appList.value = Array.isArray(res?.list) ? res.list : [];
   } catch (e: any) {
     ElMessage.error(e?.message || '加载应用列表失败');
   } finally {
@@ -452,8 +450,7 @@ const loadBranches = async (app: any) => {
       region: baseParams.region,
       appId: app.appId,
     });
-    const list = Array.isArray(res?.branches) ? res.branches : Array.isArray(res) ? res : [];
-    branchList.value = list;
+    branchList.value = Array.isArray(res?.list) ? res.list : Array.isArray(res?.branches) ? res.branches : [];
   } catch {
     // 加载失败不阻断详情展示
   } finally {
