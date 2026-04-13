@@ -1107,7 +1107,20 @@ export const cfWorker = {
     request.post('/cloudflare/worker/list', { account_id }),
   detail: (account_id: number, worker_id: string): Promise<any> =>
     request.post('/cloudflare/worker/detail', { account_id, worker_id }),
-  deploy: (data: { account_id: number; worker_id: string; content: string; force_update?: boolean }): Promise<any> =>
+  deploy: (data: {
+    account_id: number;
+    worker_name: string;
+    force_update?: boolean;
+    worker?: { worker_content: string };
+    pages?: {
+      gitlab_repo: string;
+      gitlab_branch?: string;
+      gitlab_token: string;
+      gitlab_assets_path?: string;
+      html_handling?: string;
+      not_found_handling?: string;
+    };
+  }): Promise<any> =>
     request.post('/cloudflare/worker/deploy', data),
   delete: (account_id: number, worker_id: string, force?: boolean): Promise<any> =>
     request.post('/cloudflare/worker/delete', { account_id, worker_id, force }),

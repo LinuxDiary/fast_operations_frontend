@@ -158,36 +158,148 @@
     <!-- 部署对话框 -->
     <el-dialog
       v-model="deployVisible"
-      :title="deployForm.isUpdate ? '更新 Worker 脚本' : '创建 Worker'"
+      :title="deployDialogTitle"
       width="760px"
       :close-on-click-modal="false"
     >
       <el-form :model="deployForm" label-width="110px" size="default">
-        <el-form-item label="Worker 名称" required>
+        <!-- 类型选择 -->
+        <el-form-item label="类型">
+          <el-radio-group v-model="deployForm.deployType" @change="handleDeployTypeChange">
+            <el-radio-button value="worker">Worker</el-radio-button>
+            <el-radio-button value="pages">Pages 部署</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+
+        <!-- 名称 -->
+        <el-form-item :label="deployForm.deployType === 'pages' ? 'Pages 项目名' : 'Worker 名称'" required>
           <el-input
             v-model="deployForm.worker_id"
-            placeholder="例如: my-worker"
+            :placeholder="deployForm.deployType === 'pages' ? '例如: my-site' : '例如: my-worker'"
             :disabled="deployForm.isUpdate"
           />
         </el-form-item>
+
+        <!-- 强制更新 -->
         <el-form-item label="强制更新" v-if="deployForm.isUpdate">
           <el-switch v-model="deployForm.force_update" />
-          <span class="form-hint">已存在同名 Worker 时强制覆盖</span>
+          <span class="form-hint">已存在同名时强制覆盖</span>
         </el-form-item>
-        <el-form-item label="脚本内容" required>
-          <el-input
-            type="textarea"
-            v-model="deployForm.content"
-            :rows="16"
-            placeholder="// 请输入 Worker 脚本内容&#10;addEventListener('fetch', event => {&#10;  event.respondWith(handleRequest(event.request))&#10;})&#10;&#10;async function handleRequest(request) {&#10;  return new Response('Hello World!')&#10;}"
-            class="script-editor"
-          />
-        </el-form-item>
+
+        <!-- Worker 脚本内容 -->
+        <template v-if="deployForm.deployType === 'worker'">
+          <el-form-item label="脚本内容" required>
+            <el-input
+              type="textarea"
+              v-model="deployForm.content"
+              :rows="16"
+              placeholder="// 请输入 Worker 脚本内容&#10;addEventListener('fetch', event => {&#10;  event.respondWith(handleRequest(event.request))&#10;})&#10;&#10;async function handleRequest(request) {&#10;  return new Response('Hello World!')&#10;}"
+              class="script-editor"
+            />
+          </el-form-item>
+        </template>
+
+        <!-- Pages 配置 -->
+        <template v-if="deployForm.deployType === 'pages'">
+          <!-- 仓库地址：填写后自动提取 GitLab 实例、加载 Client ID 历史和缓存 Token -->
+          <el-form-item label="GitLab 仓库" required>
+            <el-input
+              v-model="deployForm.gitlab_repo"
+              placeholder="例如: https://gitlab.com/user/repo.git"
+              @change="handleRepoChange"
+              @blur="handleRepoBlur"
+            />
+          </el-form-item>
+
+          <!-- Client ID：从仓库地址自动识别 GitLab 实例，历史记录下拉 -->
+          <el-form-item label="Client ID" required>
+            <el-select
+              v-model="deployForm.gitlab_client_id"
+              filterable
+              allow-create
+              default-first-option
+              placeholder="GitLab OAuth Application Client ID"
+              style="width: 100%"
+            >
+              <el-option v-for="id in cachedClientIds" :key="id" :label="id" :value="id" />
+            </el-select>
+          </el-form-item>
+
+          <!-- 授权状态 -->
+          <el-form-item label="授权状态">
+            <div class="oauth-row">
+              <el-tag v-if="pagesAccessToken" type="success">
+                <el-icon><Check /></el-icon> 已授权
+              </el-tag>
+              <el-button
+                :type="pagesAccessToken ? 'default' : 'primary'"
+                :loading="oauthLoading"
+                @click="handleAuthorize"
+              >{{ pagesAccessToken ? '重新授权' : '授权 GitLab' }}</el-button>
+              <el-button v-if="pagesAccessToken" plain @click="handleClearToken">清除授权</el-button>
+            </div>
+          </el-form-item>
+
+          <!-- 分支：授权后从 GitLab API 自动拉取 -->
+          <el-form-item label="分支">
+            <div class="branch-row">
+              <el-select
+                v-model="deployForm.gitlab_branch"
+                filterable
+                allow-create
+                default-first-option
+                placeholder="请先完成授权"
+                style="flex: 1"
+                :loading="branchLoading"
+              >
+                <el-option v-for="b in gitlabBranches" :key="b" :label="b" :value="b" />
+              </el-select>
+              <el-button
+                :loading="branchLoading"
+                :disabled="!pagesAccessToken || !deployForm.gitlab_repo"
+                size="small"
+                @click="fetchBranches"
+              >
+                <el-icon><Refresh /></el-icon>
+              </el-button>
+            </div>
+          </el-form-item>
+
+          <!-- 高级设置折叠 -->
+          <el-form-item label="">
+            <div class="advanced-toggle" @click="advancedExpanded = !advancedExpanded">
+              <span>高级设置</span>
+              <el-icon :class="['toggle-arrow', { expanded: advancedExpanded }]"><ArrowDown /></el-icon>
+            </div>
+          </el-form-item>
+
+          <template v-if="advancedExpanded">
+            <el-form-item label="资产目录">
+              <el-input v-model="deployForm.gitlab_assets_path" placeholder="/" />
+              <div class="form-hint">GitLab 仓库中静态资源所在目录路径</div>
+            </el-form-item>
+            <el-form-item label="HTML 处理">
+              <el-select v-model="deployForm.html_handling" style="width: 100%">
+                <el-option value="auto-trailing-slash" label="auto-trailing-slash" />
+                <el-option value="force-trailing-slash" label="force-trailing-slash" />
+                <el-option value="drop-trailing-slash" label="drop-trailing-slash" />
+                <el-option value="none" label="none" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="未找到处理">
+              <el-select v-model="deployForm.not_found_handling" style="width: 100%">
+                <el-option value="none" label="none" />
+                <el-option value="404-page" label="404-page" />
+                <el-option value="single-page-application" label="single-page-application" />
+              </el-select>
+            </el-form-item>
+          </template>
+        </template>
       </el-form>
       <template #footer>
         <el-button @click="deployVisible = false">取消</el-button>
         <el-button type="primary" :loading="deployLoading" @click="handleDeploy">
-          {{ deployForm.isUpdate ? '更新' : '创建' }}
+          {{ deployForm.isUpdate ? '更新' : '部署' }}
         </el-button>
       </template>
     </el-dialog>
@@ -195,11 +307,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, reactive } from 'vue';
+import { ref, computed, reactive, onMounted, onUnmounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Search, Refresh, Key, Connection, Calendar } from '@element-plus/icons-vue';
+import { Search, Refresh, Key, Connection, Calendar, ArrowDown, Check } from '@element-plus/icons-vue';
 import { cfWorker } from '@/api/index';
 import SelectAccount from '@/components/selectAccount/index.vue';
+import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
+import { loadRememberedForm, saveRememberedForm } from '@/utils/persist';
+import { toFormUrlEncoded } from '@/utils/form';
+import request from '@/api/request';
+import type { OAuthTokenResponse, OAuthStoredToken } from '@/types/oauth';
+import type { DeepLinkPayload } from '@/types/deeplink';
 
 // ====== 账号选择 ======
 const selectedAccountId = ref<number | string>('');
@@ -268,12 +386,32 @@ const openDetailDialog = async (item: any) => {
 // ====== 部署对话框 ======
 const deployVisible = ref(false);
 const deployLoading = ref(false);
+const advancedExpanded = ref(false);
 const deployForm = reactive({
+  deployType: 'worker' as 'worker' | 'pages',
   worker_id: '',
   content: '',
   force_update: true,
   isUpdate: false,
+  // Pages 专属字段
+  gitlab_repo: '',
+  gitlab_branch: 'main',
+  gitlab_client_id: '',
+  gitlab_assets_path: '/',
+  html_handling: 'auto-trailing-slash',
+  not_found_handling: 'none',
 });
+
+const deployDialogTitle = computed(() => {
+  if (deployForm.isUpdate) {
+    return deployForm.deployType === 'pages' ? '更新 Pages 部署' : '更新 Worker 脚本';
+  }
+  return deployForm.deployType === 'pages' ? '创建 Pages 部署' : '创建 Worker';
+});
+
+const handleDeployTypeChange = () => {
+  advancedExpanded.value = false;
+};
 
 const openDeployDialog = (item?: any) => {
   if (item) {
@@ -286,34 +424,293 @@ const openDeployDialog = (item?: any) => {
     deployForm.content = '';
     deployForm.force_update = false;
     deployForm.isUpdate = false;
+    deployForm.deployType = 'worker';
   }
+  deployForm.gitlab_repo = '';
+  deployForm.gitlab_branch = 'main';
+  deployForm.gitlab_client_id = '';
+  deployForm.gitlab_assets_path = '/';
+  deployForm.html_handling = 'auto-trailing-slash';
+  deployForm.not_found_handling = 'none';
+  pagesAccessToken.value = '';
+  cachedClientIds.value = [];
+  gitlabBranches.value = [];
+  advancedExpanded.value = false;
   deployVisible.value = true;
 };
 
 const handleDeploy = async () => {
   if (!deployForm.worker_id.trim()) {
-    ElMessage.warning('请输入 Worker 名称');
+    ElMessage.warning(deployForm.deployType === 'pages' ? '请输入 Pages 项目名' : '请输入 Worker 名称');
     return;
   }
-  if (!deployForm.content.trim()) {
+  if (deployForm.deployType === 'worker' && !deployForm.content.trim()) {
     ElMessage.warning('请输入脚本内容');
     return;
   }
+  if (deployForm.deployType === 'pages') {
+    if (!deployForm.gitlab_repo.trim()) { ElMessage.warning('请输入 GitLab 仓库地址'); return; }
+    if (!pagesAccessToken.value) { ElMessage.warning('请先完成 GitLab 授权'); return; }
+  }
   deployLoading.value = true;
   try {
-    await cfWorker.deploy({
+    const payload: Parameters<typeof cfWorker.deploy>[0] = {
       account_id: Number(selectedAccountId.value),
-      worker_id: deployForm.worker_id,
-      content: deployForm.content,
+      worker_name: deployForm.worker_id,
       force_update: deployForm.force_update,
-    });
-    ElMessage.success(deployForm.isUpdate ? '更新成功' : '创建成功');
+    };
+    if (deployForm.deployType === 'worker') {
+      payload.worker = { worker_content: deployForm.content };
+    } else {
+      payload.pages = {
+        gitlab_repo: deployForm.gitlab_repo,
+        gitlab_branch: deployForm.gitlab_branch || 'main',
+        gitlab_token: pagesAccessToken.value,
+        gitlab_assets_path: deployForm.gitlab_assets_path || '/',
+        html_handling: deployForm.html_handling,
+        not_found_handling: deployForm.not_found_handling,
+      };
+    }
+    await cfWorker.deploy(payload);
+    ElMessage.success(deployForm.isUpdate ? '更新成功' : '部署成功');
     deployVisible.value = false;
     loadWorkers();
   } catch (e: any) {
     ElMessage.error(e?.message || '操作失败');
   } finally {
     deployLoading.value = false;
+  }
+};
+
+// ====== GitLab OAuth（Pages 部署） ======
+// 复用 projectV2 的 Token 缓存键，用户只需授权一次
+const TOKEN_STORAGE_KEY = 'projectV2.gitlabToken';
+const CLIENT_IDS_KEY = 'projectV2.clientIds';
+
+const pagesAccessToken = ref('');
+const oauthLoading = ref(false);
+const branchLoading = ref(false);
+const gitlabBranches = ref<string[]>([]);
+const cachedClientIds = ref<string[]>([]);
+
+const extractBase = (repo: string): string => {
+  try { return new URL(repo.trim()).origin; } catch { return ''; }
+};
+
+// ── Client ID 历史 ──────────────────────────────────────
+function loadClientIds(base: string): string[] {
+  try {
+    const raw = localStorage.getItem(`${CLIENT_IDS_KEY}.${encodeURIComponent(base)}`);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+
+function saveClientId(base: string, clientId: string) {
+  if (!base || !clientId) return;
+  const ids = loadClientIds(base).filter(id => id !== clientId);
+  ids.unshift(clientId);
+  localStorage.setItem(`${CLIENT_IDS_KEY}.${encodeURIComponent(base)}`, JSON.stringify(ids.slice(0, 10)));
+}
+
+// ── Token 缓存 ──────────────────────────────────────────
+const loadCachedOAuthToken = () => {
+  const base = extractBase(deployForm.gitlab_repo);
+  if (!base) return;
+  const saved = loadRememberedForm<OAuthStoredToken & Record<string, unknown>>(`${TOKEN_STORAGE_KEY}.${base}`);
+  const token = saved.data as Partial<OAuthStoredToken>;
+  if (token?.access_token && token.expires_at && Date.now() < token.expires_at - 5000) {
+    pagesAccessToken.value = token.access_token;
+    if (!deployForm.gitlab_client_id && token.client_id) deployForm.gitlab_client_id = token.client_id;
+    fetchBranches();
+  }
+};
+
+const storeToken = (base: string, clientId: string, res: OAuthTokenResponse) => {
+  const created = res.created_at ?? Math.floor(Date.now() / 1000);
+  const stored: OAuthStoredToken = {
+    base_url: base,
+    client_id: clientId,
+    access_token: res.access_token,
+    token_type: res.token_type,
+    expires_in: res.expires_in,
+    created_at: created,
+    expires_at: (created + res.expires_in) * 1000,
+    refresh_token: res.refresh_token,
+    scope: res.scope,
+  };
+  saveRememberedForm<OAuthStoredToken & Record<string, unknown>>(
+    `${TOKEN_STORAGE_KEY}.${base}`, true, stored as any
+  );
+  saveClientId(base, clientId);
+  cachedClientIds.value = loadClientIds(base);
+};
+
+// ── 仓库地址变化：加载 Client ID 历史 + 检查缓存 Token ──
+const handleRepoChange = () => {
+  const base = extractBase(deployForm.gitlab_repo);
+  if (!base) return;
+  const ids = loadClientIds(base);
+  cachedClientIds.value = ids;
+  if (ids.length && !deployForm.gitlab_client_id) deployForm.gitlab_client_id = ids[0];
+  // 有未过期缓存直接复用，省去重新授权
+  loadCachedOAuthToken();
+};
+
+const handleRepoBlur = () => handleRepoChange();
+
+// ── OAuth 授权 ──────────────────────────────────────────
+const handleAuthorize = () => {
+  const base = extractBase(deployForm.gitlab_repo);
+  const clientId = deployForm.gitlab_client_id.trim();
+  if (!base) { ElMessage.warning('请先填写有效的 GitLab 仓库地址'); return; }
+  if (!clientId) { ElMessage.warning('请填写 Client ID'); return; }
+
+  const saved = loadRememberedForm<OAuthStoredToken & Record<string, unknown>>(`${TOKEN_STORAGE_KEY}.${base}`);
+  const token = saved.data as Partial<OAuthStoredToken>;
+  const match = token?.base_url === base && token?.client_id === clientId ? (token as OAuthStoredToken) : undefined;
+
+  // 有效缓存直接复用
+  if (match && Date.now() < match.expires_at - 5000) {
+    pagesAccessToken.value = match.access_token;
+    fetchBranches();
+    return;
+  }
+
+  // 尝试 refresh_token 静默刷新
+  if (match?.refresh_token) {
+    oauthLoading.value = true;
+    const params = toFormUrlEncoded({
+      client_id: clientId,
+      grant_type: 'refresh_token',
+      refresh_token: match.refresh_token,
+    } as unknown as Record<string, string | number | boolean>);
+    (request as any)
+      .post(`${base}/oauth/token`, params, {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', token: '' },
+        transformResponse: [(data: any) => {
+          try { return { code: 200, data: typeof data === 'string' ? JSON.parse(data) : data }; }
+          catch { return { code: 200, data }; }
+        }],
+      })
+      .then((data: OAuthTokenResponse) => {
+        storeToken(base, clientId, data);
+        pagesAccessToken.value = data.access_token;
+        fetchBranches();
+      })
+      .catch(() => openOAuthBrowser(base, clientId))
+      .finally(() => { oauthLoading.value = false; });
+    return;
+  }
+
+  openOAuthBrowser(base, clientId);
+  oauthLoading.value = false;
+};
+
+const openOAuthBrowser = (base: string, clientId: string) => {
+  const authUrl = new URL(`${base}/oauth/authorize`);
+  authUrl.searchParams.set('client_id', clientId);
+  authUrl.searchParams.set('redirect_uri', 'fastops://oauth/gitlab');
+  authUrl.searchParams.set('response_type', 'code');
+  authUrl.searchParams.set('state', Math.random().toString(36).substring(2));
+  authUrl.searchParams.set('scope', 'api');
+  if (window.electronAPI?.openExternal) {
+    window.electronAPI.openExternal(authUrl.toString());
+  } else {
+    ElMessage.error('需要在 Electron 环境中运行');
+  }
+};
+
+// ── Deep Link 回调（与 projectV2 共用同一事件） ──────────
+const handleDeepLink = (payload: DeepLinkPayload) => {
+  // 对话框未显示或不是 Pages 部署时不处理，避免与 projectV2 冲突
+  if (!deployVisible.value || deployForm.deployType !== 'pages') return;
+  if (payload.path !== 'oauth/gitlab') return;
+  const code = payload.query?.code;
+  if (!code) return;
+  const base = extractBase(deployForm.gitlab_repo);
+  const clientId = deployForm.gitlab_client_id.trim();
+  if (!base || !clientId) return;
+
+  oauthLoading.value = true;
+  const params = toFormUrlEncoded({
+    client_id: clientId,
+    code,
+    grant_type: 'authorization_code',
+    redirect_uri: 'fastops://oauth/gitlab',
+  } as unknown as Record<string, string | number | boolean>);
+  (request as any)
+    .post(`${base}/oauth/token`, params, {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', token: '' },
+      transformResponse: [(data: any) => {
+        try { return { code: 200, data: typeof data === 'string' ? JSON.parse(data) : data }; }
+        catch { return { code: 200, data }; }
+      }],
+    })
+    .then((data: OAuthTokenResponse) => {
+      storeToken(base, clientId, data);
+      pagesAccessToken.value = data.access_token;
+      ElMessage.success('GitLab 授权成功');
+      fetchBranches();
+    })
+    .catch(() => ElMessage.error('获取 access_token 失败'))
+    .finally(() => { oauthLoading.value = false; });
+};
+
+const onDeepLinkEvent = (e: Event) =>
+  handleDeepLink((e as CustomEvent<DeepLinkPayload>).detail);
+
+onMounted(() => {
+  window.addEventListener('fastops:deeplink', onDeepLinkEvent);
+  if (window.__DEEPLINK_LAST__) {
+    handleDeepLink(window.__DEEPLINK_LAST__);
+    window.__DEEPLINK_LAST__ = undefined;
+  }
+});
+
+onUnmounted(() => {
+  window.removeEventListener('fastops:deeplink', onDeepLinkEvent);
+});
+
+// ── 清除授权 ────────────────────────────────────────────
+const handleClearToken = () => {
+  const base = extractBase(deployForm.gitlab_repo);
+  if (base) {
+    localStorage.removeItem(`${TOKEN_STORAGE_KEY}.${base}`);
+  }
+  pagesAccessToken.value = '';
+  gitlabBranches.value = [];
+};
+
+// ── 拉取分支 ────────────────────────────────────────────
+const fetchBranches = async () => {
+  const repo = deployForm.gitlab_repo.trim();
+  const token = pagesAccessToken.value;
+  const base = extractBase(repo);
+  if (!base || !repo || !token) {
+    ElMessage.warning('请先完成 GitLab 授权');
+    return;
+  }
+  let projectPath = '';
+  try {
+    projectPath = new URL(repo).pathname.replace(/^\//, '').replace(/\.git$/, '');
+  } catch {
+    ElMessage.warning('无法解析仓库地址');
+    return;
+  }
+  branchLoading.value = true;
+  try {
+    const url = `${base}/api/v4/projects/${encodeURIComponent(projectPath)}/repository/branches`;
+    const data = await gitlabGetJsonWithFallback<{ name: string }[]>(url, token, { per_page: 100 });
+    gitlabBranches.value = data.map((b: { name: string }) => b.name);
+    if (gitlabBranches.value.length && !deployForm.gitlab_branch) {
+      deployForm.gitlab_branch = gitlabBranches.value.includes('main')
+        ? 'main'
+        : gitlabBranches.value[0];
+    }
+  } catch {
+    ElMessage.error('拉取分支列表失败，请检查授权是否有效');
+  } finally {
+    branchLoading.value = false;
   }
 };
 
@@ -550,6 +947,41 @@ const handleDelete = (item: any) => {
   margin-left: 10px;
   font-size: 12px;
   color: #909399;
+}
+
+.advanced-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: #409eff;
+  font-size: 13px;
+  user-select: none;
+
+  &:hover {
+    opacity: 0.8;
+  }
+
+  .toggle-arrow {
+    transition: transform 0.2s;
+
+    &.expanded {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+.oauth-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.branch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
 }
 
 .url-link {
