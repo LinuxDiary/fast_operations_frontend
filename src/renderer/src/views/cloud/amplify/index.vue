@@ -164,11 +164,11 @@
               <div class="setting-value">
                 <a
                   v-if="currentApp.defaultDomain"
-                  :href="`https://${currentApp.defaultDomain}`"
+                  :href="`https://${currentApp.productionBranch?.branchName ? currentApp.productionBranch.branchName + '.' : ''}${currentApp.defaultDomain}`"
                   target="_blank"
                   class="url-link"
                 >
-                  https://{{ currentApp.defaultDomain }}
+                  https://{{ currentApp.productionBranch?.branchName ? currentApp.productionBranch.branchName + '.' : '' }}{{ currentApp.defaultDomain }}
                 </a>
                 <span v-else>-</span>
               </div>
@@ -215,6 +215,18 @@
             border
           >
             <el-table-column prop="branchName" label="分支名称" min-width="160" />
+            <el-table-column label="访问地址" min-width="220">
+              <template #default="{ row }">
+                <a
+                  v-if="currentApp?.defaultDomain"
+                  :href="`https://${row.branchName}.${currentApp.defaultDomain}`"
+                  target="_blank"
+                  class="url-link"
+                  style="font-size: 12px"
+                >https://{{ row.branchName }}.{{ currentApp.defaultDomain }}</a>
+                <span v-else>-</span>
+              </template>
+            </el-table-column>
             <el-table-column label="阶段" width="120">
               <template #default="{ row }">
                 <el-tag size="small" :type="row.stage === 'PRODUCTION' ? 'success' : 'info'">
