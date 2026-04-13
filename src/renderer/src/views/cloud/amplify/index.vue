@@ -260,10 +260,10 @@
     <el-dialog
       v-model="createAppVisible"
       title="新建应用程序"
-      width="580px"
+      width="660px"
       :close-on-click-modal="false"
     >
-      <el-form :model="createAppForm" label-width="120px" size="default">
+      <el-form :model="createAppForm" label-width="130px" size="default">
         <el-form-item label="应用名称" required>
           <el-input v-model="createAppForm.name" placeholder="请输入应用名称" />
         </el-form-item>
@@ -277,9 +277,111 @@
             <el-option label="WEB_DYNAMIC" value="WEB_DYNAMIC" />
           </el-select>
         </el-form-item>
-        <el-form-item label="自动构建">
-          <el-switch v-model="createAppForm.enableBranchAutoBuild" />
+
+        <!-- 部署方式选择 -->
+        <el-form-item label="部署方式" required>
+          <el-radio-group v-model="createAppForm.deployMode" @change="handleDeployModeChange">
+            <el-radio-button value="zip">上传 ZIP</el-radio-button>
+            <el-radio-button value="s3">Amazon S3</el-radio-button>
+            <el-radio-button value="url">任何 URL</el-radio-button>
+            <el-radio-button value="gitlab">GitLab 授权</el-radio-button>
+          </el-radio-group>
         </el-form-item>
+
+        <!-- ZIP 上传 -->
+        <template v-if="createAppForm.deployMode === 'zip'">
+          <el-form-item label="ZIP 文件" required>
+            <el-upload
+              ref="zipUploadRef"
+              :auto-upload="false"
+              :limit="1"
+              accept=".zip"
+              :on-change="(f: any) => { createAppForm.zipFile = f.raw }"
+              :on-remove="() => { createAppForm.zipFile = null }"
+            >
+              <el-button>选择文件</el-button>
+              <template #tip>
+                <div class="form-tip">仅支持 .zip 格式</div>
+              </template>
+            </el-upload>
+          </el-form-item>
+        </template>
+
+        <!-- Amazon S3 -->
+        <template v-if="createAppForm.deployMode === 's3'">
+          <el-form-item label="S3 路径" required>
+            <el-input v-model="createAppForm.deploy_s3" placeholder="s3://your-bucket/prefix/" />
+            <div class="form-tip">格式：s3://bucket-name/prefix/</div>
+          </el-form-item>
+        </template>
+
+        <!-- 任何 URL -->
+        <template v-if="createAppForm.deployMode === 'url'">
+          <el-form-item label="源 URL" required>
+            <el-input v-model="createAppForm.deploy_url" placeholder="https://example.com/archive.zip" />
+            <div class="form-tip">公开可访问的 zip 包 URL</div>
+          </el-form-item>
+        </template>
+
+        <!-- GitLab 授权 -->
+        <template v-if="createAppForm.deployMode === 'gitlab'">
+          <el-form-item label="GitLab 仓库" required>
+            <el-input
+              v-model="createAppForm.gitlab_repo"
+              placeholder="https://gitlab.com/user/repo.git"
+              @change="handleGitlabRepoChange"
+              @blur="handleGitlabRepoChange"
+            />
+          </el-form-item>
+          <el-form-item label="Client ID" required>
+            <el-select
+              v-model="createAppForm.gitlab_client_id"
+              filterable
+              allow-create
+              default-first-option
+              placeholder="GitLab OAuth Application Client ID"
+              style="width: 100%"
+            >
+              <el-option v-for="id in glCachedClientIds" :key="id" :label="id" :value="id" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="授权状态">
+            <div class="oauth-row">
+              <el-tag v-if="glAccessToken" type="success">
+                <el-icon><Check /></el-icon> 已授权
+              </el-tag>
+              <el-button
+                :type="glAccessToken ? 'default' : 'primary'"
+                :loading="glOauthLoading"
+                @click="handleGitlabAuthorize"
+              >{{ glAccessToken ? '重新授权' : '授权 GitLab' }}</el-button>
+              <el-button v-if="glAccessToken" plain @click="handleGitlabClearToken">清除授权</el-button>
+            </div>
+          </el-form-item>
+          <el-form-item label="分支">
+            <div class="branch-row">
+              <el-select
+                v-model="createAppForm.gitlab_branch"
+                filterable
+                allow-create
+                default-first-option
+                placeholder="请先完成授权"
+                style="flex: 1"
+                :loading="glBranchLoading"
+              >
+                <el-option v-for="b in glBranches" :key="b" :label="b" :value="b" />
+              </el-select>
+              <el-button
+                :loading="glBranchLoading"
+                :disabled="!glAccessToken || !createAppForm.gitlab_repo"
+                size="small"
+                @click="fetchGitlabBranches"
+              >
+                <el-icon><Refresh /></el-icon>
+              </el-button>
+            </div>
+          </el-form-item>
+        </template>
       </el-form>
       <template #footer>
         <el-button @click="createAppVisible = false">取消</el-button>
@@ -354,12 +456,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Search, Refresh, ArrowLeft, Edit, Delete } from '@element-plus/icons-vue';
+import { Search, Refresh, ArrowLeft, Edit, Delete, Check } from '@element-plus/icons-vue';
 import { amplify, ec2instance } from '@/api/index';
 import selectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
+import { loadRememberedForm, saveRememberedForm } from '@/utils/persist';
+import { toFormUrlEncoded } from '@/utils/form';
+import request from '@/api/request';
+import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
+import type { OAuthTokenResponse, OAuthStoredToken } from '@/types/oauth';
+import type { DeepLinkPayload } from '@/types/deeplink';
 
 // ====== 账号/区域 ======
 const baseParams = reactive<{ aws_account_id: number | string; region: string }>({
@@ -461,30 +569,92 @@ const loadBranches = async (app: any) => {
 // ====== 新建应用 ======
 const createAppVisible = ref(false);
 const createLoading = ref(false);
+const zipUploadRef = ref();
 const createAppForm = reactive({
   name: '',
   description: '',
   platform: 'WEB',
-  enableBranchAutoBuild: false,
+  deployMode: 'zip' as 'zip' | 's3' | 'url' | 'gitlab',
+  // ZIP
+  zipFile: null as File | null,
+  // S3
+  deploy_s3: '',
+  // URL
+  deploy_url: '',
+  // GitLab
+  gitlab_repo: '',
+  gitlab_branch: 'main',
+  gitlab_client_id: '',
 });
 
+const handleDeployModeChange = () => {
+  // 切换模式时清空 GitLab OAuth 状态
+  if (createAppForm.deployMode !== 'gitlab') {
+    glAccessToken.value = '';
+    glBranches.value = [];
+  }
+};
+
 const openCreateDialog = () => {
-  Object.assign(createAppForm, { name: '', description: '', platform: 'WEB', enableBranchAutoBuild: false });
+  Object.assign(createAppForm, {
+    name: '', description: '', platform: 'WEB',
+    deployMode: 'zip', zipFile: null,
+    deploy_s3: '', deploy_url: '',
+    gitlab_repo: '', gitlab_branch: 'main', gitlab_client_id: '',
+  });
+  glAccessToken.value = '';
+  glBranches.value = [];
+  glCachedClientIds.value = [];
+  zipUploadRef.value?.clearFiles?.();
   createAppVisible.value = true;
 };
 
 const handleCreateApp = async () => {
-  if (!createAppForm.name.trim()) {
-    ElMessage.warning('请输入应用名称');
-    return;
+  if (!createAppForm.name.trim()) { ElMessage.warning('请输入应用名称'); return; }
+  if (createAppForm.deployMode === 'zip' && !createAppForm.zipFile) {
+    ElMessage.warning('请选择 ZIP 文件'); return;
+  }
+  if (createAppForm.deployMode === 's3' && !createAppForm.deploy_s3.trim()) {
+    ElMessage.warning('请输入 S3 路径'); return;
+  }
+  if (createAppForm.deployMode === 'url' && !createAppForm.deploy_url.trim()) {
+    ElMessage.warning('请输入源 URL'); return;
+  }
+  if (createAppForm.deployMode === 'gitlab') {
+    if (!createAppForm.gitlab_repo.trim()) { ElMessage.warning('请输入 GitLab 仓库地址'); return; }
+    if (!glAccessToken.value) { ElMessage.warning('请先完成 GitLab 授权'); return; }
   }
   createLoading.value = true;
   try {
-    await amplify.createApp({
+    let payload: any;
+    const base = {
       aws_account_id: Number(baseParams.aws_account_id),
       region: baseParams.region,
-      ...createAppForm,
-    });
+      name: createAppForm.name,
+      description: createAppForm.description || undefined,
+      platform: createAppForm.platform,
+    };
+    if (createAppForm.deployMode === 'zip') {
+      // ZIP 模式用 FormData，后端 @ApiConsumes('multipart/form-data')
+      const fd = new FormData();
+      Object.entries(base).forEach(([k, v]) => { if (v !== undefined) fd.append(k, String(v)); });
+      fd.append('file', createAppForm.zipFile!);
+      payload = fd;
+    } else if (createAppForm.deployMode === 's3') {
+      payload = { ...base, deploy_s3: createAppForm.deploy_s3 };
+    } else if (createAppForm.deployMode === 'url') {
+      payload = { ...base, deploy_url: createAppForm.deploy_url };
+    } else {
+      payload = {
+        ...base,
+        deploy_gitlab: {
+          gitlab_repo: createAppForm.gitlab_repo,
+          gitlab_branch: createAppForm.gitlab_branch || 'main',
+          gitlab_token: glAccessToken.value,
+        },
+      };
+    }
+    await amplify.createApp(payload);
     ElMessage.success('应用创建成功');
     createAppVisible.value = false;
     loadApps();
@@ -492,6 +662,211 @@ const handleCreateApp = async () => {
     ElMessage.error(e?.message || '创建失败');
   } finally {
     createLoading.value = false;
+  }
+};
+
+// ====== GitLab OAuth（新建应用 GitLab 模式，复用 projectV2 Token 缓存） ======
+const TOKEN_STORAGE_KEY = 'projectV2.gitlabToken';
+const CLIENT_IDS_KEY = 'projectV2.clientIds';
+
+const glAccessToken = ref('');
+const glOauthLoading = ref(false);
+const glBranchLoading = ref(false);
+const glBranches = ref<string[]>([]);
+const glCachedClientIds = ref<string[]>([]);
+
+const glExtractBase = (repo: string): string => {
+  try { return new URL(repo.trim()).origin; } catch { return ''; }
+};
+
+function glLoadClientIds(base: string): string[] {
+  try {
+    const raw = localStorage.getItem(`${CLIENT_IDS_KEY}.${encodeURIComponent(base)}`);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+
+function glSaveClientId(base: string, clientId: string) {
+  if (!base || !clientId) return;
+  const ids = glLoadClientIds(base).filter(id => id !== clientId);
+  ids.unshift(clientId);
+  localStorage.setItem(`${CLIENT_IDS_KEY}.${encodeURIComponent(base)}`, JSON.stringify(ids.slice(0, 10)));
+}
+
+// 仓库地址变化：加载 Client ID 历史 + 检测缓存 Token
+const handleGitlabRepoChange = () => {
+  const base = glExtractBase(createAppForm.gitlab_repo);
+  if (!base) return;
+  const ids = glLoadClientIds(base);
+  glCachedClientIds.value = ids;
+  if (ids.length && !createAppForm.gitlab_client_id) createAppForm.gitlab_client_id = ids[0];
+  // 有未过期缓存直接复用
+  const saved = loadRememberedForm<OAuthStoredToken & Record<string, unknown>>(`${TOKEN_STORAGE_KEY}.${base}`);
+  const token = saved.data as Partial<OAuthStoredToken>;
+  if (token?.access_token && token.expires_at && Date.now() < token.expires_at - 5000) {
+    glAccessToken.value = token.access_token;
+    if (!createAppForm.gitlab_client_id && token.client_id) createAppForm.gitlab_client_id = token.client_id;
+    fetchGitlabBranches();
+  }
+};
+
+const glStoreToken = (base: string, clientId: string, res: OAuthTokenResponse) => {
+  const created = res.created_at ?? Math.floor(Date.now() / 1000);
+  const stored: OAuthStoredToken = {
+    base_url: base, client_id: clientId,
+    access_token: res.access_token, token_type: res.token_type,
+    expires_in: res.expires_in, created_at: created,
+    expires_at: (created + res.expires_in) * 1000,
+    refresh_token: res.refresh_token, scope: res.scope,
+  };
+  saveRememberedForm<OAuthStoredToken & Record<string, unknown>>(
+    `${TOKEN_STORAGE_KEY}.${base}`, true, stored as any
+  );
+  glSaveClientId(base, clientId);
+  glCachedClientIds.value = glLoadClientIds(base);
+};
+
+const handleGitlabAuthorize = () => {
+  const base = glExtractBase(createAppForm.gitlab_repo);
+  const clientId = createAppForm.gitlab_client_id.trim();
+  if (!base) { ElMessage.warning('请先填写有效的 GitLab 仓库地址'); return; }
+  if (!clientId) { ElMessage.warning('请填写 Client ID'); return; }
+
+  const saved = loadRememberedForm<OAuthStoredToken & Record<string, unknown>>(`${TOKEN_STORAGE_KEY}.${base}`);
+  const token = saved.data as Partial<OAuthStoredToken>;
+  const match = token?.base_url === base && token?.client_id === clientId ? (token as OAuthStoredToken) : undefined;
+
+  if (match && Date.now() < match.expires_at - 5000) {
+    glAccessToken.value = match.access_token;
+    fetchGitlabBranches();
+    return;
+  }
+
+  if (match?.refresh_token) {
+    glOauthLoading.value = true;
+    const params = toFormUrlEncoded({
+      client_id: clientId,
+      grant_type: 'refresh_token',
+      refresh_token: match.refresh_token,
+    } as unknown as Record<string, string | number | boolean>);
+    (request as any)
+      .post(`${base}/oauth/token`, params, {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', token: '' },
+        transformResponse: [(data: any) => {
+          try { return { code: 200, data: typeof data === 'string' ? JSON.parse(data) : data }; }
+          catch { return { code: 200, data }; }
+        }],
+      })
+      .then((data: OAuthTokenResponse) => {
+        glStoreToken(base, clientId, data);
+        glAccessToken.value = data.access_token;
+        fetchGitlabBranches();
+      })
+      .catch(() => glOpenOAuthBrowser(base, clientId))
+      .finally(() => { glOauthLoading.value = false; });
+    return;
+  }
+
+  glOpenOAuthBrowser(base, clientId);
+};
+
+const glOpenOAuthBrowser = (base: string, clientId: string) => {
+  const authUrl = new URL(`${base}/oauth/authorize`);
+  authUrl.searchParams.set('client_id', clientId);
+  authUrl.searchParams.set('redirect_uri', 'fastops://oauth/gitlab');
+  authUrl.searchParams.set('response_type', 'code');
+  authUrl.searchParams.set('state', Math.random().toString(36).substring(2));
+  authUrl.searchParams.set('scope', 'api');
+  if (window.electronAPI?.openExternal) {
+    window.electronAPI.openExternal(authUrl.toString());
+  } else {
+    ElMessage.error('需要在 Electron 环境中运行');
+  }
+};
+
+const handleGitlabDeepLink = (payload: DeepLinkPayload) => {
+  // 仅在新建对话框打开且处于 GitLab 模式时响应
+  if (!createAppVisible.value || createAppForm.deployMode !== 'gitlab') return;
+  if (payload.path !== 'oauth/gitlab') return;
+  const code = payload.query?.code;
+  if (!code) return;
+  const base = glExtractBase(createAppForm.gitlab_repo);
+  const clientId = createAppForm.gitlab_client_id.trim();
+  if (!base || !clientId) return;
+
+  glOauthLoading.value = true;
+  const params = toFormUrlEncoded({
+    client_id: clientId,
+    code,
+    grant_type: 'authorization_code',
+    redirect_uri: 'fastops://oauth/gitlab',
+  } as unknown as Record<string, string | number | boolean>);
+  (request as any)
+    .post(`${base}/oauth/token`, params, {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', token: '' },
+      transformResponse: [(data: any) => {
+        try { return { code: 200, data: typeof data === 'string' ? JSON.parse(data) : data }; }
+        catch { return { code: 200, data }; }
+      }],
+    })
+    .then((data: OAuthTokenResponse) => {
+      glStoreToken(base, clientId, data);
+      glAccessToken.value = data.access_token;
+      ElMessage.success('GitLab 授权成功');
+      fetchGitlabBranches();
+    })
+    .catch(() => ElMessage.error('获取 access_token 失败'))
+    .finally(() => { glOauthLoading.value = false; });
+};
+
+const onGlDeepLinkEvent = (e: Event) =>
+  handleGitlabDeepLink((e as CustomEvent<DeepLinkPayload>).detail);
+
+onMounted(() => {
+  window.addEventListener('fastops:deeplink', onGlDeepLinkEvent);
+  if (window.__DEEPLINK_LAST__) {
+    handleGitlabDeepLink(window.__DEEPLINK_LAST__);
+    window.__DEEPLINK_LAST__ = undefined;
+  }
+});
+
+onUnmounted(() => {
+  window.removeEventListener('fastops:deeplink', onGlDeepLinkEvent);
+});
+
+const handleGitlabClearToken = () => {
+  const base = glExtractBase(createAppForm.gitlab_repo);
+  if (base) localStorage.removeItem(`${TOKEN_STORAGE_KEY}.${base}`);
+  glAccessToken.value = '';
+  glBranches.value = [];
+};
+
+const fetchGitlabBranches = async () => {
+  const repo = createAppForm.gitlab_repo.trim();
+  const base = glExtractBase(repo);
+  if (!base || !repo || !glAccessToken.value) {
+    ElMessage.warning('请先完成 GitLab 授权');
+    return;
+  }
+  let projectPath = '';
+  try {
+    projectPath = new URL(repo).pathname.replace(/^\//, '').replace(/\.git$/, '');
+  } catch {
+    ElMessage.warning('无法解析仓库地址');
+    return;
+  }
+  glBranchLoading.value = true;
+  try {
+    const url = `${base}/api/v4/projects/${encodeURIComponent(projectPath)}/repository/branches`;
+    const data = await gitlabGetJsonWithFallback<{ name: string }[]>(url, glAccessToken.value, { per_page: 100 });
+    glBranches.value = data.map((b: { name: string }) => b.name);
+    if (glBranches.value.length && !createAppForm.gitlab_branch) {
+      createAppForm.gitlab_branch = glBranches.value.includes('main') ? 'main' : glBranches.value[0];
+    }
+  } catch {
+    ElMessage.error('拉取分支列表失败，请检查授权是否有效');
+  } finally {
+    glBranchLoading.value = false;
   }
 };
 
@@ -820,5 +1195,25 @@ const handleDeleteBranch = (branch: any) => {
   &:hover {
     text-decoration: underline;
   }
+}
+
+.oauth-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.branch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.form-tip {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.4;
 }
 </style>
