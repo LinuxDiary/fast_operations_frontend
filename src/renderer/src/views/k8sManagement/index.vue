@@ -52,6 +52,10 @@
           <PvPanel v-else :items="filteredCurrentItems" @open-raw="openRaw" />
         </template>
 
+        <template v-else-if="activeTab === 'hosts'">
+          <CloudHostsPanel :instance-ids="clusterInstanceIds" />
+        </template>
+
         <NamespacePanel
           v-else
           v-model:ns-tab="nsTab"
@@ -100,11 +104,16 @@ import { useK8sExplorer } from './composables/useK8sExplorer';
 import { useK8sClusterList } from './composables/useK8sClusterList';
 import type { ClusterInfo } from './composables/useK8sClusterList';
 import CreateKubernetes from './comps/CreateKubernetes.vue';
+import CloudHostsPanel from './comps/CloudHostsPanel.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { k8s } from '@renderer/api';
 const page = ref<'list' | 'detail'>('list');
 const currentCluster = ref<ClusterInfo | null>(null);
 const currentClusterName = computed(() => currentCluster.value?.cluster_name || '');
+// 提取当前集群节点绑定的 EC2 instance_id（后端返回节点数据包含该字段）
+const clusterInstanceIds = computed(() =>
+  ((currentCluster.value?.nodes || []) as any[]).map((n: any) => n.instance_id).filter(Boolean)
+);
 const createKubernetesRef = useTemplateRef('createKubernetesRef');
 const { loading: clusterListLoading, clusters: clusterList, refresh: refreshClusterList } = useK8sClusterList();
 import { createK8sShellManager } from '@/utils/shellManager';

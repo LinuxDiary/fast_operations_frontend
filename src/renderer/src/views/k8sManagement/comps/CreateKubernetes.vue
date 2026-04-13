@@ -45,7 +45,7 @@
               </el-radio-group>
             </el-form-item>
             <el-form-item label="数量" :prop="`nodes.${index}.count`">
-              <el-input-number v-model="node.count" :min="1" :max="100" />
+              <el-input-number v-model="node.count" :min="1" :max="1" :disabled="true" />
             </el-form-item>
           </el-card>
         </div>

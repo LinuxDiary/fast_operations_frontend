@@ -29,6 +29,7 @@
         <el-radio-button label="namespaces">命名空间</el-radio-button>
         <el-radio-button label="yaml-editor">YAML 编辑器</el-radio-button>
         <!-- <el-radio-button label="pvs">PV</el-radio-button> -->
+        <el-radio-button label="hosts">云主机列表</el-radio-button>
       </el-radio-group>
 
       <template v-if="activeTab !== 'yaml-editor'">
