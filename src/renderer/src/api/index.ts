@@ -1148,6 +1148,22 @@ export const amplify = {
     request.post('/amplify/jobs/list', data),
 };
 
+// 资源空间
+export const resourceSpaces = {
+  list: (data: { rs_name?: string; rs_type?: string; page?: number; pageSize?: number }): Promise<any> =>
+    request.post('/resource-spaces/list', data),
+  distribute: (data: {
+    resourceId: string;
+    awsAccountId: number;
+    region: string;
+    cloudflareAccountId?: number;
+    password?: string;
+    expiration?: number;
+    burnOnRead?: boolean;
+  }): Promise<any> =>
+    request.post('/resource-spaces/distribute', data),
+};
+
 // S3 云存储接口（需要先配置 aws_s3 类型账号）
 export const s3Storage = {
   // 列出对象，prefix 为目录前缀（以 / 结尾表示目录），返回 { key, type, size?, lastModified? }[]

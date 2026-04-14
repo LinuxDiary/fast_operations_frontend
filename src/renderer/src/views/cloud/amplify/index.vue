@@ -297,6 +297,7 @@
             <el-radio-button value="s3">Amazon S3</el-radio-button>
             <el-radio-button value="url">任何 URL</el-radio-button>
             <el-radio-button value="gitlab">GitLab 授权</el-radio-button>
+            <el-radio-button value="resource">资源部署</el-radio-button>
           </el-radio-group>
         </el-form-item>
 
@@ -394,12 +395,102 @@
             </div>
           </el-form-item>
         </template>
+
+        <!-- 资源部署 -->
+        <template v-if="createAppForm.deployMode === 'resource'">
+          <el-form-item label="资源" required>
+            <div class="resource-select-row">
+              <el-input
+                :value="createAppForm.resource_name || createAppForm.resource_id"
+                placeholder="请选择资源"
+                readonly
+                style="flex: 1"
+              />
+              <el-button @click="ampResourceDrawerVisible = true">选择资源</el-button>
+            </div>
+          </el-form-item>
+          <el-form-item label="访问口令">
+            <el-input
+              v-model="createAppForm.distribute_password"
+              placeholder="6位字母数字（可选）"
+              maxlength="6"
+              show-word-limit
+            />
+            <div class="form-tip">留空则无口令限制</div>
+          </el-form-item>
+          <el-form-item label="有效期（秒）">
+            <el-input-number
+              v-model="createAppForm.distribute_expiration"
+              :min="60"
+              :step="3600"
+              style="width: 100%"
+            />
+          </el-form-item>
+          <el-form-item label="阅后即焚">
+            <el-switch v-model="createAppForm.distribute_burn_on_read" />
+            <span class="form-tip" style="margin-left: 8px">访问一次后即失效</span>
+          </el-form-item>
+        </template>
       </el-form>
       <template #footer>
         <el-button @click="createAppVisible = false">取消</el-button>
         <el-button type="primary" :loading="createLoading" @click="handleCreateApp">创建</el-button>
       </template>
     </el-dialog>
+
+    <!-- 资源选择抽屉 -->
+    <el-drawer
+      v-model="ampResourceDrawerVisible"
+      title="选择资源"
+      direction="rtl"
+      size="600px"
+      :close-on-click-modal="false"
+    >
+      <div class="resource-drawer-body">
+        <div class="resource-search-bar">
+          <el-input
+            v-model="ampResourceKeyword"
+            placeholder="搜索资源名称..."
+            clearable
+            @input="loadAmpResourceList"
+          >
+            <template #prefix><el-icon><Search /></el-icon></template>
+          </el-input>
+        </div>
+        <el-table
+          :data="ampResourceList"
+          v-loading="ampResourceListLoading"
+          size="small"
+          border
+          highlight-current-row
+          @row-click="handleSelectAmpResource"
+          style="width: 100%"
+        >
+          <el-table-column prop="rs_name" label="资源名称" min-width="160" />
+          <el-table-column prop="rs_type" label="类型" width="90">
+            <template #default="{ row }">
+              <el-tag size="small">{{ row.rs_type }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="rs_path" label="路径" min-width="180" show-overflow-tooltip />
+          <el-table-column label="大小" width="90">
+            <template #default="{ row }">
+              {{ row.rs_size ? formatAmpFileSize(row.rs_size) : '-' }}
+            </template>
+          </el-table-column>
+        </el-table>
+        <div class="resource-pagination">
+          <el-pagination
+            v-model:current-page="ampResourcePage"
+            :page-size="ampResourcePageSize"
+            :total="ampResourceTotal"
+            layout="prev, pager, next"
+            small
+            @current-change="loadAmpResourceList"
+          />
+        </div>
+      </div>
+    </el-drawer>
 
     <!-- 编辑应用对话框 -->
     <el-dialog
@@ -468,10 +559,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Search, Refresh, ArrowLeft, Edit, Delete, Check } from '@element-plus/icons-vue';
-import { amplify, ec2instance } from '@/api/index';
+import { amplify, ec2instance, resourceSpaces } from '@/api/index';
 import selectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
 import { loadRememberedForm, saveRememberedForm } from '@/utils/persist';
@@ -586,7 +677,7 @@ const createAppForm = reactive({
   name: '',
   description: '',
   platform: 'WEB',
-  deployMode: 'zip' as 'zip' | 's3' | 'url' | 'gitlab',
+  deployMode: 'zip' as 'zip' | 's3' | 'url' | 'gitlab' | 'resource',
   // ZIP
   zipFile: null as File | null,
   // S3
@@ -597,6 +688,12 @@ const createAppForm = reactive({
   gitlab_repo: '',
   gitlab_branch: 'main',
   gitlab_client_id: '',
+  // 资源部署
+  resource_id: '',
+  resource_name: '',
+  distribute_password: '',
+  distribute_expiration: 3600,
+  distribute_burn_on_read: false,
 });
 
 const handleDeployModeChange = () => {
@@ -613,6 +710,8 @@ const openCreateDialog = () => {
     deployMode: 'zip', zipFile: null,
     deploy_s3: '', deploy_url: '',
     gitlab_repo: '', gitlab_branch: 'main', gitlab_client_id: '',
+    resource_id: '', resource_name: '',
+    distribute_password: '', distribute_expiration: 3600, distribute_burn_on_read: false,
   });
   glAccessToken.value = '';
   glBranches.value = [];
@@ -622,6 +721,37 @@ const openCreateDialog = () => {
 };
 
 const handleCreateApp = async () => {
+  // 资源部署模式独立处理，不需要 Amplify 应用名
+  if (createAppForm.deployMode === 'resource') {
+    if (!createAppForm.resource_id) { ElMessage.warning('请选择资源'); return; }
+    createLoading.value = true;
+    try {
+      const res = await resourceSpaces.distribute({
+        resourceId: createAppForm.resource_id,
+        awsAccountId: Number(baseParams.aws_account_id),
+        region: baseParams.region,
+        password: createAppForm.distribute_password || undefined,
+        expiration: createAppForm.distribute_expiration,
+        burnOnRead: createAppForm.distribute_burn_on_read,
+      });
+      ElMessage.success('资源部署成功');
+      if (res?.url) {
+        ElMessageBox.alert(res.url, '分发地址', {
+          confirmButtonText: '复制',
+          callback: () => {
+            navigator.clipboard.writeText(res.url).then(() => ElMessage.success('已复制'));
+          },
+        });
+      }
+      createAppVisible.value = false;
+    } catch (e: any) {
+      ElMessage.error(e?.message || '资源部署失败');
+    } finally {
+      createLoading.value = false;
+    }
+    return;
+  }
+
   if (!createAppForm.name.trim()) { ElMessage.warning('请输入应用名称'); return; }
   if (createAppForm.deployMode === 'zip' && !createAppForm.zipFile) {
     ElMessage.warning('请选择 ZIP 文件'); return;
@@ -676,6 +806,53 @@ const handleCreateApp = async () => {
     createLoading.value = false;
   }
 };
+
+// ====== 资源部署（Amplify 新建应用资源模式） ======
+const ampResourceDrawerVisible = ref(false);
+const ampResourceList = ref<any[]>([]);
+const ampResourceListLoading = ref(false);
+const ampResourceKeyword = ref('');
+const ampResourcePage = ref(1);
+const ampResourcePageSize = 15;
+const ampResourceTotal = ref(0);
+
+const loadAmpResourceList = async () => {
+  ampResourceListLoading.value = true;
+  try {
+    const res = await resourceSpaces.list({
+      rs_name: ampResourceKeyword.value || undefined,
+      page: ampResourcePage.value,
+      pageSize: ampResourcePageSize,
+    });
+    const data = Array.isArray(res) ? res : (res?.list || res?.data || []);
+    ampResourceList.value = data;
+    ampResourceTotal.value = res?.total || data.length;
+  } catch (e: any) {
+    ElMessage.error(e?.message || '加载资源列表失败');
+  } finally {
+    ampResourceListLoading.value = false;
+  }
+};
+
+const handleSelectAmpResource = (row: any) => {
+  createAppForm.resource_id = row.rs_id;
+  createAppForm.resource_name = row.rs_name || row.rs_path;
+  ampResourceDrawerVisible.value = false;
+};
+
+const formatAmpFileSize = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+watch(ampResourceDrawerVisible, (val) => {
+  if (val) {
+    ampResourceKeyword.value = '';
+    ampResourcePage.value = 1;
+    loadAmpResourceList();
+  }
+});
 
 // ====== GitLab OAuth（新建应用 GitLab 模式，复用 projectV2 Token 缓存） ======
 const TOKEN_STORAGE_KEY = 'projectV2.gitlabToken';
@@ -1227,5 +1404,30 @@ const handleDeleteBranch = (branch: any) => {
   font-size: 12px;
   color: #909399;
   line-height: 1.4;
+}
+
+.resource-select-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.resource-drawer-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 12px;
+  padding: 4px 0;
+
+  .resource-search-bar {
+    flex-shrink: 0;
+  }
+
+  .resource-pagination {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 8px;
+  }
 }
 </style>

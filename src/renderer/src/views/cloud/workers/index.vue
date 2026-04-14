@@ -168,11 +168,12 @@
           <el-radio-group v-model="deployForm.deployType" @change="handleDeployTypeChange">
             <el-radio-button value="worker">Worker</el-radio-button>
             <el-radio-button value="pages">Pages 部署</el-radio-button>
+            <el-radio-button value="resource">资源部署</el-radio-button>
           </el-radio-group>
         </el-form-item>
 
-        <!-- 名称 -->
-        <el-form-item :label="deployForm.deployType === 'pages' ? 'Pages 项目名' : 'Worker 名称'" required>
+        <!-- 名称（资源部署模式不需要填名称） -->
+        <el-form-item v-if="deployForm.deployType !== 'resource'" :label="deployForm.deployType === 'pages' ? 'Pages 项目名' : 'Worker 名称'" required>
           <el-input
             v-model="deployForm.worker_id"
             :placeholder="deployForm.deployType === 'pages' ? '例如: my-site' : '例如: my-worker'"
@@ -295,6 +296,77 @@
             </el-form-item>
           </template>
         </template>
+        <!-- 资源部署 -->
+        <template v-if="deployForm.deployType === 'resource'">
+          <!-- 选择资源 -->
+          <el-form-item label="资源" required>
+            <div class="resource-select-row">
+              <el-input
+                :value="deployForm.resource_name || deployForm.resource_id"
+                placeholder="请选择资源"
+                readonly
+                style="flex: 1"
+              />
+              <el-button @click="resourceDrawerVisible = true">选择资源</el-button>
+            </div>
+          </el-form-item>
+
+          <!-- AWS 账号 -->
+          <el-form-item label="AWS 账号" required>
+            <selectAwsAccount
+              v-model:objValue="deployForm.aws_account_id"
+              placeholder="请选择 AWS 账号"
+              accountType="aws"
+              style="width: 100%"
+              @change="handleDistributeAccountChange"
+            />
+          </el-form-item>
+
+          <!-- AWS 区域 -->
+          <el-form-item label="AWS 区域" required>
+            <el-select
+              v-model="deployForm.aws_region"
+              placeholder="请选择区域"
+              style="width: 100%"
+              :loading="distributeRegionLoading"
+              filterable
+            >
+              <el-option
+                v-for="r in distributeRegionList"
+                :key="r.value"
+                :label="r.label"
+                :value="r.value"
+              />
+            </el-select>
+          </el-form-item>
+
+          <!-- 访问口令（可选） -->
+          <el-form-item label="访问口令">
+            <el-input
+              v-model="deployForm.distribute_password"
+              placeholder="6位字母数字（可选）"
+              maxlength="6"
+              show-word-limit
+            />
+            <div class="form-hint">留空则无口令限制</div>
+          </el-form-item>
+
+          <!-- 有效期 -->
+          <el-form-item label="有效期（秒）">
+            <el-input-number
+              v-model="deployForm.distribute_expiration"
+              :min="60"
+              :step="3600"
+              style="width: 100%"
+            />
+          </el-form-item>
+
+          <!-- 阅后即焚 -->
+          <el-form-item label="阅后即焚">
+            <el-switch v-model="deployForm.distribute_burn_on_read" />
+            <span class="form-hint" style="margin-left: 8px">访问一次后即失效</span>
+          </el-form-item>
+        </template>
       </el-form>
       <template #footer>
         <el-button @click="deployVisible = false">取消</el-button>
@@ -303,6 +375,65 @@
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- 资源选择抽屉 -->
+    <el-drawer
+      v-model="resourceDrawerVisible"
+      title="选择资源"
+      direction="rtl"
+      size="600px"
+      :close-on-click-modal="false"
+    >
+      <div class="resource-drawer-body">
+        <!-- 搜索 -->
+        <div class="resource-search-bar">
+          <el-input
+            v-model="resourceKeyword"
+            placeholder="搜索资源名称..."
+            clearable
+            @input="loadResourceList"
+          >
+            <template #prefix><el-icon><Search /></el-icon></template>
+          </el-input>
+        </div>
+
+        <!-- 资源列表 -->
+        <el-table
+          :data="resourceList"
+          v-loading="resourceListLoading"
+          size="small"
+          border
+          highlight-current-row
+          @row-click="handleSelectResource"
+          style="width: 100%"
+        >
+          <el-table-column prop="rs_name" label="资源名称" min-width="160" />
+          <el-table-column prop="rs_type" label="类型" width="90">
+            <template #default="{ row }">
+              <el-tag size="small">{{ row.rs_type }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="rs_path" label="路径" min-width="180" show-overflow-tooltip />
+          <el-table-column label="大小" width="90">
+            <template #default="{ row }">
+              {{ row.rs_size ? formatFileSize(row.rs_size) : '-' }}
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <!-- 分页 -->
+        <div class="resource-pagination">
+          <el-pagination
+            v-model:current-page="resourcePage"
+            :page-size="resourcePageSize"
+            :total="resourceTotal"
+            layout="prev, pager, next"
+            small
+            @current-change="loadResourceList"
+          />
+        </div>
+      </div>
+    </el-drawer>
   </div>
 </template>
 
@@ -310,8 +441,10 @@
 import { ref, computed, reactive, onMounted, onUnmounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Search, Refresh, Key, Connection, Calendar, ArrowDown, Check } from '@element-plus/icons-vue';
-import { cfWorker } from '@/api/index';
+import { cfWorker, resourceSpaces, ec2instance } from '@/api/index';
 import SelectAccount from '@/components/selectAccount/index.vue';
+import selectAwsAccount from '@/components/selectAwsAccount/index.vue';
+import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
 import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
 import { loadRememberedForm, saveRememberedForm } from '@/utils/persist';
 import { toFormUrlEncoded } from '@/utils/form';
@@ -388,7 +521,7 @@ const deployVisible = ref(false);
 const deployLoading = ref(false);
 const advancedExpanded = ref(false);
 const deployForm = reactive({
-  deployType: 'worker' as 'worker' | 'pages',
+  deployType: 'worker' as 'worker' | 'pages' | 'resource',
   worker_id: '',
   content: '',
   force_update: true,
@@ -400,9 +533,18 @@ const deployForm = reactive({
   gitlab_assets_path: '/',
   html_handling: 'auto-trailing-slash',
   not_found_handling: 'none',
+  // 资源部署专属字段
+  resource_id: '',
+  resource_name: '',
+  aws_account_id: '' as number | string,
+  aws_region: '',
+  distribute_password: '',
+  distribute_expiration: 3600,
+  distribute_burn_on_read: false,
 });
 
 const deployDialogTitle = computed(() => {
+  if (deployForm.deployType === 'resource') return '资源部署';
   if (deployForm.isUpdate) {
     return deployForm.deployType === 'pages' ? '更新 Pages 部署' : '更新 Worker 脚本';
   }
@@ -432,14 +574,53 @@ const openDeployDialog = (item?: any) => {
   deployForm.gitlab_assets_path = '/';
   deployForm.html_handling = 'auto-trailing-slash';
   deployForm.not_found_handling = 'none';
+  deployForm.resource_id = '';
+  deployForm.resource_name = '';
+  deployForm.aws_account_id = '';
+  deployForm.aws_region = '';
+  deployForm.distribute_password = '';
+  deployForm.distribute_expiration = 3600;
+  deployForm.distribute_burn_on_read = false;
   pagesAccessToken.value = '';
   cachedClientIds.value = [];
   gitlabBranches.value = [];
+  distributeRegionList.value = [];
   advancedExpanded.value = false;
   deployVisible.value = true;
 };
 
 const handleDeploy = async () => {
+  if (deployForm.deployType === 'resource') {
+    if (!deployForm.resource_id) { ElMessage.warning('请选择资源'); return; }
+    if (!deployForm.aws_account_id) { ElMessage.warning('请选择 AWS 账号'); return; }
+    if (!deployForm.aws_region) { ElMessage.warning('请选择 AWS 区域'); return; }
+    deployLoading.value = true;
+    try {
+      const res = await resourceSpaces.distribute({
+        resourceId: deployForm.resource_id,
+        awsAccountId: Number(deployForm.aws_account_id),
+        region: deployForm.aws_region,
+        cloudflareAccountId: selectedAccountId.value ? Number(selectedAccountId.value) : undefined,
+        password: deployForm.distribute_password || undefined,
+        expiration: deployForm.distribute_expiration,
+        burnOnRead: deployForm.distribute_burn_on_read,
+      });
+      ElMessage.success('资源部署成功');
+      // 返回分发地址时展示
+      if (res?.url) {
+        ElMessageBox.alert(res.url, '分发地址', { confirmButtonText: '复制', callback: () => {
+          navigator.clipboard.writeText(res.url).then(() => ElMessage.success('已复制'));
+        }});
+      }
+      deployVisible.value = false;
+    } catch (e: any) {
+      ElMessage.error(e?.message || '资源部署失败');
+    } finally {
+      deployLoading.value = false;
+    }
+    return;
+  }
+
   if (!deployForm.worker_id.trim()) {
     ElMessage.warning(deployForm.deployType === 'pages' ? '请输入 Pages 项目名' : '请输入 Worker 名称');
     return;
@@ -711,6 +892,82 @@ const fetchBranches = async () => {
     ElMessage.error('拉取分支列表失败，请检查授权是否有效');
   } finally {
     branchLoading.value = false;
+  }
+};
+
+// ====== 资源部署 ======
+const resourceDrawerVisible = ref(false);
+const resourceList = ref<any[]>([]);
+const resourceListLoading = ref(false);
+const resourceKeyword = ref('');
+const resourcePage = ref(1);
+const resourcePageSize = 15;
+const resourceTotal = ref(0);
+
+const distributeRegionList = ref<{ label: string; value: string }[]>([]);
+const distributeRegionLoading = ref(false);
+
+const loadResourceList = async () => {
+  resourceListLoading.value = true;
+  try {
+    const res = await resourceSpaces.list({
+      rs_name: resourceKeyword.value || undefined,
+      page: resourcePage.value,
+      pageSize: resourcePageSize,
+    });
+    const data = Array.isArray(res) ? res : (res?.list || res?.data || []);
+    resourceList.value = data;
+    resourceTotal.value = res?.total || data.length;
+  } catch (e: any) {
+    ElMessage.error(e?.message || '加载资源列表失败');
+  } finally {
+    resourceListLoading.value = false;
+  }
+};
+
+const handleSelectResource = (row: any) => {
+  deployForm.resource_id = row.rs_id;
+  deployForm.resource_name = row.rs_name || row.rs_path;
+  resourceDrawerVisible.value = false;
+};
+
+const formatFileSize = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+// 打开抽屉时自动加载第一页
+const openResourceDrawer = () => {
+  resourceKeyword.value = '';
+  resourcePage.value = 1;
+  resourceDrawerVisible.value = true;
+  loadResourceList();
+};
+
+// watch drawer open
+import { watch } from 'vue';
+watch(resourceDrawerVisible, (val) => {
+  if (val) {
+    resourceKeyword.value = '';
+    resourcePage.value = 1;
+    loadResourceList();
+  }
+});
+
+const handleDistributeAccountChange = async () => {
+  deployForm.aws_region = '';
+  distributeRegionList.value = [];
+  if (!deployForm.aws_account_id) return;
+  distributeRegionLoading.value = true;
+  try {
+    const res = await ec2instance.regionList(String(deployForm.aws_account_id));
+    const regions = Array.isArray(res?.regions) ? res.regions : [];
+    distributeRegionList.value = convertRegionsToOptions(regions);
+  } catch {
+    // 区域加载失败不阻断
+  } finally {
+    distributeRegionLoading.value = false;
   }
 };
 
@@ -991,5 +1248,36 @@ const handleDelete = (item: any) => {
   &:hover {
     text-decoration: underline;
   }
+}
+
+.resource-select-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.resource-drawer-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 12px;
+  padding: 4px 0;
+
+  .resource-search-bar {
+    flex-shrink: 0;
+  }
+
+  .resource-pagination {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 8px;
+  }
+}
+
+.form-hint {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 4px;
 }
 </style>
