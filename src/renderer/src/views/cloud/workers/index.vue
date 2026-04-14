@@ -353,7 +353,6 @@ const loadWorkers = async () => {
 
 const filterList = () => { /* computed 自动响应 */ };
 
-const getWorkerUrl = (id: string) => `https://${id}.workers.dev`;
 
 const formatTime = (ts: string) => {
   if (!ts) return '-';
