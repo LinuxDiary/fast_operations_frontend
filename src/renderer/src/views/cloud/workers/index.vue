@@ -69,8 +69,8 @@
           <div class="worker-info">
             <div class="worker-name">{{ item.id }}</div>
             <div class="worker-url">
-              <a :href="getWorkerUrl(item.id)" target="_blank" class="url-link">
-                {{ getWorkerUrl(item.id) }}
+              <a :href="item.url" target="_blank" class="url-link">
+                {{ item.url }}
               </a>
             </div>
           </div>
