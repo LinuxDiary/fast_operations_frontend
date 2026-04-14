@@ -407,8 +407,14 @@
       <el-form-item label="GitLab 域名">
         <el-input v-model="projectLinkForm.gitlabUrl" placeholder="例如 https://gitlab.com" clearable :disabled="repoImporting" />
       </el-form-item>
-      <el-form-item label="client_id">
-        <el-input v-model="projectLinkForm.clientId" placeholder="请输入 client_id" clearable :disabled="repoImporting" />
+      <el-form-item label="GitLab 授权">
+        <GitLabAuthPanel
+          :gitlab-url="projectLinkForm.gitlabUrl"
+          :visible="projectLinkDialogVisible"
+          v-model="rmAccessToken"
+          v-model:client-id="projectLinkForm.clientId"
+          @authorized="onRmGitlabAuthorized"
+        />
       </el-form-item>
 
       <!-- 导入项目发布 专属字段 -->
@@ -483,7 +489,7 @@
     v-if="showProjectPicker"
     :visible="showProjectPicker"
     :base-url="gitlabBaseUrl"
-    :access-token="oauthAccessToken"
+    :access-token="rmAccessToken"
     :root-path="projectLinkForm.syncRootPath"
     @close="showProjectPicker = false"
     @synced="handleSyncFromPicker"
@@ -492,7 +498,7 @@
 </template>
 <script lang="ts" setup>
 import { formatDate } from '@/utils/date';
-import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick, useTemplateRef } from 'vue';
+import { ref, reactive, onMounted, computed, watch, nextTick, useTemplateRef } from 'vue';
 import ProjectPickerModal from './comps/ProjectPickerModal.vue';
 import Masonry from 'masonry-layout';
 import { Select } from '@element-plus/icons-vue';
@@ -515,16 +521,8 @@ import img_txt from '@/assets/img/resource/txt.svg';
 import img_yaml from '@/assets/img/resource/yaml.svg';
 import { routeInterceptor } from '@/utils/routeInterceptor';
 import { isValidHttpUrl } from '@/utils/url';
-import type { DeepLinkPayload } from '@/types/deeplink';
-import request from '@/api/request';
-import { toFormUrlEncoded } from '@/utils/form';
-import type {
-  OAuthTokenRequestParams,
-  OAuthTokenResponse,
-  OAuthRefreshTokenRequestParams,
-  OAuthStoredToken,
-} from '@/types/oauth';
 import { loadRememberedForm, saveRememberedForm, clearRememberedForm } from '@/utils/persist';
+import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
 import { normalizePath } from '@/utils/path';
 import type { ProjectLinkForm } from '@/types/typeTeam/resource-from';
 import { useWindowManagerStore } from '@/stores/windowManager';
@@ -589,11 +587,13 @@ const repoProgress = ref<number>(0);
 const repoProgressMsg = ref<string>('');
 const repoAbortController = ref<AbortController | null>(null);
 const PROJECT_LINK_REMEMBER_KEY = 'resourceManagement.projectLink';
-const PROJECT_LINK_TOKEN_KEY = 'resourceManagement.oauthToken';
 // GitLab 项目选择弹窗状态（令牌成功后打开）
 const showProjectPicker = ref<boolean>(false);
 const gitlabBaseUrl = ref<string>('');
-const oauthAccessToken = ref<string>('');
+// 由 GitLabAuthPanel 管理的 access token
+const rmAccessToken = ref<string>('');
+// 用户点了提交但尚未授权时，授权完成后自动触发
+const pendingSubmit = ref<boolean>(false);
 const openProjectLinkDialog = (): void => {
   const saved = loadRememberedForm<Omit<ProjectLinkForm, 'remember'>>(PROJECT_LINK_REMEMBER_KEY);
   if (saved.remember) {
@@ -694,169 +694,73 @@ const cancelRepoImport = (): void => {
   repoAbortController.value?.abort();
 };
 
-const submitProjectLink = (): void => {
+// 校验通过后的实际提交逻辑
+const doProjectLinkSubmit = (): void => {
   const gitlabUrl = projectLinkForm.gitlabUrl.trim();
-  const clientId = projectLinkForm.clientId.trim();
-  const inputRoot = projectLinkForm.syncRootPath.trim();
-
-  if (!gitlabUrl) {
-    ElMessage.warning('请输入 GitLab 域名');
-    return;
-  }
-  if (!isValidHttpUrl(gitlabUrl)) {
-    ElMessage.warning('请输入合法的HTTP/HTTPS地址');
-    return;
-  }
-  if (!clientId) {
-    ElMessage.warning('请输入client_id');
-    return;
-  }
-
-  // repo 模式特有验证
-  if (projectLinkForm.importMode === 'repo') {
-    if (!projectLinkForm.gitlabRepo.trim()) {
-      ElMessage.warning('请输入仓库地址');
-      return;
-    }
-    if (!projectLinkForm.resourcePath.trim()) {
-      ElMessage.warning('请输入存储路径');
-      return;
-    }
-    if (!/^\/.+/.test(projectLinkForm.resourcePath.trim())) {
-      ElMessage.warning('存储路径必须以 / 开头');
-      return;
-    }
-  }
-
-  const syncRootPathRaw = inputRoot || '/gitlabStorehouse/';
-  if (projectLinkForm.importMode === 'release' && !/^\/.+\/$/.test(syncRootPathRaw)) {
-    ElMessage.warning('同步根路径必须以/开头且以/结尾');
-    return;
-  }
-  const syncRootPath = normalizePath(syncRootPathRaw, {
+  const syncRootPath = normalizePath(projectLinkForm.syncRootPath.trim() || '/gitlabStorehouse/', {
     leadingSlash: true,
     ensureTrailingSlash: true,
     dedupeSlashes: true,
   });
 
-  // 构造记住表单数据（两种模式通用）
-  const buildRememberData = () => ({
-    importMode: projectLinkForm.importMode,
-    gitlabUrl,
-    clientId,
-    syncRootPath,
-    gitlabRepo: projectLinkForm.gitlabRepo.trim(),
-    gitlabBranch: projectLinkForm.gitlabBranch.trim() || 'main',
-    gitlabPath: projectLinkForm.gitlabPath.trim() || '/',
-    resourcePath: projectLinkForm.resourcePath.trim(),
-  });
-
-  // token 成功后的处理，根据模式分流
-  const onTokenReady = (accessToken: string, base: string) => {
-    oauthAccessToken.value = accessToken;
-    gitlabBaseUrl.value = base;
-    if (projectLinkForm.remember) {
-      saveRememberedForm<Omit<ProjectLinkForm, 'remember'>>(PROJECT_LINK_REMEMBER_KEY, true, buildRememberData() as any);
-    } else {
-      clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
-    }
-    if (projectLinkForm.importMode === 'repo') {
-      startRepoImport(accessToken);
-    } else {
-      projectLinkForm.syncRootPath = syncRootPath;
-      showProjectPicker.value = true;
-      projectLinkDialogVisible.value = false;
-    }
-  };
-
-  // 打开浏览器授权（两种模式共用）
-  const openOAuthBrowser = (base: string) => {
-    const authBase = `${base}/oauth/authorize`;
-    const authUrl = new URL(authBase);
-    const state = Math.random().toString(36).substring(2);
-    authUrl.searchParams.set('client_id', clientId);
-    authUrl.searchParams.set('redirect_uri', 'fastops://oauth/gitlab');
-    authUrl.searchParams.set('response_type', 'code');
-    authUrl.searchParams.set('state', state);
-    authUrl.searchParams.set('scope', 'api');
-    if (window.electronAPI && window.electronAPI.openExternal) {
-      if (projectLinkForm.remember) {
-        saveRememberedForm<Omit<ProjectLinkForm, 'remember'>>(PROJECT_LINK_REMEMBER_KEY, true, buildRememberData() as any);
-      } else {
-        clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
-      }
-      window.electronAPI.openExternal(authUrl.toString());
-      projectLinkDialogVisible.value = false;
-      if (projectLinkForm.importMode === 'release') {
-        projectLinkForm.syncRootPath = syncRootPath;
-      }
-    } else {
-      ElMessage.error('Electron环境未检测到，无法打开外部链接');
-    }
-  };
-
-  try {
-    const base = gitlabUrl.replace(/\/+$/, '');
-    const saved = loadRememberedForm<OAuthStoredToken & Record<string, unknown>>(PROJECT_LINK_TOKEN_KEY);
-    const token = saved.data as Partial<OAuthStoredToken>;
-    const match =
-      token && token.base_url === base && token.client_id === clientId ? (token as OAuthStoredToken) : undefined;
-    const valid = match ? Date.now() < match.expires_at - 5000 : false;
-    if (match && valid) {
-      onTokenReady(match.access_token, base);
-      return;
-    }
-    if (match && match.refresh_token) {
-      const paramsObj: OAuthRefreshTokenRequestParams = {
-        client_id: clientId,
-        grant_type: 'refresh_token',
-        refresh_token: match.refresh_token,
-      };
-      const parameters = toFormUrlEncoded(paramsObj as unknown as Record<string, string | number | boolean>);
-      const tokenUrl = `${base}/oauth/token`;
-      (request as any)
-        .post(tokenUrl, parameters, {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            token: '',
-          },
-          transformResponse: [
-            data => {
-              try {
-                const parsed = typeof data === 'string' ? JSON.parse(data) : data;
-                return { code: 200, data: parsed };
-              } catch {
-                return { code: 200, data } as { code: number; data: unknown };
-              }
-            },
-          ],
-        })
-        .then((data: OAuthTokenResponse) => {
-          const created = data.created_at ?? Math.floor(Date.now() / 1000);
-          const stored: OAuthStoredToken = {
-            base_url: base,
-            client_id: clientId,
-            access_token: data.access_token,
-            token_type: data.token_type,
-            expires_in: data.expires_in,
-            created_at: created,
-            expires_at: (created + data.expires_in) * 1000,
-            refresh_token: data.refresh_token,
-            scope: data.scope,
-          };
-          saveRememberedForm<OAuthStoredToken & Record<string, unknown>>(PROJECT_LINK_TOKEN_KEY, true, stored as any);
-          onTokenReady(data.access_token, base);
-        })
-        .catch(() => {
-          openOAuthBrowser(base);
-        });
-      return;
-    }
-    openOAuthBrowser(base);
-  } catch (error) {
-    console.error('构造跳转链接失败:', error);
-    ElMessage.error('构造跳转链接失败，请检查输入');
+  if (projectLinkForm.remember) {
+    saveRememberedForm<Omit<ProjectLinkForm, 'remember'>>(PROJECT_LINK_REMEMBER_KEY, true, {
+      importMode: projectLinkForm.importMode,
+      gitlabUrl,
+      clientId: projectLinkForm.clientId.trim(),
+      syncRootPath,
+      gitlabRepo: projectLinkForm.gitlabRepo.trim(),
+      gitlabBranch: projectLinkForm.gitlabBranch.trim() || 'main',
+      gitlabPath: projectLinkForm.gitlabPath.trim() || '/',
+      resourcePath: projectLinkForm.resourcePath.trim(),
+    } as any);
+  } else {
+    clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
   }
+
+  gitlabBaseUrl.value = gitlabUrl.replace(/\/+$/, '');
+
+  if (projectLinkForm.importMode === 'repo') {
+    startRepoImport(rmAccessToken.value);
+  } else {
+    projectLinkForm.syncRootPath = syncRootPath;
+    showProjectPicker.value = true;
+    projectLinkDialogVisible.value = false;
+  }
+};
+
+// 授权完成后若有待提交标志则自动触发提交
+const onRmGitlabAuthorized = (token: string): void => {
+  rmAccessToken.value = token;
+  if (pendingSubmit.value) {
+    pendingSubmit.value = false;
+    doProjectLinkSubmit();
+  }
+};
+
+const submitProjectLink = (): void => {
+  const gitlabUrl = projectLinkForm.gitlabUrl.trim();
+
+  if (!gitlabUrl) { ElMessage.warning('请输入 GitLab 域名'); return; }
+  if (!isValidHttpUrl(gitlabUrl)) { ElMessage.warning('请输入合法的HTTP/HTTPS地址'); return; }
+
+  if (projectLinkForm.importMode === 'repo') {
+    if (!projectLinkForm.gitlabRepo.trim()) { ElMessage.warning('请输入仓库地址'); return; }
+    if (!projectLinkForm.resourcePath.trim()) { ElMessage.warning('请输入存储路径'); return; }
+    if (!/^\/.+/.test(projectLinkForm.resourcePath.trim())) { ElMessage.warning('存储路径必须以 / 开头'); return; }
+  } else {
+    const syncRootPathRaw = projectLinkForm.syncRootPath.trim() || '/gitlabStorehouse/';
+    if (!/^\/.+\/$/.test(syncRootPathRaw)) { ElMessage.warning('同步根路径必须以/开头且以/结尾'); return; }
+  }
+
+  if (!rmAccessToken.value) {
+    // 未授权：设置待提交标志，提示用户先授权（授权成功后自动提交）
+    pendingSubmit.value = true;
+    ElMessage.warning('请先在上方完成 GitLab 授权，授权成功后将自动提交');
+    return;
+  }
+
+  doProjectLinkSubmit();
 };
 
 // 下载进度相关状态 - 改为基于文件ID的映射
@@ -1645,82 +1549,6 @@ watch(
   }
 );
 
-// Deep Link 监听：打印 GitLab OAuth code
-function handleDeepLink(payload: DeepLinkPayload): void {
-  if (payload.path === 'oauth/gitlab') {
-    const code = payload.query?.code || '';
-    if (code) {
-      console.log('[GitLab OAuth] code:', code);
-
-      // 仅考虑 Electron 环境：组装参数并请求令牌
-      const APP_ID = projectLinkForm.clientId.trim();
-      const REDIRECT_URI = 'fastops://oauth/gitlab';
-      // const CODE_VERIFIER = 'CODE_VERIFIER';
-
-      const paramsObj: OAuthTokenRequestParams = {
-        client_id: APP_ID,
-        code,
-        grant_type: 'authorization_code',
-        redirect_uri: REDIRECT_URI,
-        // code_verifier: CODE_VERIFIER,
-        // client_secret: 'gloas-47601f51dfc0c4a9defad0d4006c9351bbf0a159b068b8542d9c7212eae3fd61',
-      };
-
-      const parameters = toFormUrlEncoded(paramsObj as unknown as Record<string, string | number | boolean>);
-
-      // 使用通用请求客户端发起 POST 请求，并打印结果
-      // 动态使用用户输入的 GitLab 地址
-      const base = projectLinkForm.gitlabUrl.trim().replace(/\/+$/, '');
-      const tokenUrl = `${base}/oauth/token`;
-      (request as any)
-        .post(tokenUrl, parameters, {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            token: '',
-          },
-          // 包装外部OAuth响应为通用格式，避免全局拦截器误判失败
-          transformResponse: [
-            data => {
-              try {
-                const parsed = typeof data === 'string' ? JSON.parse(data) : data;
-                return { code: 200, data: parsed };
-              } catch {
-                return { code: 200, data } as { code: number; data: unknown };
-              }
-            },
-          ],
-        })
-        .then((data: OAuthTokenResponse) => {
-          const baseSaved = projectLinkForm.gitlabUrl.trim().replace(/\/+$/, '');
-          const created = data.created_at ?? Math.floor(Date.now() / 1000);
-          const stored: OAuthStoredToken = {
-            base_url: baseSaved,
-            client_id: APP_ID,
-            access_token: data.access_token,
-            token_type: data.token_type,
-            expires_in: data.expires_in,
-            created_at: created,
-            expires_at: (created + data.expires_in) * 1000,
-            refresh_token: data.refresh_token,
-            scope: data.scope,
-          };
-          saveRememberedForm<OAuthStoredToken & Record<string, unknown>>(PROJECT_LINK_TOKEN_KEY, true, stored as any);
-          oauthAccessToken.value = data.access_token;
-          gitlabBaseUrl.value = baseSaved;
-          if (projectLinkForm.importMode === 'repo') {
-            // repo 模式：重新打开弹窗并开始 SSE 导入
-            projectLinkDialogVisible.value = true;
-            startRepoImport(data.access_token);
-          } else {
-            showProjectPicker.value = true;
-          }
-        })
-        .catch((err: unknown) => {
-          console.warn('[GitLab OAuth] token request failed:', err);
-        });
-    }
-  }
-}
 const handleClickProject = (row: any) => {
   if (row.metadata && row.metadata.project_id) {
     try {
@@ -1739,21 +1567,6 @@ const handleClickProject = (row: any) => {
     }
   }
 };
-
-const onDeepLinkEvent = (e: Event) =>
-  handleDeepLink((e as CustomEvent<DeepLinkPayload>).detail);
-
-onMounted(() => {
-  window.addEventListener('fastops:deeplink', onDeepLinkEvent);
-  if (window.__DEEPLINK_LAST__) {
-    handleDeepLink(window.__DEEPLINK_LAST__);
-    window.__DEEPLINK_LAST__ = undefined;
-  }
-});
-
-onUnmounted(() => {
-  window.removeEventListener('fastops:deeplink', onDeepLinkEvent);
-});
 
 // 接收项目选择弹窗同步完成事件，仅关闭弹窗并刷新当前页面
 const handleSyncFromPicker = (): void => {

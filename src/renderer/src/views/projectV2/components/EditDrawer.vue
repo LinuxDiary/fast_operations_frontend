@@ -79,41 +79,14 @@
         />
       </el-form-item>
 
-      <el-form-item label="Client ID">
-        <el-select
-          v-model="form.clientId"
-          filterable
-          allow-create
-          default-first-option
-          placeholder="GitLab OAuth Application Client ID"
-          style="width: 100%"
-        >
-          <el-option
-            v-for="id in cachedClientIds"
-            :key="id"
-            :label="id"
-            :value="id"
-          />
-        </el-select>
-      </el-form-item>
-
-      <el-form-item label="授权状态">
-        <div class="oauth-row">
-          <el-tag v-if="accessToken" type="success" style="margin-right: 8px;">
-            <div style="display: flex; align-items: center;">
-
-              <el-icon><Check /></el-icon> <span style="margin-left: 4px">已授权</span>
-            </div>
-          </el-tag>
-          <el-button
-            :type="accessToken ? 'default' : 'primary'"
-            :loading="oauthLoading"
-            @click="handleAuthorize"
-          >
-            {{ accessToken ? '重新授权' : '授权 GitLab' }}
-          </el-button>
-          <el-button v-if="accessToken" type="default" plain @click="handleClearToken">清除授权</el-button>
-        </div>
+      <el-form-item label="GitLab 授权">
+        <GitLabAuthPanel
+          :gitlab-url="form.gitlabUrl"
+          :visible="visible"
+          v-model="accessToken"
+          v-model:client-id="form.clientId"
+          @authorized="onGitlabAuthorized"
+        />
       </el-form-item>
 
       <el-form-item label="分支">
@@ -151,7 +124,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted } from 'vue';
+import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Check } from '@element-plus/icons-vue';
 import { project } from '@/api';
@@ -160,11 +133,7 @@ import selectHost from '@/components/selectHost/index.vue';
 import selectCloudHost from '@/components/selectCloudHost/index.vue';
 import ResourceConfig from '@/views/templateManagement/components/resourceConfig/index.vue';
 import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
-import { loadRememberedForm, saveRememberedForm } from '@/utils/persist';
-import { toFormUrlEncoded } from '@/utils/form';
-import request from '@/api/request';
-import type { OAuthTokenRequestParams, OAuthTokenResponse, OAuthStoredToken } from '@/types/oauth';
-import type { DeepLinkPayload } from '@/types/deeplink';
+import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
 
 const emit = defineEmits<{ saved: [] }>();
 
@@ -173,34 +142,11 @@ const isEdit = ref(false);
 const editId = ref<string | number>('');
 const formRef = ref();
 const submitLoading = ref(false);
-const oauthLoading = ref(false);
 const branchLoading = ref(false);
 const accessToken = ref('');
 const branches = ref<string[]>([]);
 const repoOptions = ref<{ label: string; value: string }[]>([]);
 const repoLoading = ref(false);
-
-// token 在 localStorage 中的 key，按 GitLab base URL 区分
-const TOKEN_STORAGE_KEY = 'projectV2.gitlabToken';
-// Client ID 历史记录，按 GitLab base URL 分组存储
-const CLIENT_IDS_KEY = 'projectV2.clientIds';
-
-const cachedClientIds = ref<string[]>([]);
-
-function loadClientIds(base: string): string[] {
-  try {
-    const raw = localStorage.getItem(`${CLIENT_IDS_KEY}.${encodeURIComponent(base)}`);
-    return raw ? JSON.parse(raw) : [];
-  } catch { return []; }
-}
-
-// 授权成功后将 clientId 记入历史，最近使用的排最前，最多保留 10 条
-function saveClientId(base: string, clientId: string) {
-  if (!base || !clientId) return;
-  const ids = loadClientIds(base).filter(id => id !== clientId);
-  ids.unshift(clientId);
-  localStorage.setItem(`${CLIENT_IDS_KEY}.${encodeURIComponent(base)}`, JSON.stringify(ids.slice(0, 10)));
-}
 
 const defaultForm = () => ({
   name: '',
@@ -224,209 +170,38 @@ const rules = {
   name: [{ required: true, message: '请输入项目名称', trigger: 'blur' }],
 };
 
-// 从仓库地址自动提取 GitLab 服务根地址，同时加载该 base 下的历史 Client ID
+const TOKEN_STORAGE_KEY = 'projectV2.gitlabToken';
+
 const handleRepositoryChange = (val: string) => {
-  try {
-    const url = new URL(val.trim());
-    form.gitlabUrl = url.origin;
-    refreshClientIds(url.origin);
-  } catch {
-    // 非法 URL，不处理
-  }
-  // 有 token 时立即刷新分支（仓库地址变化）
-  if (accessToken.value) {
-    form.gitRepo.branch = '';
-    fetchBranches();
-  }
+  try { form.gitlabUrl = new URL(val.trim()).origin; } catch { /* 非法 URL */ }
+  if (accessToken.value) { form.gitRepo.branch = ''; fetchBranches(); }
 };
 
-// 加载指定 base 的历史 Client ID，并预填第一条（最近使用）
-const refreshClientIds = (base: string) => {
-  const ids = loadClientIds(base.trim().replace(/\/+$/, ''));
-  cachedClientIds.value = ids;
-  if (ids.length > 0 && !form.clientId) {
-    form.clientId = ids[0];
-  }
-};
-
-// 从 localStorage 中读取指定 base 下的 token，若有效则激活
-const loadCachedToken = () => {
-  const base = (form.gitlabUrl || '').trim().replace(/\/+$/, '');
-  if (!base) return;
-  const saved = loadRememberedForm<OAuthStoredToken & Record<string, unknown>>(`${TOKEN_STORAGE_KEY}.${base}`);
-  const token = saved.data as Partial<OAuthStoredToken>;
-  if (token?.access_token && token.expires_at && Date.now() < token.expires_at - 5000) {
-    accessToken.value = token.access_token;
-    // 同步恢复 clientId，避免用户重填
-    if (!form.clientId && token.client_id) form.clientId = token.client_id;
-    fetchRepos();
-    fetchBranches();
-  }
-};
-
-// 新建项目时：扫描所有已缓存的 token，使用最近一次有效的授权
-// 存储结构：{ remember: true, data: OAuthStoredToken }
 const autoLoadLastToken = () => {
-  let best: (Partial<OAuthStoredToken> & { _base: string }) | null = null;
-
+  let best: any = null;
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
     if (!key?.startsWith(`${TOKEN_STORAGE_KEY}.`)) continue;
     try {
-      const raw = localStorage.getItem(key);
-      if (!raw) continue;
-      const parsed = JSON.parse(raw) as { data?: Partial<OAuthStoredToken> };
-      const token = parsed?.data;
+      const token = (JSON.parse(localStorage.getItem(key) ?? '{}') as any)?.data;
       if (!token?.access_token || !token.expires_at) continue;
       if (Date.now() >= token.expires_at - 5000) continue;
       if (!best || (token.created_at ?? 0) > (best.created_at ?? 0)) {
         best = { ...token, _base: token.base_url ?? key.slice(`${TOKEN_STORAGE_KEY}.`.length) };
       }
-    } catch { /* 数据损坏则跳过 */ }
+    } catch { /* 损坏跳过 */ }
   }
-
   if (!best) return;
-
   form.gitlabUrl = best._base;
   if (best.client_id) form.clientId = best.client_id;
-  accessToken.value = best.access_token!;
-  refreshClientIds(best._base);
-  // 拉取仓库列表供用户选择；分支待选仓库后再拉取
+  accessToken.value = best.access_token;
   fetchRepos();
 };
 
-// OAuth 授权入口：先查缓存，若无效则打开浏览器
-const handleAuthorize = () => {
-  const base = (form.gitlabUrl || '').trim().replace(/\/+$/, '');
-  const clientId = (form.clientId || '').trim();
-
-  if (!base) {
-    ElMessage.warning('请先填写 GitLab 地址');
-    return;
-  }
-  if (!clientId) {
-    ElMessage.warning('请填写 Client ID');
-    return;
-  }
-
-  const saved = loadRememberedForm<OAuthStoredToken & Record<string, unknown>>(`${TOKEN_STORAGE_KEY}.${base}`);
-  const token = saved.data as Partial<OAuthStoredToken>;
-  const match = token?.base_url === base && token?.client_id === clientId ? (token as OAuthStoredToken) : undefined;
-  const valid = match ? Date.now() < match.expires_at - 5000 : false;
-
-  if (match && valid) {
-    accessToken.value = match.access_token;
-    fetchRepos();
-    fetchBranches();
-    return;
-  }
-
-  // 尝试 refresh_token
-  if (match?.refresh_token) {
-    oauthLoading.value = true;
-    const params = toFormUrlEncoded({ client_id: clientId, grant_type: 'refresh_token', refresh_token: match.refresh_token } as unknown as Record<string, string | number | boolean>);
-    (request as any)
-      .post(`${base}/oauth/token`, params, {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', token: '' },
-        transformResponse: [(data: any) => {
-          try { return { code: 200, data: typeof data === 'string' ? JSON.parse(data) : data }; }
-          catch { return { code: 200, data }; }
-        }],
-      })
-      .then((data: OAuthTokenResponse) => {
-        storeToken(base, clientId, data);
-        accessToken.value = data.access_token;
-        fetchRepos();
-        fetchBranches();
-      })
-      // refresh_token 失效时回退到完整授权流程
-      .catch(() => openOAuthBrowser(base, clientId))
-      .finally(() => { oauthLoading.value = false; });
-    return;
-  }
-
-  openOAuthBrowser(base, clientId);
-  // 未进入 refresh_token 分支时在此重置 loading（openOAuthBrowser 是同步调用）
-  oauthLoading.value = false;
-};
-
-const openOAuthBrowser = (base: string, clientId: string) => {
-  const authUrl = new URL(`${base}/oauth/authorize`);
-  authUrl.searchParams.set('client_id', clientId);
-  authUrl.searchParams.set('redirect_uri', 'fastops://oauth/gitlab');
-  authUrl.searchParams.set('response_type', 'code');
-  authUrl.searchParams.set('state', Math.random().toString(36).substring(2));
-  authUrl.searchParams.set('scope', 'api');
-
-  if (window.electronAPI?.openExternal) {
-    window.electronAPI.openExternal(authUrl.toString());
-  } else {
-    ElMessage.error('需要在 Electron 环境中运行');
-  }
-};
-
-// deep link 回调处理（code -> access_token）
-const handleDeepLink = (payload: DeepLinkPayload) => {
-  if (payload.path !== 'oauth/gitlab') return;
-  const code = payload.query?.code;
-  if (!code) return;
-
-  const base = (form.gitlabUrl || '').trim().replace(/\/+$/, '');
-  const clientId = (form.clientId || '').trim();
-  if (!base || !clientId) return;
-
-  const paramsObj: OAuthTokenRequestParams = {
-    client_id: clientId,
-    code,
-    grant_type: 'authorization_code',
-    redirect_uri: 'fastops://oauth/gitlab',
-  };
-  const parameters = toFormUrlEncoded(paramsObj as unknown as Record<string, string | number | boolean>);
-
-  oauthLoading.value = true;
-  ;(request as any)
-    .post(`${base}/oauth/token`, parameters, {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', token: '' },
-      transformResponse: [(data: any) => {
-        try { return { code: 200, data: typeof data === 'string' ? JSON.parse(data) : data }; }
-        catch { return { code: 200, data }; }
-      }],
-    })
-    .then((data: OAuthTokenResponse) => {
-      storeToken(base, clientId, data);
-      accessToken.value = data.access_token;
-      fetchRepos();
-      fetchBranches();
-      ElMessage.success('GitLab 授权成功');
-    })
-    .catch(() => ElMessage.error('获取 access_token 失败'))
-    .finally(() => { oauthLoading.value = false; });
-};
-
-const storeToken = (base: string, clientId: string, data: OAuthTokenResponse) => {
-  const created = data.created_at ?? Math.floor(Date.now() / 1000);
-  const stored: OAuthStoredToken = {
-    base_url: base,
-    client_id: clientId,
-    access_token: data.access_token,
-    token_type: data.token_type,
-    expires_in: data.expires_in,
-    created_at: created,
-    expires_at: (created + data.expires_in) * 1000,
-    refresh_token: data.refresh_token,
-    scope: data.scope,
-  };
-  saveRememberedForm<OAuthStoredToken & Record<string, unknown>>(`${TOKEN_STORAGE_KEY}.${base}`, true, stored as any);
-  // 授权成功，将 clientId 写入历史并刷新下拉列表
-  saveClientId(base, clientId);
-  cachedClientIds.value = loadClientIds(base);
-};
-
-const handleClearToken = () => {
-  accessToken.value = '';
-  branches.value = [];
-  repoOptions.value = [];
-  form.gitRepo.branch = '';
+const onGitlabAuthorized = (token: string) => {
+  accessToken.value = token;
+  fetchRepos();
+  fetchBranches();
 };
 
 // 授权成功后从 GitLab 拉取当前用户有权限的仓库列表
@@ -550,10 +325,6 @@ const open = (row?: any) => {
         form.gitlabUrl = url.origin;
       } catch { /* ignore */ }
     }
-    // 加载该 GitLab base 的历史 Client ID
-    if (form.gitlabUrl) refreshClientIds(form.gitlabUrl);
-    // 尝试加载缓存 token 并刷新分支
-    loadCachedToken();
   } else {
     isEdit.value = false;
     editId.value = '';
@@ -567,23 +338,6 @@ const open = (row?: any) => {
 const handleClose = () => {
   formRef.value?.resetFields();
 };
-
-// 用具名函数引用，保证 removeEventListener 能精准移除自己的监听器
-const onDeepLinkEvent = (e: Event) =>
-  handleDeepLink((e as CustomEvent<DeepLinkPayload>).detail);
-
-onMounted(() => {
-  window.addEventListener('fastops:deeplink', onDeepLinkEvent);
-  // 冷启动：deep-link 早于组件挂载到达，main.ts 已将其存入 window.__DEEPLINK_LAST__
-  if (window.__DEEPLINK_LAST__) {
-    handleDeepLink(window.__DEEPLINK_LAST__);
-    window.__DEEPLINK_LAST__ = undefined;
-  }
-});
-
-onUnmounted(() => {
-  window.removeEventListener('fastops:deeplink', onDeepLinkEvent);
-});
 
 defineExpose({ open });
 </script>
