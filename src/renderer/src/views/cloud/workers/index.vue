@@ -837,6 +837,7 @@ const loadResourceList = async () => {
   try {
     const res = await resourceSpaces.list({
       rs_name: resourceKeyword.value || undefined,
+      rs_path: '/',
       page: resourcePage.value,
       pageSize: resourcePageSize,
     });

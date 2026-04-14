@@ -791,6 +791,7 @@ const loadAmpResourceList = async () => {
   try {
     const res = await resourceSpaces.list({
       rs_name: ampResourceKeyword.value || undefined,
+      rs_path: '/',
       page: ampResourcePage.value,
       pageSize: ampResourcePageSize,
     });
