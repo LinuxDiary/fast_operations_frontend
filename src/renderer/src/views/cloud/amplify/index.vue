@@ -409,27 +409,6 @@
               <el-button @click="ampResourceDrawerVisible = true">选择资源</el-button>
             </div>
           </el-form-item>
-          <el-form-item label="访问口令">
-            <el-input
-              v-model="createAppForm.distribute_password"
-              placeholder="6位字母数字（可选）"
-              maxlength="6"
-              show-word-limit
-            />
-            <div class="form-tip">留空则无口令限制</div>
-          </el-form-item>
-          <el-form-item label="有效期（秒）">
-            <el-input-number
-              v-model="createAppForm.distribute_expiration"
-              :min="60"
-              :step="3600"
-              style="width: 100%"
-            />
-          </el-form-item>
-          <el-form-item label="阅后即焚">
-            <el-switch v-model="createAppForm.distribute_burn_on_read" />
-            <span class="form-tip" style="margin-left: 8px">访问一次后即失效</span>
-          </el-form-item>
         </template>
       </el-form>
       <template #footer>
@@ -691,9 +670,6 @@ const createAppForm = reactive({
   // 资源部署
   resource_id: '',
   resource_name: '',
-  distribute_password: '',
-  distribute_expiration: 3600,
-  distribute_burn_on_read: false,
 });
 
 const handleDeployModeChange = () => {
@@ -711,7 +687,6 @@ const openCreateDialog = () => {
     deploy_s3: '', deploy_url: '',
     gitlab_repo: '', gitlab_branch: 'main', gitlab_client_id: '',
     resource_id: '', resource_name: '',
-    distribute_password: '', distribute_expiration: 3600, distribute_burn_on_read: false,
   });
   glAccessToken.value = '';
   glBranches.value = [];
@@ -728,11 +703,6 @@ const handleCreateApp = async () => {
     try {
       const res = await resourceSpaces.distribute({
         resourceId: createAppForm.resource_id,
-        awsAccountId: Number(baseParams.aws_account_id),
-        region: baseParams.region,
-        password: createAppForm.distribute_password || undefined,
-        expiration: createAppForm.distribute_expiration,
-        burnOnRead: createAppForm.distribute_burn_on_read,
       });
       ElMessage.success('资源部署成功');
       if (res?.url) {

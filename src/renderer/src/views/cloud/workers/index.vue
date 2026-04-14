@@ -298,7 +298,6 @@
         </template>
         <!-- 资源部署 -->
         <template v-if="deployForm.deployType === 'resource'">
-          <!-- 选择资源 -->
           <el-form-item label="资源" required>
             <div class="resource-select-row">
               <el-input
@@ -309,62 +308,6 @@
               />
               <el-button @click="resourceDrawerVisible = true">选择资源</el-button>
             </div>
-          </el-form-item>
-
-          <!-- AWS 账号 -->
-          <el-form-item label="AWS 账号" required>
-            <selectAwsAccount
-              v-model:objValue="deployForm.aws_account_id"
-              placeholder="请选择 AWS 账号"
-              accountType="aws"
-              style="width: 100%"
-              @change="handleDistributeAccountChange"
-            />
-          </el-form-item>
-
-          <!-- AWS 区域 -->
-          <el-form-item label="AWS 区域" required>
-            <el-select
-              v-model="deployForm.aws_region"
-              placeholder="请选择区域"
-              style="width: 100%"
-              :loading="distributeRegionLoading"
-              filterable
-            >
-              <el-option
-                v-for="r in distributeRegionList"
-                :key="r.value"
-                :label="r.label"
-                :value="r.value"
-              />
-            </el-select>
-          </el-form-item>
-
-          <!-- 访问口令（可选） -->
-          <el-form-item label="访问口令">
-            <el-input
-              v-model="deployForm.distribute_password"
-              placeholder="6位字母数字（可选）"
-              maxlength="6"
-              show-word-limit
-            />
-            <div class="form-hint">留空则无口令限制</div>
-          </el-form-item>
-
-          <!-- 有效期 -->
-          <el-form-item label="有效期（秒）">
-            <el-input-number
-              v-model="deployForm.distribute_expiration"
-              :min="60"
-              :step="3600"
-              style="width: 100%"
-            />
-          </el-form-item>
-
-          <!-- 阅后即焚 -->
-          <el-form-item label="阅后即焚">
-            <el-switch v-model="deployForm.distribute_burn_on_read" />
-            <span class="form-hint" style="margin-left: 8px">访问一次后即失效</span>
           </el-form-item>
         </template>
       </el-form>
@@ -536,11 +479,6 @@ const deployForm = reactive({
   // 资源部署专属字段
   resource_id: '',
   resource_name: '',
-  aws_account_id: '' as number | string,
-  aws_region: '',
-  distribute_password: '',
-  distribute_expiration: 3600,
-  distribute_burn_on_read: false,
 });
 
 const deployDialogTitle = computed(() => {
@@ -576,11 +514,6 @@ const openDeployDialog = (item?: any) => {
   deployForm.not_found_handling = 'none';
   deployForm.resource_id = '';
   deployForm.resource_name = '';
-  deployForm.aws_account_id = '';
-  deployForm.aws_region = '';
-  deployForm.distribute_password = '';
-  deployForm.distribute_expiration = 3600;
-  deployForm.distribute_burn_on_read = false;
   pagesAccessToken.value = '';
   cachedClientIds.value = [];
   gitlabBranches.value = [];
@@ -592,18 +525,10 @@ const openDeployDialog = (item?: any) => {
 const handleDeploy = async () => {
   if (deployForm.deployType === 'resource') {
     if (!deployForm.resource_id) { ElMessage.warning('请选择资源'); return; }
-    if (!deployForm.aws_account_id) { ElMessage.warning('请选择 AWS 账号'); return; }
-    if (!deployForm.aws_region) { ElMessage.warning('请选择 AWS 区域'); return; }
     deployLoading.value = true;
     try {
       const res = await resourceSpaces.distribute({
         resourceId: deployForm.resource_id,
-        awsAccountId: Number(deployForm.aws_account_id),
-        region: deployForm.aws_region,
-        cloudflareAccountId: selectedAccountId.value ? Number(selectedAccountId.value) : undefined,
-        password: deployForm.distribute_password || undefined,
-        expiration: deployForm.distribute_expiration,
-        burnOnRead: deployForm.distribute_burn_on_read,
       });
       ElMessage.success('资源部署成功');
       // 返回分发地址时展示

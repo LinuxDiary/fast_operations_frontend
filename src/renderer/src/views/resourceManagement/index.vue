@@ -393,29 +393,88 @@
   </el-dialog>
 
   <!-- 项目链接弹窗 -->
-  <el-dialog v-model="projectLinkDialogVisible" title="项目链接" width="500px">
+  <el-dialog v-model="projectLinkDialogVisible" title="项目链接" width="560px" :close-on-click-modal="!repoImporting">
     <el-form label-width="120px">
-      <el-form-item label="gitlab仓库域名">
-        <el-input v-model="projectLinkForm.gitlabUrl" placeholder="请输入 GitLab 仓库地址" clearable />
+      <!-- 导入方式选择 -->
+      <el-form-item label="导入方式">
+        <el-radio-group v-model="projectLinkForm.importMode" :disabled="repoImporting">
+          <el-radio value="release">导入项目发布</el-radio>
+          <el-radio value="repo">导入仓库</el-radio>
+        </el-radio-group>
+      </el-form-item>
+
+      <!-- 公共字段 -->
+      <el-form-item label="GitLab 域名">
+        <el-input v-model="projectLinkForm.gitlabUrl" placeholder="例如 https://gitlab.com" clearable :disabled="repoImporting" />
       </el-form-item>
       <el-form-item label="client_id">
-        <el-input v-model="projectLinkForm.clientId" placeholder="请输入 client_id" clearable />
+        <el-input v-model="projectLinkForm.clientId" placeholder="请输入 client_id" clearable :disabled="repoImporting" />
       </el-form-item>
-      <el-form-item label="同步根路径">
-        <el-input
-          v-model="projectLinkForm.syncRootPath"
-          placeholder="请输入根路径，例如 /gitlabStorehouse/"
-          clearable
-        />
-      </el-form-item>
+
+      <!-- 导入项目发布 专属字段 -->
+      <template v-if="projectLinkForm.importMode === 'release'">
+        <el-form-item label="同步根路径">
+          <el-input
+            v-model="projectLinkForm.syncRootPath"
+            placeholder="例如 /gitlabStorehouse/"
+            clearable
+          />
+        </el-form-item>
+      </template>
+
+      <!-- 导入仓库 专属字段 -->
+      <template v-if="projectLinkForm.importMode === 'repo'">
+        <el-form-item label="仓库地址">
+          <el-input
+            v-model="projectLinkForm.gitlabRepo"
+            placeholder="完整仓库地址，例如 https://gitlab.com/user/repo.git"
+            clearable
+            :disabled="repoImporting"
+          />
+        </el-form-item>
+        <el-form-item label="分支">
+          <el-input v-model="projectLinkForm.gitlabBranch" placeholder="默认 main" clearable :disabled="repoImporting" />
+        </el-form-item>
+        <el-form-item label="仓库内路径">
+          <el-input v-model="projectLinkForm.gitlabPath" placeholder="默认 /（全部）" clearable :disabled="repoImporting" />
+        </el-form-item>
+        <el-form-item label="存储路径" required>
+          <el-input
+            v-model="projectLinkForm.resourcePath"
+            placeholder="例如 /imports/myrepo/"
+            clearable
+            :disabled="repoImporting"
+          />
+        </el-form-item>
+        <!-- SSE 进度 -->
+        <template v-if="repoImporting || repoProgressMsg">
+          <el-form-item label="导入进度">
+            <div class="repo-progress-block">
+              <el-progress
+                v-if="repoImporting"
+                :percentage="repoProgress"
+                :striped="true"
+                :striped-flow="true"
+                :duration="10"
+                style="width: 100%; margin-bottom: 6px"
+              />
+              <div class="repo-progress-msg">{{ repoProgressMsg }}</div>
+            </div>
+          </el-form-item>
+        </template>
+      </template>
+
       <el-form-item label="记住账号">
-        <el-checkbox v-model="projectLinkForm.remember">记住</el-checkbox>
+        <el-checkbox v-model="projectLinkForm.remember" :disabled="repoImporting">记住</el-checkbox>
       </el-form-item>
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="projectLinkDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitProjectLink">确定</el-button>
+        <el-button @click="projectLinkDialogVisible = false" :disabled="repoImporting">取消</el-button>
+        <el-button v-if="repoImporting" @click="cancelRepoImport">中止</el-button>
+        <el-button type="primary" @click="submitProjectLink" :loading="repoImporting">
+          {{ projectLinkForm.importMode === 'repo' ? '开始导入' : '确定' }}
+        </el-button>
       </div>
     </template>
   </el-dialog>
@@ -514,11 +573,21 @@ const query = reactive({
 // 项目链接弹窗状态与表单
 const projectLinkDialogVisible = ref<boolean>(false);
 const projectLinkForm = reactive<ProjectLinkForm>({
+  importMode: 'release',
   gitlabUrl: '',
   clientId: '',
   syncRootPath: '/gitlabStorehouse/',
+  gitlabRepo: '',
+  gitlabBranch: 'main',
+  gitlabPath: '/',
+  resourcePath: '/imports/gitlab/',
   remember: false,
 });
+// repo 导入 SSE 状态
+const repoImporting = ref<boolean>(false);
+const repoProgress = ref<number>(0);
+const repoProgressMsg = ref<string>('');
+const repoAbortController = ref<AbortController | null>(null);
 const PROJECT_LINK_REMEMBER_KEY = 'resourceManagement.projectLink';
 const PROJECT_LINK_TOKEN_KEY = 'resourceManagement.oauthToken';
 // GitLab 项目选择弹窗状态（令牌成功后打开）
@@ -526,28 +595,112 @@ const showProjectPicker = ref<boolean>(false);
 const gitlabBaseUrl = ref<string>('');
 const oauthAccessToken = ref<string>('');
 const openProjectLinkDialog = (): void => {
-  const saved =
-    loadRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId' | 'syncRootPath'>>(PROJECT_LINK_REMEMBER_KEY);
+  const saved = loadRememberedForm<Omit<ProjectLinkForm, 'remember'>>(PROJECT_LINK_REMEMBER_KEY);
   if (saved.remember) {
+    projectLinkForm.importMode = saved.data.importMode ?? 'release';
     projectLinkForm.gitlabUrl = saved.data.gitlabUrl ?? '';
     projectLinkForm.clientId = saved.data.clientId ?? '';
-    projectLinkForm.remember = true;
     projectLinkForm.syncRootPath = saved.data.syncRootPath ?? '/gitlabStorehouse/';
+    projectLinkForm.gitlabRepo = saved.data.gitlabRepo ?? '';
+    projectLinkForm.gitlabBranch = saved.data.gitlabBranch ?? 'main';
+    projectLinkForm.gitlabPath = saved.data.gitlabPath ?? '/';
+    projectLinkForm.resourcePath = saved.data.resourcePath ?? '/imports/gitlab/';
+    projectLinkForm.remember = true;
   } else {
+    projectLinkForm.importMode = 'release';
     projectLinkForm.gitlabUrl = '';
     projectLinkForm.clientId = '';
-    projectLinkForm.remember = false;
     projectLinkForm.syncRootPath = '/gitlabStorehouse/';
+    projectLinkForm.gitlabRepo = '';
+    projectLinkForm.gitlabBranch = 'main';
+    projectLinkForm.gitlabPath = '/';
+    projectLinkForm.resourcePath = '/imports/gitlab/';
+    projectLinkForm.remember = false;
   }
+  repoProgress.value = 0;
+  repoProgressMsg.value = '';
   projectLinkDialogVisible.value = true;
 };
+// repo 模式专用：SSE 导入函数（在 OAuth 成功后调用）
+const startRepoImport = async (accessToken: string): Promise<void> => {
+  const { resourceSpace: rsApi } = await import('@/api/internal');
+  repoImporting.value = true;
+  repoProgress.value = 0;
+  repoProgressMsg.value = '正在连接，准备导入...';
+  const ac = new AbortController();
+  repoAbortController.value = ac;
+
+  const saveFormIfNeeded = () => {
+    const formData = {
+      importMode: projectLinkForm.importMode,
+      gitlabUrl: projectLinkForm.gitlabUrl.trim(),
+      clientId: projectLinkForm.clientId.trim(),
+      syncRootPath: projectLinkForm.syncRootPath,
+      gitlabRepo: projectLinkForm.gitlabRepo.trim(),
+      gitlabBranch: projectLinkForm.gitlabBranch.trim() || 'main',
+      gitlabPath: projectLinkForm.gitlabPath.trim() || '/',
+      resourcePath: projectLinkForm.resourcePath.trim(),
+    };
+    if (projectLinkForm.remember) {
+      saveRememberedForm<Omit<ProjectLinkForm, 'remember'>>(PROJECT_LINK_REMEMBER_KEY, true, formData as any);
+    } else {
+      clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
+    }
+  };
+
+  try {
+    saveFormIfNeeded();
+    await (rsApi as any).importFromGitlabSse(
+      {
+        gitlab_repo: projectLinkForm.gitlabRepo.trim(),
+        gitlab_token: accessToken,
+        gitlab_branch: projectLinkForm.gitlabBranch.trim() || 'main',
+        gitlab_path: projectLinkForm.gitlabPath.trim() || '/',
+        resource_path: projectLinkForm.resourcePath.trim(),
+      },
+      {
+        signal: ac.signal,
+        onEvent: (evt: any) => {
+          if (evt?.type === 'progress') {
+            repoProgress.value = evt.data?.progress ?? repoProgress.value;
+            repoProgressMsg.value = evt.data?.message ?? repoProgressMsg.value;
+          }
+        },
+      }
+    );
+    repoProgress.value = 100;
+    repoProgressMsg.value = '导入完成！';
+    ElMessage.success('仓库导入成功');
+    getMaterialList(true);
+    // 延迟关闭弹窗，让用户看到完成状态
+    setTimeout(() => {
+      projectLinkDialogVisible.value = false;
+    }, 1200);
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      repoProgressMsg.value = '已中止';
+    } else {
+      repoProgressMsg.value = `导入失败: ${err?.message || err}`;
+      ElMessage.error(repoProgressMsg.value);
+    }
+  } finally {
+    repoImporting.value = false;
+    repoAbortController.value = null;
+  }
+};
+
+// 中止 repo 导入
+const cancelRepoImport = (): void => {
+  repoAbortController.value?.abort();
+};
+
 const submitProjectLink = (): void => {
   const gitlabUrl = projectLinkForm.gitlabUrl.trim();
   const clientId = projectLinkForm.clientId.trim();
   const inputRoot = projectLinkForm.syncRootPath.trim();
 
   if (!gitlabUrl) {
-    ElMessage.warning('请输入gitlab仓库地址');
+    ElMessage.warning('请输入 GitLab 域名');
     return;
   }
   if (!isValidHttpUrl(gitlabUrl)) {
@@ -558,8 +711,25 @@ const submitProjectLink = (): void => {
     ElMessage.warning('请输入client_id');
     return;
   }
+
+  // repo 模式特有验证
+  if (projectLinkForm.importMode === 'repo') {
+    if (!projectLinkForm.gitlabRepo.trim()) {
+      ElMessage.warning('请输入仓库地址');
+      return;
+    }
+    if (!projectLinkForm.resourcePath.trim()) {
+      ElMessage.warning('请输入存储路径');
+      return;
+    }
+    if (!/^\/.+/.test(projectLinkForm.resourcePath.trim())) {
+      ElMessage.warning('存储路径必须以 / 开头');
+      return;
+    }
+  }
+
   const syncRootPathRaw = inputRoot || '/gitlabStorehouse/';
-  if (!/^\/.+\/$/.test(syncRootPathRaw)) {
+  if (projectLinkForm.importMode === 'release' && !/^\/.+\/$/.test(syncRootPathRaw)) {
     ElMessage.warning('同步根路径必须以/开头且以/结尾');
     return;
   }
@@ -569,6 +739,62 @@ const submitProjectLink = (): void => {
     dedupeSlashes: true,
   });
 
+  // 构造记住表单数据（两种模式通用）
+  const buildRememberData = () => ({
+    importMode: projectLinkForm.importMode,
+    gitlabUrl,
+    clientId,
+    syncRootPath,
+    gitlabRepo: projectLinkForm.gitlabRepo.trim(),
+    gitlabBranch: projectLinkForm.gitlabBranch.trim() || 'main',
+    gitlabPath: projectLinkForm.gitlabPath.trim() || '/',
+    resourcePath: projectLinkForm.resourcePath.trim(),
+  });
+
+  // token 成功后的处理，根据模式分流
+  const onTokenReady = (accessToken: string, base: string) => {
+    oauthAccessToken.value = accessToken;
+    gitlabBaseUrl.value = base;
+    if (projectLinkForm.remember) {
+      saveRememberedForm<Omit<ProjectLinkForm, 'remember'>>(PROJECT_LINK_REMEMBER_KEY, true, buildRememberData() as any);
+    } else {
+      clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
+    }
+    if (projectLinkForm.importMode === 'repo') {
+      startRepoImport(accessToken);
+    } else {
+      projectLinkForm.syncRootPath = syncRootPath;
+      showProjectPicker.value = true;
+      projectLinkDialogVisible.value = false;
+    }
+  };
+
+  // 打开浏览器授权（两种模式共用）
+  const openOAuthBrowser = (base: string) => {
+    const authBase = `${base}/oauth/authorize`;
+    const authUrl = new URL(authBase);
+    const state = Math.random().toString(36).substring(2);
+    authUrl.searchParams.set('client_id', clientId);
+    authUrl.searchParams.set('redirect_uri', 'fastops://oauth/gitlab');
+    authUrl.searchParams.set('response_type', 'code');
+    authUrl.searchParams.set('state', state);
+    authUrl.searchParams.set('scope', 'api');
+    if (window.electronAPI && window.electronAPI.openExternal) {
+      if (projectLinkForm.remember) {
+        saveRememberedForm<Omit<ProjectLinkForm, 'remember'>>(PROJECT_LINK_REMEMBER_KEY, true, buildRememberData() as any);
+      } else {
+        clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
+      }
+      window.electronAPI.openExternal(authUrl.toString());
+      projectLinkDialogVisible.value = false;
+      if (projectLinkForm.importMode === 'release') {
+        projectLinkForm.syncRootPath = syncRootPath;
+      }
+    } else {
+      ElMessage.error('Electron环境未检测到，无法打开外部链接');
+    }
+  };
+
   try {
     const base = gitlabUrl.replace(/\/+$/, '');
     const saved = loadRememberedForm<OAuthStoredToken & Record<string, unknown>>(PROJECT_LINK_TOKEN_KEY);
@@ -577,20 +803,7 @@ const submitProjectLink = (): void => {
       token && token.base_url === base && token.client_id === clientId ? (token as OAuthStoredToken) : undefined;
     const valid = match ? Date.now() < match.expires_at - 5000 : false;
     if (match && valid) {
-      oauthAccessToken.value = match.access_token;
-      gitlabBaseUrl.value = base;
-      showProjectPicker.value = true;
-      projectLinkDialogVisible.value = false;
-      projectLinkForm.syncRootPath = syncRootPath;
-      if (projectLinkForm.remember) {
-        saveRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId' | 'syncRootPath'>>(
-          PROJECT_LINK_REMEMBER_KEY,
-          true,
-          { gitlabUrl, clientId, syncRootPath }
-        );
-      } else {
-        clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
-      }
+      onTokenReady(match.access_token, base);
       return;
     }
     if (match && match.refresh_token) {
@@ -632,73 +845,14 @@ const submitProjectLink = (): void => {
             scope: data.scope,
           };
           saveRememberedForm<OAuthStoredToken & Record<string, unknown>>(PROJECT_LINK_TOKEN_KEY, true, stored as any);
-          oauthAccessToken.value = data.access_token;
-          gitlabBaseUrl.value = base;
-          showProjectPicker.value = true;
-          projectLinkDialogVisible.value = false;
-          projectLinkForm.syncRootPath = syncRootPath;
-          if (projectLinkForm.remember) {
-            saveRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId' | 'syncRootPath'>>(
-              PROJECT_LINK_REMEMBER_KEY,
-              true,
-              { gitlabUrl, clientId, syncRootPath }
-            );
-          } else {
-            clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
-          }
+          onTokenReady(data.access_token, base);
         })
         .catch(() => {
-          const authBase = `${base}/oauth/authorize`;
-          const authUrl = new URL(authBase);
-          const state = Math.random().toString(36).substring(2);
-          authUrl.searchParams.set('client_id', clientId);
-          authUrl.searchParams.set('redirect_uri', 'fastops://oauth/gitlab');
-          authUrl.searchParams.set('response_type', 'code');
-          authUrl.searchParams.set('state', state);
-          authUrl.searchParams.set('scope', 'api');
-          if (window.electronAPI && window.electronAPI.openExternal) {
-            if (projectLinkForm.remember) {
-              saveRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId' | 'syncRootPath'>>(
-                PROJECT_LINK_REMEMBER_KEY,
-                true,
-                { gitlabUrl, clientId, syncRootPath }
-              );
-            } else {
-              clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
-            }
-            window.electronAPI.openExternal(authUrl.toString());
-            projectLinkDialogVisible.value = false;
-            projectLinkForm.syncRootPath = syncRootPath;
-          } else {
-            ElMessage.error('Electron环境未检测到，无法打开外部链接');
-          }
+          openOAuthBrowser(base);
         });
       return;
     }
-    const authBase = `${base}/oauth/authorize`;
-    const authUrl = new URL(authBase);
-    const state = Math.random().toString(36).substring(2);
-    authUrl.searchParams.set('client_id', clientId);
-    authUrl.searchParams.set('redirect_uri', 'fastops://oauth/gitlab');
-    authUrl.searchParams.set('response_type', 'code');
-    authUrl.searchParams.set('state', state);
-    authUrl.searchParams.set('scope', 'api');
-    if (window.electronAPI && window.electronAPI.openExternal) {
-      if (projectLinkForm.remember) {
-        saveRememberedForm<Pick<ProjectLinkForm, 'gitlabUrl' | 'clientId' | 'syncRootPath'>>(
-          PROJECT_LINK_REMEMBER_KEY,
-          true,
-          { gitlabUrl, clientId, syncRootPath }
-        );
-      } else {
-        clearRememberedForm(PROJECT_LINK_REMEMBER_KEY);
-      }
-      window.electronAPI.openExternal(authUrl.toString());
-      projectLinkDialogVisible.value = false;
-      projectLinkForm.syncRootPath = syncRootPath;
-    } else {
-      ElMessage.error('Electron环境未检测到，无法打开外部链接');
-    }
+    openOAuthBrowser(base);
   } catch (error) {
     console.error('构造跳转链接失败:', error);
     ElMessage.error('构造跳转链接失败，请检查输入');
@@ -1537,7 +1691,7 @@ function handleDeepLink(payload: DeepLinkPayload): void {
           ],
         })
         .then((data: OAuthTokenResponse) => {
-          const baseSaved = projectLinkForm.gitlabUrl.trim();
+          const baseSaved = projectLinkForm.gitlabUrl.trim().replace(/\/+$/, '');
           const created = data.created_at ?? Math.floor(Date.now() / 1000);
           const stored: OAuthStoredToken = {
             base_url: baseSaved,
@@ -1553,7 +1707,13 @@ function handleDeepLink(payload: DeepLinkPayload): void {
           saveRememberedForm<OAuthStoredToken & Record<string, unknown>>(PROJECT_LINK_TOKEN_KEY, true, stored as any);
           oauthAccessToken.value = data.access_token;
           gitlabBaseUrl.value = baseSaved;
-          showProjectPicker.value = true;
+          if (projectLinkForm.importMode === 'repo') {
+            // repo 模式：重新打开弹窗并开始 SSE 导入
+            projectLinkDialogVisible.value = true;
+            startRepoImport(data.access_token);
+          } else {
+            showProjectPicker.value = true;
+          }
         })
         .catch((err: unknown) => {
           console.warn('[GitLab OAuth] token request failed:', err);
@@ -1602,6 +1762,16 @@ const handleSyncFromPicker = (): void => {
 };
 </script>
 <style lang="scss" scoped>
+.repo-progress-block {
+  width: 100%;
+  .repo-progress-msg {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+    word-break: break-all;
+    margin-top: 4px;
+  }
+}
+
 .resource_header {
   height: 100px;
   margin-bottom: 20px;
