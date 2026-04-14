@@ -457,7 +457,7 @@ const handleDeploy = async () => {
         account_id: Number(selectedAccountId.value),
         worker_name: deployForm.worker_id,
         force_update: deployForm.force_update,
-        pages: { resource_url: deployForm.resource_path } as any,
+       resource_url: deployForm.resource_path
       });
       ElMessage.success('资源部署成功');
       deployVisible.value = false;
