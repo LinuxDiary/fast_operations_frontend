@@ -418,58 +418,10 @@
     </el-dialog>
 
     <!-- 资源选择抽屉 -->
-    <el-drawer
+    <ResourcePickerDrawer
       v-model="ampResourceDrawerVisible"
-      title="选择资源"
-      direction="rtl"
-      size="600px"
-      :close-on-click-modal="false"
-    >
-      <div class="resource-drawer-body">
-        <div class="resource-search-bar">
-          <el-input
-            v-model="ampResourceKeyword"
-            placeholder="搜索资源名称..."
-            clearable
-            @input="loadAmpResourceList"
-          >
-            <template #prefix><el-icon><Search /></el-icon></template>
-          </el-input>
-        </div>
-        <el-table
-          :data="ampResourceList"
-          v-loading="ampResourceListLoading"
-          size="small"
-          border
-          highlight-current-row
-          @row-click="handleSelectAmpResource"
-          style="width: 100%"
-        >
-          <el-table-column prop="rs_name" label="资源名称" min-width="160" />
-          <el-table-column prop="rs_type" label="类型" width="90">
-            <template #default="{ row }">
-              <el-tag size="small">{{ row.rs_type }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="rs_path" label="路径" min-width="180" show-overflow-tooltip />
-          <el-table-column label="大小" width="90">
-            <template #default="{ row }">
-              {{ row.rs_size ? formatAmpFileSize(row.rs_size) : '-' }}
-            </template>
-          </el-table-column>
-        </el-table>
-        <div class="resource-pagination">
-          <el-pagination
-            v-model:current-page="ampResourcePage"
-            :page-size="ampResourcePageSize"
-            :total="ampResourceTotal"
-            layout="prev, pager, next"
-            small
-            @current-change="loadAmpResourceList"
-          />
-        </div>
-      </div>
-    </el-drawer>
+      @select="handleSelectAmpResource"
+    />
 
     <!-- 编辑应用对话框 -->
     <el-dialog
@@ -543,6 +495,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { Search, Refresh, ArrowLeft, Edit, Delete, Check } from '@element-plus/icons-vue';
 import { amplify, ec2instance, resourceSpaces } from '@/api/index';
 import selectAwsAccount from '@/components/selectAwsAccount/index.vue';
+import ResourcePickerDrawer from '@/components/ResourcePickerDrawer/index.vue';
 import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
 import { loadRememberedForm, saveRememberedForm } from '@/utils/persist';
 import { toFormUrlEncoded } from '@/utils/form';
@@ -777,53 +730,13 @@ const handleCreateApp = async () => {
   }
 };
 
-// ====== 资源部署（Amplify 新建应用资源模式） ======
+// ====== 资源部署 ======
 const ampResourceDrawerVisible = ref(false);
-const ampResourceList = ref<any[]>([]);
-const ampResourceListLoading = ref(false);
-const ampResourceKeyword = ref('');
-const ampResourcePage = ref(1);
-const ampResourcePageSize = 15;
-const ampResourceTotal = ref(0);
-
-const loadAmpResourceList = async () => {
-  ampResourceListLoading.value = true;
-  try {
-    const res = await resourceSpaces.list({
-      rs_name: ampResourceKeyword.value || undefined,
-      rs_path: '/',
-      page: ampResourcePage.value,
-      pageSize: ampResourcePageSize,
-    });
-    const data = Array.isArray(res) ? res : (res?.list || res?.data || []);
-    ampResourceList.value = data;
-    ampResourceTotal.value = res?.total || data.length;
-  } catch (e: any) {
-    ElMessage.error(e?.message || '加载资源列表失败');
-  } finally {
-    ampResourceListLoading.value = false;
-  }
-};
 
 const handleSelectAmpResource = (row: any) => {
   createAppForm.resource_id = row.rs_id;
   createAppForm.resource_name = row.rs_name || row.rs_path;
-  ampResourceDrawerVisible.value = false;
 };
-
-const formatAmpFileSize = (bytes: number): string => {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
-
-watch(ampResourceDrawerVisible, (val) => {
-  if (val) {
-    ampResourceKeyword.value = '';
-    ampResourcePage.value = 1;
-    loadAmpResourceList();
-  }
-});
 
 // ====== GitLab OAuth（新建应用 GitLab 模式，复用 projectV2 Token 缓存） ======
 const TOKEN_STORAGE_KEY = 'projectV2.gitlabToken';

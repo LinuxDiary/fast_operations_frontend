@@ -320,63 +320,10 @@
     </el-dialog>
 
     <!-- 资源选择抽屉 -->
-    <el-drawer
+    <ResourcePickerDrawer
       v-model="resourceDrawerVisible"
-      title="选择资源"
-      direction="rtl"
-      size="600px"
-      :close-on-click-modal="false"
-    >
-      <div class="resource-drawer-body">
-        <!-- 搜索 -->
-        <div class="resource-search-bar">
-          <el-input
-            v-model="resourceKeyword"
-            placeholder="搜索资源名称..."
-            clearable
-            @input="loadResourceList"
-          >
-            <template #prefix><el-icon><Search /></el-icon></template>
-          </el-input>
-        </div>
-
-        <!-- 资源列表 -->
-        <el-table
-          :data="resourceList"
-          v-loading="resourceListLoading"
-          size="small"
-          border
-          highlight-current-row
-          @row-click="handleSelectResource"
-          style="width: 100%"
-        >
-          <el-table-column prop="rs_name" label="资源名称" min-width="160" />
-          <el-table-column prop="rs_type" label="类型" width="90">
-            <template #default="{ row }">
-              <el-tag size="small">{{ row.rs_type }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="rs_path" label="路径" min-width="180" show-overflow-tooltip />
-          <el-table-column label="大小" width="90">
-            <template #default="{ row }">
-              {{ row.rs_size ? formatFileSize(row.rs_size) : '-' }}
-            </template>
-          </el-table-column>
-        </el-table>
-
-        <!-- 分页 -->
-        <div class="resource-pagination">
-          <el-pagination
-            v-model:current-page="resourcePage"
-            :page-size="resourcePageSize"
-            :total="resourceTotal"
-            layout="prev, pager, next"
-            small
-            @current-change="loadResourceList"
-          />
-        </div>
-      </div>
-    </el-drawer>
+      @select="handleSelectResource"
+    />
   </div>
 </template>
 
@@ -384,10 +331,10 @@
 import { ref, computed, reactive, onMounted, onUnmounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Search, Refresh, Key, Connection, Calendar, ArrowDown, Check } from '@element-plus/icons-vue';
-import { cfWorker, resourceSpaces, ec2instance } from '@/api/index';
+import { cfWorker, resourceSpaces } from '@/api/index';
 import SelectAccount from '@/components/selectAccount/index.vue';
 import selectAwsAccount from '@/components/selectAwsAccount/index.vue';
-import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
+import ResourcePickerDrawer from '@/components/ResourcePickerDrawer/index.vue';
 import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
 import { loadRememberedForm, saveRememberedForm } from '@/utils/persist';
 import { toFormUrlEncoded } from '@/utils/form';
@@ -517,7 +464,6 @@ const openDeployDialog = (item?: any) => {
   pagesAccessToken.value = '';
   cachedClientIds.value = [];
   gitlabBranches.value = [];
-  distributeRegionList.value = [];
   advancedExpanded.value = false;
   deployVisible.value = true;
 };
@@ -822,80 +768,12 @@ const fetchBranches = async () => {
 
 // ====== 资源部署 ======
 const resourceDrawerVisible = ref(false);
-const resourceList = ref<any[]>([]);
-const resourceListLoading = ref(false);
-const resourceKeyword = ref('');
-const resourcePage = ref(1);
-const resourcePageSize = 15;
-const resourceTotal = ref(0);
-
-const distributeRegionList = ref<{ label: string; value: string }[]>([]);
-const distributeRegionLoading = ref(false);
-
-const loadResourceList = async () => {
-  resourceListLoading.value = true;
-  try {
-    const res = await resourceSpaces.list({
-      rs_name: resourceKeyword.value || undefined,
-      rs_path: '/',
-      page: resourcePage.value,
-      pageSize: resourcePageSize,
-    });
-    const data = Array.isArray(res) ? res : (res?.list || res?.data || []);
-    resourceList.value = data;
-    resourceTotal.value = res?.total || data.length;
-  } catch (e: any) {
-    ElMessage.error(e?.message || '加载资源列表失败');
-  } finally {
-    resourceListLoading.value = false;
-  }
-};
 
 const handleSelectResource = (row: any) => {
   deployForm.resource_id = row.rs_id;
   deployForm.resource_name = row.rs_name || row.rs_path;
-  resourceDrawerVisible.value = false;
 };
 
-const formatFileSize = (bytes: number): string => {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
-
-// 打开抽屉时自动加载第一页
-const openResourceDrawer = () => {
-  resourceKeyword.value = '';
-  resourcePage.value = 1;
-  resourceDrawerVisible.value = true;
-  loadResourceList();
-};
-
-// watch drawer open
-import { watch } from 'vue';
-watch(resourceDrawerVisible, (val) => {
-  if (val) {
-    resourceKeyword.value = '';
-    resourcePage.value = 1;
-    loadResourceList();
-  }
-});
-
-const handleDistributeAccountChange = async () => {
-  deployForm.aws_region = '';
-  distributeRegionList.value = [];
-  if (!deployForm.aws_account_id) return;
-  distributeRegionLoading.value = true;
-  try {
-    const res = await ec2instance.regionList(String(deployForm.aws_account_id));
-    const regions = Array.isArray(res?.regions) ? res.regions : [];
-    distributeRegionList.value = convertRegionsToOptions(regions);
-  } catch {
-    // 区域加载失败不阻断
-  } finally {
-    distributeRegionLoading.value = false;
-  }
-};
 
 // ====== 删除 ======
 const handleDelete = (item: any) => {
