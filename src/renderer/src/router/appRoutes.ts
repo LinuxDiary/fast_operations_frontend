@@ -95,6 +95,12 @@ export const appRoutes: AppRouteRecord[] = [
             component: () => import('@/views/cloud/builderManager/index.vue'),
             meta: { title: '云打包', icon: 'cloud-build', componentKey: 'cloud-build', description: '云端构建和打包服务' },
           },
+          {
+            path: '/quickDeploy',
+            name: 'quickDeploy',
+            component: () => import('@/views/quickDeploy/index.vue'),
+            meta: { title: '快速部署', icon: 'deploy', componentKey: 'quick-deploy', description: '一键快速部署项目' },
+          },
           // 路由存在但不在菜单（原 menu.ts 注释项）
           {
             path: '/template',
@@ -434,6 +440,7 @@ export const detailComponentRoutes: AppRouteRecord[] = [
   { path: '/__detail/script-edit', name: 'detailScriptEdit', component: () => import('@/views/scriptManagement/edit.vue'), meta: { hideInMenu: true, componentKey: 'script-edit' } },
   { path: '/__detail/project-create', name: 'detailProjectCreate', component: () => import('@/views/templateManagement/editTemplate.vue'), meta: { hideInMenu: true, componentKey: 'project-create' } },
   { path: '/__detail/project-v2-create', name: 'detailProjectV2Create', component: () => import('@/views/projectV2/components/EditWindow.vue'), meta: { hideInMenu: true, componentKey: 'project-v2-create' } },
+  { path: '/__detail/quick-deploy-create', name: 'detailQuickDeployCreate', component: () => import('@/views/quickDeploy/DeployWindow.vue'), meta: { hideInMenu: true, componentKey: 'quick-deploy-create' } },
   { path: '/__detail/cloud-host-create', name: 'detailCloudHostCreate', component: () => import('@/views/cloud/host/edit.vue'), meta: { hideInMenu: true, componentKey: 'cloud-host-create' } },
   { path: '/__detail/log-drawer', name: 'detailLogDrawer', component: () => import('@/components/logDrawer/index.vue'), meta: { hideInMenu: true, componentKey: 'log-drawer' } },
   { path: '/__detail/log-window', name: 'detailLogWindow', component: () => import('@/views/logWindow/index.vue'), meta: { hideInMenu: true, componentKey: 'log-window' } },
