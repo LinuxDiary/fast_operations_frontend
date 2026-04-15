@@ -279,8 +279,8 @@
         <el-form-item label="应用名称" required>
           <el-input v-model="createAppForm.name" placeholder="请输入应用名称" />
         </el-form-item>
-        <el-form-item label="描述">
-          <el-input v-model="createAppForm.description" type="textarea" :rows="2" placeholder="可选" />
+        <el-form-item label="标签">
+          <TagSelector v-model="createAppForm.tags" style="width: 100%" />
         </el-form-item>
         <el-form-item label="平台">
           <el-select v-model="createAppForm.platform" style="width: 100%">
@@ -476,6 +476,7 @@ import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Search, Refresh, ArrowLeft, Edit, Delete } from '@element-plus/icons-vue';
 import { amplify, ec2instance } from '@/api/index';
+import TagSelector from '@/components/TagSelector/index.vue';
 import selectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import ResourcePickerDrawer from '@/components/ResourcePickerDrawer/index.vue';
 import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
@@ -585,7 +586,7 @@ const createLoading = ref(false);
 const zipUploadRef = ref();
 const createAppForm = reactive({
   name: '',
-  description: '',
+  tags: [] as string[],
   platform: 'WEB',
   deployMode: 'zip' as 'zip' | 's3' | 'url' | 'gitlab' | 'resource',
   // ZIP
@@ -614,7 +615,7 @@ const handleDeployModeChange = () => {
 
 const openCreateDialog = () => {
   Object.assign(createAppForm, {
-    name: '', description: '', platform: 'WEB',
+    name: '', tags: [] as string[], platform: 'WEB',
     deployMode: 'zip', zipFile: null,
     deploy_s3: '', deploy_url: '',
     gitlab_repo: '', gitlab_branch: 'main', gitlab_client_id: '',
@@ -636,7 +637,7 @@ const handleCreateApp = async () => {
         aws_account_id: Number(baseParams.aws_account_id),
         region: baseParams.region,
         name: createAppForm.name,
-        description: createAppForm.description || undefined,
+        tags: createAppForm.tags?.length ? Object.fromEntries(createAppForm.tags.map(t => [t, ''])) : undefined,
         platform: createAppForm.platform,
         resource_url: createAppForm.resource_path,
       });
@@ -672,7 +673,7 @@ const handleCreateApp = async () => {
       aws_account_id: Number(baseParams.aws_account_id),
       region: baseParams.region,
       name: createAppForm.name,
-      description: createAppForm.description || undefined,
+      tags: createAppForm.tags?.length ? Object.fromEntries(createAppForm.tags.map(t => [t, ''])) : undefined,
       platform: createAppForm.platform,
     };
     if (createAppForm.deployMode === 'zip') {
