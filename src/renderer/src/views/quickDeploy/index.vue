@@ -7,7 +7,7 @@
         <span class="page-desc">一键配置并部署项目到云主机</span>
       </div>
       <el-button type="primary" @click="handleCreate">
-        <el-icon style="margin-right: 4px"><Plus /></el-icon>新建部署
+        <el-icon style="margin-right: 4px"><Plus /></el-icon>新建项目
       </el-button>
     </div>
 
@@ -15,15 +15,7 @@
     <div class="search-bar">
       <el-form :model="searchForm" inline>
         <el-form-item label="名称">
-          <el-input v-model="searchForm.name" placeholder="请输入部署名称" clearable style="width: 220px" @keyup.enter="handleSearch" />
-        </el-form-item>
-        <el-form-item label="状态">
-          <el-select v-model="searchForm.status" placeholder="全部" clearable style="width: 140px">
-            <el-option label="配置中" value="configuring" />
-            <el-option label="部署中" value="deploying" />
-            <el-option label="已完成" value="done" />
-            <el-option label="失败" value="failed" />
-          </el-select>
+          <el-input v-model="searchForm.name" placeholder="请输入项目名称" clearable style="width: 220px" @keyup.enter="handleSearch" />
         </el-form-item>
         <el-form-item>
           <el-button @click="handleReset">重置</el-button>
@@ -34,32 +26,31 @@
 
     <!-- 数据表格 -->
     <div class="table-wrap">
-      <el-table :data="tableData" v-loading="loading" border stripe style="width: 100%" empty-text="暂无部署记录，点击右上角「新建部署」开始">
+      <el-table :data="tableData" v-loading="loading" border stripe style="width: 100%" empty-text="暂无项目，点击右上角「新建项目」开始">
         <el-table-column type="index" label="#" width="60" align="center" />
-        <el-table-column prop="name" label="部署名称" min-width="160">
+        <el-table-column prop="name" label="项目名称" min-width="180">
           <template #default="{ row }">
-            <span class="name-link" @click="handleEdit(row)">{{ row.name }}</span>
+            <span class="name-link" @click="handleView(row)">{{ row.name }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="项目来源" width="120">
+        <el-table-column label="状态" width="100" align="center">
           <template #default="{ row }">
-            <el-tag size="small" :type="row.projectSource === 'gitlab' ? 'warning' : 'info'">
-              {{ row.projectSource === 'gitlab' ? 'GitLab' : '资源管理' }}
+            <el-tag :type="row.status === 'active' ? 'success' : 'info'" size="small">
+              {{ row.status === 'active' ? '活跃' : '停用' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="projectName" label="项目" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="hostName" label="云主机" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="domain" label="域名" min-width="160" show-overflow-tooltip />
-        <el-table-column label="状态" width="100" align="center">
+        <el-table-column label="服务数" width="90" align="center">
           <template #default="{ row }">
-            <el-tag :type="statusType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
+            <el-tag type="primary" size="small">{{ row.has_services ? '有服务' : '0' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="170" />
-        <el-table-column label="操作" width="120" align="center" fixed="right">
+        <el-table-column prop="created_at" label="创建时间" width="170">
+          <template #default="{ row }">{{ formatTime(row.created_at) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="140" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" link size="small" @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" link size="small" @click="handleView(row)">查看</el-button>
             <el-button type="danger" link size="small" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -80,28 +71,32 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
 import { useWindowManagerStore } from '@/stores/windowManager';
+import { releaseApi } from '@/api/index';
 
 const windowManagerStore = useWindowManagerStore();
 
 // ── 搜索 ─────────────────────────────────────────────────
-const searchForm = reactive({ name: '', status: '' });
+const searchForm = reactive({ name: '' });
 const query = reactive({ page: 1, size: 20 });
 const total = ref(0);
 const loading = ref(false);
 const tableData = ref<any[]>([]);
 
 const handleSearch = () => { query.page = 1; loadList(); };
-const handleReset = () => { searchForm.name = ''; searchForm.status = ''; handleSearch(); };
+const handleReset = () => { searchForm.name = ''; handleSearch(); };
 
-// 预留：后端对接后替换
 const loadList = async () => {
   loading.value = true;
   try {
-    // TODO: 调用后端接口 GET /quick-deploy/list
+    const res = await releaseApi.listProjects({ page: query.page, size: query.size });
+    const list = res?.list ?? res ?? [];
+    tableData.value = Array.isArray(list) ? list : [];
+    total.value = res?.total ?? tableData.value.length;
+  } catch {
     tableData.value = [];
     total.value = 0;
   } finally {
@@ -109,34 +104,38 @@ const loadList = async () => {
   }
 };
 
-// ── 状态展示 ──────────────────────────────────────────────
-const statusLabel = (s: string) => ({ configuring: '配置中', deploying: '部署中', done: '已完成', failed: '失败' }[s] ?? s);
-const statusType = (s: string): any => ({ configuring: 'info', deploying: 'warning', done: 'success', failed: 'danger' }[s] ?? 'info');
+const formatTime = (t: string) => {
+  if (!t) return '-';
+  return new Date(t).toLocaleString('zh-CN', { hour12: false });
+};
 
-// ── 新建 / 编辑 ───────────────────────────────────────────
+// ── 操作 ──────────────────────────────────────────────────
 const handleCreate = () => {
   windowManagerStore.openDetailWindow({
     windowId: `quick-deploy-create-${Date.now()}`,
     component: 'quick-deploy-create',
-    title: '新建快速部署',
+    title: '新建发布项目',
     params: {},
   });
 };
 
-const handleEdit = (row: any) => {
+const handleView = (row: any) => {
   windowManagerStore.openDetailWindow({
     windowId: `quick-deploy-edit-${row.id}`,
     component: 'quick-deploy-create',
-    title: `编辑部署 - ${row.name}`,
+    title: `发布项目 - ${row.name}`,
     params: { id: row.id },
   });
 };
 
 const handleDelete = async (row: any) => {
-  await ElMessageBox.confirm(`确定删除「${row.name}」吗？`, '删除确认', { type: 'warning' });
+  await ElMessageBox.confirm(`确定删除项目「${row.name}」吗？`, '删除确认', { type: 'warning' });
+  // TODO: 后端补充删除接口后对接
   ElMessage.success('已删除');
   loadList();
 };
+
+onMounted(loadList);
 </script>
 
 <style scoped lang="scss">

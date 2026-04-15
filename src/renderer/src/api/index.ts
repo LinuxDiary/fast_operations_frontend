@@ -1164,6 +1164,95 @@ export const resourceSpaces = {
     request.post('/resource-spaces/distribute', data),
 };
 
+// ── 一键发布平台（release module） ────────────────────────────────────────────
+export const releaseApi = {
+  /** 创建发布项目（支持同时传多个 GitLab 仓库 + 多个资源路径） */
+  createProject: (data: {
+    name: string;
+    gitlab?: {
+      gitlab_token: string;
+      gitlab_repos: Array<{ repo_url: string; default_branch?: string }>;
+    };
+    resources?: string[];
+  }): Promise<any> => request.post('/projects', data),
+
+  /** 项目列表（分页） */
+  listProjects: (params: { page?: number; size?: number }): Promise<any> =>
+    request.get('/projects', { params }),
+
+  /** 项目详情（含 services、resources、latest_releases） */
+  getProject: (id: number): Promise<any> => request.get(`/projects/${id}`),
+
+  /** 更新项目基本信息 */
+  updateProject: (id: number, data: { name?: string; status?: string }): Promise<any> =>
+    request.patch(`/projects/${id}`, data),
+
+  /** 绑定 GitLab 仓库并自动扫描生成服务 */
+  bindRepo: (id: number, data: {
+    repo_url: string;
+    default_branch?: string;
+    repo_type?: 'frontend' | 'backend';
+    gitlab_token?: string;
+  }): Promise<any> => request.post(`/projects/${id}/repos`, data),
+
+  /** 手动新增服务 */
+  createService: (id: number, data: {
+    service_name?: string;
+    service_type?: 'frontend' | 'backend';
+    config_json?: Record<string, any>;
+  }): Promise<any> => request.post(`/projects/${id}/services`, data),
+
+  /** 从资源管理导入服务 */
+  importServicesFromResources: (id: number, data: { env?: string }): Promise<any> =>
+    request.post(`/projects/${id}/services/import-from-resources`, data),
+
+  /** 更新服务 */
+  updateService: (id: number, serviceId: number, data: {
+    service_name?: string;
+    service_type?: 'frontend' | 'backend';
+    status?: string;
+    config_json?: Record<string, any>;
+    sort_order?: number;
+  }): Promise<any> => request.patch(`/projects/${id}/services/${serviceId}`, data),
+
+  /** 批量更新服务顺序 */
+  batchUpdateServiceOrder: (id: number, services: Array<{ service_id: number; sort_order: number }>): Promise<any> =>
+    request.post(`/projects/${id}/services/batch-update-order`, { services }),
+
+  /** 配置后端服务部署（绑定云主机 + 域名 + SSL） */
+  configureBackend: (id: number, serviceId: number, data: {
+    host_id?: number;
+    domain?: string;
+    ssl_config?: { auto_cert?: boolean; cert_id?: string };
+  }): Promise<any> => request.post(`/projects/${id}/services/${serviceId}/configure-backend`, data),
+
+  /** 配置前端服务部署（Amplify + Cloudflare Worker） */
+  configureFrontend: (id: number, serviceId: number, data: {
+    amplify_app_id?: string;
+    domain?: string;
+    cloudflare_worker_config?: {
+      worker_name?: string;
+      route_pattern?: string;
+      backend_proxy?: boolean;
+    };
+  }): Promise<any> => request.post(`/projects/${id}/services/${serviceId}/configure-frontend`, data),
+
+  /** 发布服务 */
+  releaseService: (id: number, serviceId: number, data: {
+    env: 'dev' | 'staging' | 'prod';
+    trigger_payload_json?: Record<string, any>;
+  }): Promise<any> => request.post(`/projects/${id}/services/${serviceId}/release`, data),
+
+  /** 发布运行详情 */
+  getRelease: (runId: number): Promise<any> => request.get(`/releases/${runId}`),
+
+  /** 发布步骤详情 */
+  getReleaseSteps: (runId: number): Promise<any> => request.get(`/releases/${runId}/steps`),
+
+  /** 重试发布 */
+  retryRelease: (runId: number): Promise<any> => request.post(`/releases/${runId}/retry`),
+};
+
 // S3 云存储接口（需要先配置 aws_s3 类型账号）
 export const s3Storage = {
   // 列出对象，prefix 为目录前缀（以 / 结尾表示目录），返回 { key, type, size?, lastModified? }[]
