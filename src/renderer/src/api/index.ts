@@ -1237,11 +1237,12 @@ export const releaseApi = {
     };
   }): Promise<any> => request.post(`/release/projects/${id}/services/${serviceId}/configure-frontend`, data),
 
-  /** 发布服务 */
-  releaseService: (id: number, serviceId: number, data: {
-    env: 'dev' | 'staging' | 'prod';
-    trigger_payload_json?: Record<string, any>;
-  }): Promise<any> => request.post(`/release/projects/${id}/services/${serviceId}/release`, data),
+  /**
+   * 发布服务
+   * serviceId 支持：单个 service-1、逗号分隔 service-1,service-2、全部 all
+   */
+  releaseService: (id: number, serviceId: string): Promise<any> =>
+    request.post(`/release/projects/${id}/services/${serviceId}/release`),
 
   /** 发布运行详情 */
   getRelease: (runId: number): Promise<any> => request.get(`/release/releases/${runId}`),

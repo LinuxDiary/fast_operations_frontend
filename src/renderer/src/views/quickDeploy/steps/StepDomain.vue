@@ -9,7 +9,7 @@
     </div>
 
     <template v-if="!config.skipDomain">
-      <el-form :model="config" label-width="110px" label-position="left" class="domain-form">
+      <el-form :model="config" :disabled="readonly" label-width="110px" label-position="left" class="domain-form">
         <el-form-item label="Cloudflare 账号" required>
           <SelectAccount
             v-model="config.cfAccountId"
@@ -84,7 +84,7 @@ import { computed } from 'vue';
 import { Connection } from '@element-plus/icons-vue';
 import SelectAccount from '@/components/selectAccount/index.vue';
 
-const props = defineProps<{ modelValue: Record<string, any> }>();
+const props = defineProps<{ modelValue: Record<string, any>; readonly?: boolean }>();
 const emit = defineEmits<{ (e: 'update:modelValue', v: Record<string, any>): void }>();
 
 const config = computed({

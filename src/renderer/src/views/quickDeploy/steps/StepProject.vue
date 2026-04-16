@@ -1,5 +1,7 @@
 <template>
   <div class="step-project">
+  <!-- 只读模式：el-form disabled 会向下传递，禁用所有子表单控件 -->
+  <el-form :disabled="readonly">
 
     <!-- 项目名称 -->
     <div class="field-group">
@@ -114,6 +116,7 @@
         <el-form-item label="GitLab 授权">
           <GitLabAuthPanel
             :visible="showGitlabDialog"
+            :auto-discover="true"
             v-model="gitlabForm.token"
             v-model:client-id="gitlabForm.clientId"
             @authorized="onGitlabAuthorized"
@@ -129,9 +132,10 @@
               remote
               :remote-method="searchRepos"
               :loading="repoLoading"
-              placeholder="输入关键字搜索仓库"
+              placeholder="输入关键字搜索，或直接展开选择"
               style="width: 100%"
               value-key="http_url_to_repo"
+              @focus="onRepoSelectFocus"
               @change="onRepoChange"
             >
               <el-option
@@ -172,11 +176,12 @@
       </template>
     </el-dialog>
 
+  </el-form>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { FolderOpened, Files, Link, Delete, Plus } from '@element-plus/icons-vue';
 import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
 import ResourcePickerDrawer from '@/components/ResourcePickerDrawer/index.vue';
@@ -185,7 +190,7 @@ import selectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
 import { AWS_REGION_MAP } from '@/utils/aws-regions';
 
-const props = defineProps<{ modelValue: Record<string, any> }>();
+const props = defineProps<{ modelValue: Record<string, any>; readonly?: boolean }>();
 const emit = defineEmits<{ (e: 'update:modelValue', v: Record<string, any>): void }>();
 
 const config = computed({
@@ -229,13 +234,26 @@ const resetGitlabForm = () => {
   branches.value = [];
 };
 
-// 授权成功后自动拉取仓库列表
+// token 就绪后（新授权或缓存自动加载）拉取全量仓库列表
+const loadAllRepos = async () => {
+  const lastBase = localStorage.getItem('projectV2.gitlabToken.lastBase') ?? '';
+  if (!lastBase || !gitlabForm.value.token) return;
+  await searchRepos('', lastBase);
+};
+
 const onGitlabAuthorized = async (token: string) => {
   gitlabForm.value.token = token;
-  // 读取 GitLabAuthPanel 记录的 lastBase 来调 API
-  const lastBase = localStorage.getItem('projectV2.gitlabToken.lastBase') ?? '';
-  if (!lastBase) return;
-  await searchRepos('', lastBase);
+  await loadAllRepos();
+};
+
+// token 从缓存自动填充时（v-model 更新），同样触发加载
+watch(() => gitlabForm.value.token, (val) => {
+  if (val && repos.value.length === 0) nextTick(loadAllRepos);
+});
+
+// 下拉框打开时，若仓库列表为空则补一次全量请求
+const onRepoSelectFocus = () => {
+  if (repos.value.length === 0) loadAllRepos();
 };
 
 const searchRepos = async (query: string, baseOverride?: string) => {

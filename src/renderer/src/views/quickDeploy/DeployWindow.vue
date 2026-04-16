@@ -23,54 +23,64 @@
 
     <!-- 第2栏：步骤导航 -->
     <div class="steps-col">
-      <el-steps :active="currentStep" direction="vertical" finish-status="success" class="step-nav">
-        <el-step
+      <div class="step-nav">
+        <div
           v-for="(s, i) in steps"
           :key="i"
-          :title="s.title"
-          :description="stepDesc(i)"
-          style="cursor: pointer"
+          class="step-item"
+          :class="{
+            'is-active': i === currentStep,
+            'is-done': i < currentStep,
+            'is-pending': i > currentStep,
+          }"
           @click="tryJumpStep(i)"
-        />
-      </el-steps>
+        >
+          <div class="step-item__indicator">
+            <el-icon v-if="i < currentStep" class="done-icon"><Check /></el-icon>
+            <span v-else>{{ i + 1 }}</span>
+          </div>
+          <div class="step-item__content">
+            <div class="step-item__title">{{ s.title }}</div>
+            <div v-if="stepDesc(i)" class="step-item__desc">{{ stepDesc(i) }}</div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- 第3栏：表单内容 -->
     <div class="form-col">
       <div class="form-col__body">
-        <StepProject v-if="currentStep === 0" v-model="deployConfig" />
+        <StepProject v-if="currentStep === 0" v-model="deployConfig" :readonly="isViewMode" />
         <StepHost
           v-else-if="currentStep === 1"
           v-model="deployConfig"
           :services="createdServices"
-          :services-loading="creatingProject"
+          :services-loading="loadingDetail || creatingProject"
         />
-        <StepDomain v-else-if="currentStep === 2" v-model="deployConfig" />
-        <StepCert v-else-if="currentStep === 3" v-model="deployConfig" />
+        <StepDomain v-else-if="currentStep === 2" v-model="deployConfig" :readonly="isViewMode" />
+        <StepCert v-else-if="currentStep === 3" v-model="deployConfig" :readonly="isViewMode" />
       </div>
 
       <!-- 步骤操作按钮 -->
       <div class="form-col__actions">
-        <!-- 已创建项目后，第二步起不再允许返回第一步 -->
-        <el-button v-if="currentStep > 0 && !(currentStep === 1 && createdProjectId)" @click="prevStep">
+        <!-- 查看模式：上一步无限制 -->
+        <el-button v-if="currentStep > 0 && (isViewMode || !(currentStep === 1 && createdProjectId))" @click="prevStep">
           <el-icon><ArrowLeft /></el-icon>上一步
         </el-button>
-        <span v-else-if="currentStep === 1 && createdProjectId" class="locked-hint">
+        <!-- 新建模式：已创建项目后第一步锁定 -->
+        <span v-else-if="!isViewMode && currentStep === 1 && createdProjectId" class="locked-hint">
           <el-icon style="vertical-align:-2px"><Lock /></el-icon>项目已创建
         </span>
         <span class="step-indicator">{{ currentStep + 1 }} / {{ steps.length }}</span>
         <template v-if="currentStep < steps.length - 1">
-          <!-- 第一步的"下一步"触发创建项目接口 -->
-          <el-button type="primary" :loading="creatingProject" @click="nextStep">
+          <el-button type="primary" :loading="creatingProject && !isViewMode" @click="nextStep">
             下一步<el-icon style="margin-left:4px"><ArrowRight /></el-icon>
           </el-button>
         </template>
         <template v-else>
-          <el-button
-            type="primary"
-            :loading="deploying"
-            @click="handleFinish"
-          >完成配置</el-button>
+          <el-button type="primary" :loading="deploying" @click="handleFinish">
+            立即发布
+          </el-button>
         </template>
       </div>
     </div>
@@ -144,14 +154,24 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onUnmounted } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import { ArrowLeft, ArrowRight, CircleCheckFilled, Lock } from '@element-plus/icons-vue';
+import { ArrowLeft, ArrowRight, Check, CircleCheckFilled, Lock } from '@element-plus/icons-vue';
+import { useRoute } from 'vue-router';
 import StepProject from './steps/StepProject.vue';
 import StepHost from './steps/StepHost.vue';
 import StepDomain from './steps/StepDomain.vue';
 import StepCert from './steps/StepCert.vue';
 import { releaseApi } from '@/api/index';
+
+const route = useRoute();
+/** 查看模式：从路由 query 读取已有项目 ID */
+const viewProjectId = computed(() => {
+  const id = route.query.id;
+  return id ? Number(id) : null;
+});
+const isViewMode = computed(() => viewProjectId.value !== null);
+const loadingDetail = ref(false);
 
 // ── 侧边栏 — 默认收起 ────────────────────────────────────
 const sidebarVisible = ref(false);
@@ -207,29 +227,37 @@ const stepDesc = (step: number): string => ({
   3: deployConfig.skipCert ? '跳过' : (deployConfig.sslMode || ''),
 } as Record<number, string>)[step] ?? '';
 
-// 点击步骤标题可跳转（只允许往前跳，且创建项目后不能回到第一步）
 const tryJumpStep = (i: number) => {
+  // 查看模式：允许随意跳转到任意步骤
+  if (isViewMode.value) { currentStep.value = i; return; }
+  // 新建模式：只允许往前跳，且创建项目后不能回到第一步
   if (i >= currentStep.value) return;
-  if (i === 0 && createdProjectId.value) return; // 已创建项目，不允许回第一步
+  if (i === 0 && createdProjectId.value) return;
   currentStep.value = i;
 };
 
 const nextStep = async () => {
+  // 查看模式：直接跳转，不验证不调接口
+  if (isViewMode.value) {
+    if (currentStep.value < steps.length - 1) currentStep.value++;
+    return;
+  }
   if (!validateStep(currentStep.value)) return;
   // 离开第一步时调创建项目接口（仅首次，已创建则跳过）
   if (currentStep.value === 0 && !createdProjectId.value) {
     try {
       await createProject();
     } catch {
-      return; // 接口失败时不进入下一步
+      return;
     }
   }
   if (currentStep.value < steps.length - 1) currentStep.value++;
 };
+
 const prevStep = () => {
   if (currentStep.value <= 0) return;
-  // 已创建项目后，不允许回到第一步（避免重复创建）
-  if (currentStep.value === 1 && createdProjectId.value) return;
+  // 新建模式：已创建项目后不允许回到第一步
+  if (!isViewMode.value && currentStep.value === 1 && createdProjectId.value) return;
   currentStep.value--;
 };
 
@@ -338,11 +366,84 @@ const createProject = async () => {
   }
 };
 
-// ── 完成配置 ──────────────────────────────────────────────
+// ── 查看模式：加载详情并回显 ──────────────────────────────
+const loadDetail = async (id: number) => {
+  loadingDetail.value = true;
+  try {
+    const detail = await releaseApi.getProject(id);
+
+    // 回显基本字段
+    deployConfig.projectName = detail.name ?? '';
+    deployConfig.awsAccountId = detail.aws_account_id ?? '';
+    deployConfig.awsRegion = detail.region ?? '';
+    deployConfig.cfAccountId = detail.cloudflare_account_id ?? '';
+
+    // 重建来源列表：GitLab 仓库
+    const sources: typeof deployConfig.sources = [];
+    const repos: any[] = detail.gitlab?.gitlab_repos ?? [];
+    for (const r of repos) {
+      sources.push({
+        type: 'gitlab',
+        name: r.repo_url?.split('/').pop()?.replace(/\.git$/, '') || r.repo_url,
+        repo_url: r.repo_url,
+        default_branch: r.default_branch || 'main',
+        token: detail.gitlab?.gitlab_token,
+      });
+    }
+    // 重建来源列表：资源管理路径（project 级别 resource，无 service_id）
+    const projectResources: any[] = (detail.resources ?? []).filter((r: any) => !r.service_id);
+    for (const r of projectResources) {
+      sources.push({
+        type: 'resource',
+        name: r.name || r.config_json?.path || r.remote_id || '',
+        path: r.config_json?.path || r.remote_id || '',
+      });
+    }
+    deployConfig.sources = sources;
+    deployConfig.gitlabToken = detail.gitlab?.gitlab_token ?? '';
+
+    // 服务列表（第 2 步展示）
+    createdServices.value = Array.isArray(detail.services) ? detail.services : [];
+    createdProjectId.value = id;
+
+    // 默认跳到第 2 步（可编辑），用户可点击步骤条跳转
+    currentStep.value = 1;
+  } catch (err: any) {
+    ElMessage.error(err?.message ?? '加载项目详情失败');
+  } finally {
+    loadingDetail.value = false;
+  }
+};
+
+onMounted(() => {
+  if (viewProjectId.value) loadDetail(viewProjectId.value);
+});
+
+// ── 立即发布 ──────────────────────────────────────────────
 const deploying = ref(false);
 
 const handleFinish = async () => {
-  ElMessage.success('配置已保存，等待后端发布接口对接');
+  if (!createdProjectId.value) {
+    ElMessage.warning('请先完成项目创建（第 1 步）');
+    return;
+  }
+
+  // 合并前后端已选服务 ID；若都为空则发布全部（all）
+  const selected = [
+    ...deployConfig.selectedBackendServiceIds,
+    ...deployConfig.selectedFrontendServiceIds,
+  ];
+  const serviceId = selected.length > 0 ? selected.join(',') : 'all';
+
+  deploying.value = true;
+  try {
+    await releaseApi.releaseService(createdProjectId.value, serviceId);
+    ElMessage.success('发布任务已触发，请在列表页查看进度');
+  } catch (err: any) {
+    ElMessage.error(err?.message ?? '发布失败');
+  } finally {
+    deploying.value = false;
+  }
 };
 </script>
 
@@ -425,24 +526,100 @@ $top-bar: 78px;
 .steps-col {
   width: 160px;
   flex-shrink: 0;
-  padding: 28px 16px;
-  border-right: 1px solid var(--el-border-color-light);
+  padding: 20px 12px;
+  border-right: 1px solid var(--el-border-color-lighter);
   background: var(--el-bg-color);
   overflow-y: auto;
+}
 
-  .step-nav {
-    :deep(.el-step__title) {
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1.4;
+.step-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 10px;
+  border-radius: 8px;
+  border-left: 3px solid transparent;
+  cursor: pointer;
+  transition: background 0.18s;
+
+  &:hover { background: var(--el-fill-color-light); }
+
+  &.is-active {
+    background: var(--el-color-primary-light-9);
+    border-left-color: var(--el-color-primary);
+
+    .step-item__indicator {
+      background: var(--el-color-primary);
+      border-color: var(--el-color-primary);
+      color: #fff;
     }
-    :deep(.el-step__description) {
-      font-size: 11px;
-      color: var(--el-text-color-secondary);
-      margin-top: 2px;
+    .step-item__title {
+      color: var(--el-color-primary);
+      font-weight: 700;
     }
-    :deep(.el-step) { cursor: pointer; }
   }
+
+  &.is-done {
+    .step-item__indicator {
+      background: var(--el-color-success);
+      border-color: var(--el-color-success);
+      color: #fff;
+    }
+    .step-item__title { color: var(--el-color-success); }
+  }
+
+  &.is-pending {
+    .step-item__indicator {
+      background: var(--el-fill-color);
+      border-color: var(--el-border-color);
+      color: var(--el-text-color-placeholder);
+    }
+    .step-item__title { color: var(--el-text-color-secondary); }
+  }
+}
+
+.step-item__indicator {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: background 0.18s, border-color 0.18s;
+
+  .done-icon { font-size: 13px; }
+}
+
+.step-item__content {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.step-item__title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  transition: color 0.18s;
+}
+
+.step-item__desc {
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 // ── 第3栏：表单内容 ────────────────────────────────────────

@@ -9,7 +9,7 @@
     </div>
 
     <template v-if="!config.skipCert">
-      <el-form :model="config" label-width="120px" label-position="left" class="cert-form">
+      <el-form :model="config" :disabled="readonly" label-width="120px" label-position="left" class="cert-form">
         <el-form-item label="SSL 模式">
           <el-select v-model="config.sslMode" style="width: 200px">
             <el-option label="Off（不加密）" value="off" />
@@ -72,7 +72,7 @@
 import { computed } from 'vue';
 import { Lock } from '@element-plus/icons-vue';
 
-const props = defineProps<{ modelValue: Record<string, any> }>();
+const props = defineProps<{ modelValue: Record<string, any>; readonly?: boolean }>();
 const emit = defineEmits<{ (e: 'update:modelValue', v: Record<string, any>): void }>();
 
 const config = computed({
