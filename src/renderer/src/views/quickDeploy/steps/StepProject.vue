@@ -1,11 +1,12 @@
 <template>
   <div class="step-project">
+
     <!-- 项目名称 -->
     <div class="field-group">
       <div class="field-label required">项目名称</div>
       <el-input
         v-model="config.projectName"
-        placeholder="请输入项目名称，用于标识本次部署"
+        placeholder="请输入项目名称，用于标识本次发布项目"
         maxlength="120"
         show-word-limit
         clearable
@@ -13,7 +14,43 @@
       />
     </div>
 
-    <!-- 已添加的源列表 -->
+    <!-- 云账号配置 -->
+    <div class="field-group">
+      <div class="field-label">云账号与区域</div>
+      <div class="account-grid">
+        <div class="account-item">
+          <div class="account-item__label">AWS 账号</div>
+          <selectAwsAccount v-model="config.awsAccountId" style="width: 100%" />
+        </div>
+        <div class="account-item">
+          <div class="account-item__label">Cloudflare 账号</div>
+          <SelectAccount
+            v-model="config.cfAccountId"
+            :accountType="'cloudflare'"
+            type="id"
+            style="width: 100%"
+          />
+        </div>
+        <div class="account-item">
+          <div class="account-item__label">AWS 区域</div>
+          <el-select
+            v-model="config.awsRegion"
+            filterable
+            placeholder="请选择区域"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="r in awsRegions"
+              :key="r.value"
+              :label="`${r.label}（${r.value}）`"
+              :value="r.value"
+            />
+          </el-select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 项目来源 -->
     <div class="sources-area">
       <div class="sources-header">
         <div class="field-label required">项目来源</div>
@@ -45,13 +82,12 @@
               路径：{{ src.path }}
             </div>
           </div>
-          <el-button type="danger" link size="small" class="source-item__remove" @click="removeSource(idx)">
+          <el-button type="danger" link size="small" @click="removeSource(idx)">
             <el-icon><Delete /></el-icon>
           </el-button>
         </div>
       </div>
 
-      <!-- 添加按钮 -->
       <div class="add-actions">
         <el-button size="small" @click="showAddResource = true">
           <el-icon><Plus /></el-icon>添加资源管理项目
@@ -74,17 +110,9 @@
       @close="resetGitlabForm"
     >
       <el-form :model="gitlabForm" label-width="90px" label-position="left">
-        <el-form-item label="仓库地址" required>
-          <el-input
-            v-model="gitlabForm.repo_url"
-            placeholder="https://gitlab.example.com/group/repo"
-            clearable
-          />
-        </el-form-item>
-
+        <!-- 授权面板：无需提前填写地址，自动发现上次账号 -->
         <el-form-item label="GitLab 授权">
           <GitLabAuthPanel
-            :gitlab-url="gitlabBase"
             :visible="showGitlabDialog"
             v-model="gitlabForm.token"
             v-model:client-id="gitlabForm.clientId"
@@ -92,25 +120,58 @@
           />
         </el-form-item>
 
-        <el-form-item label="默认分支">
-          <el-select
-            v-model="gitlabForm.default_branch"
-            filterable
-            allow-create
-            :loading="branchLoading"
-            placeholder="选择或输入分支名"
-            style="width: 100%"
-          >
-            <el-option v-for="b in branches" :key="b" :label="b" :value="b" />
-          </el-select>
+        <!-- 授权成功后才显示仓库和分支选择 -->
+        <template v-if="gitlabForm.token">
+          <el-form-item label="仓库搜索">
+            <el-select
+              v-model="gitlabForm.repo_url"
+              filterable
+              remote
+              :remote-method="searchRepos"
+              :loading="repoLoading"
+              placeholder="输入关键字搜索仓库"
+              style="width: 100%"
+              value-key="http_url_to_repo"
+              @change="onRepoChange"
+            >
+              <el-option
+                v-for="r in repos"
+                :key="r.id"
+                :label="r.name_with_namespace"
+                :value="r.http_url_to_repo"
+              />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item v-if="gitlabForm.repo_url" label="默认分支">
+            <el-select
+              v-model="gitlabForm.default_branch"
+              filterable
+              allow-create
+              :loading="branchLoading"
+              placeholder="选择或输入分支名"
+              style="width: 100%"
+            >
+              <el-option v-for="b in branches" :key="b" :label="b" :value="b" />
+            </el-select>
+          </el-form-item>
+        </template>
+
+        <!-- 未授权提示 -->
+        <el-form-item v-else label=" ">
+          <el-text type="info" size="small">完成 GitLab 授权后即可选择仓库和分支</el-text>
         </el-form-item>
       </el-form>
-
       <template #footer>
         <el-button @click="showGitlabDialog = false">取消</el-button>
-        <el-button type="primary" :disabled="!gitlabForm.repo_url" @click="confirmAddGitlab">确认添加</el-button>
+        <el-button
+          type="primary"
+          :disabled="!gitlabForm.token || !gitlabForm.repo_url"
+          @click="confirmAddGitlab"
+        >确认添加</el-button>
       </template>
     </el-dialog>
+
   </div>
 </template>
 
@@ -119,7 +180,10 @@ import { ref, computed, watch } from 'vue';
 import { FolderOpened, Files, Link, Delete, Plus } from '@element-plus/icons-vue';
 import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
 import ResourcePickerDrawer from '@/components/ResourcePickerDrawer/index.vue';
+import SelectAccount from '@/components/selectAccount/index.vue';
+import selectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
+import { AWS_REGION_MAP } from '@/utils/aws-regions';
 
 const props = defineProps<{ modelValue: Record<string, any> }>();
 const emit = defineEmits<{ (e: 'update:modelValue', v: Record<string, any>): void }>();
@@ -128,6 +192,9 @@ const config = computed({
   get: () => props.modelValue,
   set: (v) => emit('update:modelValue', v),
 });
+
+// ── AWS 区域列表 ──────────────────────────────────────────
+const awsRegions = Object.entries(AWS_REGION_MAP).map(([value, label]) => ({ value, label }));
 
 // ── 资源管理来源 ──────────────────────────────────────────
 const showAddResource = ref(false);
@@ -144,77 +211,85 @@ const onResourceSelect = (row: any) => {
 // ── GitLab 来源 ───────────────────────────────────────────
 const showGitlabDialog = ref(false);
 const gitlabForm = ref({ repo_url: '', token: '', clientId: '', default_branch: '' });
+const repos = ref<any[]>([]);
+const repoLoading = ref(false);
 const branches = ref<string[]>([]);
 const branchLoading = ref(false);
 
-// 从仓库地址提取 GitLab 实例根地址
+// 从 token 存储的 base_url 推断实例地址（由 GitLabAuthPanel 内部的 LAST_BASE_KEY 决定）
 const gitlabBase = computed(() => {
-  try { return new URL(gitlabForm.value.repo_url.trim()).origin; } catch { return ''; }
+  const { repo_url } = gitlabForm.value;
+  try { return new URL(repo_url.trim()).origin; } catch { return ''; }
 });
 
-const openAddGitlab = () => {
-  resetGitlabForm();
-  showGitlabDialog.value = true;
-};
-
+const openAddGitlab = () => { resetGitlabForm(); showGitlabDialog.value = true; };
 const resetGitlabForm = () => {
   gitlabForm.value = { repo_url: '', token: '', clientId: '', default_branch: '' };
+  repos.value = [];
   branches.value = [];
 };
 
+// 授权成功后自动拉取仓库列表
 const onGitlabAuthorized = async (token: string) => {
   gitlabForm.value.token = token;
-  await loadBranches();
+  // 读取 GitLabAuthPanel 记录的 lastBase 来调 API
+  const lastBase = localStorage.getItem('projectV2.gitlabToken.lastBase') ?? '';
+  if (!lastBase) return;
+  await searchRepos('', lastBase);
 };
 
-const loadBranches = async () => {
-  const { repo_url, token } = gitlabForm.value;
-  if (!repo_url || !token) return;
-  branchLoading.value = true;
+const searchRepos = async (query: string, baseOverride?: string) => {
+  const base = baseOverride || gitlabBase.value;
+  const { token } = gitlabForm.value;
+  if (!base || !token) return;
+  repoLoading.value = true;
   try {
-    const base = new URL(repo_url.trim()).origin;
-    const projectPath = repo_url.replace(base + '/', '').replace(/\.git$/, '');
-    const encoded = encodeURIComponent(projectPath);
     const data = await gitlabGetJsonWithFallback(
-      `${base}/api/v4/projects/${encoded}/repository/branches?per_page=50`,
+      `${base}/api/v4/projects?membership=true&search=${encodeURIComponent(query)}&per_page=30`,
       token,
     );
+    repos.value = Array.isArray(data) ? data : [];
+  } finally {
+    repoLoading.value = false;
+  }
+};
+
+const onRepoChange = async (url: string) => {
+  if (!url || !gitlabForm.value.token) return;
+  gitlabForm.value.default_branch = '';
+  branchLoading.value = true;
+  try {
+    const base = new URL(url.trim()).origin;
+    const projectPath = url.replace(base + '/', '').replace(/\.git$/, '');
+    const data = await gitlabGetJsonWithFallback(
+      `${base}/api/v4/projects/${encodeURIComponent(projectPath)}/repository/branches?per_page=50`,
+      gitlabForm.value.token,
+    );
     branches.value = Array.isArray(data) ? data.map((b: any) => b.name) : [];
-    if (branches.value.length > 0 && !gitlabForm.value.default_branch) {
-      gitlabForm.value.default_branch = branches.value.find((b) => b === 'main' || b === 'master') ?? branches.value[0];
+    if (branches.value.length > 0) {
+      gitlabForm.value.default_branch =
+        branches.value.find((b) => b === 'main' || b === 'master') ?? branches.value[0];
     }
   } finally {
     branchLoading.value = false;
   }
 };
 
-// 仓库地址填写后自动加载分支（如果已有 token）
-watch(() => gitlabForm.value.repo_url, () => {
-  if (gitlabForm.value.token) loadBranches();
-});
-
 const confirmAddGitlab = () => {
-  if (!gitlabForm.value.repo_url) return;
+  if (!gitlabForm.value.repo_url || !gitlabForm.value.token) return;
   const repoName = gitlabForm.value.repo_url.split('/').pop()?.replace(/\.git$/, '') || gitlabForm.value.repo_url;
   config.value.sources.push({
     type: 'gitlab',
     name: repoName,
     repo_url: gitlabForm.value.repo_url,
     default_branch: gitlabForm.value.default_branch || 'main',
-    // token 存在内存中，提交时从 config 读取
     token: gitlabForm.value.token,
   });
-  // 只要有一个 gitlab token 就存到顶层（后端只需一个 token）
-  if (gitlabForm.value.token) {
-    config.value.gitlabToken = gitlabForm.value.token;
-  }
+  if (gitlabForm.value.token) config.value.gitlabToken = gitlabForm.value.token;
   showGitlabDialog.value = false;
 };
 
-// ── 移除来源 ──────────────────────────────────────────────
-const removeSource = (idx: number) => {
-  config.value.sources.splice(idx, 1);
-};
+const removeSource = (idx: number) => { config.value.sources.splice(idx, 1); };
 </script>
 
 <style scoped lang="scss">
@@ -238,6 +313,28 @@ const removeSource = (idx: number) => {
   &.required::before {
     content: '* ';
     color: var(--el-color-danger);
+  }
+}
+
+// 3列 grid，小屏降为2列
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+
+  @media (max-width: 800px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.account-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &__label {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
   }
 }
 
@@ -290,10 +387,7 @@ const removeSource = (idx: number) => {
 
   &:hover { border-color: var(--el-border-color); }
 
-  &__icon {
-    flex-shrink: 0;
-    margin-top: 2px;
-  }
+  &__icon { flex-shrink: 0; margin-top: 2px; }
 
   &__info {
     flex: 1;
@@ -320,11 +414,6 @@ const removeSource = (idx: number) => {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  &__remove {
-    flex-shrink: 0;
-    margin-top: 2px;
   }
 }
 

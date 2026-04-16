@@ -1,25 +1,66 @@
 <template>
   <div class="gl-auth-panel">
-    <!-- Client ID：下拉历史 + 手动输入 -->
-    <el-select
-      :model-value="clientId"
-      filterable
-      allow-create
-      default-first-option
-      placeholder="GitLab OAuth Application Client ID"
-      style="width: 100%; margin-bottom: 8px"
-      @update:model-value="onClientIdInput"
-    >
-      <el-option v-for="id in cachedClientIds" :key="id" :label="id" :value="id" />
-    </el-select>
+
+    <!-- URL 输入区（仅 gitlabUrl prop 为空时显示） -->
+    <template v-if="!props.gitlabUrl">
+      <!-- 有已发现的 base，但用户主动切换 -->
+      <div v-if="showUrlInput" class="gl-url-row">
+        <el-input
+          v-model="internalBase"
+          placeholder="GitLab 实例地址，例如 https://gitlab.com"
+          clearable
+          size="default"
+          style="flex: 1"
+          @blur="onBaseInputBlur"
+        >
+          <template #prefix><el-icon><Connection /></el-icon></template>
+        </el-input>
+        <el-button size="default" @click="cancelSwitchAccount" v-if="lastSavedBase">取消</el-button>
+      </div>
+
+      <!-- 已有发现的 base，显示为只读信息行 -->
+      <div v-else-if="internalBase" class="gl-base-info">
+        <el-icon size="14" style="color:var(--el-text-color-secondary)"><Connection /></el-icon>
+        <span class="gl-base-info__url" :title="internalBase">{{ internalBase }}</span>
+        <el-button link size="small" @click="switchAccount">切换账号</el-button>
+      </div>
+
+      <!-- 完全没有 base 时，提示输入 -->
+      <div v-else class="gl-url-row">
+        <el-input
+          v-model="internalBase"
+          placeholder="GitLab 实例地址，例如 https://gitlab.com"
+          clearable
+          style="flex: 1"
+          @blur="onBaseInputBlur"
+        >
+          <template #prefix><el-icon><Connection /></el-icon></template>
+        </el-input>
+      </div>
+    </template>
+
+    <!-- Client ID（已授权时折叠；未授权且有 base 时显示） -->
+    <template v-if="!isAuthorized && base">
+      <el-select
+        :model-value="clientId"
+        filterable
+        allow-create
+        default-first-option
+        placeholder="GitLab OAuth Application Client ID"
+        style="width: 100%; margin-bottom: 8px; margin-top: 8px"
+        @update:model-value="onClientIdInput"
+      >
+        <el-option v-for="id in cachedClientIds" :key="id" :label="id" :value="id" />
+      </el-select>
+    </template>
 
     <!-- 授权状态行 -->
-    <div class="gl-auth-row">
-      <el-tag v-if="isAuthorized" type="success" size="small" style="margin-right: 6px">
+    <div class="gl-auth-row" v-if="base">
+      <el-tag v-if="isAuthorized" type="success" size="small">
         <el-icon style="vertical-align: -1px"><Check /></el-icon>
         已授权
       </el-tag>
-      <el-tag v-else type="info" size="small" style="margin-right: 6px">未授权</el-tag>
+      <el-tag v-else type="info" size="small">未授权</el-tag>
 
       <el-button
         :type="isAuthorized ? 'default' : 'primary'"
@@ -30,61 +71,65 @@
 
       <el-button v-if="isAuthorized" size="small" plain @click="clearToken">清除授权</el-button>
     </div>
+
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import { Check } from '@element-plus/icons-vue';
+import { Check, Connection } from '@element-plus/icons-vue';
 import { loadRememberedForm, saveRememberedForm, clearRememberedForm } from '@/utils/persist';
 import { toFormUrlEncoded } from '@/utils/form';
 import request from '@/api/request';
 import type {
   OAuthTokenRequestParams,
   OAuthTokenResponse,
-  OAuthRefreshTokenRequestParams,
   OAuthStoredToken,
 } from '@/types/oauth';
 import type { DeepLinkPayload } from '@/types/deeplink';
 
-// ── 公共存储 key，与 projectV2 完全共享 ──────────────────
 const TOKEN_KEY_PREFIX = 'projectV2.gitlabToken';
 const CLIENT_IDS_KEY_PREFIX = 'projectV2.clientIds';
+/** 记录上次成功授权的 GitLab 实例地址，跨组件实例复用 */
+const LAST_BASE_KEY = 'projectV2.gitlabToken.lastBase';
 
 const props = withDefaults(
   defineProps<{
-    /** GitLab 实例根地址，如 https://gitlab.com */
-    gitlabUrl: string;
-    /** 父组件当前是否可见；仅可见时才处理 deep link，防止多实例冲突 */
+    /** GitLab 实例根地址。可不传，组件会自动发现上次使用的地址 */
+    gitlabUrl?: string;
     visible?: boolean;
-    /** v-model：当前有效 access token */
     modelValue?: string;
-    /** v-model:clientId：外部双向绑定 clientId */
     clientId?: string;
   }>(),
-  { visible: true, modelValue: '', clientId: '' }
+  { gitlabUrl: '', visible: true, modelValue: '', clientId: '' }
 );
 
 const emit = defineEmits<{
   (e: 'update:modelValue', token: string): void;
   (e: 'update:clientId', id: string): void;
-  /** 新 token 取得（浏览器回调 / refresh），父组件可借此触发后续操作 */
   (e: 'authorized', token: string): void;
 }>();
 
 const loading = ref(false);
 const cachedClientIds = ref<string[]>([]);
 
-// ── 内部 token（从 modelValue 同步，但也可独立持有） ──────
+// 内部维护的 base URL（当 gitlabUrl prop 为空时使用）
+const internalBase = ref('');
+// 是否显示 URL 输入框（切换账号时用）
+const showUrlInput = ref(false);
+// 上次保存过的 base（用于"取消切换"恢复）
+const lastSavedBase = ref('');
+
+// 最终生效的 base：优先使用 prop，其次 internalBase
+const base = computed(() => {
+  const external = (props.gitlabUrl ?? '').trim().replace(/\/+$/, '');
+  return external || internalBase.value.trim().replace(/\/+$/, '');
+});
+
 const internalToken = ref(props.modelValue ?? '');
-
 watch(() => props.modelValue, v => { internalToken.value = v ?? ''; });
-
 const isAuthorized = computed(() => !!internalToken.value);
-
-// ── 辅助：规范化 base URL ────────────────────────────────
-const base = computed(() => props.gitlabUrl.trim().replace(/\/+$/, ''));
 
 // ── Client ID 历史 ────────────────────────────────────────
 const loadClientIds = (): string[] => {
@@ -108,15 +153,10 @@ const saveClientId = (clientId: string) => {
 const refreshClientIds = () => {
   const ids = loadClientIds();
   cachedClientIds.value = ids;
-  // 若外部没有填 clientId，自动预填最近使用
-  if (ids.length > 0 && !props.clientId) {
-    emit('update:clientId', ids[0]);
-  }
+  if (ids.length > 0 && !props.clientId) emit('update:clientId', ids[0]);
 };
 
-const onClientIdInput = (val: string) => {
-  emit('update:clientId', val);
-};
+const onClientIdInput = (val: string) => emit('update:clientId', val);
 
 // ── Token 缓存读写 ────────────────────────────────────────
 const tokenKey = () => `${TOKEN_KEY_PREFIX}.${base.value}`;
@@ -137,6 +177,9 @@ const storeToken = (clientId: string, data: OAuthTokenResponse) => {
   saveRememberedForm<OAuthStoredToken & Record<string, unknown>>(tokenKey(), true, stored as any);
   saveClientId(clientId);
   cachedClientIds.value = loadClientIds();
+  // 记录本次授权成功的 base，供下次自动发现
+  localStorage.setItem(LAST_BASE_KEY, base.value);
+  lastSavedBase.value = base.value;
 };
 
 const loadCachedToken = (): OAuthStoredToken | null => {
@@ -147,22 +190,31 @@ const loadCachedToken = (): OAuthStoredToken | null => {
   return token as OAuthStoredToken;
 };
 
-// ── 自动加载（base 变化时或组件挂载时） ──────────────────
+// ── 自动发现上次使用的 base ───────────────────────────────
+const discoverLastBase = () => {
+  if (props.gitlabUrl) return; // 外部已传 URL，不需要自动发现
+  const lastBase = localStorage.getItem(LAST_BASE_KEY);
+  if (lastBase) {
+    internalBase.value = lastBase;
+    lastSavedBase.value = lastBase;
+  } else {
+    // 没有历史记录，直接显示输入框
+    showUrlInput.value = true;
+  }
+};
+
+// ── 自动加载 token ────────────────────────────────────────
 const tryAutoLoad = () => {
   if (!base.value) return;
   refreshClientIds();
   const token = loadCachedToken();
   if (!token) return;
 
-  // 已过期但有 refresh_token，延迟 refresh（不阻塞挂载）
   if (Date.now() >= (token.expires_at ?? 0) - 5000) {
-    if (token.refresh_token && props.clientId) {
-      doRefresh(token.refresh_token, props.clientId);
-    }
+    if (token.refresh_token && props.clientId) doRefresh(token.refresh_token, props.clientId);
     return;
   }
 
-  // 未过期，直接恢复
   if (token.client_id) emit('update:clientId', token.client_id);
   setToken(token.access_token);
 };
@@ -170,6 +222,24 @@ const tryAutoLoad = () => {
 const setToken = (token: string) => {
   internalToken.value = token;
   emit('update:modelValue', token);
+};
+
+// ── 切换账号 UI ──────────────────────────────────────────
+const switchAccount = () => {
+  showUrlInput.value = true;
+};
+
+const cancelSwitchAccount = () => {
+  showUrlInput.value = false;
+  internalBase.value = lastSavedBase.value;
+};
+
+const onBaseInputBlur = () => {
+  // 输入 base 后自动尝试加载历史 token
+  if (internalBase.value) {
+    showUrlInput.value = false;
+    tryAutoLoad();
+  }
 };
 
 // ── OAuth 流程 ────────────────────────────────────────────
@@ -213,21 +283,19 @@ const doRefresh = (refreshToken: string, clientId: string) => {
 };
 
 const authorize = () => {
-  if (!base.value) { ElMessage.warning('请先填写 GitLab 地址'); return; }
+  if (!base.value) { ElMessage.warning('请先填写 GitLab 实例地址'); return; }
   const clientId = (props.clientId || '').trim();
   if (!clientId) { ElMessage.warning('请填写 Client ID'); return; }
 
   const cached = loadCachedToken();
   const matchCached = cached?.client_id === clientId ? cached : null;
 
-  // 未过期直接复用
   if (matchCached && Date.now() < (matchCached.expires_at ?? 0) - 5000) {
     setToken(matchCached.access_token);
     emit('authorized', matchCached.access_token);
     return;
   }
 
-  // 尝试 refresh
   if (matchCached?.refresh_token) {
     doRefresh(matchCached.refresh_token, clientId);
     return;
@@ -247,8 +315,7 @@ const handleDeepLink = (payload: DeepLinkPayload) => {
   if (!props.visible) return;
   if (payload.path !== 'oauth/gitlab') return;
   const code = payload.query?.code;
-  if (!code) return;
-  if (!base.value) return;
+  if (!code || !base.value) return;
   const clientId = (props.clientId || '').trim();
   if (!clientId) return;
 
@@ -289,6 +356,7 @@ onMounted(() => {
     handleDeepLink(window.__DEEPLINK_LAST__);
     window.__DEEPLINK_LAST__ = undefined;
   }
+  discoverLastBase();
   tryAutoLoad();
 });
 
@@ -296,17 +364,44 @@ onUnmounted(() => {
   window.removeEventListener('fastops:deeplink', onDeepLinkEvent);
 });
 
-// base 变化时重新加载（如切换了 gitlabUrl）
 watch(base, (v, old) => { if (v && v !== old) tryAutoLoad(); });
 
-// ── 暴露工具方法供父组件使用 ─────────────────────────────
-defineExpose({ tryAutoLoad, clearToken });
+defineExpose({ tryAutoLoad, clearToken, currentBase: base });
 </script>
 
 <style scoped lang="scss">
 .gl-auth-panel {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
+
+.gl-url-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gl-base-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: var(--el-fill-color-extra-light);
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 6px;
+  font-size: 12px;
+
+  &__url {
+    flex: 1;
+    color: var(--el-text-color-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .gl-auth-row {
   display: flex;
   align-items: center;

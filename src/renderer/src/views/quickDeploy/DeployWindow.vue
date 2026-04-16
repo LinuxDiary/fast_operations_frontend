@@ -39,32 +39,38 @@
     <div class="form-col">
       <div class="form-col__body">
         <StepProject v-if="currentStep === 0" v-model="deployConfig" />
-        <StepHost v-else-if="currentStep === 1" v-model="deployConfig" />
+        <StepHost
+          v-else-if="currentStep === 1"
+          v-model="deployConfig"
+          :services="createdServices"
+          :services-loading="creatingProject"
+        />
         <StepDomain v-else-if="currentStep === 2" v-model="deployConfig" />
         <StepCert v-else-if="currentStep === 3" v-model="deployConfig" />
       </div>
 
       <!-- 步骤操作按钮 -->
       <div class="form-col__actions">
-        <el-button v-if="currentStep > 0" @click="prevStep">
+        <!-- 已创建项目后，第二步起不再允许返回第一步 -->
+        <el-button v-if="currentStep > 0 && !(currentStep === 1 && createdProjectId)" @click="prevStep">
           <el-icon><ArrowLeft /></el-icon>上一步
         </el-button>
+        <span v-else-if="currentStep === 1 && createdProjectId" class="locked-hint">
+          <el-icon style="vertical-align:-2px"><Lock /></el-icon>项目已创建
+        </span>
         <span class="step-indicator">{{ currentStep + 1 }} / {{ steps.length }}</span>
-        <!-- 最后一步时显示创建并部署，否则显示下一步 -->
         <template v-if="currentStep < steps.length - 1">
-          <el-button type="primary" @click="nextStep">
+          <!-- 第一步的"下一步"触发创建项目接口 -->
+          <el-button type="primary" :loading="creatingProject" @click="nextStep">
             下一步<el-icon style="margin-left:4px"><ArrowRight /></el-icon>
           </el-button>
         </template>
         <template v-else>
           <el-button
             type="primary"
-            :disabled="!canDeploy"
             :loading="deploying"
-            @click="handleDeploy"
-          >
-            {{ createdProjectId ? '已创建' : '创建并部署' }}
-          </el-button>
+            @click="handleFinish"
+          >完成配置</el-button>
         </template>
       </div>
     </div>
@@ -140,7 +146,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onUnmounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import { ArrowLeft, ArrowRight, CircleCheckFilled } from '@element-plus/icons-vue';
+import { ArrowLeft, ArrowRight, CircleCheckFilled, Lock } from '@element-plus/icons-vue';
 import StepProject from './steps/StepProject.vue';
 import StepHost from './steps/StepHost.vue';
 import StepDomain from './steps/StepDomain.vue';
@@ -201,17 +207,30 @@ const stepDesc = (step: number): string => ({
   3: deployConfig.skipCert ? '跳过' : (deployConfig.sslMode || ''),
 } as Record<number, string>)[step] ?? '';
 
-// 点击步骤标题可跳转（只允许往前跳）
+// 点击步骤标题可跳转（只允许往前跳，且创建项目后不能回到第一步）
 const tryJumpStep = (i: number) => {
-  if (i < currentStep.value) currentStep.value = i;
+  if (i >= currentStep.value) return;
+  if (i === 0 && createdProjectId.value) return; // 已创建项目，不允许回第一步
+  currentStep.value = i;
 };
 
-const nextStep = () => {
+const nextStep = async () => {
   if (!validateStep(currentStep.value)) return;
+  // 离开第一步时调创建项目接口（仅首次，已创建则跳过）
+  if (currentStep.value === 0 && !createdProjectId.value) {
+    try {
+      await createProject();
+    } catch {
+      return; // 接口失败时不进入下一步
+    }
+  }
   if (currentStep.value < steps.length - 1) currentStep.value++;
 };
 const prevStep = () => {
-  if (currentStep.value > 0) currentStep.value--;
+  if (currentStep.value <= 0) return;
+  // 已创建项目后，不允许回到第一步（避免重复创建）
+  if (currentStep.value === 1 && createdProjectId.value) return;
+  currentStep.value--;
 };
 
 const validateStep = (step: number): boolean => {
@@ -235,16 +254,25 @@ const deployConfig = reactive<{
   projectName: string;
   sources: Array<{ type: 'resource' | 'gitlab'; name: string; path?: string; repo_url?: string; default_branch?: string; token?: string }>;
   gitlabToken: string;
+  // step1 额外字段：云账号与区域
+  awsAccountId: string | number;
+  cfAccountId: string | number;
+  awsRegion: string;
+  // step2：服务选择（前后端各自多选）
+  selectedBackendServiceIds: number[];
+  selectedFrontendServiceIds: number[];
+  // step2：后端服务配置
   hostMode: 'existing' | 'template' | 'new';
   selectedHost: any;
   selectedTemplate: any;
   newHostForm: Record<string, any>;
+  // step3
   skipDomain: boolean;
   domainName: string;
-  cfAccountId: string;
   dnsType: string;
   dnsValue: string;
   dnsProxied: boolean;
+  // step4
   skipCert: boolean;
   sslMode: string;
   httpsEnabled: boolean;
@@ -253,13 +281,17 @@ const deployConfig = reactive<{
   projectName: '',
   sources: [],
   gitlabToken: '',
+  awsAccountId: '',
+  cfAccountId: '',
+  awsRegion: '',
+  selectedBackendServiceIds: [],
+  selectedFrontendServiceIds: [],
   hostMode: 'existing',
   selectedHost: null,
   selectedTemplate: null,
   newHostForm: {},
   skipDomain: false,
   domainName: '',
-  cfAccountId: '',
   dnsType: 'A',
   dnsValue: '',
   dnsProxied: false,
@@ -269,17 +301,13 @@ const deployConfig = reactive<{
   applyCert: false,
 });
 
-// ── 创建并部署 ────────────────────────────────────────────
-const deploying = ref(false);
+// ── 项目创建状态（第一步→第二步时触发） ──────────────────
+const creatingProject = ref(false);
 const createdProjectId = ref<number | null>(null);
+/** 后端返回的服务列表，传给第二步使用 */
+const createdServices = ref<any[]>([]);
 
-const canDeploy = computed(() =>
-  !!deployConfig.projectName.trim() && deployConfig.sources.length > 0,
-);
-
-const handleDeploy = async () => {
-  if (!validateStep(0)) return;
-
+const createProject = async () => {
   const resourcePaths = deployConfig.sources
     .filter((s) => s.type === 'resource')
     .map((s) => s.path ?? '');
@@ -296,16 +324,25 @@ const handleDeploy = async () => {
   if (gitlabRepos.length > 0) payload.gitlab = { gitlab_token: token, gitlab_repos: gitlabRepos };
   if (resourcePaths.length > 0) payload.resources = resourcePaths;
 
-  deploying.value = true;
+  creatingProject.value = true;
   try {
     const res = await releaseApi.createProject(payload);
     createdProjectId.value = res?.id ?? null;
-    ElMessage.success(`项目「${deployConfig.projectName}」创建成功，正在扫描服务…`);
+    createdServices.value = Array.isArray(res?.services) ? res.services : [];
+    ElMessage.success(`项目创建成功，已扫描到 ${createdServices.value.length} 个服务`);
   } catch (err: any) {
     ElMessage.error(err?.message ?? '创建项目失败');
+    throw err;
   } finally {
-    deploying.value = false;
+    creatingProject.value = false;
   }
+};
+
+// ── 完成配置 ──────────────────────────────────────────────
+const deploying = ref(false);
+
+const handleFinish = async () => {
+  ElMessage.success('配置已保存，等待后端发布接口对接');
 };
 </script>
 
@@ -436,6 +473,14 @@ $top-bar: 78px;
 .step-indicator {
   font-size: 13px;
   color: var(--el-text-color-secondary);
+}
+
+.locked-hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--el-text-color-placeholder);
 }
 
 // ── 第4栏：配置摘要 ────────────────────────────────────────
