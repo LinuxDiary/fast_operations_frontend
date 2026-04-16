@@ -257,7 +257,8 @@ const onRepoSelectFocus = () => {
 };
 
 const searchRepos = async (query: string, baseOverride?: string) => {
-  const base = baseOverride || gitlabBase.value;
+  // gitlabBase 在仓库未选中时为空，fallback 到上次授权缓存的实例地址
+  const base = baseOverride || gitlabBase.value || localStorage.getItem('projectV2.gitlabToken.lastBase') || '';
   const { token } = gitlabForm.value;
   if (!base || !token) return;
   repoLoading.value = true;
