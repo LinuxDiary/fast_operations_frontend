@@ -74,7 +74,25 @@
     </div>
 
     <div class="masonry_img_list">
-      <div class="resource_list_box" @dragover.prevent>
+      <!-- 空态提示：未加载时不显示，避免闪烁 -->
+      <div v-if="!loading && imgList.datalist.length === 0" class="resource-empty">
+        <el-empty
+          :image-size="80"
+          :description="query.rs_name ? `未找到名称包含「${query.rs_name}」的文件` : '当前目录为空'"
+        >
+          <template #extra>
+            <div class="resource-empty__actions">
+              <el-button type="primary" @click="handleKey">
+                <el-icon style="margin-right:4px"><Upload /></el-icon>上传文件
+              </el-button>
+              <el-button @click="createDir">新建文件夹</el-button>
+              <el-button v-if="query.rs_name" @click="query.rs_name = ''; getMaterialList(true)">清除搜索</el-button>
+            </div>
+          </template>
+        </el-empty>
+      </div>
+
+      <div v-else class="resource_list_box" @dragover.prevent>
         <div class="resource_list_box_item" v-for="item in imgList?.datalist" :key="item.rs_id">
           <el-card
             class="resource_card"
@@ -330,6 +348,7 @@
   </div>
 
   <!-- 上传文件 -->
+
   <!-- <importCodeDialog ref="importCodeDialogRef" @submit="importCodeSubmit" /> -->
   <!-- 流式上传文件 -->
   <StreamUploadDialog
@@ -501,7 +520,7 @@ import { formatDate } from '@/utils/date';
 import { ref, reactive, onMounted, computed, watch, nextTick, useTemplateRef } from 'vue';
 import ProjectPickerModal from './comps/ProjectPickerModal.vue';
 import Masonry from 'masonry-layout';
-import { Select } from '@element-plus/icons-vue';
+import { Select, Upload } from '@element-plus/icons-vue';
 import { ElMessageBox, ElMessage, ElTooltip } from 'element-plus';
 import fileImg_1 from '@/assets/img/fileImg_1.png';
 import fileImg_2 from '@/assets/img/fileImg_2.png';
@@ -1755,6 +1774,22 @@ const handleSyncFromPicker = (): void => {
       margin-bottom: 8px;
       word-break: break-all;
     }
+  }
+}
+
+.resource-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(100% - 40px);
+  min-height: 320px;
+
+  &__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 8px;
   }
 }
 
