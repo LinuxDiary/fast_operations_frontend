@@ -72,8 +72,12 @@
           <el-icon style="vertical-align:-2px"><Lock /></el-icon>项目已创建
         </span>
         <span class="step-indicator">{{ currentStep + 1 }} / {{ steps.length }}</span>
-        <template v-if="currentStep < steps.length - 1">
-          <el-button type="primary" :loading="creatingProject && !isViewMode" @click="nextStep">
+        <!-- 查看模式：始终显示"立即发布"；新建模式：最后一步才显示 -->
+        <el-button v-if="isViewMode" type="primary" :loading="deploying" @click="handleFinish">
+          立即发布
+        </el-button>
+        <template v-else-if="currentStep < steps.length - 1">
+          <el-button type="primary" :loading="creatingProject" @click="nextStep">
             下一步<el-icon style="margin-left:4px"><ArrowRight /></el-icon>
           </el-button>
         </template>
@@ -351,6 +355,9 @@ const createProject = async () => {
   const payload: any = { name: deployConfig.projectName.trim() };
   if (gitlabRepos.length > 0) payload.gitlab = { gitlab_token: token, gitlab_repos: gitlabRepos };
   if (resourcePaths.length > 0) payload.resources = resourcePaths;
+  if (deployConfig.awsAccountId) payload.aws_account_id = Number(deployConfig.awsAccountId);
+  if (deployConfig.awsRegion) payload.region = deployConfig.awsRegion;
+  if (deployConfig.cfAccountId) payload.cloudflare_account_id = Number(deployConfig.cfAccountId);
 
   creatingProject.value = true;
   try {

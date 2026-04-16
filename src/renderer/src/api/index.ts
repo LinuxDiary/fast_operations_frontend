@@ -1187,6 +1187,10 @@ export const releaseApi = {
   updateProject: (id: number, data: { name?: string; status?: string }): Promise<any> =>
     request.patch(`/release/projects/${id}`, data),
 
+  /** 批量删除项目 */
+  deleteProjects: (ids: number[]): Promise<any> =>
+    request.delete('/release/projects', { data: { ids } }),
+
   /** 绑定 GitLab 仓库并自动扫描生成服务 */
   bindRepo: (id: number, data: {
     repo_url: string;
