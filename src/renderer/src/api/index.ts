@@ -1166,7 +1166,10 @@ export const resourceSpaces = {
 
 // ── 一键发布平台（release module） ────────────────────────────────────────────
 export const releaseApi = {
-  /** 创建发布项目（支持同时传多个 GitLab 仓库 + 多个资源路径） */
+
+  // ── 项目 CRUD ──────────────────────────────────────────────────────────────
+
+  /** POST /release/projects — 创建项目，同时支持 GitLab 仓库和资源路径 */
   createProject: (data: {
     name: string;
     gitlab?: {
@@ -1174,87 +1177,87 @@ export const releaseApi = {
       gitlab_repos: Array<{ repo_url: string; default_branch?: string }>;
     };
     resources?: string[];
+    aws_account_id?: number;
+    region?: string;
+    cloudflare_account_id?: number;
   }): Promise<any> => request.post('/release/projects', data),
 
-  /** 项目列表（分页） */
+  /** GET /release/projects — 项目列表（分页） */
   listProjects: (params: { page?: number; size?: number }): Promise<any> =>
     request.get('/release/projects', { params }),
 
-  /** 项目详情（含 services、resources、latest_releases） */
+  /** GET /release/projects/:id — 项目详情（含 services、resources、latest_releases） */
   getProject: (id: number): Promise<any> => request.get(`/release/projects/${id}`),
 
-  /** 更新项目基本信息 */
-  updateProject: (id: number, data: { name?: string; status?: string }): Promise<any> =>
-    request.patch(`/release/projects/${id}`, data),
+  /** PATCH /release/projects/:id — 更新项目基本信息 */
+  updateProject: (id: number, data: {
+    name?: string;
+    status?: string;
+    aws_account_id?: number;
+    region?: string;
+    cloudflare_account_id?: number;
+  }): Promise<any> => request.patch(`/release/projects/${id}`, data),
 
-  /** 批量删除项目 */
+  /** DELETE /release/projects — 批量删除项目（单个时传单元素数组） */
   deleteProjects: (ids: number[]): Promise<any> =>
     request.delete('/release/projects', { data: { ids } }),
 
-  /** 绑定 GitLab 仓库并自动扫描生成服务 */
-  bindRepo: (id: number, data: {
-    repo_url: string;
-    default_branch?: string;
-    repo_type?: 'frontend' | 'backend';
-    gitlab_token?: string;
-  }): Promise<any> => request.post(`/release/projects/${id}/repos`, data),
+  // ── 服务管理 ───────────────────────────────────────────────────────────────
 
-  /** 手动新增服务 */
+  /** POST /release/projects/:id/services — 新增服务 */
   createService: (id: number, data: {
-    service_name?: string;
-    service_type?: 'frontend' | 'backend';
-    config_json?: Record<string, any>;
+    service_name: string;
+    gitlab?: {
+      gitlab_token?: string;
+      gitlab_repos?: Array<{ repo_url: string; default_branch?: string }>;
+    };
+    resource_url?: string;
   }): Promise<any> => request.post(`/release/projects/${id}/services`, data),
 
-  /** 从资源管理导入服务 */
-  importServicesFromResources: (id: number, data: { env?: string }): Promise<any> =>
-    request.post(`/release/projects/${id}/services/import-from-resources`, data),
-
-  /** 更新服务 */
-  updateService: (id: number, serviceId: number, data: {
-    service_name?: string;
-    service_type?: 'frontend' | 'backend';
-    status?: string;
-    config_json?: Record<string, any>;
-    sort_order?: number;
+  /** PATCH /release/projects/:id/services/:serviceId — 更新服务资源路径 */
+  updateService: (id: number, serviceId: string, data: {
+    resource_url: string;
   }): Promise<any> => request.patch(`/release/projects/${id}/services/${serviceId}`, data),
 
-  /** 批量更新服务顺序 */
-  batchUpdateServiceOrder: (id: number, services: Array<{ service_id: number; sort_order: number }>): Promise<any> =>
+  /** DELETE /release/projects/:id/services — 批量删除服务 */
+  deleteServices: (id: number, serviceIds: string[]): Promise<any> =>
+    request.delete(`/release/projects/${id}/services`, { data: { ids: serviceIds } }),
+
+  /** POST /release/projects/:id/services/batch-update-order — 批量更新服务排序 */
+  batchUpdateServiceOrder: (id: number, services: Array<{ service_id: string; sort_order: number }>): Promise<any> =>
     request.post(`/release/projects/${id}/services/batch-update-order`, { services }),
 
-  /** 配置后端服务部署（绑定云主机 + 域名 + SSL） */
-  configureBackend: (id: number, serviceId: number, data: {
-    host_id?: number;
-    domain?: string;
-    ssl_config?: { auto_cert?: boolean; cert_id?: string };
-  }): Promise<any> => request.post(`/release/projects/${id}/services/${serviceId}/configure-backend`, data),
+  // ── 服务资源 ───────────────────────────────────────────────────────────────
 
-  /** 配置前端服务部署（Amplify + Cloudflare Worker） */
-  configureFrontend: (id: number, serviceId: number, data: {
-    amplify_app_id?: string;
-    domain?: string;
-    cloudflare_worker_config?: {
-      worker_name?: string;
-      route_pattern?: string;
-      backend_proxy?: boolean;
-    };
-  }): Promise<any> => request.post(`/release/projects/${id}/services/${serviceId}/configure-frontend`, data),
+  /** POST /release/projects/:id/services/:serviceId/resources — 为服务添加资源 */
+  addResource: (id: number, serviceId: string, data: {
+    resource_type: string;
+    name: string;
+    remote_id?: string;
+    status?: string;
+    config_json?: Record<string, any>;
+  }): Promise<any> => request.post(`/release/projects/${id}/services/${serviceId}/resources`, data),
+
+  /** DELETE /release/projects/:id/services/:serviceId/resources — 批量删除服务资源 */
+  deleteResources: (id: number, serviceId: string, ids: string[]): Promise<any> =>
+    request.delete(`/release/projects/${id}/services/${serviceId}/resources`, { data: { ids } }),
+
+  // ── 发布 ───────────────────────────────────────────────────────────────────
 
   /**
-   * 发布服务
+   * POST /release/projects/:id/services/:serviceId/release — 发布服务
    * serviceId 支持：单个 service-1、逗号分隔 service-1,service-2、全部 all
    */
   releaseService: (id: number, serviceId: string): Promise<any> =>
     request.post(`/release/projects/${id}/services/${serviceId}/release`),
 
-  /** 发布运行详情 */
+  /** GET /release/releases/:runId — 发布运行详情 */
   getRelease: (runId: number): Promise<any> => request.get(`/release/releases/${runId}`),
 
-  /** 发布步骤详情 */
+  /** GET /release/releases/:runId/steps — 发布步骤列表 */
   getReleaseSteps: (runId: number): Promise<any> => request.get(`/release/releases/${runId}/steps`),
 
-  /** 重试发布 */
+  /** POST /release/releases/:runId/retry — 重试发布 */
   retryRelease: (runId: number): Promise<any> => request.post(`/release/releases/${runId}/retry`),
 };
 

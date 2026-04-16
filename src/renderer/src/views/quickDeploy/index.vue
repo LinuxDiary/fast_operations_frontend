@@ -130,9 +130,13 @@ const handleView = (row: any) => {
 
 const handleDelete = async (row: any) => {
   await ElMessageBox.confirm(`确定删除项目「${row.name}」吗？`, '删除确认', { type: 'warning' });
-  // TODO: 后端补充删除接口后对接
-  ElMessage.success('已删除');
-  loadList();
+  try {
+    await releaseApi.deleteProjects([row.id]);
+    ElMessage.success('已删除');
+    loadList();
+  } catch (err: any) {
+    ElMessage.error(err?.message ?? '删除失败');
+  }
 };
 
 onMounted(loadList);

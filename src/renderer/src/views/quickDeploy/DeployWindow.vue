@@ -56,6 +56,7 @@
           v-model="deployConfig"
           :services="createdServices"
           :services-loading="loadingDetail || creatingProject"
+          :project-id="createdProjectId"
         />
         <StepDomain v-else-if="currentStep === 2" v-model="deployConfig" :readonly="isViewMode" />
         <StepCert v-else-if="currentStep === 3" v-model="deployConfig" :readonly="isViewMode" />
