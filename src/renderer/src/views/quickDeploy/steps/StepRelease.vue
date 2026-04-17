@@ -105,13 +105,10 @@ const stopPoll = () => {
 const fetchDetail = async () => {
   if (!props.runId) return;
   try {
-    const [detail, steps] = await Promise.all([
-      releaseApi.getRelease(props.runId),
-      releaseApi.getReleaseSteps(props.runId),
-    ]);
+    // 后端 getRelease 已返回 { ...run, steps }，无需再调 getReleaseSteps
+    const detail = await releaseApi.getRelease(props.runId);
     runDetail.value = detail;
-    runSteps.value = Array.isArray(steps) ? steps : [];
-    // 仍在执行中则继续轮询
+    runSteps.value = Array.isArray(detail?.steps) ? detail.steps : [];
     if (detail?.status === 'pending' || detail?.status === 'running') {
       pollTimer = setTimeout(fetchDetail, 3000);
     }
