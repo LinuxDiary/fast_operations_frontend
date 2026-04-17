@@ -823,8 +823,7 @@ const fetchImageInfo = async (imageId: string, isRetry = false) => {
 };
 const fetchDecsImageInfo = async (imageDesc: string) => {
   try {
-    // 构建查询参数，根据ImageId查找镜像
-    const response = await ec2instance.imageDetail({ image_des: imageDesc });
+    const response = await ec2instance.imageDetail({ image_des: imageDesc, region: props.region || undefined });
 
     if (response) {
       selectedImage.value = response.image;

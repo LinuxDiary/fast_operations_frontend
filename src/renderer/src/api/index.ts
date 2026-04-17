@@ -789,7 +789,7 @@ export const ec2instance = {
   instanceTypeDetail: (data: string): Promise<any> => {
     return request.post(`/ec2instance/instance/type/details/${data}`);
   },
-  imageDetail: (data: { image_des: string }): Promise<any> => {
+  imageDetail: (data: { image_des: string; region?: string }): Promise<any> => {
     return request.post(`/ec2instance/image/details/desc`, data);
   },
   imageDetailById: (imgId: string, region?: string): Promise<any> => {

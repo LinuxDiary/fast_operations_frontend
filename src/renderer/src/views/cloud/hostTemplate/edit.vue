@@ -5,7 +5,6 @@ import { ec2instance, hostTemplate } from '@/api';
 import { deepClone } from '@/utils';
 import SystemSelector from '@/views/cloud/host/components/SystemSelector.vue';
 import InstanceTypeSelector from '@/views/cloud/host/components/InstanceTypeSelector.vue';
-import { nextTick } from 'vue';
 import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
 import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import SecurityGroupSelector from '@/views/cloud/host/components/SecurityGroupSelector.vue';
@@ -21,25 +20,26 @@ const title = ref('修改');
 const systemSelectorRef = useTemplateRef('systemSelectorRef');
 const instanceTypeRef = useTemplateRef('instanceTypeRef');
 const isEdit = ref(false);
-// 开启弹框方法
-const open = async (row: any) => {
-  drawer.value = true;
+// 暂存待加载的行数据，等 drawer @opened 后再执行异步 fetch
+const pendingRow = ref<any>(null);
+
+const open = (row: any) => {
+  pendingRow.value = row ?? null;
   serverData.value = row
     ? { ...deepClone(row), ...{ id: row.id, secret_filename: row.secret_path } }
-    : { max_count: 1, boot_task_id: '', security_group_ids: [], subnet_id: '', image_des: '' };
-  isEdit.value = row ? true : false;
+    : { max_count: 1, boot_task_id: '', security_group_ids: [], subnet_id: '', image_des: '', image_id: '' };
+  isEdit.value = !!row;
   title.value = row ? '修改' : '创建';
-  await nextTick();
-  if (!row) {
-    selectedImageArchitecture.value = '';
-    instanceTypeRef.value?.clearValue();
-  }
-  if (row?.account_id) {
-    getRegionList();
-  }
-  if (row.image_des) {
-    await systemSelectorRef.value?.fetchDecsImageInfo(row.image_des);
-  } else if (row.image_id) {
+  if (!row) selectedImageArchitecture.value = '';
+  if (row?.account_id) getRegionList();
+  drawer.value = true;
+};
+
+// el-drawer 完全打开（过渡动画结束）后，ref 才一定可用
+const handleDrawerOpened = async () => {
+  const row = pendingRow.value;
+  if (!row) return;
+  if (row.image_id) {
     await systemSelectorRef.value?.fetchImageInfo(row.image_id);
   }
   if (row.instance_type) {
@@ -64,7 +64,6 @@ const selectedImageArchitecture = ref<string>('');
 const validateFormData = () => {
   const requiredFields = [
     { key: 'name', label: '名称' },
-    { key: 'image_id', label: '系统镜像' },
     { key: 'instance_type', label: '实例类型' },
     { key: 'region', label: '地区' },
     { key: 'account_id', label: '账户' },
@@ -77,6 +76,11 @@ const validateFormData = () => {
       ElMessage.warning(`请选择${field.label}`);
       return false;
     }
+  }
+  // 快速启动传 image_id，全部镜像传 image_des，至少有一个
+  if (!serverData.value.image_id && !serverData.value.image_des) {
+    ElMessage.warning('请选择系统镜像');
+    return false;
   }
   if (serverData.value.region) {
     const sg = serverData.value.security_group_ids;
@@ -97,17 +101,22 @@ const validateFormData = () => {
 };
 /**
  * 处理系统选择变化
- * @param imageInfo 选中的镜像信息
+ * 快速启动：只存 image_id，清空 image_des
+ * 全部镜像：只存 image_des（由 v-model 写入），清空 image_id
  */
 const handleSystemChange = (imageInfo: any) => {
-  if (imageInfo && imageInfo.ImageId) {
-    // 将 ImageId 写入 serverData，供校验和提交使用
+  if (imageInfo?._source === 'quickstart') {
     serverData.value.image_id = imageInfo.ImageId;
-    selectedImageArchitecture.value = imageInfo.Architecture || '';
-    // 架构变化时清空实例类型，避免不兼容
-    serverData.value.instance_type = null;
+    serverData.value.image_des = '';
   } else {
     serverData.value.image_id = '';
+  }
+
+  if (imageInfo?.Architecture) {
+    selectedImageArchitecture.value = imageInfo.Architecture;
+    serverData.value.instance_type = null;
+    instanceTypeRef.value?.clearValue();
+  } else {
     selectedImageArchitecture.value = '';
   }
 };
@@ -202,7 +211,7 @@ defineExpose({
 
 <template>
   <div>
-    <el-drawer v-model="drawer" :title="title + '主机模板'" size="900px" class="cloud-host-edit-drawer">
+    <el-drawer v-model="drawer" :title="title + '主机模板'" size="900px" class="cloud-host-edit-drawer" @opened="handleDrawerOpened">
       <div class="form-warp">
         <span class="form-title required">名称</span>
         <el-form-item label="名称：">
@@ -241,8 +250,7 @@ defineExpose({
         <el-form-item label="系统：">
           <SystemSelector
             ref="systemSelectorRef"
-            v-model="serverData.image_id"
-            :aws_account_id="serverData.aws_account_id"
+            v-model="serverData.image_des"
             @system-change="handleSystemChange"
             :disabled="!serverData.region"
             :region="serverData.region"
