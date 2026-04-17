@@ -1,23 +1,48 @@
 <template>
   <div class="deploy-window">
 
-    <!-- 第1栏：可折叠备选栏 -->
+    <!-- 第1栏：快捷访问（可折叠） -->
     <div class="sidebar" :class="{ 'is-collapsed': !sidebarVisible }" :style="sidebarVisible ? { width: sidebarWidth + 'px' } : {}">
       <template v-if="sidebarVisible">
         <div class="sidebar__header">
-          <span class="sidebar__title">备选配置</span>
+          <span class="sidebar__title">快捷访问</span>
           <el-button link size="small" @click="toggleSidebar">
             <el-icon><ArrowLeft /></el-icon>
           </el-button>
         </div>
         <div class="sidebar__body">
-          <el-empty description="暂无预设，敬请期待" :image-size="60" />
+          <div class="shortcut-grid">
+            <div
+              v-for="s in SHORTCUTS"
+              :key="s.key"
+              class="shortcut-card"
+              :class="{ 'is-active': activeShortcut === s.key }"
+              @click="toggleShortcut(s.key)"
+            >
+              <el-icon class="shortcut-card__icon"><component :is="s.icon" /></el-icon>
+              <span class="shortcut-card__title">{{ s.title }}</span>
+            </div>
+          </div>
         </div>
         <div class="sidebar__resizer" @mousedown="startResize" />
       </template>
       <!-- 折叠态只显示展开按钮 -->
       <div v-else class="sidebar__expand-btn" @click="toggleSidebar">
         <el-icon><ArrowRight /></el-icon>
+      </div>
+    </div>
+
+    <!-- 第1栏后：快捷访问页面嵌入栏（仅选中某卡片时显示） -->
+    <div v-if="activeShortcut" class="embed-col">
+      <div class="embed-col__header">
+        <span class="embed-col__title">{{ activeShortcutTitle }}</span>
+        <el-button link size="small" @click="activeShortcut = null">
+          <el-icon><Close /></el-icon>
+        </el-button>
+      </div>
+      <div class="embed-col__body">
+        <!-- 直接复用原菜单页面组件，不改动其源码 -->
+        <component :is="activeShortcutComp" v-if="activeShortcutComp" />
       </div>
     </div>
 
@@ -96,8 +121,8 @@
       </div>
     </div>
 
-    <!-- 第4栏：配置摘要 -->
-    <div class="summary-col">
+    <!-- 第4栏：配置摘要（激活快捷访问时隐藏，让出空间给嵌入页面） -->
+    <div v-if="!activeShortcut" class="summary-col">
       <div class="summary-col__title">配置摘要</div>
 
       <div class="summary-col__body">
@@ -157,9 +182,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
+import {
+  ref, reactive, computed, onMounted, onUnmounted,
+  defineAsyncComponent, markRaw, shallowRef,
+} from 'vue';
 import { ElMessage } from 'element-plus';
-import { ArrowLeft, ArrowRight, Check, CircleCheckFilled, Lock } from '@element-plus/icons-vue';
+import {
+  ArrowLeft, ArrowRight, Check, CircleCheckFilled, Lock, Close,
+  Monitor, Cpu, Connection, Link, Promotion, User, Folder, Coin,
+} from '@element-plus/icons-vue';
 import { useRoute } from 'vue-router';
 import StepProject from './steps/StepProject.vue';
 import StepHost from './steps/StepHost.vue';
@@ -175,9 +206,45 @@ const viewProjectId = computed(() => {
 const isViewMode = computed(() => viewProjectId.value !== null);
 const loadingDetail = ref(false);
 
-// ── 侧边栏 — 默认收起 ────────────────────────────────────
-const sidebarVisible = ref(false);
-const sidebarWidth = ref(220);
+// ── 侧边栏（快捷访问）— 默认展开以便直接看到卡片 ────────
+// 单列卡片，默认较窄即可容纳
+const sidebarVisible = ref(true);
+const sidebarWidth = ref(140);
+
+// ── 快捷访问：把主菜单常用页面以卡片形式放到左栏，点击后在右侧嵌入原页面
+// loader 直接复用菜单路由里同一批页面组件，无需改动被嵌入的页面
+const SHORTCUTS = [
+  { key: 'cloudHost', title: '云主机管理', icon: Monitor,    loader: () => import('@/views/cloud/host/index.vue') },
+  { key: 'server',    title: '服务器管理', icon: Cpu,        loader: () => import('@/views/server/index.vue') },
+  { key: 'dns',       title: '域名解析',   icon: Link,       loader: () => import('@/views/cloud/dns/index.vue') },
+  { key: 'workers',   title: 'Workers',    icon: Connection, loader: () => import('@/views/cloud/workers/index.vue') },
+  { key: 'amplify',   title: 'AWS Amplify', icon: Promotion, loader: () => import('@/views/cloud/amplify/index.vue') },
+  { key: 'account',   title: '云平台账号', icon: User,       loader: () => import('@/views/accountManagement/index.vue') },
+  { key: 'resource',  title: '资源管理',   icon: Folder,     loader: () => import('@/views/resourceManagement/index.vue') },
+  { key: 'registry',  title: '镜像仓库',   icon: Coin,       loader: () => import('@/views/registryManagement/index.vue') },
+] as const;
+
+type ShortcutKey = (typeof SHORTCUTS)[number]['key'];
+const activeShortcut = ref<ShortcutKey | null>(null);
+// 异步组件一次构建多次复用，避免切换时重新 resolve；shallowRef 避免响应式深追
+const shortcutCompCache = shallowRef<Record<string, any>>({});
+const getShortcutComp = (key: ShortcutKey) => {
+  if (!shortcutCompCache.value[key]) {
+    const meta = SHORTCUTS.find((s) => s.key === key);
+    if (!meta) return null;
+    shortcutCompCache.value[key] = markRaw(defineAsyncComponent(meta.loader));
+  }
+  return shortcutCompCache.value[key];
+};
+const activeShortcutComp = computed(() =>
+  activeShortcut.value ? getShortcutComp(activeShortcut.value) : null,
+);
+const activeShortcutTitle = computed(() =>
+  SHORTCUTS.find((s) => s.key === activeShortcut.value)?.title ?? '',
+);
+const toggleShortcut = (key: ShortcutKey) => {
+  activeShortcut.value = activeShortcut.value === key ? null : key;
+};
 
 const toggleSidebar = () => { sidebarVisible.value = !sidebarVisible.value; };
 
@@ -194,7 +261,7 @@ const startResize = (e: MouseEvent) => {
 };
 const onResizeMove = (e: MouseEvent) => {
   if (!isResizing) return;
-  sidebarWidth.value = Math.max(160, Math.min(400, resizeStartWidth + (e.clientX - resizeStartX)));
+  sidebarWidth.value = Math.max(110, Math.min(400, resizeStartWidth + (e.clientX - resizeStartX)));
 };
 const stopResize = () => {
   isResizing = false;
@@ -509,11 +576,8 @@ $top-bar: 78px;
 
   &__body {
     flex: 1;
-    padding: 16px;
+    padding: 12px;
     overflow-y: auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
 
   &__resizer {
@@ -677,9 +741,90 @@ $top-bar: 78px;
   color: var(--el-text-color-placeholder);
 }
 
-// ── 第4栏：配置摘要 ────────────────────────────────────────
+// ── 快捷访问卡片：单列、横排（窄栏下一行一个入口） ─────────
+.shortcut-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shortcut-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--el-text-color-regular);
+  background: var(--el-bg-color);
+  transition: border-color 0.18s, color 0.18s, background 0.18s;
+
+  &:hover {
+    border-color: var(--el-color-primary);
+    color: var(--el-color-primary);
+  }
+
+  &.is-active {
+    border-color: var(--el-color-primary);
+    color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+  }
+
+  &__icon {
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  &__title {
+    font-size: 12px;
+    line-height: 1.2;
+    flex: 1;
+    min-width: 0;
+    // 空间不足时省略，不把卡片撑宽
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// ── 快捷访问：嵌入页面栏 ───────────────────────────────────
+// 点击卡片后出现；占据剩余横向空间的一半（与 form-col 平分）
+.embed-col {
+  flex: 1;
+  min-width: 320px;
+  display: flex;
+  flex-direction: column;
+  background: var(--el-bg-color);
+  border-right: 1px solid var(--el-border-color-light);
+  overflow: hidden;
+
+  &__header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--el-border-color-light);
+  }
+
+  &__title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  &__body {
+    flex: 1;
+    overflow: auto;
+    // 嵌入的原页面自带内边距，这里不再额外加
+  }
+}
+
+// ── 第4栏：配置摘要（整体缩小） ───────────────────────────
 .summary-col {
-  width: 220px;
+  width: 180px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
