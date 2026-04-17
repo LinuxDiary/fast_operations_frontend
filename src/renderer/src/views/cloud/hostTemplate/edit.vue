@@ -64,7 +64,7 @@ const selectedImageArchitecture = ref<string>('');
 const validateFormData = () => {
   const requiredFields = [
     { key: 'name', label: '名称' },
-    { key: 'image_des', label: '系统' },
+    { key: 'image_id', label: '系统镜像' },
     { key: 'instance_type', label: '实例类型' },
     { key: 'region', label: '地区' },
     { key: 'account_id', label: '账户' },
@@ -100,11 +100,14 @@ const validateFormData = () => {
  * @param imageInfo 选中的镜像信息
  */
 const handleSystemChange = (imageInfo: any) => {
-  if (imageInfo && imageInfo.Architecture) {
-    selectedImageArchitecture.value = imageInfo.Architecture;
-    // 清空当前选择的实例类型，因为架构可能不匹配
+  if (imageInfo && imageInfo.ImageId) {
+    // 将 ImageId 写入 serverData，供校验和提交使用
+    serverData.value.image_id = imageInfo.ImageId;
+    selectedImageArchitecture.value = imageInfo.Architecture || '';
+    // 架构变化时清空实例类型，避免不兼容
     serverData.value.instance_type = null;
   } else {
+    serverData.value.image_id = '';
     selectedImageArchitecture.value = '';
   }
 };
@@ -238,7 +241,7 @@ defineExpose({
         <el-form-item label="系统：">
           <SystemSelector
             ref="systemSelectorRef"
-            v-model="serverData.image_des"
+            v-model="serverData.image_id"
             :aws_account_id="serverData.aws_account_id"
             @system-change="handleSystemChange"
             :disabled="!serverData.region"
