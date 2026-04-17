@@ -189,8 +189,6 @@ const props = defineProps<{
   projectId?: number | null;
 }>();
 
-const emit = defineEmits<{ (e: 'update:modelValue', v: Record<string, any>): void }>();
-
 // ── 折叠状态 ─────────────────────────────────────────────
 const collapsedIds = reactive(new Set<string>());
 const toggleCollapse = (id: string) => {
@@ -199,16 +197,22 @@ const toggleCollapse = (id: string) => {
 };
 
 // ── 服务勾选（与父组件 selectedServiceIds 双向同步） ────
+// 父级 deployConfig 是 reactive 对象，v-model 的整体赋值不会生效；
+// 这里直接在同一引用上 mutate 数组，才能让勾选/取消都被响应
 const selectedIds = computed<string[]>(() => props.modelValue.selectedServiceIds ?? []);
 
-const updateSelected = (ids: string[]) => {
-  emit('update:modelValue', { ...props.modelValue, selectedServiceIds: ids });
+const ensureSelectedArray = (): string[] => {
+  if (!Array.isArray(props.modelValue.selectedServiceIds)) {
+    props.modelValue.selectedServiceIds = [];
+  }
+  return props.modelValue.selectedServiceIds;
 };
 
 const toggleService = (id: string, checked: boolean) => {
-  const set = new Set(selectedIds.value);
-  if (checked) set.add(id); else set.delete(id);
-  updateSelected([...set]);
+  const arr = ensureSelectedArray();
+  const idx = arr.indexOf(id);
+  if (checked && idx === -1) arr.push(id);
+  else if (!checked && idx !== -1) arr.splice(idx, 1);
 };
 
 const isAllSelected = computed(() =>
@@ -219,8 +223,9 @@ const isIndeterminate = computed(() =>
 );
 
 const toggleSelectAll = (v: boolean | string | number) => {
-  if (v) updateSelected(props.services.map((s) => s.id));
-  else updateSelected([]);
+  const arr = ensureSelectedArray();
+  arr.splice(0, arr.length);
+  if (v) arr.push(...props.services.map((s) => s.id));
 };
 
 // ── 字段编辑缓存 ─────────────────────────────────────────
