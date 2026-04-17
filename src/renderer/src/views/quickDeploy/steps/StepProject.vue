@@ -264,7 +264,7 @@ const searchRepos = async (query: string, baseOverride?: string) => {
   repoLoading.value = true;
   try {
     const data = await gitlabGetJsonWithFallback(
-      `${base}/api/v4/projects?membership=true&search=${encodeURIComponent(query)}&per_page=30`,
+      `${base}/api/v4/projects?membership=true&search=${encodeURIComponent(query)}&per_page=100`,
       token,
     );
     repos.value = Array.isArray(data) ? data : [];

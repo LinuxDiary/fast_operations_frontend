@@ -772,12 +772,15 @@ const ensureCertStatus = async (res: any) => {
   }
 };
 
-// 首屏并发加载所有需要的列表（有资源就拉对应列表；也可以统一全拉）
+// 首屏并发加载所有需要的列表
+// 注意：收集类型时不过滤 isBound。第一步走完后进入第二步时，资源通常还是 placeholder，
+// 若按 isBound 过滤会导致空集、任何列表都不拉；后续用户填入 ID 也无法触发匹配。
+// 改为"只要存在该类型资源就加载对应列表"，配合缓存去重，代价可控。
 const loadAllForServices = () => {
   const types = new Set<string>();
   for (const svc of props.services ?? []) {
     for (const r of (svc?.resources ?? [])) {
-      if (isBound(r)) types.add(r.resource_type);
+      if (r?.resource_type) types.add(r.resource_type);
     }
   }
   if (types.has('cloudflare_domain') || types.has('ssl_cert')) loadCfZones();

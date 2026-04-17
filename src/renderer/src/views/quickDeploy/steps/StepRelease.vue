@@ -34,9 +34,9 @@
             type="warning"
             size="small"
             :loading="retrying"
-            @click="handleRetry"
+            @click="handleRerelease"
           >
-            重试
+            重新发布
           </el-button>
         </div>
       </div>
@@ -165,24 +165,22 @@ const stepDuration = (step: any): string => {
   return calcDuration(step.started_at, end);
 };
 
-// ── 重试 ──────────────────────────────────────────────────
+// ── 重新发布 ──────────────────────────────────────────────
+// 后端已不再提供独立的 retry 接口，失败时直接重新走 release 接口触发新的 run；
+// 这里统一按 'all' 发布，保持与第二步"发布服务"的行为一致。
 
-const handleRetry = async () => {
-  if (!props.runId) return;
+const handleRerelease = async () => {
+  if (!props.projectId) { ElMessage.warning('缺少项目 ID'); return; }
   retrying.value = true;
   try {
-    const res = await releaseApi.retryRelease(props.runId);
-    ElMessage.success('重试任务已触发');
-    // 如果返回了新的 runId 则需要父组件更新，这里先刷新当前
+    const res = await releaseApi.releaseService(props.projectId, 'all');
+    ElMessage.success('已触发新的发布任务');
     runDetail.value = null;
     runSteps.value = [];
-    await loadDetail();
-    // 通知父组件更新 runId（若 retry 返回新 run）
-    if (res?.id && res.id !== props.runId) {
-      emit('update:runId', res.id);
-    }
+    if (res?.id) emit('update:runId', res.id);
+    else await loadDetail();
   } catch (err: any) {
-    ElMessage.error(err?.message ?? '重试失败');
+    ElMessage.error(err?.message ?? '重新发布失败');
   } finally {
     retrying.value = false;
   }
