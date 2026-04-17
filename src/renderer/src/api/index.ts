@@ -1242,14 +1242,20 @@ export const releaseApi = {
   deleteResources: (id: number, serviceId: string, ids: string[]): Promise<any> =>
     request.delete(`/release/projects/${id}/services/${serviceId}/resources`, { data: { ids } }),
 
+  /** PATCH /release/projects/:id/services/:serviceId/resources/:resourceId — 修改服务资源 */
+  updateResource: (id: number, serviceId: string, resourceId: string, data: {
+    resource_type?: string;
+    config_json?: Record<string, any>;
+  }): Promise<any> => request.patch(`/release/projects/${id}/services/${serviceId}/resources/${resourceId}`, data),
+
   // ── 发布 ───────────────────────────────────────────────────────────────────
 
   /**
-   * POST /release/projects/:id/services/:serviceId/release — 发布服务
-   * serviceId 支持：单个 service-1、逗号分隔 service-1,service-2、全部 all
+   * POST /release/projects/:id/services/release — 发布服务
+   * service_id 支持：单个 service-1、逗号分隔 service-1,service-2、全部 all
    */
   releaseService: (id: number, serviceId: string): Promise<any> =>
-    request.post(`/release/projects/${id}/services/${serviceId}/release`),
+    request.post(`/release/projects/${id}/services/release`, { service_id: serviceId }),
 
   /** GET /release/releases/:runId — 发布运行详情 */
   getRelease: (runId: number): Promise<any> => request.get(`/release/releases/${runId}`),

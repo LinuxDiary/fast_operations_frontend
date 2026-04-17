@@ -18,14 +18,14 @@
 
     <!-- 云账号配置 -->
     <div class="field-group">
-      <div class="field-label">云账号与区域</div>
+      <div class="field-label required">云账号与区域</div>
       <div class="account-grid">
         <div class="account-item">
-          <div class="account-item__label">AWS 账号</div>
+          <div class="account-item__label required">AWS 账号</div>
           <selectAwsAccount v-model="config.awsAccountId" style="width: 100%" />
         </div>
         <div class="account-item">
-          <div class="account-item__label">Cloudflare 账号</div>
+          <div class="account-item__label required">Cloudflare 账号</div>
           <SelectAccount
             v-model="config.cfAccountId"
             :accountType="'cloudflare'"
@@ -34,7 +34,7 @@
           />
         </div>
         <div class="account-item">
-          <div class="account-item__label">AWS 区域</div>
+          <div class="account-item__label required">AWS 区域</div>
           <el-select
             v-model="config.awsRegion"
             filterable
@@ -354,6 +354,11 @@ const removeSource = (idx: number) => { config.value.sources.splice(idx, 1); };
   &__label {
     font-size: 12px;
     color: var(--el-text-color-secondary);
+
+    &.required::before {
+      content: '* ';
+      color: var(--el-color-danger);
+    }
   }
 }
 

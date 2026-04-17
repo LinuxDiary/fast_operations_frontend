@@ -58,35 +58,41 @@
           :services-loading="loadingDetail || creatingProject"
           :project-id="createdProjectId"
         />
-        <StepDomain v-else-if="currentStep === 2" v-model="deployConfig" :readonly="isViewMode" />
-        <StepCert v-else-if="currentStep === 3" v-model="deployConfig" :readonly="isViewMode" />
+        <StepRelease
+          v-else-if="currentStep === 2"
+          :run-id="releaseRunId"
+          :project-id="createdProjectId"
+          @update:run-id="(id) => releaseRunId = id"
+        />
       </div>
 
       <!-- 步骤操作按钮 -->
       <div class="form-col__actions">
-        <!-- 查看模式：上一步无限制 -->
+        <!-- 上一步：step 0 不显示；新建模式 step 1 且已创建项目则锁定 -->
         <el-button v-if="currentStep > 0 && (isViewMode || !(currentStep === 1 && createdProjectId))" @click="prevStep">
           <el-icon><ArrowLeft /></el-icon>上一步
         </el-button>
-        <!-- 新建模式：已创建项目后第一步锁定 -->
         <span v-else-if="!isViewMode && currentStep === 1 && createdProjectId" class="locked-hint">
           <el-icon style="vertical-align:-2px"><Lock /></el-icon>项目已创建
         </span>
         <span class="step-indicator">{{ currentStep + 1 }} / {{ steps.length }}</span>
-        <!-- 查看模式：始终显示"立即发布"；新建模式：最后一步才显示 -->
-        <el-button v-if="isViewMode" type="primary" :loading="deploying" @click="handleFinish">
-          立即发布
+        <!-- step 0：下一步；step 1：发布服务；step 2：无按钮 -->
+        <el-button
+          v-if="currentStep === 0"
+          type="primary"
+          :loading="creatingProject"
+          @click="nextStep"
+        >
+          下一步<el-icon style="margin-left:4px"><ArrowRight /></el-icon>
         </el-button>
-        <template v-else-if="currentStep < steps.length - 1">
-          <el-button type="primary" :loading="creatingProject" @click="nextStep">
-            下一步<el-icon style="margin-left:4px"><ArrowRight /></el-icon>
-          </el-button>
-        </template>
-        <template v-else>
-          <el-button type="primary" :loading="deploying" @click="handleFinish">
-            立即发布
-          </el-button>
-        </template>
+        <el-button
+          v-else-if="currentStep === 1"
+          type="primary"
+          :loading="deploying"
+          @click="handleRelease"
+        >
+          发布服务
+        </el-button>
       </div>
     </div>
 
@@ -123,29 +129,21 @@
         <div class="summary-divider" />
 
         <div class="summary-item">
-          <span class="summary-item__label">云主机</span>
+          <span class="summary-item__label">服务数量</span>
           <span class="summary-item__value">
-            {{ deployConfig.hostMode === 'existing'
-              ? (deployConfig.selectedHost?.name ?? '-')
-              : deployConfig.hostMode === 'template'
-                ? (deployConfig.selectedTemplate?.name ?? '-')
-                : '自动新建' }}
-          </span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-item__label">域名</span>
-          <span class="summary-item__value">
-            {{ deployConfig.skipDomain ? '跳过' : (deployConfig.domainName || '-') }}
-          </span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-item__label">证书</span>
-          <span class="summary-item__value">
-            {{ deployConfig.skipCert ? '跳过' : (deployConfig.sslMode || '-') }}
+            {{ createdServices.length > 0 ? `${createdServices.length} 个` : '-' }}
           </span>
         </div>
 
-        <template v-if="createdProjectId">
+        <template v-if="releaseRunId">
+          <div class="summary-divider" />
+          <div class="created-badge">
+            <el-icon color="var(--el-color-primary)"><CircleCheckFilled /></el-icon>
+            Run #{{ releaseRunId }}
+          </div>
+        </template>
+
+        <template v-else-if="createdProjectId">
           <div class="summary-divider" />
           <div class="created-badge">
             <el-icon color="var(--el-color-success)"><CircleCheckFilled /></el-icon>
@@ -165,8 +163,7 @@ import { ArrowLeft, ArrowRight, Check, CircleCheckFilled, Lock } from '@element-
 import { useRoute } from 'vue-router';
 import StepProject from './steps/StepProject.vue';
 import StepHost from './steps/StepHost.vue';
-import StepDomain from './steps/StepDomain.vue';
-import StepCert from './steps/StepCert.vue';
+import StepRelease from './steps/StepRelease.vue';
 import { releaseApi } from '@/api/index';
 
 const route = useRoute();
@@ -212,9 +209,8 @@ onUnmounted(() => {
 // ── 步骤 ──────────────────────────────────────────────────
 const steps = [
   { title: '选择项目' },
-  { title: '选择云主机' },
-  { title: '域名配置' },
-  { title: '证书配置' },
+  { title: '配置服务' },
+  { title: '发布详情' },
 ];
 
 const currentStep = ref(0);
@@ -223,13 +219,10 @@ const stepDesc = (step: number): string => ({
   0: deployConfig.sources.length > 0
     ? `${deployConfig.sources.length} 个来源`
     : (deployConfig.projectName || ''),
-  1: deployConfig.hostMode === 'existing'
-    ? (deployConfig.selectedHost?.name ?? '')
-    : deployConfig.hostMode === 'template'
-      ? (deployConfig.selectedTemplate?.name ?? '')
-      : '新建',
-  2: deployConfig.skipDomain ? '跳过' : (deployConfig.domainName || ''),
-  3: deployConfig.skipCert ? '跳过' : (deployConfig.sslMode || ''),
+  1: createdServices.value.length > 0
+    ? `${createdServices.value.length} 个服务`
+    : '',
+  2: releaseRunId.value ? `Run #${releaseRunId.value}` : '',
 } as Record<number, string>)[step] ?? '';
 
 const tryJumpStep = (i: number) => {
@@ -242,7 +235,12 @@ const tryJumpStep = (i: number) => {
 };
 
 const nextStep = async () => {
-  // 查看模式：直接跳转，不验证不调接口
+  // step 1：两种模式都触发发布服务
+  if (currentStep.value === 1) {
+    await handleRelease();
+    return;
+  }
+  // 查看模式 step 0：直接跳转
   if (isViewMode.value) {
     if (currentStep.value < steps.length - 1) currentStep.value++;
     return;
@@ -269,15 +267,10 @@ const prevStep = () => {
 const validateStep = (step: number): boolean => {
   if (step === 0) {
     if (!deployConfig.projectName.trim()) { ElMessage.warning('请填写项目名称'); return false; }
+    if (!deployConfig.awsAccountId) { ElMessage.warning('请选择 AWS 账号'); return false; }
+    if (!deployConfig.cfAccountId) { ElMessage.warning('请选择 Cloudflare 账号'); return false; }
+    if (!deployConfig.awsRegion) { ElMessage.warning('请选择 AWS 区域'); return false; }
     if (deployConfig.sources.length === 0) { ElMessage.warning('请至少添加一个项目来源'); return false; }
-  }
-  if (step === 1) {
-    if (deployConfig.hostMode === 'existing' && !deployConfig.selectedHost) {
-      ElMessage.warning('请选择一台云主机'); return false;
-    }
-    if (deployConfig.hostMode === 'template' && !deployConfig.selectedTemplate) {
-      ElMessage.warning('请选择一个开机模版'); return false;
-    }
   }
   return true;
 };
@@ -339,6 +332,8 @@ const creatingProject = ref(false);
 const createdProjectId = ref<number | null>(null);
 /** 后端返回的服务列表，传给第二步使用 */
 const createdServices = ref<any[]>([]);
+/** 发布后返回的 run ID，传给第三步使用 */
+const releaseRunId = ref<number | null>(null);
 
 const createProject = async () => {
   const resourcePaths = deployConfig.sources
@@ -414,6 +409,12 @@ const loadDetail = async (id: number) => {
     createdServices.value = Array.isArray(detail.services) ? detail.services : [];
     createdProjectId.value = id;
 
+    // 若有历史发布记录，取最新的 runId 供第三步展示
+    const latestReleases: any[] = detail.latest_releases ?? [];
+    if (latestReleases.length > 0) {
+      releaseRunId.value = latestReleases[0].id ?? null;
+    }
+
     // 默认跳到第 2 步（可编辑），用户可点击步骤条跳转
     currentStep.value = 1;
   } catch (err: any) {
@@ -427,26 +428,20 @@ onMounted(() => {
   if (viewProjectId.value) loadDetail(viewProjectId.value);
 });
 
-// ── 立即发布 ──────────────────────────────────────────────
+// ── 发布服务 ──────────────────────────────────────────────
 const deploying = ref(false);
 
-const handleFinish = async () => {
+const handleRelease = async () => {
   if (!createdProjectId.value) {
     ElMessage.warning('请先完成项目创建（第 1 步）');
     return;
   }
-
-  // 合并前后端已选服务 ID；若都为空则发布全部（all）
-  const selected = [
-    ...deployConfig.selectedBackendServiceIds,
-    ...deployConfig.selectedFrontendServiceIds,
-  ];
-  const serviceId = selected.length > 0 ? selected.join(',') : 'all';
-
   deploying.value = true;
   try {
-    await releaseApi.releaseService(createdProjectId.value, serviceId);
-    ElMessage.success('发布任务已触发，请在列表页查看进度');
+    const res = await releaseApi.releaseService(createdProjectId.value, 'all');
+    releaseRunId.value = res?.id ?? null;
+    ElMessage.success('发布任务已触发');
+    currentStep.value = 2;
   } catch (err: any) {
     ElMessage.error(err?.message ?? '发布失败');
   } finally {
