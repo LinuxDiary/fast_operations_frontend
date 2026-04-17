@@ -287,6 +287,8 @@ const deployConfig = reactive<{
   // step2：服务选择（前后端各自多选）
   selectedBackendServiceIds: number[];
   selectedFrontendServiceIds: number[];
+  /** step2：勾选待发布的服务 ID 列表 */
+  selectedServiceIds: string[];
   // step2：后端服务配置
   hostMode: 'existing' | 'template' | 'new';
   selectedHost: any;
@@ -312,6 +314,7 @@ const deployConfig = reactive<{
   awsRegion: '',
   selectedBackendServiceIds: [],
   selectedFrontendServiceIds: [],
+  selectedServiceIds: [],
   hostMode: 'existing',
   selectedHost: null,
   selectedTemplate: null,
@@ -360,6 +363,8 @@ const createProject = async () => {
     const res = await releaseApi.createProject(payload);
     createdProjectId.value = res?.id ?? null;
     createdServices.value = Array.isArray(res?.services) ? res.services : [];
+    // 默认勾选全部服务，用户可在第二步取消
+    deployConfig.selectedServiceIds = createdServices.value.map((s: any) => s.id);
     ElMessage.success(`项目创建成功，已扫描到 ${createdServices.value.length} 个服务`);
   } catch (err: any) {
     ElMessage.error(err?.message ?? '创建项目失败');
@@ -408,6 +413,8 @@ const loadDetail = async (id: number) => {
     // 服务列表（第 2 步展示）
     createdServices.value = Array.isArray(detail.services) ? detail.services : [];
     createdProjectId.value = id;
+    // 默认勾选全部服务
+    deployConfig.selectedServiceIds = createdServices.value.map((s: any) => s.id);
 
     // 若有历史发布记录，取最新的 runId 供第三步展示
     const latestReleases: any[] = detail.latest_releases ?? [];
@@ -436,9 +443,16 @@ const handleRelease = async () => {
     ElMessage.warning('请先完成项目创建（第 1 步）');
     return;
   }
+  const ids = deployConfig.selectedServiceIds;
+  if (!ids || ids.length === 0) {
+    ElMessage.warning('请至少勾选一个服务进行发布');
+    return;
+  }
+  // 全部勾选时传 all，否则传逗号分隔的服务 ID
+  const serviceId = ids.length === createdServices.value.length ? 'all' : ids.join(',');
   deploying.value = true;
   try {
-    const res = await releaseApi.releaseService(createdProjectId.value, 'all');
+    const res = await releaseApi.releaseService(createdProjectId.value, serviceId);
     releaseRunId.value = res?.id ?? null;
     ElMessage.success('发布任务已触发');
     currentStep.value = 2;

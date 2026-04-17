@@ -1229,12 +1229,9 @@ export const releaseApi = {
 
   // ── 服务资源 ───────────────────────────────────────────────────────────────
 
-  /** POST /release/projects/:id/services/:serviceId/resources — 为服务添加资源 */
+  /** POST /release/projects/:id/services/:serviceId/resources — 为服务添加资源（amplify/cloudflare_worker 由发布流程生成，不可手动添加） */
   addResource: (id: number, serviceId: string, data: {
     resource_type: string;
-    name: string;
-    remote_id?: string;
-    status?: string;
     config_json?: Record<string, any>;
   }): Promise<any> => request.post(`/release/projects/${id}/services/${serviceId}/resources`, data),
 
