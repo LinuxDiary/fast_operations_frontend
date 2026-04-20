@@ -319,15 +319,72 @@
               <!-- 未绑定：沿用原有表单编辑 -->
               <template v-else>
                 <el-form label-width="140px" label-position="left" size="small" class="res-form">
-                  <template v-for="(val, key) in res.config_json" :key="key">
-                    <el-form-item v-if="!HIDDEN_KEYS.includes(String(key))" :label="String(key)">
-                      <el-input
-                        :model-value="getField(res.id, String(key), val)"
-                        :placeholder="val !== null && val !== '' ? String(val) : ''"
-                        clearable
-                        @update:model-value="setField(res.id, String(key), $event)"
+                  <!-- cloud_host_template：3 个关键字段改为选择器，与"创建主机模板"保持一致 -->
+                  <template v-if="res.resource_type === 'cloud_host_template'">
+                    <el-form-item label="aws_account_id">
+                      <SelectAwsAccount
+                        :objValue="getField(res.id, 'aws_account_id', res.config_json?.aws_account_id)"
+                        accountType="aws"
+                        placeholder="请选择账号"
+                        style="width: 100%"
+                        @update:objValue="(v: any) => onTemplateAccountChange(res, v)"
                       />
                     </el-form-item>
+                    <el-form-item label="region">
+                      <el-select
+                        :model-value="getField(res.id, 'region', res.config_json?.region)"
+                        :disabled="!currentAccountId(res)"
+                        :loading="resRegionCache[res.id]?.loading"
+                        placeholder="请选择区域"
+                        style="width: 100%"
+                        clearable
+                        @visible-change="(v: boolean) => v && ensureRegionsForRes(res)"
+                        @update:model-value="(v: any) => setField(res.id, 'region', v ?? '')"
+                      >
+                        <el-option
+                          v-for="r in (resRegionCache[res.id]?.list ?? [])"
+                          :key="r.value"
+                          :label="r.label"
+                          :value="r.value"
+                        />
+                      </el-select>
+                    </el-form-item>
+                    <el-form-item label="template_id">
+                      <SelectHostTemplate
+                        class="res-form__full-select"
+                        :objValue="getField(res.id, 'template_id', res.config_json?.template_id)"
+                        placeholder="请选择模板"
+                        @update:objValue="(v: any) => setField(res.id, 'template_id', v == null ? '' : String(v))"
+                      />
+                    </el-form-item>
+                    <!-- config_json 里除上面 3 个字段外的其余字段，沿用通用 input -->
+                    <template v-for="(val, key) in res.config_json" :key="key">
+                      <el-form-item
+                        v-if="!HIDDEN_KEYS.includes(String(key)) && !CLOUD_HOST_TEMPLATE_SELECT_FIELDS.includes(String(key))"
+                        :label="String(key)"
+                      >
+                        <el-input
+                          :model-value="getField(res.id, String(key), val)"
+                          :placeholder="val !== null && val !== '' ? String(val) : ''"
+                          clearable
+                          @update:model-value="setField(res.id, String(key), $event)"
+                        />
+                      </el-form-item>
+                    </template>
+                  </template>
+
+                  <!-- 其他资源类型：通用 input 遍历 -->
+                  <template v-else>
+                    <template v-for="(val, key) in res.config_json" :key="key">
+                      <el-form-item v-if="!HIDDEN_KEYS.includes(String(key))" :label="String(key)">
+                        <el-input
+                          :model-value="getField(res.id, String(key), val)"
+                          :placeholder="val !== null && val !== '' ? String(val) : ''"
+                          clearable
+                          @update:model-value="setField(res.id, String(key), $event)"
+                        />
+                      </el-form-item>
+                    </template>
                   </template>
                 </el-form>
 
@@ -396,9 +453,17 @@ import {
   hostTemplate,
   registry,
 } from '@/api/index';
+// cloud_host_template 三个字段改成选择器时需要的外部依赖
+import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
+import SelectHostTemplate from '@/components/selectHostTemplate/index.vue';
+import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
 
 // 不展示的内部字段（系统自动生成，无需用户编辑）
 const HIDDEN_KEYS = ['placeholder', 'run_id'];
+
+// cloud_host_template 资源中走自定义选择器的 3 个字段；
+// 其余字段仍退回通用 el-input 渲染
+const CLOUD_HOST_TEMPLATE_SELECT_FIELDS = ['aws_account_id', 'region', 'template_id'];
 
 const RESOURCE_LABELS: Record<string, string> = {
   cloudflare_domain:   'Cloudflare 域名',
@@ -493,6 +558,48 @@ const setField = (resId: string, key: string, value: string) => {
 };
 
 const hasChanges = (resId: string) => !!editingData[resId] && Object.keys(editingData[resId]).length > 0;
+
+// ── cloud_host_template 专用：账号/区域/模板 3 个字段的选择器联动 ──
+// 每个资源按 resId 单独缓存 region 列表，避免多资源互相覆盖；
+// accountId 用于去重（切换账号后重新拉取）
+type ResRegionEntry = { accountId: string; list: { label: string; value: string }[]; loading: boolean };
+const resRegionCache = reactive<Record<string, ResRegionEntry>>({});
+
+// 当前 resId 下用户（或 config_json）持有的 account_id，统一字符串形态
+const currentAccountId = (res: any): string => {
+  const v = getField(res.id, 'aws_account_id', res?.config_json?.aws_account_id);
+  return v ?? '';
+};
+
+const loadRegionsForRes = async (resId: string, accountId: string) => {
+  if (!accountId) {
+    resRegionCache[resId] = { accountId: '', list: [], loading: false };
+    return;
+  }
+  // 已按同一 accountId 加载过则跳过
+  if (resRegionCache[resId]?.accountId === accountId && resRegionCache[resId].list.length > 0) return;
+  resRegionCache[resId] = { accountId, list: [], loading: true };
+  try {
+    const r: any = await ec2instance.regionList(accountId);
+    resRegionCache[resId] = { accountId, list: convertRegionsToOptions(r?.regions ?? []), loading: false };
+  } catch {
+    resRegionCache[resId] = { accountId, list: [], loading: false };
+  }
+};
+
+// 账号切换：写入 editingData，并清空 region、重新拉 region 列表
+const onTemplateAccountChange = async (res: any, val: any) => {
+  const accId = val == null ? '' : String(val);
+  setField(res.id, 'aws_account_id', accId);
+  setField(res.id, 'region', '');
+  await loadRegionsForRes(res.id, accId);
+};
+
+// 首次展开 region 下拉时确保列表已就绪
+const ensureRegionsForRes = (res: any) => {
+  const accId = currentAccountId(res);
+  if (accId) loadRegionsForRes(res.id, accId);
+};
 
 // ── 保存资源 config_json ──────────────────────────────────
 const savingIds = ref(new Set<string>());
@@ -1179,6 +1286,10 @@ const CopyTag = defineComponent({
     font-size: 12px;
     color: var(--el-text-color-secondary);
     font-family: monospace;
+  }
+  // SelectHostTemplate 组件内部写死 style="width: 200px"，这里强制拉满
+  .res-form__full-select {
+    width: 100% !important;
   }
 }
 
