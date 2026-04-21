@@ -191,6 +191,7 @@ const handleTemplateChange = async (val: any) => {
     serverData.value.region = val.region;
     serverData.value.account_id = val.account_id;
 
+    serverData.value.image_id = val.image_id;
     serverData.value.image_des = val.image_des;
     serverData.value.instance_type = val.instance_type;
     serverData.value.boot_task_id = val.boot_task_id;
@@ -201,11 +202,11 @@ const handleTemplateChange = async (val: any) => {
       getRegionList();
     }
     if (val.image_id) {
-      // await systemSelectorRef.value?.fetchImageInfo(val.image_id);
-    }
-    if (val.image_des) {
+      await systemSelectorRef.value?.fetchImageInfo(val.image_id);
+    } else if (val.image_des) {
       await systemSelectorRef.value?.fetchDecsImageInfo(val.image_des);
     }
+
     if (val.instance_type) {
       await instanceTypeRef.value?.getSelectedInstanceTypeDetail(val.instance_type);
     }
@@ -286,12 +287,8 @@ defineExpose({
           <div class="form-warp" v-if="!isEdit">
             <span class="form-title">开机模板(可选)</span>
             <el-form-item label="模板：">
-              <selectHostTemplate
-                style="width: 100%"
-                v-model:objValue="serverData.template_id"
-                placeholder="请选择模板"
-                @change="handleTemplateChange"
-              />
+              <selectHostTemplate style="width: 100%" v-model:objValue="serverData.template_id" placeholder="请选择模板"
+                @change="handleTemplateChange" />
             </el-form-item>
           </div>
         </el-col>
@@ -320,31 +317,19 @@ defineExpose({
                   :key="item.id"
                 ></el-option>
               </el-select> -->
-              <selectAwsAccount
-                v-model:objValue="serverData.account_id"
-                placeholder="请选择用户"
-                @change="handleAccountChange"
-                style="width: 100%"
-                accountType="aws"
-              ></selectAwsAccount>
-            </el-form-item></div
-        ></el-col>
+              <selectAwsAccount v-model:objValue="serverData.account_id" placeholder="请选择用户"
+                @change="handleAccountChange" style="width: 100%" accountType="aws"></selectAwsAccount>
+            </el-form-item>
+          </div>
+        </el-col>
         <el-col :span="8">
           <div class="form-warp" v-if="serverData.account_id">
             <span class="form-title required">地区</span>
             <el-form-item label="地区：" v-loading="loadRegion">
-              <el-select
-                v-model="serverData.region"
-                placeholder="请选择区域"
-                style="width: 100%"
-                @change="handleRegionChange"
-              >
-                <el-option
-                  v-for="region in regionList"
-                  :key="region.value"
-                  :label="region.label"
-                  :value="region.value"
-                />
+              <el-select v-model="serverData.region" placeholder="请选择区域" style="width: 100%"
+                @change="handleRegionChange">
+                <el-option v-for="region in regionList" :key="region.value" :label="region.label"
+                  :value="region.value" />
               </el-select>
             </el-form-item>
           </div>
@@ -353,12 +338,8 @@ defineExpose({
           <div class="form-warp" v-if="serverData.region">
             <span class="form-title required">密钥</span>
             <el-form-item label="密钥：">
-              <KeyPairSelector
-                v-model="serverData.key_id"
-                :aws_account_id="serverData.account_id"
-                :region="serverData.region"
-                hasSecret
-              />
+              <KeyPairSelector v-model="serverData.key_id" :aws_account_id="serverData.account_id"
+                :region="serverData.region" hasSecret />
             </el-form-item>
           </div>
         </el-col>
@@ -379,13 +360,8 @@ defineExpose({
           <div class="form-warp" v-if="!isEdit">
             <span class="form-title required">创建数量</span>
             <el-form-item label="创建数量：">
-              <el-input-number
-                v-model="serverData.max_count"
-                style="width: 200px"
-                step="1"
-                min="1"
-                max="100"
-              ></el-input-number>
+              <el-input-number v-model="serverData.max_count" style="width: 200px" step="1" min="1"
+                max="100"></el-input-number>
             </el-form-item>
           </div>
         </el-col>
@@ -407,13 +383,8 @@ defineExpose({
       <div class="form-warp">
         <span class="form-title required">选择系统</span>
         <el-form-item label="系统：">
-          <SystemSelector
-            ref="systemSelectorRef"
-            v-model="serverData.image_des"
-            @system-change="handleSystemChange"
-            :disabled="!serverData.region"
-            :region="serverData.region"
-          />
+          <SystemSelector ref="systemSelectorRef" v-model="serverData.image_des" @system-change="handleSystemChange"
+            :disabled="!serverData.region" :region="serverData.region" />
         </el-form-item>
       </div>
     </el-col>
@@ -421,12 +392,8 @@ defineExpose({
       <div class="form-warp">
         <span class="form-title required">实例</span>
         <el-form-item label="实例：">
-          <InstanceTypeSelector
-            v-model="serverData.instance_type"
-            :architecture-filter="selectedImageArchitecture"
-            :disabled="!serverData.image_des&&!serverData.image_id"
-            ref="instanceTypeRef"
-          />
+          <InstanceTypeSelector v-model="serverData.instance_type" :architecture-filter="selectedImageArchitecture"
+            :disabled="!serverData.image_des && !serverData.image_id" ref="instanceTypeRef" />
         </el-form-item>
       </div>
     </el-col>
@@ -437,12 +404,8 @@ defineExpose({
           <div class="form-warp">
             <span class="form-title required">VPC</span>
             <el-form-item label="VPC：">
-              <VpcSelector
-                v-model="serverData.vpc_id"
-                :aws_account_id="serverData.account_id"
-                :region="serverData.region"
-                @change="handleVpcChange"
-              />
+              <VpcSelector v-model="serverData.vpc_id" :aws_account_id="serverData.account_id"
+                :region="serverData.region" @change="handleVpcChange" />
             </el-form-item>
           </div>
         </el-col>
@@ -450,12 +413,8 @@ defineExpose({
           <div class="form-warp" v-if="serverData.vpc_id">
             <span class="form-title">策略安全组</span>
             <el-form-item label="策略安全组：">
-              <SecurityGroupSelector
-                v-model="serverData.security_group_ids"
-                :aws_account_id="serverData.account_id"
-                :region="serverData.region"
-                :vpc_id="serverData.vpc_id"
-              />
+              <SecurityGroupSelector v-model="serverData.security_group_ids" :aws_account_id="serverData.account_id"
+                :region="serverData.region" :vpc_id="serverData.vpc_id" />
             </el-form-item>
           </div>
         </el-col>
@@ -463,22 +422,11 @@ defineExpose({
     </el-col>
     <el-col :span="12" v-if="serverData.vpc_id">
       <div class="form-warp">
-        <span class="form-title required"
-          >子网<el-button
-            type="primary"
-            style="margin-left: 20px; padding: 10px; height: 16px"
-            @click="handleCreateSubnet"
-            >新建子网</el-button
-          ></span
-        >
+        <span class="form-title required">子网<el-button type="primary"
+            style="margin-left: 20px; padding: 10px; height: 16px" @click="handleCreateSubnet">新建子网</el-button></span>
         <el-form-item label="子网：">
-          <SubnetSelector
-            ref="subnetSelectorRef"
-            v-model="serverData.subnet_id"
-            :aws_account_id="serverData.account_id"
-            :region="serverData.region"
-            :vpc_id="serverData.vpc_id"
-          />
+          <SubnetSelector ref="subnetSelectorRef" v-model="serverData.subnet_id" :aws_account_id="serverData.account_id"
+            :region="serverData.region" :vpc_id="serverData.vpc_id" />
         </el-form-item>
       </div>
     </el-col>
@@ -514,10 +462,12 @@ defineExpose({
 .form-warp {
   margin-bottom: 40px;
 }
+
 .comfirm-buttom {
   display: flex;
   justify-content: end;
 }
+
 .form-title {
   display: inline-block;
   margin-bottom: 20px;
