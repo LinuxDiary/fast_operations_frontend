@@ -9,13 +9,17 @@
 
     <!-- 服务卡片列表 -->
     <template v-else-if="services.length > 0">
-      <!-- 顶部操作：全选切换 -->
+      <!-- 顶部操作：全选切换 + 新建服务 -->
       <div class="toolbar">
         <el-checkbox
           :model-value="isAllSelected"
           :indeterminate="isIndeterminate"
           @change="toggleSelectAll"
         >全选（已选 {{ selectedIds.length }} / {{ services.length }}）</el-checkbox>
+        <div class="toolbar__spacer" />
+        <el-button v-if="projectId" size="small" @click="openCreateServiceDialog">
+          <el-icon><Plus /></el-icon>新建服务
+        </el-button>
       </div>
 
       <div v-for="svc in services" :key="svc.id" class="svc-card">
@@ -47,6 +51,25 @@
               <ArrowDown />
             </el-icon>
           </div>
+          <!-- 删除服务：单独放在 header 右侧，避免触发折叠 -->
+          <el-popconfirm
+            title="确认删除该服务？此操作不可撤销。"
+            confirm-button-text="删除"
+            cancel-button-text="取消"
+            @confirm="deleteService(svc)"
+          >
+            <template #reference>
+              <el-button
+                type="danger"
+                size="small"
+                link
+                :loading="deletingServiceIds.has(svc.id)"
+                @click.stop
+              >
+                <el-icon><Delete /></el-icon>
+              </el-button>
+            </template>
+          </el-popconfirm>
         </div>
 
         <!-- 资源列表（可折叠） -->
@@ -434,7 +457,118 @@
     <!-- 无服务 -->
     <div v-else class="no-services">
       <el-empty description="请先在第一步完成项目配置，系统将自动扫描服务列表" :image-size="60" />
+      <!-- 已有项目但服务为空时，允许手动创建 -->
+      <div v-if="projectId" class="no-services__actions">
+        <el-button size="small" @click="openCreateServiceDialog">
+          <el-icon><Plus /></el-icon>新建服务
+        </el-button>
+      </div>
     </div>
+
+    <!-- 资源选择抽屉（新建服务 → 资源管理来源） -->
+    <ResourcePickerDrawer v-model="showAddResource" @select="onAddResourceService" />
+
+    <!-- 新建服务统一弹窗 -->
+    <el-dialog
+      v-model="showCreateServiceDialog"
+      title="新建服务"
+      width="560px"
+      :close-on-click-modal="false"
+      @close="resetCreateServiceForm"
+    >
+      <el-form label-width="90px" label-position="left">
+        <!-- 类型选择 -->
+        <el-form-item label="来源类型">
+          <el-radio-group v-model="createServiceType">
+            <el-radio value="resource">资源管理</el-radio>
+            <el-radio value="gitlab">GitLab 仓库</el-radio>
+          </el-radio-group>
+        </el-form-item>
+
+        <!-- 资源管理：点击按钮打开选择抽屉，已选后显示路径 -->
+        <template v-if="createServiceType === 'resource'">
+          <el-form-item label="资源路径">
+            <div class="create-svc-resource">
+              <el-input
+                :model-value="selectedResourceRow?.rs_path ?? ''"
+                placeholder="请点击右侧按钮选择资源"
+                readonly
+                style="flex:1"
+              />
+              <el-button size="small" style="margin-left:8px" @click="showAddResource = true">
+                选择资源
+              </el-button>
+            </div>
+          </el-form-item>
+        </template>
+
+        <!-- GitLab：授权 → 搜仓库 → 选分支 -->
+        <template v-else>
+          <el-form-item label="GitLab 授权">
+            <GitLabAuthPanel
+              :visible="showCreateServiceDialog"
+              :auto-discover="true"
+              v-model="gitlabForm.token"
+              v-model:client-id="gitlabForm.clientId"
+              @authorized="onGitlabAuthorized"
+            />
+          </el-form-item>
+
+          <template v-if="gitlabForm.token">
+            <el-form-item label="仓库搜索">
+              <el-select
+                v-model="gitlabForm.repo_url"
+                filterable
+                remote
+                :remote-method="searchRepos"
+                :loading="repoLoading"
+                placeholder="输入关键字搜索，或直接展开选择"
+                style="width: 100%"
+                value-key="http_url_to_repo"
+                @focus="onRepoSelectFocus"
+                @change="onRepoChange"
+              >
+                <el-option
+                  v-for="r in repos"
+                  :key="r.id"
+                  :label="r.name_with_namespace"
+                  :value="r.http_url_to_repo"
+                />
+              </el-select>
+            </el-form-item>
+
+            <el-form-item v-if="gitlabForm.repo_url" label="默认分支">
+              <el-select
+                v-model="gitlabForm.default_branch"
+                filterable
+                allow-create
+                :loading="branchLoading"
+                placeholder="选择或输入分支名"
+                style="width: 100%"
+              >
+                <el-option v-for="b in branches" :key="b" :label="b" :value="b" />
+              </el-select>
+            </el-form-item>
+          </template>
+
+          <el-form-item v-else label=" ">
+            <el-text type="info" size="small">完成 GitLab 授权后即可选择仓库和分支</el-text>
+          </el-form-item>
+        </template>
+      </el-form>
+
+      <template #footer>
+        <el-button @click="showCreateServiceDialog = false">取消</el-button>
+        <el-button
+          type="primary"
+          :loading="creatingService"
+          :disabled="createServiceType === 'resource'
+            ? !selectedResourceRow
+            : !gitlabForm.token || !gitlabForm.repo_url"
+          @click="confirmCreateService"
+        >确认创建</el-button>
+      </template>
+    </el-dialog>
 
   </div>
 </template>
@@ -457,6 +591,10 @@ import {
 import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import SelectHostTemplate from '@/components/selectHostTemplate/index.vue';
 import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
+// 新建服务弹窗复用的外部依赖（资源选择 + GitLab 授权）
+import ResourcePickerDrawer from '@/components/ResourcePickerDrawer/index.vue';
+import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
+import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
 
 // 不展示的内部字段（系统自动生成，无需用户编辑）
 const HIDDEN_KEYS = ['placeholder', 'run_id'];
@@ -503,6 +641,9 @@ const props = defineProps<{
   /** 已创建的项目 ID，保存资源时需要 */
   projectId?: number | null;
 }>();
+
+// 通知父组件重新拉取服务列表（新建服务成功后触发）
+const emit = defineEmits<{ (e: 'refresh'): void }>();
 
 // ── 折叠状态 ─────────────────────────────────────────────
 const collapsedIds = reactive(new Set<string>());
@@ -675,6 +816,175 @@ const addResource = async (svc: any, resourceType: string) => {
     ElMessage.error(err?.message ?? '添加资源失败');
   } finally {
     addingServiceId.value = null;
+  }
+};
+
+// ── 新建服务（统一弹窗：资源管理 / GitLab 仓库） ──────────
+const showCreateServiceDialog = ref(false);
+// 当前选中的来源类型
+const createServiceType = ref<'resource' | 'gitlab'>('resource');
+// 已选中的资源行（资源管理来源时使用）
+const selectedResourceRow = ref<any>(null);
+const creatingService = ref(false);
+
+// 资源选择抽屉（共用，通过 selectedResourceRow 传递结果）
+const showAddResource = ref(false);
+
+const openCreateServiceDialog = () => {
+  createServiceType.value = 'resource';
+  selectedResourceRow.value = null;
+  resetGitlabForm();
+  showCreateServiceDialog.value = true;
+};
+
+const resetCreateServiceForm = () => {
+  selectedResourceRow.value = null;
+  resetGitlabForm();
+};
+
+// 资源抽屉选中后：存入 selectedResourceRow，不立即提交
+const onAddResourceService = (row: any) => {
+  selectedResourceRow.value = row;
+};
+
+// 统一提交：根据 createServiceType 分支
+const confirmCreateService = async () => {
+  if (!props.projectId) { ElMessage.warning('项目尚未创建'); return; }
+
+  if (createServiceType.value === 'resource') {
+    const row = selectedResourceRow.value;
+    if (!row) { ElMessage.warning('请先选择资源'); return; }
+    const resourceUrl = row?.rs_path ?? row?.path ?? '';
+    if (!resourceUrl) { ElMessage.warning('所选资源路径为空'); return; }
+    const serviceName = (row?.name || resourceUrl.replace(/\/$/, '').split('/').pop() || '').toString();
+    if (serviceName.length < 2) { ElMessage.warning('资源名称过短，无法作为服务名'); return; }
+    creatingService.value = true;
+    try {
+      await releaseApi.createService(props.projectId, {
+        service_name: serviceName,
+        resource_url: resourceUrl,
+      });
+      ElMessage.success('服务创建成功');
+      showCreateServiceDialog.value = false;
+      emit('refresh');
+    } catch (err: any) {
+      ElMessage.error(err?.message ?? '创建服务失败');
+    } finally {
+      creatingService.value = false;
+    }
+  } else {
+    if (!gitlabForm.value.repo_url || !gitlabForm.value.token) return;
+    const repoName = gitlabForm.value.repo_url.split('/').pop()?.replace(/\.git$/, '') || gitlabForm.value.repo_url;
+    if (repoName.length < 2) { ElMessage.warning('仓库名过短，无法作为服务名'); return; }
+    creatingService.value = true;
+    try {
+      await releaseApi.createService(props.projectId, {
+        service_name: repoName,
+        gitlab: {
+          gitlab_token: gitlabForm.value.token,
+          gitlab_repos: [{
+            repo_url: gitlabForm.value.repo_url,
+            default_branch: gitlabForm.value.default_branch || 'main',
+          }],
+        },
+      });
+      ElMessage.success('服务创建成功');
+      showCreateServiceDialog.value = false;
+      emit('refresh');
+    } catch (err: any) {
+      ElMessage.error(err?.message ?? '创建服务失败');
+    } finally {
+      creatingService.value = false;
+    }
+  }
+};
+
+// ── GitLab 授权 / 仓库选择（供新建服务弹窗使用） ─────────
+const gitlabForm = ref({ repo_url: '', token: '', clientId: '', default_branch: '' });
+const repos = ref<any[]>([]);
+const repoLoading = ref(false);
+const branches = ref<string[]>([]);
+const branchLoading = ref(false);
+
+const resetGitlabForm = () => {
+  gitlabForm.value = { repo_url: '', token: '', clientId: '', default_branch: '' };
+  repos.value = [];
+  branches.value = [];
+};
+
+const loadAllRepos = async () => {
+  const lastBase = localStorage.getItem('projectV2.gitlabToken.lastBase') ?? '';
+  if (!lastBase || !gitlabForm.value.token) return;
+  await searchRepos('', lastBase);
+};
+
+const onGitlabAuthorized = async (token: string) => {
+  gitlabForm.value.token = token;
+  await loadAllRepos();
+};
+
+watch(() => gitlabForm.value.token, (val) => {
+  if (val && repos.value.length === 0) loadAllRepos();
+});
+
+const onRepoSelectFocus = () => {
+  if (repos.value.length === 0) loadAllRepos();
+};
+
+const searchRepos = async (query: string, baseOverride?: string) => {
+  const base = baseOverride
+    || (() => { try { return new URL(gitlabForm.value.repo_url.trim()).origin; } catch { return ''; } })()
+    || localStorage.getItem('projectV2.gitlabToken.lastBase')
+    || '';
+  const { token } = gitlabForm.value;
+  if (!base || !token) return;
+  repoLoading.value = true;
+  try {
+    const data = await gitlabGetJsonWithFallback(
+      `${base}/api/v4/projects?membership=true&search=${encodeURIComponent(query)}&per_page=100`,
+      token,
+    );
+    repos.value = Array.isArray(data) ? data : [];
+  } finally {
+    repoLoading.value = false;
+  }
+};
+
+const onRepoChange = async (url: string) => {
+  if (!url || !gitlabForm.value.token) return;
+  gitlabForm.value.default_branch = '';
+  branchLoading.value = true;
+  try {
+    const base = new URL(url.trim()).origin;
+    const projectPath = url.replace(base + '/', '').replace(/\.git$/, '');
+    const data = await gitlabGetJsonWithFallback(
+      `${base}/api/v4/projects/${encodeURIComponent(projectPath)}/repository/branches?per_page=50`,
+      gitlabForm.value.token,
+    );
+    branches.value = Array.isArray(data) ? data.map((b: any) => b.name) : [];
+    if (branches.value.length > 0) {
+      gitlabForm.value.default_branch =
+        branches.value.find((b) => b === 'main' || b === 'master') ?? branches.value[0];
+    }
+  } finally {
+    branchLoading.value = false;
+  }
+};
+
+// ── 删除服务 ──────────────────────────────────────────────
+const deletingServiceIds = ref(new Set<string>());
+
+const deleteService = async (svc: any) => {
+  if (!props.projectId) { ElMessage.warning('项目尚未创建'); return; }
+  deletingServiceIds.value.add(svc.id);
+  try {
+    await releaseApi.deleteServices(props.projectId, [svc.id]);
+    ElMessage.success('服务已删除');
+    emit('refresh');
+  } catch (err: any) {
+    ElMessage.error(err?.message ?? '删除服务失败');
+  } finally {
+    deletingServiceIds.value.delete(svc.id);
   }
 };
 
@@ -1178,7 +1488,10 @@ const CopyTag = defineComponent({
 .toolbar {
   display: flex;
   align-items: center;
+  gap: 8px;
   padding: 0 4px;
+
+  &__spacer { flex: 1; }
 }
 
 .services-loading {
@@ -1193,8 +1506,16 @@ const CopyTag = defineComponent({
 
 .no-services {
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+  gap: 12px;
   padding: 24px 0;
+
+  &__actions {
+    display: flex;
+    gap: 8px;
+  }
 }
 
 // ── 服务卡片 ──────────────────────────────────────────────
@@ -1355,5 +1676,12 @@ const CopyTag = defineComponent({
   padding: 10px 16px;
   border-top: 1px solid var(--el-border-color-lighter);
   background: var(--el-fill-color-extra-light);
+}
+
+// 新建服务弹窗：资源路径行（输入框 + 选择按钮横排）
+.create-svc-resource {
+  display: flex;
+  align-items: center;
+  width: 100%;
 }
 </style>

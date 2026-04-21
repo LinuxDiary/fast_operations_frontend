@@ -82,6 +82,7 @@
           :services="createdServices"
           :services-loading="loadingDetail || creatingProject"
           :project-id="createdProjectId"
+          @refresh="reloadServices"
         />
         <StepRelease
           v-else-if="currentStep === 2"
@@ -501,6 +502,26 @@ const loadDetail = async (id: number) => {
 onMounted(() => {
   if (viewProjectId.value) loadDetail(viewProjectId.value);
 });
+
+// 第二步新建服务后的轻量刷新：只拉项目详情并同步 services，不回退步骤
+// 保留已有勾选，并默认把新增服务也选中
+const reloadServices = async () => {
+  if (!createdProjectId.value) return;
+  try {
+    const detail = await releaseApi.getProject(createdProjectId.value);
+    const list = Array.isArray(detail?.services) ? detail.services : [];
+    createdServices.value = list;
+    const existing = new Set(deployConfig.selectedServiceIds ?? []);
+    const allIds: string[] = list.map((s: any) => s.id);
+    const prevIds = new Set(allIds);
+    // 过滤掉已被删除的 id；新服务自动补入
+    const preserved = Array.from(existing).filter((id) => prevIds.has(id));
+    const added = allIds.filter((id) => !existing.has(id));
+    deployConfig.selectedServiceIds = [...preserved, ...added];
+  } catch (err: any) {
+    ElMessage.error(err?.message ?? '刷新服务列表失败');
+  }
+};
 
 // ── 发布服务 ──────────────────────────────────────────────
 const deploying = ref(false);
