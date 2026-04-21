@@ -106,7 +106,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="280" fixed="right">
           <template #default="{ row }">
             <el-button
               type="primary"
@@ -115,6 +115,14 @@
               @click="openManifest(row.name)"
             >
               查看详情
+            </el-button>
+            <el-button
+              type="success"
+              link
+              class="but-operation"
+              @click="openPushDialog(row.name)"
+            >
+              推送
             </el-button>
             <el-button
               type="danger"
@@ -134,6 +142,67 @@
         <el-button :loading="tagsLoading" @click="loadTags(false)">加载更多</el-button>
       </div>
     </template>
+
+    <!-- ===== 推送到远端仓库弹窗 ===== -->
+    <el-dialog
+      v-model="pushDialogVisible"
+      :title="`推送镜像 — ${currentRepository}:${pushTag}`"
+      width="560px"
+      :close-on-click-modal="false"
+      destroy-on-close
+      @close="handlePushClose"
+    >
+      <!-- 参数表单 -->
+      <el-form
+        v-if="!pushing && pushLogs.length === 0"
+        ref="pushFormRef"
+        :model="pushForm"
+        :rules="pushRules"
+        label-width="80px"
+      >
+        <el-form-item label="仓库地址" prop="remote_url">
+          <el-input v-model="pushForm.remote_url" placeholder="如：registry.example.com/myrepo:latest" clearable />
+        </el-form-item>
+        <el-form-item label="账号" prop="username">
+          <el-input v-model="pushForm.username" placeholder="镜像仓库账号" clearable />
+        </el-form-item>
+        <el-form-item label="密码" prop="password">
+          <el-input v-model="pushForm.password" placeholder="镜像仓库密码" type="password" show-password clearable />
+        </el-form-item>
+      </el-form>
+
+      <!-- 推送日志 -->
+      <div v-if="pushing || pushLogs.length > 0" class="log-container">
+        <div class="log-header">
+          <span class="log-title">推送日志</span>
+          <el-tag v-if="pushing" type="warning" size="small" effect="light">推送中…</el-tag>
+          <el-tag v-else-if="pushResult === 'done'" type="success" size="small" effect="light">推送完成</el-tag>
+          <el-tag v-else-if="pushResult === 'error'" type="danger" size="small" effect="light">推送失败</el-tag>
+          <el-button link size="small" style="margin-left: auto" @click="copyPushLogs">复制日志</el-button>
+        </div>
+        <div ref="pushLogBoxRef" class="log-box">
+          <div
+            v-for="(line, i) in pushLogs"
+            :key="i"
+            :class="['log-line', line.type]"
+          >{{ line.text }}</div>
+        </div>
+      </div>
+
+      <template #footer>
+        <template v-if="!pushing && pushLogs.length === 0">
+          <el-button @click="pushDialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="startPush">推送</el-button>
+        </template>
+        <template v-else-if="pushing">
+          <el-button type="danger" plain @click="cancelPush">中止</el-button>
+        </template>
+        <template v-else>
+          <el-button @click="resetPushForm">重新配置</el-button>
+          <el-button type="primary" @click="pushDialogVisible = false">关闭</el-button>
+        </template>
+      </template>
+    </el-dialog>
 
     <!-- ===== Manifest 详情弹窗 ===== -->
     <el-dialog
@@ -226,10 +295,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, nextTick, reactive } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { CopyDocument, Check } from '@element-plus/icons-vue';
 import { registry } from '@/api';
+import { routeInterceptor } from '@/utils/routeInterceptor';
+import { useUserStore } from '@/stores/user';
 
 // ─── 视图状态 ──────────────────────────────────────────────────
 type View = 'catalog' | 'tags';
@@ -403,6 +474,146 @@ const copyTag = async (tag: string) => {
   }
 };
 
+// ─── 推送到远端仓库 ──────────────────────────────────────────
+interface PushLogLine {
+  text: string;
+  type: 'info' | 'done' | 'error';
+}
+
+const pushDialogVisible = ref(false);
+const pushTag = ref('');
+const pushing = ref(false);
+const pushResult = ref<'done' | 'error' | ''>('');
+const pushLogs = ref<PushLogLine[]>([]);
+const pushFormRef = ref();
+const pushLogBoxRef = ref<HTMLElement>();
+let pushAbortController: AbortController | null = null;
+
+const pushForm = reactive({ remote_url: '', username: '', password: '' });
+const pushRules = {
+  remote_url: [{ required: true, message: '请填写仓库地址', trigger: 'blur' }],
+  username:   [{ required: true, message: '请填写账号',     trigger: 'blur' }],
+  password:   [{ required: true, message: '请填写密码',     trigger: 'blur' }],
+};
+
+const openPushDialog = (tag: string) => {
+  pushTag.value = tag;
+  pushLogs.value = [];
+  pushResult.value = '';
+  pushForm.remote_url = '';
+  pushForm.username = '';
+  pushForm.password = '';
+  pushDialogVisible.value = true;
+};
+
+const appendPushLog = (text: string, type: PushLogLine['type'] = 'info') => {
+  pushLogs.value.push({ text, type });
+  nextTick(() => {
+    if (pushLogBoxRef.value) {
+      pushLogBoxRef.value.scrollTop = pushLogBoxRef.value.scrollHeight;
+    }
+  });
+};
+
+const startPush = async () => {
+  await pushFormRef.value?.validate();
+
+  pushing.value = true;
+  pushResult.value = '';
+  pushLogs.value = [];
+  pushAbortController = new AbortController();
+
+  const store = useUserStore();
+  const baseUrl = routeInterceptor.getBaseURL();
+
+  try {
+    const response = await fetch(`${baseUrl}/registry/remote-push`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: store.token },
+      body: JSON.stringify({
+        repository: currentRepository.value,
+        tag: pushTag.value,
+        remote_url: pushForm.remote_url,
+        username: pushForm.username,
+        password: pushForm.password,
+      }),
+      signal: pushAbortController.signal,
+    });
+
+    if (!response.ok) {
+      appendPushLog(`HTTP 错误: ${response.status} ${response.statusText}`, 'error');
+      pushResult.value = 'error';
+      return;
+    }
+
+    const reader = response.body!.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      // SSE 每条消息以 \n\n 结尾
+      const parts = buffer.split('\n\n');
+      buffer = parts.pop() ?? '';
+
+      for (const part of parts) {
+        for (const line of part.split('\n')) {
+          if (!line.startsWith('data: ')) continue;
+          try {
+            const data = JSON.parse(line.slice(6));
+            if (data.type === 'done') {
+              appendPushLog('✓ 推送成功完成', 'done');
+              if (data.message) appendPushLog(data.message, 'done');
+              pushResult.value = 'done';
+            } else if (data.type === 'error') {
+              appendPushLog(`✗ ${data.message ?? '未知错误'}`, 'error');
+              pushResult.value = 'error';
+            } else if (data.message) {
+              appendPushLog(data.message, 'info');
+            }
+          } catch {
+            // 非 JSON 行忽略
+          }
+        }
+      }
+    }
+
+    if (!pushResult.value) pushResult.value = 'done';
+  } catch (e: any) {
+    if (e?.name === 'AbortError') {
+      appendPushLog('⚠ 推送已手动中止', 'error');
+      pushResult.value = 'error';
+    } else {
+      appendPushLog(`连接失败: ${e?.message ?? e}`, 'error');
+      pushResult.value = 'error';
+    }
+  } finally {
+    pushing.value = false;
+    pushAbortController = null;
+  }
+};
+
+const cancelPush = () => {
+  pushAbortController?.abort();
+};
+
+const resetPushForm = () => {
+  pushLogs.value = [];
+  pushResult.value = '';
+};
+
+const handlePushClose = () => {
+  if (pushing.value) cancelPush();
+};
+
+const copyPushLogs = () => {
+  const text = pushLogs.value.map(l => l.text).join('\n');
+  navigator.clipboard.writeText(text).then(() => ElMessage.success('已复制'));
+};
+
 // ─── 工具函数 ─────────────────────────────────────────────────
 const formatSize = (bytes?: number): string => {
   if (bytes === undefined || bytes === null) return '-';
@@ -522,4 +733,39 @@ onMounted(() => {
 :deep(.el-table__row:hover .copy-btn) {
   opacity: 1;
 }
+
+/* 推送日志面板（与 DeployDialog 保持统一） */
+.log-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.log-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+}
+.log-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+.log-box {
+  background: #1e1e1e;
+  border-radius: 6px;
+  padding: 12px 14px;
+  height: 340px;
+  overflow-y: auto;
+  font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.log-line {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.log-line.info  { color: #d4d4d4; }
+.log-line.done  { color: #4ec9b0; }
+.log-line.error { color: #f48771; }
 </style>
