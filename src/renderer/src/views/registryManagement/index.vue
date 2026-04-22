@@ -158,17 +158,52 @@
         ref="pushFormRef"
         :model="pushForm"
         :rules="pushRules"
-        label-width="80px"
+        label-width="100px"
       >
-        <el-form-item label="仓库地址" prop="remote_url">
-          <el-input v-model="pushForm.remote_url" placeholder="如：registry.example.com/myrepo:latest" clearable />
+        <el-form-item label="远端仓库地址" prop="remote_pointer">
+          <el-input
+            v-model="pushForm.remote_pointer"
+            placeholder="如：https://registry.example.com"
+            clearable
+          />
         </el-form-item>
-        <el-form-item label="账号" prop="username">
-          <el-input v-model="pushForm.username" placeholder="镜像仓库账号" clearable />
+        <el-form-item label="账号" prop="remote_username">
+          <el-input v-model="pushForm.remote_username" placeholder="远端仓库账号" clearable />
         </el-form-item>
-        <el-form-item label="密码" prop="password">
-          <el-input v-model="pushForm.password" placeholder="镜像仓库密码" type="password" show-password clearable />
+        <el-form-item label="密码" prop="remote_password">
+          <el-input
+            v-model="pushForm.remote_password"
+            placeholder="远端仓库密码或 Token"
+            type="password"
+            show-password
+            clearable
+          />
         </el-form-item>
+
+        <!-- 高级选项折叠区 -->
+        <div class="advanced-toggle" @click="pushShowAdvanced = !pushShowAdvanced">
+          <el-icon class="advanced-icon" :class="{ 'is-open': pushShowAdvanced }">
+            <ArrowRight />
+          </el-icon>
+          <span>高级选项</span>
+        </div>
+
+        <template v-if="pushShowAdvanced">
+          <el-form-item label="远端仓库名" prop="remote_repository">
+            <el-input
+              v-model="pushForm.remote_repository"
+              :placeholder="`默认与源仓库名一致（${currentRepository}）`"
+              clearable
+            />
+          </el-form-item>
+          <el-form-item label="远端标签" prop="remote_tag">
+            <el-input
+              v-model="pushForm.remote_tag"
+              :placeholder="`默认与源标签一致（${pushTag}）`"
+              clearable
+            />
+          </el-form-item>
+        </template>
       </el-form>
 
       <!-- 推送日志 -->
@@ -297,7 +332,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick, reactive } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { CopyDocument, Check } from '@element-plus/icons-vue';
+import { CopyDocument, Check, ArrowRight } from '@element-plus/icons-vue';
 import { registry } from '@/api';
 import { routeInterceptor } from '@/utils/routeInterceptor';
 import { useUserStore } from '@/stores/user';
@@ -489,20 +524,30 @@ const pushFormRef = ref();
 const pushLogBoxRef = ref<HTMLElement>();
 let pushAbortController: AbortController | null = null;
 
-const pushForm = reactive({ remote_url: '', username: '', password: '' });
+const pushShowAdvanced = ref(false);
+const pushForm = reactive({
+  remote_pointer:    '',
+  remote_username:   '',
+  remote_password:   '',
+  remote_repository: '',
+  remote_tag:        '',
+});
 const pushRules = {
-  remote_url: [{ required: true, message: '请填写仓库地址', trigger: 'blur' }],
-  username:   [{ required: true, message: '请填写账号',     trigger: 'blur' }],
-  password:   [{ required: true, message: '请填写密码',     trigger: 'blur' }],
+  remote_pointer:  [{ required: true, message: '请填写远端仓库地址', trigger: 'blur' }],
+  remote_username: [{ required: true, message: '请填写账号',         trigger: 'blur' }],
+  remote_password: [{ required: true, message: '请填写密码',         trigger: 'blur' }],
 };
 
 const openPushDialog = (tag: string) => {
   pushTag.value = tag;
   pushLogs.value = [];
   pushResult.value = '';
-  pushForm.remote_url = '';
-  pushForm.username = '';
-  pushForm.password = '';
+  pushShowAdvanced.value = false;
+  pushForm.remote_pointer    = '';
+  pushForm.remote_username   = '';
+  pushForm.remote_password   = '';
+  pushForm.remote_repository = '';
+  pushForm.remote_tag        = '';
   pushDialogVisible.value = true;
 };
 
@@ -532,10 +577,13 @@ const startPush = async () => {
       headers: { 'Content-Type': 'application/json', Authorization: store.token },
       body: JSON.stringify({
         repository: currentRepository.value,
-        tag: pushTag.value,
-        remote_url: pushForm.remote_url,
-        username: pushForm.username,
-        password: pushForm.password,
+        reference: pushTag.value,
+        remote_endpoint: pushForm.remote_pointer,
+        remote_username: pushForm.remote_username,
+        remote_password: pushForm.remote_password,
+        ...(pushForm.remote_repository ? { remote_repository: pushForm.remote_repository } : {}),
+        ...(pushForm.remote_tag        ? { remote_tag:        pushForm.remote_tag }        : {}),
+        stream: true,
       }),
       signal: pushAbortController.signal,
     });
@@ -732,6 +780,25 @@ onMounted(() => {
 
 :deep(.el-table__row:hover .copy-btn) {
   opacity: 1;
+}
+
+/* 高级选项折叠触发器 */
+.advanced-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  user-select: none;
+
+  &:hover { color: var(--el-color-primary); }
+
+  .advanced-icon {
+    transition: transform 0.2s;
+    &.is-open { transform: rotate(90deg); }
+  }
 }
 
 /* 推送日志面板（与 DeployDialog 保持统一） */
