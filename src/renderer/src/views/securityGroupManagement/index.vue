@@ -23,6 +23,7 @@
               :disabled="!searchForm.aws_account_id"
               :loading="loadRegion"
               @visible-change="handleRegionVisibleChange"
+              clearable
             >
               <el-option v-for="region in regionList" :key="region.value" :label="region.label" :value="region.value" />
             </el-select>
@@ -37,7 +38,7 @@
             ></el-input>
           </el-form-item>
           <el-form-item label="标签">
-            <TagSelector style="width: 200px" v-model="searchForm.tags" type="securityGroup" />
+            <TagSelector style="width: 200px" v-model="searchForm.tags" type="securityGroup" clearable />
           </el-form-item>
           <el-form-item label="状态">
             <el-radio-group v-model="searchForm.active" @change="handleSearchClick">
@@ -103,6 +104,11 @@
               {{ getRegionDisplayName(row.region) }}
             </template>
           </el-table-column>
+          <el-table-column prop="vpc_id" label="vpc_id" :width="180">
+            <template #default="{ row }">
+              <el-tag style="cursor: pointer" size="small" @click="handleCopyInstanceId(row.vpc_id)" title="点击复制ID" type="primary">{{ row.vpc_id }}</el-tag>
+            </template>
+          </el-table-column>
           <el-table-column prop="tags" label="标签">
             <template #default="{ row }">
               <el-tag style="margin: 5px" v-for="tag in row.tags" :key="tag">{{ tag }}</el-tag>
@@ -113,7 +119,7 @@
               {{ formatDate(row.create_time) }}
             </template>
           </el-table-column>
-          <el-table-column prop="update_time" label="更新时间" sortable>
+          <el-table-column prop="update_time" label="更新时间" sortable >
             <template #default="{ row }">
               <!-- {{ new Date(Number(row.updatedAt)).toLocaleString() }} -->
               {{ formatDate(row.update_time) }}

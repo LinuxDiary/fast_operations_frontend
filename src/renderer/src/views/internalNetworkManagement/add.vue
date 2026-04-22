@@ -51,12 +51,24 @@
               v-for="item in vpcList"
               @click="getIpName(item)"
               :key="item.id"
-              :label="item.vpc_name || item.id"
+              :label="item.name || item.vpc_name || item.id"
               :value="item.id"
+              class="vpc-option"
             >
-              <div class="vpc-option">
-                <span>{{ item.vpc_name || item.id }}</span>
-                <span class="vpc-cidr">{{ item.cidr_block }}</span>
+              <div class="option-content">
+                <div class="option-main">
+                  <div class="vpc-wrap">
+                    <div class="vpc-name">
+                      <span class="option-name">{{ item.name || item.vpc_name || item.id }}</span>
+                      <el-tag v-if="item.IsDefault" size="small" type="warning" class="option-tag">默认</el-tag>
+                    </div>
+                    <div class="vpc-info">
+                      <el-tag size="small" :type="item.State === 'available' ? 'success' : 'info'" class="vpc-status">{{ item.State ?? '-' }}</el-tag>
+                      <span class="vpc-cidr">{{ item.cidr_block }}</span>
+                      <span class="vpc-id">{{ item.id }}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </el-option>
           </el-select>
@@ -374,15 +386,83 @@ defineExpose({
   // border-top: 1px solid #dedede;
 }
 .vpc-option {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
+  height: auto;
+  padding: 8px 12px;
+}
 
-  .vpc-cidr {
-    color: #909399;
-    font-size: 12px;
+.option-content {
+  width: 100%;
+}
+
+.option-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  .vpc-wrap {
+    width: 100%;
+    line-height: 14px;
+
+    .vpc-name {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      .option-name {
+        font-weight: 500;
+        font-size: 16px;
+        color: #303133;
+      }
+    }
+
+    .vpc-info {
+      margin: 4px 0 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      .vpc-status {
+        font-size: 11px;
+        padding: 2px 6px;
+        flex-shrink: 0;
+      }
+
+      .vpc-cidr {
+        font-size: 12px;
+        color: #606266;
+        font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      }
+
+      .vpc-id {
+        font-size: 11px;
+        color: #b0b3bb;
+        font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
   }
+}
+
+.option-tag {
+  font-size: 11px;
+  padding: 2px 6px;
+}
+
+:deep(.el-select-dropdown__item) {
+  height: auto;
+  padding: 0;
+}
+
+:deep(.el-select-dropdown__item.hover) {
+  background-color: #f5f7fa;
+}
+
+:deep(.el-select-dropdown__item.selected) {
+  background-color: #ecf5ff;
+  color: #409eff;
 }
 .form-warp {
   margin-bottom: 40px;

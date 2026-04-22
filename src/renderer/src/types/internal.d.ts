@@ -154,9 +154,13 @@ export namespace Param {
 
 export namespace Response {
   interface vpsRes {
-    cidr_block: string;
     id: string;
+    cidr_block: string;
+    name?: string;
     vpc_name?: string;
+    IsDefault?: boolean;
+    State?: string;
+    Tags?: { Key: string; Value: string }[];
   }
   interface Subnet {
     State: string;
