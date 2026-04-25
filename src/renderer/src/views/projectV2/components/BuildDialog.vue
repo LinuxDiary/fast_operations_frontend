@@ -22,12 +22,24 @@
         <el-input v-model="form.image_tag" placeholder="如：v1.0.0 或 latest" clearable />
       </el-form-item>
 
-      <!-- 高级参数展开区 -->
+      <!-- GitLab 授权：始终可见，让用户能随时看到和刷新授权状态 -->
+      <el-form-item label="GitLab 授权">
+        <GitLabAuthPanel
+          :gitlab-url="form.gitlabUrl"
+          :visible="visible"
+          :auto-discover="true"
+          v-model="accessToken"
+          v-model:client-id="form.clientId"
+          @authorized="onGitlabAuthorized"
+        />
+      </el-form-item>
+
+      <!-- 高级参数展开区：仅包含覆盖 Git 配置的字段 -->
       <div class="advanced-toggle" @click="showAdvanced = !showAdvanced">
         <el-icon style="transition: transform 0.2s" :style="showAdvanced ? 'transform:rotate(90deg)' : ''">
           <ArrowRight />
         </el-icon>
-        <span>高级参数（Git 配置）</span>
+        <span>覆盖 Git 配置</span>
         <span v-if="advancedModified" class="advanced-badge">已修改</span>
       </div>
 
@@ -69,16 +81,6 @@
             v-model="form.gitlabUrl"
             placeholder="如：https://gitlab.example.com（从仓库地址自动提取）"
             clearable
-          />
-        </el-form-item>
-
-        <el-form-item label="GitLab 授权">
-          <GitLabAuthPanel
-            :gitlab-url="form.gitlabUrl"
-            :visible="visible"
-            v-model="accessToken"
-            v-model:client-id="form.clientId"
-            @authorized="onGitlabAuthorized"
           />
         </el-form-item>
 
@@ -125,6 +127,7 @@
               <span v-else>○</span>
             </span>
             <span class="step-name">{{ step.name }}</span>
+            <el-button  size="small" @click.stop="copyStepLogs(step)">复制</el-button>
             <span v-if="step.duration != null" class="step-duration">{{ formatDuration(step.duration) }}</span>
             <span class="step-toggle">{{ expandedSteps.has(step.name) ? '▲' : '▼' }}</span>
           </div>
@@ -161,7 +164,7 @@
         <el-button type="primary" @click="startBuild">开始构建</el-button>
       </template>
       <template v-else-if="phase === 'running'">
-        <el-tag type="warning" effect="light" style="margin-right: auto">构建中…</el-tag>
+        <el-tag type="warning" effect="light" style="margin-right: 10px">构建中…</el-tag>
         <el-button type="danger" plain @click="cancelBuild">中止</el-button>
       </template>
       <template v-else>
@@ -233,7 +236,11 @@ const advancedModified = computed(() =>
   form.branch     !== originGitInfo.value.branch ||
   accessToken.value !== originGitInfo.value.authorization
 );
-
+const copyStepLogs = (step: BuildStep) => {
+  const lines: string[] = [];
+  for (const l of step.logs) lines.push(l.text);
+  navigator.clipboard.writeText(lines.join('\n')).then(() => ElMessage.success(`[${step.name}] 日志已复制`));
+};
 // 新建时自动使用最近有效授权（扫描 projectV2.gitlabToken.* 所有 key）
 const TOKEN_STORAGE_KEY = 'projectV2.gitlabToken';
 const autoLoadLastToken = () => {
@@ -313,7 +320,7 @@ const fetchBranches = async () => {
     const data = await gitlabGetJsonWithFallback<{ name: string }[]>(url, accessToken.value, { per_page: 100 });
     branches.value = data.map(b => b.name);
   } catch {
-    ElMessage.error('拉取分支列表失败，请检查仓库地址和授权');
+    // ElMessage.error('拉取分支列表失败，请检查仓库地址和授权');
   } finally {
     branchLoading.value = false;
   }
@@ -366,6 +373,11 @@ const handleSseEvent = (data: any) => {
 
 const startBuild = async () => {
   await formRef.value?.validate();
+
+  if (!accessToken.value.trim()) {
+    ElMessage.warning('请先完成 GitLab 授权');
+    return;
+  }
 
   phase.value = 'running';
   steps.value = [];
@@ -484,7 +496,8 @@ const open = (row: any) => {
     try { form.gitlabUrl = new URL(repo).origin; } catch { /* ignore */ }
   }
 
-  accessToken.value  = '';
+  // 优先使用项目里保存的授权作为初始值，GitLabAuthPanel 的 auto-discover 会进一步尝试刷新
+  accessToken.value  = auth;
   branches.value     = [];
   repoOptions.value  = [];
 
@@ -499,8 +512,13 @@ const open = (row: any) => {
   phase.value = 'form';
   visible.value = true;
 
-  // 无 GitLab URL 时自动找最近一次有效授权预填
-  if (!form.gitlabUrl) autoLoadLastToken();
+  // 没有已保存的授权时，从 localStorage 找最近一次有效授权预填
+  if (!accessToken.value) autoLoadLastToken();
+
+  // 有 token + 仓库地址时，预拉分支列表，避免用户展开高级配置时才能看到
+  if (accessToken.value && form.repository && form.gitlabUrl) {
+    fetchBranches();
+  }
 };
 
 defineExpose({ open });

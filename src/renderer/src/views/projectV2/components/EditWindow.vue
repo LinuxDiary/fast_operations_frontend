@@ -298,12 +298,11 @@ const handleSubmit = async () => {
       ElMessage.success('创建成功');
     }
 
-    // 通知主窗口刷新列表
+    // 通知主窗口刷新列表，等待消息送达后再关闭，避免窗口销毁导致 IPC 消息丢失
     windowCommunication.sendOperationComplete('main', 'project-v2-save', true, {
       operation: isEdit.value ? 'update' : 'create',
     });
-
-    // 关闭当前窗口
+    await new Promise(r => setTimeout(r, 150));
     closeCurrentWindow();
   } finally {
     submitLoading.value = false;
