@@ -117,9 +117,8 @@
           :key="step.name"
           class="step-item"
           :class="step.status"
-          @click="toggleStep(step.name)"
         >
-          <div class="step-header">
+          <div class="step-header" @click="toggleStep(step.name)">
             <span class="step-icon">
               <span v-if="step.status === 'running'" class="spin">⟳</span>
               <span v-else-if="step.status === 'success'">✓</span>
