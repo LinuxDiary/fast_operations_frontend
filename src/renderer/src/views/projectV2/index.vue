@@ -25,6 +25,10 @@
       <div class="create_btn project-actions">
         <el-button type="primary" @click="openDrawer()">创建项目</el-button>
         <el-button type="default" plain @click="handleImport">导入</el-button>
+        <el-button type="warning" plain :disabled="selectedProjects.length === 0" @click="openBatchBuildDrawer">
+          批量构建
+          <template v-if="selectedProjects.length > 0"> ({{ selectedProjects.length }})</template>
+        </el-button>
       </div>
 
       <div style="height: calc(100vh - 280px)">
@@ -33,7 +37,9 @@
           :data="tableData"
           v-loading="loading"
           row-key="id"
+          @selection-change="handleSelectionChange"
         >
+          <el-table-column type="selection" width="48" />
           <el-table-column prop="id" label="ID" width="60" />
           <el-table-column prop="name" label="项目名称" min-width="120" />
           <el-table-column label="标签" min-width="120">
@@ -89,6 +95,7 @@
 
     <ProjectParamsDrawer ref="paramsDrawerRef" />
     <BuildDialog ref="buildDialogRef" />
+    <BatchBuildDrawer ref="batchBuildDrawerRef" />
     <DeployDialog ref="deployDialogRef" />
     <importCodeDialog ref="importDialogRef" @submit="handleImportSubmit" />
     <diffModel ref="diffModelRef" @confirm="handleDiffConfirm" />
@@ -98,11 +105,13 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted } from 'vue';
 import { ElMessage } from 'element-plus';
+import type { ProjectListItem, ProjectListResponse } from '@/types/project-v2-build';
 import { project, cloneProject, importProject } from '@/api';
 import { formatDate } from '@/utils/date';
 import TagSelector from '@/components/TagSelector/index.vue';
 import ProjectParamsDrawer from './components/ProjectParamsDrawer.vue';
 import BuildDialog from './components/BuildDialog.vue';
+import BatchBuildDrawer from './components/BatchBuildDrawer.vue';
 import DeployDialog from './components/DeployDialog.vue';
 import importCodeDialog from '@/components/importCodeDialog/index.vue';
 import diffModel from '@/views/project/components/diffModel.vue';
@@ -113,12 +122,14 @@ import { SourceType } from '@/stores/download';
 const windowManagerStore = useWindowManagerStore();
 const paramsDrawerRef = ref<InstanceType<typeof ProjectParamsDrawer>>();
 const buildDialogRef = ref<InstanceType<typeof BuildDialog>>();
+const batchBuildDrawerRef = ref<InstanceType<typeof BatchBuildDrawer>>();
 const deployDialogRef = ref<InstanceType<typeof DeployDialog>>();
 const importDialogRef = ref<InstanceType<typeof importCodeDialog>>();
 const diffModelRef = ref<InstanceType<typeof diffModel>>();
 const loading = ref(false);
-const tableData = ref<any[]>([]);
+const tableData = ref<ProjectListItem[]>([]);
 const total = ref(0);
+const selectedProjects = ref<ProjectListItem[]>([]);
 
 const query = reactive({ page: 1, size: 20 });
 const searchForm = reactive({ name: '', tags: [] as string[] });
@@ -126,9 +137,10 @@ const searchForm = reactive({ name: '', tags: [] as string[] });
 const getList = async () => {
   loading.value = true;
   try {
-    const res = await project.getList({ ...query, ...searchForm });
+    const res = (await project.getList({ ...query, ...searchForm })) as ProjectListResponse;
     tableData.value = res.data ?? [];
     total.value = res.total ?? 0;
+    selectedProjects.value = [];
   } finally {
     loading.value = false;
   }
@@ -146,7 +158,7 @@ const handleReset = () => {
   getList();
 };
 
-const openDrawer = (row?: any) => {
+const openDrawer = (row?: ProjectListItem) => {
   if (row) {
     windowManagerStore.openDetailWindow({
       windowId: `project-v2-edit-${row.id}`,
@@ -164,16 +176,28 @@ const openDrawer = (row?: any) => {
   }
 };
 
-const openParamsDrawer = (row: any) => {
-  paramsDrawerRef.value?.open(row);
+const openParamsDrawer = (row: ProjectListItem) => {
+  paramsDrawerRef.value?.open({ ...row, id: Number(row.id) });
 };
 
-const openBuildDialog = (row: any) => {
+const openBuildDialog = (row: ProjectListItem) => {
   buildDialogRef.value?.open(row);
 };
 
-const openDeployDialog = (row: any) => {
+const openBatchBuildDrawer = () => {
+  if (selectedProjects.value.length === 0) {
+    ElMessage.warning('请先选择要构建的项目');
+    return;
+  }
+  batchBuildDrawerRef.value?.open(selectedProjects.value);
+};
+
+const openDeployDialog = (row: ProjectListItem) => {
   deployDialogRef.value?.open(row);
+};
+
+const handleSelectionChange = (rows: ProjectListItem[]) => {
+  selectedProjects.value = rows;
 };
 
 const handleDelete = async (id: string | number) => {
@@ -182,14 +206,14 @@ const handleDelete = async (id: string | number) => {
   getList();
 };
 
-const handleClone = async (row: any) => {
+const handleClone = async (row: ProjectListItem) => {
   await cloneProject(row.id, { name: `${row.name}_copy` });
   ElMessage.success('克隆成功');
   getList();
 };
 
 // ─── 导出 ────────────────────────────────────────────────
-const handleExport = (row: any) => {
+const handleExport = (row: ProjectListItem) => {
   try {
     const filename = row.name ? `project_${row.name}_${row.id}.zip` : `project_${row.id}.zip`;
     window.electronAPI.sendDetailWindowMessage({
@@ -227,9 +251,10 @@ const handleImportSubmit = async (formData: FormData) => {
       ElMessage.success('导入成功');
       getList();
     }
-  } catch (e: any) {
+  } catch (error: unknown) {
     importDialogRef.value?.clearFiles();
-    ElMessage.error(`导入失败：${e?.message ?? '未知错误'}`);
+    const message = error instanceof Error ? error.message : '未知错误';
+    ElMessage.error(`导入失败：${message}`);
   }
 };
 

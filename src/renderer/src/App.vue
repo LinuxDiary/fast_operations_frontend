@@ -4,7 +4,10 @@ import zhCn from 'element-plus/es/locale/lang/zh-cn';
 import { RouterView } from 'vue-router';
 import { ElMessageBox } from 'element-plus';
 import { useUserStore } from '@renderer/stores/user';
+import AiAssistant from '@/components/AiAssistant/index.vue';
+import { useAiAssistantStore } from '@/stores/aiAssistant';
 const userStore = useUserStore();
+const aiStore = useAiAssistantStore();
 // 初始化热更新检测
 onMounted(() => {
   // hotReloadDetector.init(20000) // 每20秒检查一次
@@ -46,6 +49,34 @@ const setupUpdateDialogListener = () => {
 
 <template>
   <el-config-provider :locale="zhCn">
-    <RouterView />
+    <div
+      class="app-shell"
+      :class="{ 'ai-open': aiStore.visible }"
+      :style="{ '--ai-panel-width': `${aiStore.panelWidth}px` }"
+    >
+      <main class="app-main">
+        <RouterView />
+      </main>
+      <AiAssistant />
+    </div>
   </el-config-provider>
 </template>
+
+<style scoped>
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0;
+  transition: grid-template-columns 0.22s ease;
+}
+
+.app-shell.ai-open {
+  grid-template-columns: minmax(0, 1fr) var(--ai-panel-width);
+}
+
+.app-main {
+  min-width: 0;
+  min-height: 100vh;
+  overflow: hidden;
+}
+</style>

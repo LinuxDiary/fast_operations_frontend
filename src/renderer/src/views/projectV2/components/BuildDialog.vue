@@ -175,33 +175,47 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, nextTick, computed, onMounted, onUnmounted } from 'vue';
+import { ref, reactive, computed } from 'vue';
 import { ElMessage } from 'element-plus';
-import { ArrowRight, Check } from '@element-plus/icons-vue';
+import type { FormInstance, FormRules } from 'element-plus';
+import { ArrowRight } from '@element-plus/icons-vue';
+import type {
+  BuildFormModel,
+  BuildStep,
+  GitlabProjectResponse,
+  ProjectListItem,
+} from '@/types/project-v2-build';
 import { routeInterceptor } from '@/utils/routeInterceptor';
 import { useUserStore } from '@/stores/user';
 import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
 import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
-
-// ─── 类型 ──────────────────────────────────────────────
-type Phase = 'form' | 'running' | 'done';
-type StepStatus = 'pending' | 'running' | 'success' | 'failed';
-
-interface LogLine { text: string; type: 'info' | 'done' | 'error' }
-interface BuildStep { name: string; status: StepStatus; duration: number | null; logs: LogLine[] }
+import {
+  applyBuildEventToRuntimeState,
+  buildProjectImageName,
+  createBuildRequestBody,
+  createBuildRuntimeState,
+  extractGitlabOrigin,
+  formatBuildDuration,
+  loadLatestGitlabToken,
+  markBuildCancelled,
+  markBuildConnectionError,
+  PROJECT_V2_GITLAB_TOKEN_KEY,
+  resetBuildRuntimeState,
+  streamProjectBuild,
+} from '../composables/useProjectBuild';
 
 // ─── 对话框 & 构建状态 ──────────────────────────────────
 const visible = ref(false);
 const projectId = ref<number>(0);
 const projectName = ref('');
-const phase = ref<Phase>('form');
-const buildResult = ref<'success' | 'failed'>('success');
-const finalImage = ref('');
-const steps = ref<BuildStep[]>([]);
-const globalLogs = ref<LogLine[]>([]);
-const expandedSteps = reactive<Set<string>>(new Set());
+const runtimeState = reactive(createBuildRuntimeState());
+const phase = computed(() => runtimeState.phase);
+const buildResult = computed(() => runtimeState.buildResult);
+const finalImage = computed(() => runtimeState.finalImage);
+const steps = computed(() => runtimeState.steps);
+const globalLogs = computed(() => runtimeState.globalLogs);
+const expandedSteps = runtimeState.expandedSteps;
 let abortController: AbortController | null = null;
-let currentStepName = '';
 
 // ─── OAuth & Git 状态 ───────────────────────────────────
 const accessToken = ref('');
@@ -209,11 +223,12 @@ const branchLoading = ref(false);
 const repoLoading = ref(false);
 const branches = ref<string[]>([]);
 const repoOptions = ref<{ label: string; value: string }[]>([]);
+const formatDuration = formatBuildDuration;
 
 // ─── 表单 ───────────────────────────────────────────────
 const showAdvanced = ref(false);
-const formRef = ref();
-const form = reactive({
+const formRef = ref<FormInstance>();
+const form = reactive<BuildFormModel>({
   image_name: '',
   image_tag: 'latest',
   // 高级参数
@@ -222,9 +237,9 @@ const form = reactive({
   gitlabUrl: '',
   clientId: '',
 });
-const rules = {
+const rules: FormRules<BuildFormModel> = {
   image_name: [{ required: true, message: '请填写镜像名称', trigger: 'blur' }],
-  image_tag:  [{ required: true, message: '请填写镜像标签',  trigger: 'blur' }],
+  image_tag: [{ required: true, message: '请填写镜像标签', trigger: 'blur' }],
 };
 
 // 项目原始配置，用于判断高级参数是否被修改过
@@ -237,38 +252,21 @@ const advancedModified = computed(() =>
 );
 const copyStepLogs = (step: BuildStep) => {
   const lines: string[] = [];
-  for (const l of step.logs) lines.push(l.text);
+  for (const logLine of step.logs) lines.push(logLine.text);
   navigator.clipboard.writeText(lines.join('\n')).then(() => ElMessage.success(`[${step.name}] 日志已复制`));
 };
-// 新建时自动使用最近有效授权（扫描 projectV2.gitlabToken.* 所有 key）
-const TOKEN_STORAGE_KEY = 'projectV2.gitlabToken';
 const autoLoadLastToken = () => {
-  let best: any = null;
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (!key?.startsWith(`${TOKEN_STORAGE_KEY}.`)) continue;
-    try {
-      const parsed = JSON.parse(localStorage.getItem(key) ?? '{}') as { data?: any };
-      const token = parsed?.data;
-      if (!token?.access_token || !token.expires_at) continue;
-      if (Date.now() >= token.expires_at - 5000) continue;
-      if (!best || (token.created_at ?? 0) > (best.created_at ?? 0)) {
-        best = { ...token, _base: token.base_url ?? key.slice(`${TOKEN_STORAGE_KEY}.`.length) };
-      }
-    } catch { /* 损坏数据跳过 */ }
-  }
+  const best = loadLatestGitlabToken(PROJECT_V2_GITLAB_TOKEN_KEY);
   if (!best) return;
   form.gitlabUrl = best._base;
   if (best.client_id) form.clientId = best.client_id;
-  accessToken.value = best.access_token;
+  accessToken.value = best.access_token ?? '';
   fetchRepos();
 };
 
 // ─── 仓库地址变化 ───────────────────────────────────────
 const handleRepositoryChange = (val: string) => {
-  try {
-    form.gitlabUrl = new URL((val || '').trim()).origin;
-  } catch { /* 非法 URL 忽略 */ }
+  form.gitlabUrl = extractGitlabOrigin(val || '');
   if (accessToken.value) {
     form.branch = '';
     fetchBranches();
@@ -289,10 +287,13 @@ const fetchRepos = async () => {
   repoLoading.value = true;
   try {
     const url = `${base}/api/v4/projects?membership=true&simple=true&order_by=last_activity_at&per_page=100`;
-    const data = await gitlabGetJsonWithFallback<{ name_with_namespace: string; http_url_to_repo: string }[]>(
+    const data = await gitlabGetJsonWithFallback<GitlabProjectResponse[]>(
       url, accessToken.value, {},
     );
-    repoOptions.value = data.map(p => ({ label: p.name_with_namespace, value: p.http_url_to_repo }));
+    repoOptions.value = data.map((projectOption) => ({
+      label: projectOption.name_with_namespace,
+      value: projectOption.http_url_to_repo,
+    }));
   } catch {
     repoOptions.value = [];
   } finally {
@@ -317,57 +318,12 @@ const fetchBranches = async () => {
   try {
     const url = `${base}/api/v4/projects/${encodeURIComponent(projectPath)}/repository/branches`;
     const data = await gitlabGetJsonWithFallback<{ name: string }[]>(url, accessToken.value, { per_page: 100 });
-    branches.value = data.map(b => b.name);
+    branches.value = data.map((branchItem) => branchItem.name);
   } catch {
     // ElMessage.error('拉取分支列表失败，请检查仓库地址和授权');
   } finally {
     branchLoading.value = false;
   }
-};
-
-// ─── SSE 构建 ────────────────────────────────────────────
-const getOrCreateStep = (name: string): BuildStep => {
-  let s = steps.value.find(s => s.name === name);
-  if (!s) { s = { name, status: 'pending', duration: null, logs: [] }; steps.value.push(s); }
-  return s;
-};
-
-const handleSseEvent = (data: any) => {
-  const { type, step, status, message, data: raw, duration, success, image, error } = data;
-
-  if (type === 'step') {
-    const s = getOrCreateStep(step ?? '未知步骤');
-    s.status = (status as StepStatus) ?? 'running';
-    if (duration != null) s.duration = duration;
-    if (status === 'running') {
-      if (currentStepName && currentStepName !== step) expandedSteps.delete(currentStepName);
-      currentStepName = step ?? '';
-      expandedSteps.add(currentStepName);
-    }
-    if (message) s.logs.push({ text: message, type: 'info' });
-    return;
-  }
-  if (type === 'log') {
-    const text = message ?? raw ?? '';
-    if (!text) return;
-    if (currentStepName) { getOrCreateStep(currentStepName).logs.push({ text, type: 'info' }); }
-    else { globalLogs.value.push({ text, type: 'info' }); }
-    return;
-  }
-  if (type === 'done') {
-    buildResult.value = success !== false ? 'success' : 'failed';
-    finalImage.value = image ?? '';
-    phase.value = 'done';
-    return;
-  }
-  if (type === 'error') {
-    globalLogs.value.push({ text: `✗ ${error ?? message ?? '未知错误'}`, type: 'error' });
-    buildResult.value = 'failed';
-    phase.value = 'done';
-    return;
-  }
-  const text = message ?? raw ?? '';
-  if (text) globalLogs.value.push({ text, type: 'info' });
 };
 
 const startBuild = async () => {
@@ -378,67 +334,28 @@ const startBuild = async () => {
     return;
   }
 
-  phase.value = 'running';
-  steps.value = [];
-  globalLogs.value = [];
-  expandedSteps.clear();
-  currentStepName = '';
-  buildResult.value = 'success';
-  finalImage.value = '';
+  resetBuildRuntimeState(runtimeState, 'running');
 
-  const store  = useUserStore();
+  const store = useUserStore();
   const baseUrl = routeInterceptor.getBaseURL();
-  const body: Record<string, any> = {
-    image_name: form.image_name,
-    image_tag:  form.image_tag,
-    stream: true,
-  };
-  if (form.repository.trim())    body.repository    = form.repository.trim();
-  if (form.branch.trim())        body.branch        = form.branch.trim();
-  if (accessToken.value.trim())  body.authorization = accessToken.value.trim();
+  const body = createBuildRequestBody(form, accessToken.value);
 
   abortController = new AbortController();
   try {
-    const response = await fetch(`${baseUrl}/project/${projectId.value}/build`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: store.token },
-      body: JSON.stringify(body),
+    await streamProjectBuild({
+      projectId: projectId.value,
+      baseUrl,
+      token: store.token,
+      body,
       signal: abortController.signal,
+      onEvent: (event) => applyBuildEventToRuntimeState(runtimeState, event),
     });
-
-    if (!response.ok) {
-      globalLogs.value.push({ text: `HTTP 错误: ${response.status} ${response.statusText}`, type: 'error' });
-      buildResult.value = 'failed';
-      phase.value = 'done';
-      return;
-    }
-
-    const reader  = response.body!.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const parts = buffer.split('\n\n');
-      buffer = parts.pop() ?? '';
-      for (const part of parts) {
-        for (const line of part.split('\n')) {
-          if (!line.startsWith('data: ')) continue;
-          try { handleSseEvent(JSON.parse(line.slice(6))); } catch { /* 非 JSON 忽略 */ }
-        }
-      }
-      await nextTick();
-    }
-    phase.value = 'done';
-  } catch (e: any) {
-    if (e?.name === 'AbortError') {
-      globalLogs.value.push({ text: '⚠ 构建已手动中止', type: 'error' });
+  } catch (error: unknown) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      markBuildCancelled(runtimeState);
     } else {
-      globalLogs.value.push({ text: `连接失败: ${e?.message ?? e}`, type: 'error' });
+      markBuildConnectionError(runtimeState, error);
     }
-    buildResult.value = 'failed';
-    phase.value = 'done';
   } finally {
     abortController = null;
   }
@@ -452,23 +369,18 @@ const toggleStep = (name: string) => {
   else expandedSteps.add(name);
 };
 
-const formatDuration = (ms: number) => ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
-
 const copyAllLogs = () => {
   const lines: string[] = [];
-  for (const s of steps.value) {
-    lines.push(`[${s.name}] (${s.status})`);
-    for (const l of s.logs) lines.push(`  ${l.text}`);
+  for (const step of steps.value) {
+    lines.push(`[${step.name}] (${step.status})`);
+    for (const logLine of step.logs) lines.push(`  ${logLine.text}`);
   }
-  for (const l of globalLogs.value) lines.push(l.text);
+  for (const logLine of globalLogs.value) lines.push(logLine.text);
   navigator.clipboard.writeText(lines.join('\n')).then(() => ElMessage.success('已复制'));
 };
 
 const resetToForm = () => {
-  phase.value = 'form';
-  steps.value = [];
-  globalLogs.value = [];
-  expandedSteps.clear();
+  resetBuildRuntimeState(runtimeState, 'form');
   showAdvanced.value = false;
 };
 
@@ -477,12 +389,12 @@ const handleClose = () => {
 };
 
 // ─── 打开对话框 ──────────────────────────────────────────
-const open = (row: any) => {
-  projectId.value   = row.id;
+const open = (row: ProjectListItem) => {
+  projectId.value = Number(row.id);
   projectName.value = row.name;
 
-  const repo  = row.git_repo?.repository   ?? '';
-  const branch = row.git_repo?.branch      ?? '';
+  const repo = row.git_repo?.repository ?? '';
+  const branch = row.git_repo?.branch ?? '';
   const auth  = row.git_repo?.authorization ?? '';
   originGitInfo.value = { repository: repo, branch, authorization: auth };
 
@@ -491,24 +403,17 @@ const open = (row: any) => {
   form.gitlabUrl  = '';
   form.clientId   = '';
   // 从仓库地址提取 GitLab 根地址
-  if (repo) {
-    try { form.gitlabUrl = new URL(repo).origin; } catch { /* ignore */ }
-  }
+  form.gitlabUrl = extractGitlabOrigin(repo);
 
   // 优先使用项目里保存的授权作为初始值，GitLabAuthPanel 的 auto-discover 会进一步尝试刷新
   accessToken.value  = auth;
   branches.value     = [];
   repoOptions.value  = [];
 
-  form.image_name = row.name ? row.name.toLowerCase().replace(/\s+/g, '-') : '';
+  form.image_name = row.name ? buildProjectImageName(row.name) : '';
   form.image_tag  = 'latest';
   showAdvanced.value = false;
-  steps.value    = [];
-  globalLogs.value = [];
-  expandedSteps.clear();
-  buildResult.value = 'success';
-  finalImage.value  = '';
-  phase.value = 'form';
+  resetBuildRuntimeState(runtimeState, 'form');
   visible.value = true;
 
   // 没有已保存的授权时，从 localStorage 找最近一次有效授权预填

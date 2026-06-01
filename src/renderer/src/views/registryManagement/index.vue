@@ -330,12 +330,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick, reactive } from 'vue';
+import { ref, computed, onMounted, onUnmounted, nextTick, reactive } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { CopyDocument, Check, ArrowRight } from '@element-plus/icons-vue';
 import { registry } from '@/api';
 import { routeInterceptor } from '@/utils/routeInterceptor';
 import { useUserStore } from '@/stores/user';
+import { windowCommunication } from '@/utils/windowCommunication';
 
 // ─── 视图状态 ──────────────────────────────────────────────────
 type View = 'catalog' | 'tags';
@@ -672,8 +673,22 @@ const formatSize = (bytes?: number): string => {
 };
 
 // ─── 初始化 ───────────────────────────────────────────────────
+let unsubscribeOperationComplete: (() => void) | null = null;
+
 onMounted(() => {
   loadCatalog(true);
+  unsubscribeOperationComplete = windowCommunication.onOperationComplete((operation, success) => {
+    if (!success) return;
+    if (operation === 'registry-refresh' || operation === 'registry-save') {
+      loadCatalog(true);
+      if (view.value === 'tags' && currentRepository.value) loadTags(true);
+    }
+  });
+});
+
+onUnmounted(() => {
+  unsubscribeOperationComplete?.();
+  unsubscribeOperationComplete = null;
 });
 </script>
 
