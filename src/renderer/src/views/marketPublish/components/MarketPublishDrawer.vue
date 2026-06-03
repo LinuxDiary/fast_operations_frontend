@@ -1,12 +1,7 @@
 <template>
-  <el-drawer
-    v-model="drawerVisible"
-    :title="isEditMode ? '编辑发布项目' : '新建发布项目'"
-    size="80%"
-    :close-on-click-modal="false"
-    @close="handleClose"
-  >
-    <div class="market-publish-drawer">
+  <el-drawer v-model="drawerVisible" :title="isEditMode ? '编辑发布项目' : '新建发布项目'" size="80%" :close-on-click-modal="false" 
+    @close="handleClose">
+    <div v-loading="pageLoading" class="market-publish-drawer">
       <!-- 基本信息 -->
       <el-form :model="formData" label-width="80px">
         <el-form-item label="项目名称" required>
@@ -33,37 +28,22 @@
         <div class="amplify-toolbar">
           <el-form :inline="true">
             <el-form-item label="AWS 账号" required>
-              <SelectAwsAccount
-                v-model:objValue="createAppCtx.aws_account_id"
-                accountType="aws"
-                placeholder="请选择 AWS 账号"
-                style="width: 220px"
-                @change="handleAwsAccountChange"
-              />
+              <SelectAwsAccount v-model:objValue="createAppCtx.aws_account_id" accountType="aws"
+                placeholder="请选择 AWS 账号" style="width: 220px" @change="handleAwsAccountChange" />
             </el-form-item>
             <el-form-item label="区域" required>
-              <el-select
-                v-model="createAppCtx.region"
-                placeholder="请选择区域"
-                style="width: 180px"
-                :loading="regionLoading"
-                filterable
-              >
+              <el-select v-model="createAppCtx.region" placeholder="请选择区域" style="width: 180px" :loading="regionLoading"
+                filterable>
                 <el-option v-for="r in regionList" :key="r.value" :label="r.label" :value="r.value" />
               </el-select>
             </el-form-item>
             <el-form-item>
-              <el-button
-                :disabled="!createAppCtx.aws_account_id || !createAppCtx.region"
-                @click="openAmplifyPickerDialog"
-              >
+              <el-button :disabled="!createAppCtx.aws_account_id || !createAppCtx.region"
+                @click="openAmplifyPickerDialog">
                 选择应用
               </el-button>
-              <el-button
-                type="primary"
-                :disabled="!createAppCtx.aws_account_id || !createAppCtx.region"
-                @click="openCreateDialog"
-              >
+              <el-button type="primary" :disabled="!createAppCtx.aws_account_id || !createAppCtx.region"
+                @click="openCreateDialog">
                 新建应用
               </el-button>
             </el-form-item>
@@ -77,42 +57,52 @@
             <div class="app-card-header">
               <span class="app-card-title">{{ app.name }}</span>
               <div class="app-card-actions">
-                <el-button type="primary" size="small" plain @click="openCreateCustomDomainDialog(app)">自定义域</el-button>
+                <el-button type="primary" size="small" plain
+                  @click="openCreateCustomDomainDialog(app)">添加自定义域</el-button>
                 <el-button type="danger" size="small" text @click="removeAmplifyApp(index)">移除</el-button>
               </div>
             </div>
-            <el-collapse class="custom-domain-collapse" accordion>
-              <el-collapse-item title="展开查看自定义域" :name="`domains-${app.appId}-${index}`">
+            <el-collapse class="custom-domain-collapse" :model-value="[`domains-${app.appId}-${index}`]">
+              <el-collapse-item :name="`domains-${app.appId}-${index}`">
                 <template #title>
                   <div class="custom-domain-collapse-title">
                     <span>自定义域列表</span>
-                    <el-tag size="small" type="info">{{ app.customDomains?.length || 0 }}</el-tag>
+                    <el-tag style="margin-left: 8px" size="small" type="info">{{ app.customDomains?.length || 0
+                      }}</el-tag>
+                    <el-button size="small" text :loading="amplifyDomainLoadingMap[`${app.region}:${app.appId}`]"
+                      @click.stop="loadAmplifyDomains(app)">
+                      刷新
+                    </el-button>
                   </div>
                 </template>
                 <div v-if="app.customDomains?.length" class="custom-domain-list">
-                  <div v-for="domain in app.customDomains" :key="domain.domainName" class="custom-domain-item">
+                  <div v-for="domain in app.customDomains" :key="domain.domainName" style="margin-bottom: 10px"
+                    class="custom-domain-item">
                     <div class="custom-domain-main">
-                      <el-tag size="small" type="success">{{ domain.domainName }}</el-tag>
-                      <span class="custom-domain-status">{{ domain.status || 'pending' }}</span>
+                      <el-tag size="small" style="cursor: pointer" @click="copyText(row.type)" type="success">{{ domain.domainName }}</el-tag>
+                      <!-- <span class="custom-domain-status">{{ domain.status || 'pending' }}</span> -->
                     </div>
                     <div v-if="domain.certificateVerificationCname" class="custom-domain-dns-record">
-                      <span class="dns-record-label">CNAME 目标</span>
-                      <span class="dns-record-value mono">{{ domain.certificateVerificationCname }}</span>
+                      <el-tag size="small" type="info">CNAME</el-tag>
+                      <el-tag size="small" style="cursor: pointer" @click="copyText(domain.certificateVerificationCname)" type="success">{{ domain.certificateVerificationCname }}</el-tag>
                       <el-button size="small" text @click="copyText(domain.certificateVerificationCname)">
-                        <template #icon><el-icon><CopyDocument /></el-icon></template>
+                        <template #icon><el-icon>
+                            <CopyDocument />
+                          </el-icon></template>
                       </el-button>
                     </div>
-                    <div v-if="domain.certificateVerificationDNSRecord" class="custom-domain-dns-record full-record">
+                    <!-- <div v-if="domain.certificateVerificationDNSRecord" class="custom-domain-dns-record full-record">
                       <span class="dns-record-label">DNS 验证记录</span>
                       <span class="dns-record-value mono">{{ domain.certificateVerificationDNSRecord }}</span>
                       <el-button size="small" text @click="copyText(domain.certificateVerificationDNSRecord)">
                         <template #icon><el-icon><CopyDocument /></el-icon></template>
                       </el-button>
-                    </div>
+                    </div> -->
                     <div class="custom-domain-actions">
-                      <el-button size="small" type="primary" plain @click="openDnsGuide(domain)">如何配置 DNS</el-button>
-                      <el-button size="small" @click="openUpdateCustomDomainDialog(app, domain)">更新</el-button>
-                      <el-button size="small" type="danger" plain @click="handleDeleteCustomDomain(app, domain)">删除</el-button>
+                      <!-- <el-button size="small" type="primary" plain @click="openDnsGuide(domain)">如何配置 DNS</el-button> -->
+                      <el-button size="small" @click="openUpdateCustomDomainDialog(app, domain)">编辑</el-button>
+                      <el-button size="small" type="danger" plain
+                        @click="handleDeleteCustomDomain(app, domain)">删除</el-button>
                     </div>
                   </div>
                 </div>
@@ -124,26 +114,32 @@
                 <span class="field-label">App ID</span>
                 <span class="field-value">{{ app.appId }}</span>
                 <el-button size="small" text @click="copyText(app.appId)">
-                  <template #icon><el-icon><CopyDocument /></el-icon></template>
+                  <template #icon><el-icon>
+                      <CopyDocument />
+                    </el-icon></template>
                 </el-button>
               </div>
               <div class="app-field-row">
                 <span class="field-label">默认域名</span>
                 <span class="field-value">{{ app.defaultDomain }}</span>
                 <el-button size="small" text @click="copyText(app.defaultDomain)">
-                  <template #icon><el-icon><CopyDocument /></el-icon></template>
+                  <template #icon><el-icon>
+                      <CopyDocument />
+                    </el-icon></template>
                 </el-button>
               </div>
               <div class="app-field-row" v-if="app.appArn">
                 <span class="field-label">ARN</span>
                 <span class="field-value arn-text">{{ app.appArn }}</span>
                 <el-button size="small" text @click="copyText(app.appArn!)">
-                  <template #icon><el-icon><CopyDocument /></el-icon></template>
+                  <template #icon><el-icon>
+                      <CopyDocument />
+                    </el-icon></template>
                 </el-button>
               </div>
               <div class="app-field-row">
                 <span class="field-label">区域</span>
-                <span class="field-value">{{ getRegionLabel(app.region) }}</span>
+                <span class="field-value">{{ app.region }}</span>
               </div>
               <div class="app-field-row" v-if="app.platform">
                 <span class="field-label">平台</span>
@@ -172,28 +168,14 @@
         <div class="cf-account-select">
           <el-form :inline="true">
             <el-form-item label="Cloudflare 账号" required>
-              <el-select
-                v-model="selectedCfAccountIds"
-                multiple
-                placeholder="请选择 Cloudflare 账号（可多选）"
-                style="width: 400px"
-                :loading="cfAccountLoading"
-                @change="loadDomainsBySelectedAccounts"
-              >
-                <el-option
-                  v-for="acc in cfAccountList"
-                  :key="acc.id"
-                  :label="`${acc.name} (${acc.email})`"
-                  :value="acc.id"
-                />
+              <el-select v-model="selectedCfAccountIds" multiple placeholder="请选择 Cloudflare 账号（可多选）"
+                style="width: 400px" :loading="cfAccountLoading" @change="loadDomainsBySelectedAccounts">
+                <el-option v-for="acc in cfAccountList" :key="acc.id" :label="`${acc.name} (${acc.email})`"
+                  :value="acc.id" />
               </el-select>
             </el-form-item>
             <el-form-item>
-              <el-button
-                type="primary"
-                :disabled="selectedCfAccountIds.length === 0"
-                @click="openCreateDomainDialog"
-              >
+              <el-button type="primary" :disabled="selectedCfAccountIds.length === 0" @click="openCreateDomainDialog">
                 新建/选择域名
               </el-button>
             </el-form-item>
@@ -205,28 +187,40 @@
           <div v-for="domain in createdDomains" :key="domain.id" class="cf-domain-card">
             <div class="domain-card-header">
               <div class="domain-info">
-                <el-tag size="small" type="success">{{ domain.name }}</el-tag>
-                <el-tag size="small" v-if="domain.status === 'active'" type="success" style="margin-left: 8px">可用</el-tag>
+                <el-tag style="cursor: pointer" @click="copyText(domain.name)" size="small" type="success" >{{ domain.name }}</el-tag>
+                <el-tag size="small" v-if="domain.status === 'active'" type="success"
+                  style="margin-left: 8px">可用</el-tag>
                 <el-tag size="small" v-else type="danger" style="margin-left: 8px">不可用</el-tag>
               </div>
               <div class="domain-actions">
-                <el-button size="small" type="primary" plain @click="openAddDnsRecordDialog(domain)">添加 DNS 记录</el-button>
+                <el-button size="small" type="primary" plain @click="startInlineDnsRecord(domain)">添加 DNS 记录</el-button>
                 <el-button size="small" type="danger" text @click="removeDomain(domain.id)">移除</el-button>
               </div>
             </div>
             <div class="domain-ns" v-if="domain.name_servers?.length">
               <span class="ns-label">名称服务器：</span>
-              <el-tag
-                v-for="ns in domain.name_servers"
-                :key="ns"
-                size="small"
-                style="margin-right: 4px; cursor: pointer"
-                @click="copyText(ns)"
-              >
+              <el-tag v-for="ns in domain.name_servers" :key="ns" size="small"
+                style="margin-right: 4px; cursor: pointer" @click="copyText(ns)">
                 {{ ns }}
               </el-tag>
             </div>
             <!-- DNS 记录列表 -->
+            <div class="inline-dns-editor" v-if="inlineDnsRecordForm.zone_id === domain.id">
+              <el-select v-model="inlineDnsRecordForm.type" size="small" style="width: 100px">
+                <el-option label="CNAME" value="CNAME" />
+                <el-option label="A" value="A" />
+                <el-option label="TXT" value="TXT" />
+                <el-option label="MX" value="MX" />
+              </el-select>
+              <el-input v-model="inlineDnsRecordForm.name" size="small" placeholder="记录名，如 www" />
+              <el-input v-model="inlineDnsRecordForm.content" size="small" placeholder="记录值，可粘贴上方 CNAME" />
+              <el-input-number v-model="inlineDnsRecordForm.ttl" size="small" :min="1" :controls="false"
+                style="width: 90px" />
+              <el-switch v-model="inlineDnsRecordForm.proxied" size="small" active-text="代理" />
+              <el-button size="small" type="primary" :loading="inlineDnsSubmitting"
+                @click="submitInlineDnsRecord(domain)">提交</el-button>
+              <el-button size="small" @click="cancelInlineDnsRecord">取消</el-button>
+            </div>
             <div v-if="domain.records?.length" class="dns-records-table">
               <el-table :data="domain.records" size="small" stripe>
                 <el-table-column prop="type" label="类型" width="80">
@@ -246,7 +240,8 @@
                 </el-table-column>
                 <el-table-column label="操作" width="80" fixed="right">
                   <template #default="{ row }">
-                    <el-button type="danger" size="small" text @click="handleDeleteDnsRecord(domain, row)">删除</el-button>
+                    <el-button type="danger" size="small" text
+                      @click="handleDeleteDnsRecord(domain, row)">删除</el-button>
                   </template>
                 </el-table-column>
               </el-table>
@@ -254,7 +249,8 @@
             <div v-else class="no-records-hint">暂无 DNS 记录</div>
           </div>
         </div>
-        <el-empty v-else :description="selectedCfAccountIds.length ? '所选账号下暂无域名，可点击新建/选择域名创建' : '请先选择 Cloudflare 账号'" :image-size="60" />
+        <el-empty v-else :description="selectedCfAccountIds.length ? '所选账号下暂无域名，可点击新建/选择域名创建' : '请先选择 Cloudflare 账号'"
+          :image-size="60" />
       </div>
     </div>
 
@@ -266,23 +262,13 @@
     </template>
 
     <!-- ====== 选择 Amplify 应用对话框 ====== -->
-    <el-dialog
-      v-model="amplifyPickerVisible"
-      title="选择 Amplify 应用"
-      width="860px"
-      :close-on-click-modal="false"
-      append-to-body
-    >
+    <el-dialog v-model="amplifyPickerVisible" title="选择 Amplify 应用" width="860px" :close-on-click-modal="false"
+      append-to-body>
       <div class="picker-toolbar">
         <el-form :inline="true" :model="amplifyPickerQuery">
           <el-form-item label="应用名称">
-            <el-input
-              v-model="amplifyPickerQuery.name"
-              placeholder="请输入应用名称筛选"
-              clearable
-              style="width: 220px"
-              @keyup.enter="loadAmplifyAppOptions"
-            />
+            <el-input v-model="amplifyPickerQuery.name" placeholder="请输入应用名称筛选" clearable style="width: 220px"
+              @keyup.enter="loadAmplifyAppOptions" />
           </el-form-item>
           <el-form-item>
             <el-button type="primary" :loading="amplifyPickerLoading" @click="loadAmplifyAppOptions">筛选</el-button>
@@ -290,26 +276,15 @@
           </el-form-item>
         </el-form>
       </div>
-      <el-table
-        :data="filteredAmplifyOptions"
-        v-loading="amplifyPickerLoading"
-        height="420"
-        stripe
-        row-key="appId"
-      >
+      <el-table :data="filteredAmplifyOptions" v-loading="amplifyPickerLoading" height="420" stripe row-key="appId">
         <el-table-column prop="name" label="应用名称" min-width="150" show-overflow-tooltip />
         <el-table-column prop="appId" label="App ID" min-width="150" show-overflow-tooltip />
         <el-table-column prop="defaultDomain" label="默认域名" min-width="220" show-overflow-tooltip />
         <el-table-column prop="platform" label="平台" width="110" />
         <el-table-column label="操作" width="100" fixed="right">
           <template #default="{ row }">
-            <el-button
-              type="primary"
-              link
-              size="small"
-              :disabled="isAmplifyAppSelected(row)"
-              @click="addAmplifyAppFromPicker(row)"
-            >
+            <el-button type="primary" link size="small" :disabled="isAmplifyAppSelected(row)"
+              @click="addAmplifyAppFromPicker(row)">
               {{ isAmplifyAppSelected(row) ? '已添加' : '添加' }}
             </el-button>
           </template>
@@ -321,13 +296,8 @@
     </el-dialog>
 
     <!-- ====== 创建 Amplify 应用对话框 ====== -->
-    <el-dialog
-      v-model="createAppVisible"
-      title="新建 Amplify 应用程序"
-      width="660px"
-      :close-on-click-modal="false"
-      append-to-body
-    >
+    <el-dialog v-model="createAppVisible" title="新建 Amplify 应用程序" width="660px" :close-on-click-modal="false"
+      append-to-body>
       <el-form :model="createAppForm" label-width="130px" size="default">
         <el-form-item label="应用名称" required>
           <el-input v-model="createAppForm.name" placeholder="请输入应用名称" />
@@ -357,14 +327,8 @@
         <!-- ZIP 上传 -->
         <template v-if="createAppForm.deployMode === 'zip'">
           <el-form-item label="ZIP 文件" required>
-            <el-upload
-              ref="zipUploadRef"
-              :auto-upload="false"
-              :limit="1"
-              accept=".zip"
-              :on-change="handleZipChange"
-              :on-remove="handleZipRemove"
-            >
+            <el-upload ref="zipUploadRef" :auto-upload="false" :limit="1" accept=".zip" :on-change="handleZipChange"
+              :on-remove="handleZipRemove">
               <el-button>选择文件</el-button>
               <template #tip>
                 <div class="form-tip">仅支持 .zip 格式</div>
@@ -395,34 +359,21 @@
             <el-input v-model="createAppForm.gitlab_repo" placeholder="https://gitlab.com/user/repo.git" />
           </el-form-item>
           <el-form-item label="GitLab 授权">
-            <GitLabAuthPanel
-              :gitlab-url="ampGitlabBase"
-              :visible="createAppVisible && createAppForm.deployMode === 'gitlab'"
-              v-model="glAccessToken"
-              v-model:client-id="createAppForm.gitlab_client_id"
-              @authorized="onAmpGitlabAuthorized"
-            />
+            <GitLabAuthPanel :gitlab-url="ampGitlabBase"
+              :visible="createAppVisible && createAppForm.deployMode === 'gitlab'" v-model="glAccessToken"
+              v-model:client-id="createAppForm.gitlab_client_id" @authorized="onAmpGitlabAuthorized" />
           </el-form-item>
           <el-form-item label="分支">
             <div class="branch-row">
-              <el-select
-                v-model="createAppForm.gitlab_branch"
-                filterable
-                allow-create
-                default-first-option
-                placeholder="请先完成授权"
-                style="flex: 1"
-                :loading="glBranchLoading"
-              >
+              <el-select v-model="createAppForm.gitlab_branch" filterable allow-create default-first-option
+                placeholder="请先完成授权" style="flex: 1" :loading="glBranchLoading">
                 <el-option v-for="b in glBranches" :key="b" :label="b" :value="b" />
               </el-select>
-              <el-button
-                :loading="glBranchLoading"
-                :disabled="!glAccessToken || !createAppForm.gitlab_repo"
-                size="small"
-                @click="fetchGitlabBranches"
-              >
-                <el-icon><Refresh /></el-icon>
+              <el-button :loading="glBranchLoading" :disabled="!glAccessToken || !createAppForm.gitlab_repo"
+                size="small" @click="fetchGitlabBranches">
+                <el-icon>
+                  <Refresh />
+                </el-icon>
               </el-button>
             </div>
           </el-form-item>
@@ -432,12 +383,8 @@
         <template v-if="createAppForm.deployMode === 'resource'">
           <el-form-item label="资源" required>
             <div class="resource-select-row">
-              <el-input
-                :value="createAppForm.resource_name || createAppForm.resource_id"
-                placeholder="请选择资源"
-                readonly
-                style="flex: 1"
-              />
+              <el-input :value="createAppForm.resource_name || createAppForm.resource_id" placeholder="请选择资源" readonly
+                style="flex: 1" />
               <el-button @click="ampResourceDrawerVisible = true">选择资源</el-button>
             </div>
           </el-form-item>
@@ -450,29 +397,22 @@
     </el-dialog>
 
     <!-- 创建自定义域弹窗 -->
-    <el-dialog
-      v-model="createCustomDomainVisible"
-      title="创建 Amplify 自定义域"
-      width="560px"
-      :close-on-click-modal="false"
-      append-to-body
-    >
+    <el-dialog v-model="createCustomDomainVisible" title="创建 Amplify 自定义域" width="560px" :close-on-click-modal="false"
+      append-to-body>
       <el-form :model="createCustomDomainForm" label-width="130px">
         <el-form-item label="当前应用">
           <el-input :value="currentAmplifyApp?.name || ''" disabled />
         </el-form-item>
         <el-form-item label="自定义域名" required>
-          <el-input v-model="createCustomDomainForm.domainName" placeholder="例如：www.example.com" />
+          <el-select v-model="createCustomDomainForm.domainName" filterable allow-create default-first-option
+            placeholder="可从下方 Cloudflare 域名中选择，也可手动输入" style="width: 100%">
+            <el-option v-for="domain in createdDomains" :key="domain.id" :label="domain.name" :value="domain.name" />
+          </el-select>
         </el-form-item>
         <el-form-item label="子域名">
-          <el-input v-model="createCustomDomainForm.subdomain" placeholder="例如：www（如接口需要可选填）" />
+          <el-input v-model="createCustomDomainForm.subdomain" placeholder="例如：www（可选）" />
         </el-form-item>
-        <el-alert
-          type="info"
-          :closable="false"
-          show-icon
-          title="创建完成后，请根据下方的 DNS 验证记录在 Cloudflare 中添加解析，再保存发布项目。"
-        />
+        <el-alert type="info" :closable="false" show-icon title="创建完成后，请根据下方的 DNS 验证记录在 Cloudflare 中添加解析，再保存发布项目。" />
       </el-form>
       <template #footer>
         <el-button @click="createCustomDomainVisible = false">取消</el-button>
@@ -480,20 +420,10 @@
       </template>
     </el-dialog>
 
-    <el-dialog
-      v-model="dnsGuideVisible"
-      title="如何配置 DNS"
-      width="720px"
-      append-to-body
-      :close-on-click-modal="false"
-    >
+    <el-dialog v-model="dnsGuideVisible" title="如何配置 DNS" width="720px" append-to-body :close-on-click-modal="false">
       <div v-if="dnsGuideDomain" class="dns-guide-panel">
-        <el-alert
-          type="info"
-          :closable="false"
-          show-icon
-          title="业务顺序：先创建 Amplify 自定义域 → 获取验证记录 → 去 Cloudflare 配 DNS → 返回后再保存发布项目。"
-        />
+        <el-alert type="info" :closable="false" show-icon
+          title="业务顺序：先创建 Amplify 自定义域 → 获取验证记录 → 去 Cloudflare 配 DNS → 返回后再保存发布项目。" />
         <el-steps direction="vertical" :active="3" class="dns-guide-steps">
           <el-step title="步骤 1" description="确认这是一个 Amplify 自定义域，不是 Cloudflare 域名记录本身。" />
           <el-step title="步骤 2" description="在 Cloudflare 里添加对应的 CNAME 解析，让访问流量指向 Amplify。" />
@@ -511,7 +441,8 @@
           <div class="dns-guide-row" v-if="dnsGuideDomain.certificateVerificationDNSRecord">
             <span class="dns-guide-label">验证记录</span>
             <span class="dns-guide-value mono">{{ dnsGuideDomain.certificateVerificationDNSRecord }}</span>
-            <el-button size="small" text @click="copyText(dnsGuideDomain.certificateVerificationDNSRecord)">复制</el-button>
+            <el-button size="small" text
+              @click="copyText(dnsGuideDomain.certificateVerificationDNSRecord)">复制</el-button>
           </div>
         </div>
       </div>
@@ -522,32 +453,16 @@
     </el-dialog>
 
     <!-- 资源选择抽屉 -->
-    <ResourcePickerDrawer
-      v-model="ampResourceDrawerVisible"
-      @select="handleSelectAmpResource"
-    />
+    <ResourcePickerDrawer v-model="ampResourceDrawerVisible" @select="handleSelectAmpResource" />
 
     <!-- 创建自定义域弹窗 -->
-    <el-dialog
-      v-model="createDomainVisible"
-      title="创建 Amplify 自定义域"
-      width="520px"
-      :close-on-click-modal="false"
-      append-to-body
-    >
+    <el-dialog v-model="createDomainVisible" title="创建 Amplify 自定义域" width="520px" :close-on-click-modal="false"
+      append-to-body>
       <el-form :model="createDomainForm" label-width="100px">
         <el-form-item label="选择账号" required>
-          <el-select
-            v-model="createDomainForm.account_id"
-            placeholder="请选择 Cloudflare 账号"
-            style="width: 100%"
-          >
-            <el-option
-              v-for="acc in selectedCfAccounts"
-              :key="acc.id"
-              :label="`${acc.name} (${acc.email})`"
-              :value="acc.id"
-            />
+          <el-select v-model="createDomainForm.account_id" placeholder="请选择 Cloudflare 账号" style="width: 100%">
+            <el-option v-for="acc in selectedCfAccounts" :key="acc.id" :label="`${acc.name} (${acc.email})`"
+              :value="acc.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="域名" required>
@@ -561,11 +476,8 @@
     </el-dialog>
 
     <!-- 添加 DNS 记录弹窗 -->
-    <DnsRecordDialog
-      v-model:visible="dnsRecordDialogVisible"
-      :params="dnsRecordDialogParams"
-      @submit="handleDnsRecordSubmit"
-    />
+    <DnsRecordDialog v-model:visible="dnsRecordDialogVisible" :params="dnsRecordDialogParams"
+      @submit="handleDnsRecordSubmit" />
   </el-drawer>
 </template>
 
@@ -582,7 +494,7 @@ import TagSelector from '@/components/TagSelector/index.vue';
 import ResourcePickerDrawer from '@/components/ResourcePickerDrawer/index.vue';
 import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
 import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
-
+import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
 interface Props {
   visible: boolean;
   editId?: number;
@@ -623,22 +535,7 @@ const createAppCtx = reactive({
 const regionList = ref<{ label: string; value: string }[]>([]);
 const regionLoading = ref(false);
 
-const regionNameMap: Record<string, string> = {
-  'ap-south-1': '亚太地区（孟买）',
-  'ap-southeast-1': '亚太地区（新加坡）',
-  'ap-southeast-2': '亚太地区（悉尼）',
-  'ap-northeast-1': '亚太地区（东京）',
-  'ap-northeast-2': '亚太地区（首尔）',
-  'ap-east-1': '亚太地区（香港）',
-  'cn-north-1': '中国（北京）',
-  'cn-northwest-1': '中国（宁夏）',
-  'us-east-1': '美国东部（弗吉尼亚北部）',
-  'us-east-2': '美国东部（俄亥俄）',
-  'us-west-1': '美国西部（加利福尼亚北部）',
-  'us-west-2': '美国西部（俄勒冈）',
-  'eu-west-1': '欧洲（爱尔兰）',
-  'eu-central-1': '欧洲（法兰克福）',
-};
+
 
 const getRegionLabel = (region: string) => `${regionNameMap[region] || region} (${region})`;
 
@@ -650,10 +547,11 @@ const handleAwsAccountChange = async () => {
   try {
     const res = await ec2instance.regionList(String(createAppCtx.aws_account_id));
     const regions = Array.isArray(res?.regions) ? res.regions : [];
-    regionList.value = regions.map((r: string) => ({
-      label: getRegionLabel(r),
-      value: r,
-    })).filter((r: { value: string }) => r.value);
+    regionList.value = convertRegionsToOptions(regions);
+    // regionList.value = regions.map((r: string) => ({
+    //   label: getRegionLabel(r),
+    //   value: r,
+    // })).filter((r: { value: string }) => r.value);
   } catch {
     ElMessage.error('获取区域列表失败');
   } finally {
@@ -742,7 +640,7 @@ const loadAmplifyDomains = async (app: AmplifyAppSnapshot) => {
       region: app.region,
       appId: app.appId,
     });
-    const list = res
+    const list = Array.isArray(res?.data) ? res.data : Array.isArray(res?.domains) ? res.domains : Array.isArray(res?.list) ? res.list : Array.isArray(res) ? res : [];
     const domains = list.map((item: Record<string, any>) => normalizeAmplifyDomain(item));
     const idx = amplifyApps.value.findIndex((item) => item.appId === app.appId && item.region === app.region);
     if (idx !== -1) {
@@ -1130,10 +1028,10 @@ const pushAppSnapshot = (res: unknown) => {
     tags: createAppForm.tags?.length ? Object.fromEntries(createAppForm.tags.map((t: string) => [t, ''])) : {},
     productionBranch: (app as Record<string, unknown>).productionBranch
       ? {
-          branchName: ((app as Record<string, unknown>).productionBranch as Record<string, string>).branchName,
-          lastDeployTime: ((app as Record<string, unknown>).productionBranch as Record<string, number>).lastDeployTime,
-          status: ((app as Record<string, unknown>).productionBranch as Record<string, string>).status,
-        }
+        branchName: ((app as Record<string, unknown>).productionBranch as Record<string, string>).branchName,
+        lastDeployTime: ((app as Record<string, unknown>).productionBranch as Record<string, number>).lastDeployTime,
+        status: ((app as Record<string, unknown>).productionBranch as Record<string, string>).status,
+      }
       : null,
     createTime: (app as Record<string, number>).createTime || Date.now(),
     updateTime: (app as Record<string, number>).updateTime || Date.now(),
@@ -1262,29 +1160,55 @@ const removeDomain = (domainId: string) => {
 };
 
 // DNS 记录
-const dnsRecordDialogVisible = ref(false);
-const dnsRecordDialogParams = ref<DnsRecordDialogParams | undefined>();
+const inlineDnsSubmitting = ref(false);
+const inlineDnsRecordForm = reactive({
+  account_id: 0,
+  zone_id: '',
+  type: 'CNAME',
+  name: '',
+  content: '',
+  ttl: 300,
+  proxied: false,
+});
 
-const openAddDnsRecordDialog = (domain: { id: string; account_id: number }) => {
-  dnsRecordDialogParams.value = {
-    account_id: domain.account_id,
-    zone_id: domain.id,
-  };
-  dnsRecordDialogVisible.value = true;
+const startInlineDnsRecord = (domain: { id: string; account_id: number }) => {
+  inlineDnsRecordForm.account_id = domain.account_id;
+  inlineDnsRecordForm.zone_id = domain.id;
+  inlineDnsRecordForm.type = 'CNAME';
+  inlineDnsRecordForm.name = '';
+  inlineDnsRecordForm.content = '';
+  inlineDnsRecordForm.ttl = 300;
+  inlineDnsRecordForm.proxied = false;
 };
 
-const handleDnsRecordSubmit = (data: DnsRecordFormData & DnsRecordDialogParams) => {
-  const domain = createdDomains.value.find((d) => d.id === data.zone_id);
-  if (domain) {
-    const newRecord = {
-      type: data.type,
-      name: data.name,
-      content: data.content,
-      ttl: data.ttl || 300,
-      proxied: data.proxied,
-    };
-    domain.records.push(newRecord);
+const cancelInlineDnsRecord = () => {
+  inlineDnsRecordForm.zone_id = '';
+};
+
+const submitInlineDnsRecord = async (domain: DnsDomain) => {
+  if (!inlineDnsRecordForm.name.trim() || !inlineDnsRecordForm.content.trim()) {
+    ElMessage.warning('请填写 DNS 记录名和记录值');
+    return;
+  }
+  inlineDnsSubmitting.value = true;
+  try {
+    await cloudflare.createDnsRecord({
+      account_id: inlineDnsRecordForm.account_id,
+      zone_id: inlineDnsRecordForm.zone_id,
+      record: {
+        type: inlineDnsRecordForm.type,
+        name: inlineDnsRecordForm.name.trim(),
+        content: inlineDnsRecordForm.content.trim(),
+        ttl: inlineDnsRecordForm.ttl,
+        proxied: inlineDnsRecordForm.proxied,
+      },
+    });
     ElMessage.success('DNS 记录添加成功');
+    cancelInlineDnsRecord();
+  } catch {
+    ElMessage.error('DNS 记录添加失败');
+  } finally {
+    inlineDnsSubmitting.value = false;
   }
 };
 
@@ -1300,12 +1224,13 @@ const handleDeleteDnsRecord = (
       domain.records.splice(idx, 1);
       ElMessage.success('DNS 记录已删除');
     }
-  }).catch(() => {});
+  }).catch(() => { });
 };
-
+const pageLoading = ref(false);
 // ====== 加载编辑数据 ======
 const loadEditData = async (id: number) => {
   try {
+    pageLoading.value = true;
     const res = await cloudflareAmplifyProjects.detail(id);
     const data = res as {
       id: number;
@@ -1325,11 +1250,16 @@ const loadEditData = async (id: number) => {
     }));
     selectedCfAccountIds.value = data.cloudflare_account_ids || [];
     createdDomains.value = (data.cloudflare_domains || []).map((d) => normalizeCloudflareDomain(d));
-    if (amplifyApps.value.length && selectedCfAccountIds.value.length) {
+    if (amplifyApps.value.length) {
+      Promise.all(amplifyApps.value.map((app) => loadAmplifyDomains(app)));
+    }
+    if (selectedCfAccountIds.value.length) {
       loadDomainsBySelectedAccounts();
     }
   } catch {
     ElMessage.error('加载项目数据失败');
+  } finally {
+    pageLoading.value = false;
   }
 };
 
@@ -1386,7 +1316,8 @@ watch(
   (val) => {
     if (val) {
       if (props.editId) {
-        loadEditData(props.editId).then(() => loadDomainsBySelectedAccounts());
+        
+        loadEditData(props.editId);
       } else {
         formData.name = '';
         formData.description = '';
@@ -1576,5 +1507,11 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   width: 100%;
+}
+
+.inline-dns-editor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 </style>
