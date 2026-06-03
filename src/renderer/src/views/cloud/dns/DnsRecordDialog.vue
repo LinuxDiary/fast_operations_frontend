@@ -145,7 +145,7 @@ const rules: FormRules = {
   name: [{ required: true, message: '请输入记录名称', trigger: 'blur' }],
   content: [
     { required: true, message: '请输入记录内容', trigger: 'blur' },
-    { validator: validateContent, trigger: 'blur' },
+    // { validator: validateContent, trigger: 'blur' },
   ],
   proxied: [{ required: true, message: '请选择是否代理', trigger: 'change' }],
 };

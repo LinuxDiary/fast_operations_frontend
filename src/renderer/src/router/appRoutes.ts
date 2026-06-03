@@ -184,6 +184,12 @@ export const appRoutes: AppRouteRecord[] = [
             component: () => import('@/views/cloud/amplify/index.vue'),
             meta: { title: 'AWS Amplify', icon: 'cloud-serve', componentKey: 'amplify', description: '管理 AWS Amplify 应用程序' },
           },
+          {
+            path: '/marketPublish',
+            name: 'marketPublish',
+            component: () => import('@/views/marketPublish/index.vue'),
+            meta: { title: '商城发布', icon: 'cloud-serve', componentKey: 'market-publish', description: '管理应用商城发布' },
+          },
         ],
       },
 

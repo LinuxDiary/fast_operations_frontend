@@ -240,7 +240,7 @@ export const uploadProjectFile = (data: string | number, file: File): Promise<an
 export const uploadSecretKey = (data: string | number, file: File): Promise<any> => {
   const formData = new FormData();
   formData.append('file', file);
-  return request.post(`/host/upload`, formData, {
+  return request.post(`/host/upload/${data}`, formData, {
     headers: {
       'Content-Type': 'multipart/form-data',
     },
@@ -1134,6 +1134,16 @@ export const amplify = {
     request.post('/amplify/app/detail', data),
   createApp: (data: any): Promise<any> =>
     request.post('/amplify/app/create', data),
+  createDomain: (data: any): Promise<any> =>
+    request.post('/amplify/domain/create', data),
+  listDomains: (data: { aws_account_id: number; region: string; appId: string }): Promise<any> =>
+    request.post('/amplify/domains/list', data),
+  domainDetail: (data: { aws_account_id: number; region: string; appId: string; domainName: string }): Promise<any> =>
+    request.post('/amplify/domain/detail', data),
+  updateDomain: (data: any): Promise<any> =>
+    request.post('/amplify/domain/update', data),
+  deleteDomain: (data: any): Promise<any> =>
+    request.post('/amplify/domain/delete', data),
   updateApp: (data: any): Promise<any> =>
     request.post('/amplify/app/update', data),
   deleteApp: (data: { aws_account_id: number; region: string; appId: string }): Promise<any> =>
@@ -1262,6 +1272,40 @@ export const releaseApi = {
 
   /** POST /release/releases/:runId/retry — 重试发布 */
   retryRelease: (runId: number): Promise<any> => request.post(`/release/releases/${runId}/retry`),
+};
+
+// ── Cloudflare Amplify 项目记录 ──────────────────────────────────────────────
+export const cloudflareAmplifyProjects = {
+  /** POST /cloudflare-amplify-projects — 创建项目记录 */
+  create: (data: {
+    name: string;
+    description?: string;
+    cloudflare_account_ids: number[];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    amplify_apps?: Record<string, any>[];
+    remark?: string;
+  }): Promise<unknown> => request.post('/cloudflare-amplify-projects', data),
+
+  /** GET /cloudflare-amplify-projects — 列表 */
+  list: (params?: { page?: number; size?: number }): Promise<unknown> =>
+    request.get('/cloudflare-amplify-projects', { params }),
+
+  /** GET /cloudflare-amplify-projects/:id — 详情 */
+  detail: (id: number): Promise<unknown> => request.get(`/cloudflare-amplify-projects/${id}`),
+
+  /** PATCH /cloudflare-amplify-projects/:id — 更新 */
+  update: (id: number, data: {
+    name?: string;
+    description?: string;
+    cloudflare_account_ids?: number[];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    amplify_apps?: Record<string, any>[];
+    remark?: string;
+  }): Promise<unknown> => request.patch(`/cloudflare-amplify-projects/${id}`, data),
+
+  /** DELETE /cloudflare-amplify-projects — 批量删除 */
+  delete: (ids: number[]): Promise<unknown> =>
+    request.delete('/cloudflare-amplify-projects', { data: { ids } }),
 };
 
 // S3 云存储接口（需要先配置 aws_s3 类型账号）
