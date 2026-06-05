@@ -115,9 +115,7 @@
             {{ detailData.metrics.request_count ?? '-' }}
           </el-descriptions-item>
           <el-descriptions-item v-if="detailData.metrics" label="平均响应时间">
-            {{ detailData.metrics.request_duration_ms != null ? detailData.metrics.request_duration_ms.toFixed(2) + '
-            ms' :
-            '-' }}
+            {{ detailData.metrics.request_duration_ms != null ? detailData.metrics.request_duration_ms.toFixed(2) + 'ms' :  '-' }}
           </el-descriptions-item>
           <el-descriptions-item v-if="detailData.metrics" label="错误数">
             {{ detailData.metrics.error_count ?? '-' }}
