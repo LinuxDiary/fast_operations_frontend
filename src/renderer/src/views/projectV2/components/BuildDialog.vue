@@ -23,7 +23,6 @@
       </el-form-item>
 
       <!-- GitLab 授权：始终可见，让用户能随时看到和刷新授权状态 -->
-      <el-form-item label="GitLab 授权">
         <GitLabAuthPanel
           :gitlab-url="form.gitlabUrl"
           :visible="visible"
@@ -32,7 +31,6 @@
           v-model:client-id="form.clientId"
           @authorized="onGitlabAuthorized"
         />
-      </el-form-item>
 
       <!-- 高级参数展开区：仅包含覆盖 Git 配置的字段 -->
       <div class="advanced-toggle" @click="showAdvanced = !showAdvanced">

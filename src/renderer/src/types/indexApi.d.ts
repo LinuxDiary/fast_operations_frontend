@@ -47,8 +47,30 @@ export namespace Param {
     sort?: number;
   }
   type ProjectParams = ReadonlyArray<ParamItem>;
+
+  type ScriptParamType = 'constant' | 'variable' | 'function';
+  interface ScriptParam {
+    type: ScriptParamType;
+    content: unknown;
+    group?: string;
+    description?: string;
+    groupOrder?: number;
+  }
+  interface ProjectConfig {
+    script_id?: number;
+    uuid?: string;
+    params?: Record<string, ScriptParam>;
+  }
+
+  interface GitRepoConfig {
+    repository: string;
+    branch?: string;
+    authorization: string;
+    scan_regex?: string;
+  }
   interface createProjectRequest {
     name: string;
+    config?: ProjectConfig[];
     params?: ProjectParams;
     hosts?: number[];
     cloud_hosts?: number[];
@@ -58,6 +80,7 @@ export namespace Param {
     description?: string;
     tags?: string[];
     resource_mapping?: ResourceMapping[];
+    git_repo?: GitRepoConfig;
   }
   interface updateProjectRequest extends Omit<createProjectRequest, 'name'> {
     id: string;

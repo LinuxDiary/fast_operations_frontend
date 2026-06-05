@@ -34,55 +34,17 @@
 
         <!-- Git 仓库 -->
         <el-divider content-position="left">Git 仓库</el-divider>
-
-        <el-form-item label="仓库地址" prop="gitRepo.repository">
-          <el-select
-            v-if="repoOptions.length > 0"
-            v-model="form.gitRepo.repository"
-            filterable
-            allow-create
-            default-first-option
-            placeholder="搜索或输入仓库地址"
-            style="width: 100%"
-            :loading="repoLoading"
-            @change="handleRepositoryChange(form.gitRepo.repository)"
-          >
-            <el-option
-              v-for="repo in repoOptions"
-              :key="repo.value"
-              :label="repo.label"
-              :value="repo.value"
-            >
-              <span style="font-size: 13px">{{ repo.label }}</span>
-              <span style="font-size: 11px; color: #999; margin-left: 6px">{{ repo.value }}</span>
-            </el-option>
-          </el-select>
-          <el-input
-            v-else
-            v-model="form.gitRepo.repository"
-            placeholder="如：https://gitlab.example.com/group/repo（授权后可从下拉选择）"
-            clearable
-            @change="handleRepositoryChange"
-          />
-        </el-form-item>
-
-        <el-form-item label="GitLab 地址">
-          <el-input
-            v-model="form.gitlabUrl"
-            placeholder="如：https://gitlab.example.com（从仓库地址自动提取）"
-            clearable
-          />
-        </el-form-item>
-
-        <el-form-item label="GitLab 授权">
-          <GitLabAuthPanel
-            :gitlab-url="form.gitlabUrl"
-            :visible="true"
-            v-model="accessToken"
-            v-model:client-id="form.clientId"
-            @authorized="onGitlabAuthorized"
-          />
-        </el-form-item>
+        
+        <GitLabAuthPanel
+          fixed-project-v2
+          repo-picker
+          repository-prop="gitRepo.repository"
+          repository-label="仓库地址"
+          :visible="true"
+          v-model="accessToken"
+          v-model:repository="form.gitRepo.repository"
+          @authorized="onGitlabAuthorized"
+        />
 
         <el-form-item label="分支">
           <el-select
@@ -120,10 +82,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { Check } from '@element-plus/icons-vue';
+import type { FormInstance, FormRules } from 'element-plus';
 import { project } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue';
 import selectHost from '@/components/selectHost/index.vue';
@@ -132,6 +94,8 @@ import ResourceConfig from '@/views/templateManagement/components/resourceConfig
 import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
 import { windowCommunication } from '@/utils/windowCommunication';
 import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
+import type { Param } from '@/types/indexApi';
+import type { ResourceConfigItem } from '@/types/typeTeam/resource-config';
 
 // 兼容 detail/index.vue 透传的 props
 const props = withDefaults(
@@ -146,29 +110,38 @@ const props = withDefaults(
 
 const route = useRoute();
 
-const formRef = ref();
+const formRef = ref<FormInstance | null>(null);
 const submitLoading = ref(false);
 const fetchLoading = ref(false);
 const branchLoading = ref(false);
 const accessToken = ref('');
 const branches = ref<string[]>([]);
-const repoOptions = ref<{ label: string; value: string }[]>([]);
-const repoLoading = ref(false);
 
 const editId = ref<string | number>('');
 const isEdit = ref(false);
+const FIXED_GITLAB_BASE = 'https://team.superbullb.com';
 
-const TOKEN_STORAGE_KEY = 'projectV2.gitlabToken';
+type FormModel = {
+  name: string;
+  tags: string[];
+  description: string;
+  hosts: number[];
+  cloud_hosts: number[];
+  resource_mapping: ResourceConfigItem[];
+  gitRepo: {
+    repository: string;
+    branch: string;
+    scan_regex: string;
+  };
+};
 
-const defaultForm = () => ({
+const defaultForm = (): FormModel => ({
   name: '',
   tags: [] as string[],
   description: '',
   hosts: [] as number[],
   cloud_hosts: [] as number[],
-  resource_mapping: [] as any[],
-  gitlabUrl: '',
-  clientId: '',
+  resource_mapping: [] as ResourceConfigItem[],
   gitRepo: {
     repository: '',
     branch: '',
@@ -178,66 +151,66 @@ const defaultForm = () => ({
 
 const form = reactive(defaultForm());
 
-const rules = {
+const rules: FormRules<FormModel> = {
   name: [{ required: true, message: '请输入项目名称', trigger: 'blur' }],
 };
 
-const handleRepositoryChange = (val: string) => {
-  try { form.gitlabUrl = new URL(val.trim()).origin; } catch { /* 非法 URL */ }
-  if (accessToken.value) { form.gitRepo.branch = ''; fetchBranches(); }
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+const normalizeResourceMappingFromDetail = (raw: unknown): ResourceConfigItem[] => {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item, idx) => {
+      const obj = isRecord(item) ? item : {};
+      const mappingPath = typeof obj.mapping_path === 'string' ? obj.mapping_path : '';
+      const mappingTarget = typeof obj.mapping_target === 'string' ? obj.mapping_target : '';
+      const autoSync = typeof obj.auto_sync === 'boolean' ? obj.auto_sync : false;
+      const idVal = typeof obj.id === 'string' || typeof obj.id === 'number' ? obj.id : mappingPath || idx;
+      const type: 'directory' | 'file' = mappingPath.endsWith('/') ? 'directory' : 'file';
+      const label = mappingPath || String(idVal);
+
+      return {
+        id: idVal,
+        label,
+        inputValue: mappingPath || label,
+        path: mappingPath || label,
+        type,
+        mapping_target: mappingTarget,
+        auto_sync: autoSync,
+      };
+    })
+    .filter((x) => typeof x.inputValue === 'string' && x.inputValue.trim().length > 0);
 };
 
-const autoLoadLastToken = () => {
-  let best: any = null;
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (!key?.startsWith(`${TOKEN_STORAGE_KEY}.`)) continue;
-    try {
-      const token = (JSON.parse(localStorage.getItem(key) ?? '{}') as any)?.data;
-      if (!token?.access_token || !token.expires_at) continue;
-      if (Date.now() >= token.expires_at - 5000) continue;
-      if (!best || (token.created_at ?? 0) > (best.created_at ?? 0)) {
-        best = { ...token, _base: token.base_url ?? key.slice(`${TOKEN_STORAGE_KEY}.`.length) };
-      }
-    } catch { /* 损坏跳过 */ }
-  }
-  if (!best) return;
-  form.gitlabUrl = best._base;
-  if (best.client_id) form.clientId = best.client_id;
-  accessToken.value = best.access_token;
-  fetchRepos();
-};
+const toResourceMappingPayload = (items: ReadonlyArray<ResourceConfigItem>): Param.ResourceMapping[] =>
+  items
+    .map((item) => {
+      const mappingPath = (item.inputValue || item.path || item.label || '').trim();
+      const mappingTarget = (item.mapping_target || '').trim();
+      if (!mappingPath || !mappingTarget) return null;
+      const id =
+        typeof item.id === 'string'
+          ? item.id
+          : typeof item.id === 'number'
+            ? String(item.id)
+            : undefined;
+      const out: Param.ResourceMapping = {
+        id,
+        mapping_path: mappingPath,
+        mapping_target: mappingTarget,
+        auto_sync: Boolean(item.auto_sync),
+      };
+      return out;
+    })
+    .filter((x): x is Param.ResourceMapping => x !== null);
 
 const onGitlabAuthorized = (token: string) => {
   accessToken.value = token;
-  fetchRepos();
-  fetchBranches();
-};
-
-const fetchRepos = async () => {
-  const base = (form.gitlabUrl || '').trim().replace(/\/+$/, '');
-  if (!base || !accessToken.value) return;
-  repoLoading.value = true;
-  try {
-    const url = `${base}/api/v4/projects?membership=true&simple=true&order_by=last_activity_at&per_page=100`;
-    const data = await gitlabGetJsonWithFallback<{ name_with_namespace: string; http_url_to_repo: string }[]>(
-      url,
-      accessToken.value,
-      {},
-    );
-    repoOptions.value = data.map(p => ({
-      label: p.name_with_namespace,
-      value: p.http_url_to_repo,
-    }));
-  } catch {
-    repoOptions.value = [];
-  } finally {
-    repoLoading.value = false;
-  }
+  if (form.gitRepo.repository) fetchBranches();
 };
 
 const fetchBranches = async () => {
-  const base = (form.gitlabUrl || '').trim().replace(/\/+$/, '');
+  const base = FIXED_GITLAB_BASE;
   const repo = (form.gitRepo.repository || '').trim();
   if (!base || !repo || !accessToken.value) return;
 
@@ -263,35 +236,57 @@ const fetchBranches = async () => {
   }
 };
 
+watch(
+  () => form.gitRepo.repository,
+  () => {
+    branches.value = [];
+    form.gitRepo.branch = '';
+    if (accessToken.value) fetchBranches();
+  },
+);
+
 const handleSubmit = async () => {
-  await formRef.value?.validate();
+  if (!formRef.value) return;
+  await formRef.value.validate();
 
   submitLoading.value = true;
   try {
-    const payload: any = {
-      name: form.name,
+    const resourceMapping = toResourceMappingPayload(form.resource_mapping);
+    const payload: Param.createProjectRequest = {
+      name: form.name.trim(),
       tags: form.tags ?? [],
       description: form.description ?? '',
       hosts: form.hosts ?? [],
       cloud_hosts: form.cloud_hosts ?? [],
-      resource_mapping: form.resource_mapping ?? [],
+      resource_mapping: resourceMapping,
       config: [],
       params: [],
       form_str: '',
       script_groups: [],
     };
 
-    if (form.gitRepo.repository) {
-      payload.git_repo = {
-        repository: form.gitRepo.repository,
-        branch: form.gitRepo.branch,
-        authorization: accessToken.value || '',
-        scan_regex: form.gitRepo.scan_regex || undefined,
+    const repo = (form.gitRepo.repository || '').trim();
+    if (repo) {
+      const token = accessToken.value.trim();
+      if (!token) {
+        ElMessage.warning('请先完成 GitLab 授权');
+        return;
+      }
+
+      const gitRepo: Param.GitRepoConfig = {
+        repository: repo,
+        authorization: token,
       };
+      const branch = (form.gitRepo.branch || '').trim();
+      if (branch) gitRepo.branch = branch;
+      const scanRegex = (form.gitRepo.scan_regex || '').trim();
+      if (scanRegex) gitRepo.scan_regex = scanRegex;
+      payload.git_repo = gitRepo;
     }
 
     if (isEdit.value) {
-      await project.update({ id: editId.value as string, ...payload });
+      const updatePayload: Param.updateProjectRequest = { ...payload, id: String(editId.value) };
+      await project.update(updatePayload);
       ElMessage.success('修改成功');
     } else {
       await project.create(payload);
@@ -314,16 +309,14 @@ const handleClose = () => {
 };
 
 const closeCurrentWindow = () => {
-  if ((window as any).electronAPI?.closeCurrentWindow) {
-    (window as any).electronAPI.closeCurrentWindow();
-  } else if ((window as any).electronAPI?.close) {
-    (window as any).electronAPI.close();
-  }
+  const w = window as unknown as { electronAPI?: { closeCurrentWindow?: () => void; close?: () => void } };
+  if (w.electronAPI?.closeCurrentWindow) w.electronAPI.closeCurrentWindow();
+  else if (w.electronAPI?.close) w.electronAPI.close();
 };
 
 onMounted(async () => {
   // 从 URL query 或 props 读取 project id
-  const idFromQuery = route.query.id as string;
+  const idFromQuery = typeof route.query.id === 'string' ? route.query.id : '';
   const id = idFromQuery || String(props.projectId ?? '');
 
   if (id) {
@@ -333,28 +326,29 @@ onMounted(async () => {
     fetchLoading.value = true;
     try {
       const res = await project.detail(id);
-      const row = res.data ?? res;
-      form.name = row.name ?? '';
-      form.tags = Array.isArray(row.tags) ? [...row.tags] : [];
-      form.description = row.description ?? '';
-      form.hosts = row.hosts ?? [];
-      form.cloud_hosts = row.cloud_hosts ?? [];
-      form.resource_mapping = row.resource_mapping ?? [];
-      if (row.git_repo) {
-        form.gitRepo.repository = row.git_repo.repository ?? '';
-        form.gitRepo.branch = row.git_repo.branch ?? '';
-        form.gitRepo.scan_regex = row.git_repo.scan_regex ?? '';
-        try {
-          const url = new URL(form.gitRepo.repository);
-          form.gitlabUrl = url.origin;
-        } catch { /* ignore */ }
+      const resObj = isRecord(res) ? res : {};
+      const row = isRecord(resObj.data) ? resObj.data : resObj;
+
+      form.name = typeof row.name === 'string' ? row.name : '';
+      form.tags = Array.isArray(row.tags) ? row.tags.filter((t): t is string => typeof t === 'string') : [];
+      form.description = typeof row.description === 'string' ? row.description : '';
+      form.hosts = Array.isArray(row.hosts) ? row.hosts.filter((n): n is number => typeof n === 'number') : [];
+      form.cloud_hosts = Array.isArray(row.cloud_hosts)
+        ? row.cloud_hosts.filter((n): n is number => typeof n === 'number')
+        : [];
+      form.resource_mapping = normalizeResourceMappingFromDetail(row.resource_mapping);
+
+      const gitRepo = isRecord(row.git_repo) ? row.git_repo : null;
+      if (gitRepo) {
+        form.gitRepo.repository = typeof gitRepo.repository === 'string' ? gitRepo.repository : '';
+        form.gitRepo.branch = typeof gitRepo.branch === 'string' ? gitRepo.branch : '';
+        form.gitRepo.scan_regex = typeof gitRepo.scan_regex === 'string' ? gitRepo.scan_regex : '';
       }
     } finally {
       fetchLoading.value = false;
     }
   } else {
-    // 新建模式：自动使用最近有效授权
-    autoLoadLastToken();
+    // 新建模式：GitLabAuthPanel 内部会自动尝试从缓存恢复 token（固定 base）
   }
 });
 

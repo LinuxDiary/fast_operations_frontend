@@ -14,31 +14,19 @@
     <!-- 工具栏 -->
     <div class="toolbar">
       <div class="toolbar-left">
-        <SelectAccount
-          v-model="selectedAccountId"
-          :accountType="'cloudflare'"
-          type="id"
-          placeholder="请选择 Cloudflare 账号"
-          style="width: 260px"
-          @change="handleAccountChange"
-        />
-        <el-input
-          v-model="keyword"
-          placeholder="搜索应用程序"
-          clearable
-          style="width: 220px"
-          @input="filterList"
-        >
-          <template #prefix><el-icon><Search /></el-icon></template>
+        <SelectAccount v-model="selectedAccountId" :accountType="'cloudflare'" type="id" placeholder="请选择 Cloudflare 账号"
+          style="width: 260px" @change="handleAccountChange" />
+        <el-input v-model="keyword" placeholder="搜索应用程序" clearable style="width: 220px" @input="filterList">
+          <template #prefix><el-icon>
+              <Search />
+            </el-icon></template>
         </el-input>
       </div>
       <div class="toolbar-right">
-        <el-button
-          :loading="listLoading"
-          @click="loadWorkers"
-          :disabled="!selectedAccountId"
-        >
-          <el-icon><Refresh /></el-icon>
+        <el-button :loading="listLoading" @click="loadWorkers" :disabled="!selectedAccountId">
+          <el-icon>
+            <Refresh />
+          </el-icon>
         </el-button>
         <el-button type="primary" @click="openDeployDialog()" :disabled="!selectedAccountId">
           创建应用程序
@@ -57,11 +45,7 @@
         <el-empty description="暂无 Worker 应用" :image-size="100" />
       </div>
 
-      <div
-        v-for="item in filteredList"
-        :key="item.id"
-        class="worker-card"
-      >
+      <div v-for="item in filteredList" :key="item.id" class="worker-card">
         <div class="worker-card-main">
           <div class="worker-icon">
             <span class="cf-icon small">⬡</span>
@@ -89,14 +73,20 @@
           <span class="footer-deploy" @click="openDetailDialog(item)">查看详情 ↗</span>
           <div class="footer-metrics">
             <span v-if="item.tag" class="metric-item">
-              <el-icon><Key /></el-icon> 版本 {{ item.tag.slice(0, 8) }}
+              <el-icon>
+                <Key />
+              </el-icon> 版本 {{ item.tag.slice(0, 8) }}
             </span>
             <span class="metric-item">
-              <el-icon><Connection /></el-icon>
+              <el-icon>
+                <Connection />
+              </el-icon>
               {{ item.handlers?.join(', ') || '-' }}
             </span>
             <span class="metric-item">
-              <el-icon><Calendar /></el-icon>
+              <el-icon>
+                <Calendar />
+              </el-icon>
               兼容 {{ item.compatibility_date || '-' }}
             </span>
           </div>
@@ -110,12 +100,8 @@
     </div>
 
     <!-- 详情对话框 -->
-    <el-dialog
-      v-model="detailVisible"
-      :title="`Worker 详情 - ${detailData?.worker_id || ''}`"
-      width="800px"
-      :close-on-click-modal="false"
-    >
+    <el-dialog v-model="detailVisible" :title="`Worker 详情 - ${detailData?.worker_id || ''}`" width="800px"
+      :close-on-click-modal="false">
       <div v-if="detailLoading" class="dialog-loading">
         <el-skeleton :rows="6" animated />
       </div>
@@ -129,7 +115,9 @@
             {{ detailData.metrics.request_count ?? '-' }}
           </el-descriptions-item>
           <el-descriptions-item v-if="detailData.metrics" label="平均响应时间">
-            {{ detailData.metrics.request_duration_ms != null ? detailData.metrics.request_duration_ms.toFixed(2) + ' ms' : '-' }}
+            {{ detailData.metrics.request_duration_ms != null ? detailData.metrics.request_duration_ms.toFixed(2) + '
+            ms' :
+            '-' }}
           </el-descriptions-item>
           <el-descriptions-item v-if="detailData.metrics" label="错误数">
             {{ detailData.metrics.error_count ?? '-' }}
@@ -141,13 +129,7 @@
 
         <div class="script-section">
           <div class="script-title">脚本内容</div>
-          <el-input
-            type="textarea"
-            v-model="detailData.content"
-            readonly
-            :rows="14"
-            class="script-editor"
-          />
+          <el-input type="textarea" v-model="detailData.content" readonly :rows="14" class="script-editor" />
         </div>
       </div>
       <template #footer>
@@ -156,12 +138,7 @@
     </el-dialog>
 
     <!-- 部署对话框 -->
-    <el-dialog
-      v-model="deployVisible"
-      :title="deployDialogTitle"
-      width="760px"
-      :close-on-click-modal="false"
-    >
+    <el-dialog v-model="deployVisible" :title="deployDialogTitle" width="760px" :close-on-click-modal="false">
       <el-form :model="deployForm" label-width="110px" size="default">
         <!-- 类型选择 -->
         <el-form-item label="类型">
@@ -174,11 +151,9 @@
 
         <!-- 名称：resource 和 pages 类型填 Pages 项目名，worker 类型填 Worker 名称 -->
         <el-form-item :label="deployForm.deployType === 'worker' ? 'Worker 名称' : 'Pages 项目名'" required>
-          <el-input
-            v-model="deployForm.worker_id"
+          <el-input v-model="deployForm.worker_id"
             :placeholder="deployForm.deployType === 'pages' ? '例如: my-site' : '例如: my-worker'"
-            :disabled="deployForm.isUpdate"
-          />
+            :disabled="deployForm.isUpdate" />
         </el-form-item>
 
         <!-- 强制更新 -->
@@ -190,13 +165,9 @@
         <!-- Worker 脚本内容 -->
         <template v-if="deployForm.deployType === 'worker'">
           <el-form-item label="脚本内容" required>
-            <el-input
-              type="textarea"
-              v-model="deployForm.content"
-              :rows="16"
+            <el-input type="textarea" v-model="deployForm.content" :rows="16"
               placeholder="// 请输入 Worker 脚本内容&#10;addEventListener('fetch', event => {&#10;  event.respondWith(handleRequest(event.request))&#10;})&#10;&#10;async function handleRequest(request) {&#10;  return new Response('Hello World!')&#10;}"
-              class="script-editor"
-            />
+              class="script-editor" />
           </el-form-item>
         </template>
 
@@ -204,46 +175,27 @@
         <template v-if="deployForm.deployType === 'pages'">
           <!-- 仓库地址：填写后自动提取 GitLab 实例、加载 Client ID 历史和缓存 Token -->
           <el-form-item label="GitLab 仓库" required>
-            <el-input
-              v-model="deployForm.gitlab_repo"
-              placeholder="例如: https://gitlab.com/user/repo.git"
-              @change="handleRepoChange"
-              @blur="handleRepoBlur"
-            />
+            <el-input v-model="deployForm.gitlab_repo" placeholder="例如: https://gitlab.com/user/repo.git"
+              @change="handleRepoChange" @blur="handleRepoBlur" />
           </el-form-item>
 
           <!-- GitLab 授权 -->
-          <el-form-item label="GitLab 授权">
-            <GitLabAuthPanel
-              :gitlab-url="pagesGitlabBase"
-              :visible="deployVisible && deployForm.deployType === 'pages'"
-              v-model="pagesAccessToken"
-              v-model:client-id="deployForm.gitlab_client_id"
-              @authorized="onPagesAuthorized"
-            />
-          </el-form-item>
+          <GitLabAuthPanel :gitlab-url="pagesGitlabBase" :visible="deployVisible && deployForm.deployType === 'pages'"
+            v-model="pagesAccessToken" v-model:client-id="deployForm.gitlab_client_id"
+            @authorized="onPagesAuthorized" />
 
           <!-- 分支：授权后从 GitLab API 自动拉取 -->
           <el-form-item label="分支">
             <div class="branch-row">
-              <el-select
-                v-model="deployForm.gitlab_branch"
-                filterable
-                allow-create
-                default-first-option
-                placeholder="请先完成授权"
-                style="flex: 1"
-                :loading="branchLoading"
-              >
+              <el-select v-model="deployForm.gitlab_branch" filterable allow-create default-first-option
+                placeholder="请先完成授权" style="flex: 1" :loading="branchLoading">
                 <el-option v-for="b in gitlabBranches" :key="b" :label="b" :value="b" />
               </el-select>
-              <el-button
-                :loading="branchLoading"
-                :disabled="!pagesAccessToken || !deployForm.gitlab_repo"
-                size="small"
-                @click="fetchBranches"
-              >
-                <el-icon><Refresh /></el-icon>
+              <el-button :loading="branchLoading" :disabled="!pagesAccessToken || !deployForm.gitlab_repo" size="small"
+                @click="fetchBranches">
+                <el-icon>
+                  <Refresh />
+                </el-icon>
               </el-button>
             </div>
           </el-form-item>
@@ -252,7 +204,9 @@
           <el-form-item label="">
             <div class="advanced-toggle" @click="advancedExpanded = !advancedExpanded">
               <span>高级设置</span>
-              <el-icon :class="['toggle-arrow', { expanded: advancedExpanded }]"><ArrowDown /></el-icon>
+              <el-icon :class="['toggle-arrow', { expanded: advancedExpanded }]">
+                <ArrowDown />
+              </el-icon>
             </div>
           </el-form-item>
 
@@ -282,12 +236,8 @@
         <template v-if="deployForm.deployType === 'resource'">
           <el-form-item label="资源" required>
             <div class="resource-select-row">
-              <el-input
-                :value="deployForm.resource_name || deployForm.resource_id"
-                placeholder="请选择资源"
-                readonly
-                style="flex: 1"
-              />
+              <el-input :value="deployForm.resource_name || deployForm.resource_id" placeholder="请选择资源" readonly
+                style="flex: 1" />
               <el-button @click="resourceDrawerVisible = true">选择资源</el-button>
             </div>
           </el-form-item>
@@ -302,10 +252,7 @@
     </el-dialog>
 
     <!-- 资源选择抽屉 -->
-    <ResourcePickerDrawer
-      v-model="resourceDrawerVisible"
-      @select="handleSelectResource"
-    />
+    <ResourcePickerDrawer v-model="resourceDrawerVisible" @select="handleSelectResource" />
   </div>
 </template>
 
@@ -456,7 +403,7 @@ const handleDeploy = async () => {
         account_id: Number(selectedAccountId.value),
         worker_name: deployForm.worker_id,
         force_update: deployForm.force_update,
-       resource_url: deployForm.resource_path
+        resource_url: deployForm.resource_path
       });
       ElMessage.success('资源部署成功');
       deployVisible.value = false;
@@ -588,7 +535,7 @@ const handleDelete = (item: any) => {
     } catch (e: any) {
       ElMessage.error(e?.message || '删除失败');
     }
-  }).catch(() => {});
+  }).catch(() => { });
 };
 </script>
 

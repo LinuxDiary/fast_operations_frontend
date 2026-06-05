@@ -504,7 +504,6 @@
 
         <!-- GitLab：授权 → 搜仓库 → 选分支 -->
         <template v-else>
-          <el-form-item label="GitLab 授权">
             <GitLabAuthPanel
               :visible="showCreateServiceDialog"
               :auto-discover="true"
@@ -512,7 +511,6 @@
               v-model:client-id="gitlabForm.clientId"
               @authorized="onGitlabAuthorized"
             />
-          </el-form-item>
 
           <template v-if="gitlabForm.token">
             <el-form-item label="仓库搜索">

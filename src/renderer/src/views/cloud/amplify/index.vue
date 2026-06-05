@@ -9,18 +9,14 @@
           <span class="amplify-logo">Amplify</span>
         </div>
         <div class="header-actions">
-          <el-button
-            :loading="listLoading"
-            @click="loadApps"
-            :disabled="!baseParams.aws_account_id || !baseParams.region"
-          >
-            <el-icon><Refresh /></el-icon>
+          <el-button :loading="listLoading" @click="loadApps"
+            :disabled="!baseParams.aws_account_id || !baseParams.region">
+            <el-icon>
+              <Refresh />
+            </el-icon>
           </el-button>
-          <el-button
-            type="primary"
-            :disabled="!baseParams.aws_account_id || !baseParams.region"
-            @click="openCreateDialog"
-          >
+          <el-button type="primary" :disabled="!baseParams.aws_account_id || !baseParams.region"
+            @click="openCreateDialog">
             新建应用程序
           </el-button>
         </div>
@@ -30,39 +26,20 @@
       <div class="filter-bar">
         <el-form :inline="true" :model="baseParams">
           <el-form-item label="AWS 账号">
-            <selectAwsAccount
-              v-model:objValue="baseParams.aws_account_id"
-              placeholder="请选择 AWS 账号"
-              accountType="aws"
-              style="width: 240px"
-              @change="handleAccountChange"
-            />
+            <selectAwsAccount v-model:objValue="baseParams.aws_account_id" placeholder="请选择 AWS 账号" accountType="aws"
+              style="width: 240px" @change="handleAccountChange" />
           </el-form-item>
           <el-form-item label="区域" v-if="baseParams.aws_account_id">
-            <el-select
-              v-model="baseParams.region"
-              placeholder="请选择区域"
-              style="width: 200px"
-              :loading="regionLoading"
-              filterable
-              @change="loadApps"
-            >
-              <el-option
-                v-for="r in regionList"
-                :key="r.value"
-                :label="r.label"
-                :value="r.value"
-              />
+            <el-select v-model="baseParams.region" placeholder="请选择区域" style="width: 200px" :loading="regionLoading"
+              filterable @change="loadApps">
+              <el-option v-for="r in regionList" :key="r.value" :label="r.label" :value="r.value" />
             </el-select>
           </el-form-item>
           <el-form-item>
-            <el-input
-              v-model="appKeyword"
-              placeholder="搜索..."
-              clearable
-              style="width: 200px"
-            >
-              <template #prefix><el-icon><Search /></el-icon></template>
+            <el-input v-model="appKeyword" placeholder="搜索..." clearable style="width: 200px">
+              <template #prefix><el-icon>
+                  <Search />
+                </el-icon></template>
             </el-input>
           </el-form-item>
         </el-form>
@@ -74,14 +51,7 @@
           <el-empty description="请选择 AWS 账号和区域" :image-size="80" />
         </div>
         <template v-else>
-          <el-table
-            :data="filteredApps"
-            border
-            stripe
-            size="small"
-            class="app-table"
-            @row-click="openAppDetail"
-          >
+          <el-table :data="filteredApps" border stripe size="small" class="app-table" @row-click="openAppDetail">
             <el-table-column label="应用程序名称" min-width="200">
               <template #default="{ row }">
                 <span class="app-name-link">{{ row.name }}</span>
@@ -106,12 +76,7 @@
             </el-table-column>
             <el-table-column label="操作" width="100" align="center">
               <template #default="{ row }">
-                <el-button
-                  size="small"
-                  text
-                  type="danger"
-                  @click.stop="handleDeleteApp(row)"
-                >删除</el-button>
+                <el-button size="small" text type="danger" @click.stop="handleDeleteApp(row)">删除</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -134,7 +99,9 @@
       <!-- 面包屑导航 -->
       <div class="detail-nav">
         <el-button text @click="currentApp = null" class="back-btn">
-          <el-icon><ArrowLeft /></el-icon> 返回应用列表
+          <el-icon>
+            <ArrowLeft />
+          </el-icon> 返回应用列表
         </el-button>
         <span class="nav-sep">/</span>
         <span class="nav-current">{{ currentApp.name }}</span>
@@ -146,7 +113,9 @@
           <div class="card-header">
             <span class="card-title">常规设置</span>
             <el-button size="small" @click="openEditDialog">
-              <el-icon><Edit /></el-icon> 编辑
+              <el-icon>
+                <Edit />
+              </el-icon> 编辑
             </el-button>
           </div>
 
@@ -162,13 +131,11 @@
             <div class="setting-item">
               <div class="setting-label">客户分支 URL</div>
               <div class="setting-value">
-                <a
-                  v-if="currentApp.defaultDomain"
+                <a v-if="currentApp.defaultDomain"
                   :href="`https://${currentApp.productionBranch?.branchName ? currentApp.productionBranch.branchName + '.' : ''}${currentApp.defaultDomain}`"
-                  target="_blank"
-                  class="url-link"
-                >
-                  https://{{ currentApp.productionBranch?.branchName ? currentApp.productionBranch.branchName + '.' : '' }}{{ currentApp.defaultDomain }}
+                  target="_blank" class="url-link">
+                  https://{{ currentApp.productionBranch?.branchName ? currentApp.productionBranch.branchName + '.' : ''
+                  }}{{ currentApp.defaultDomain }}
                 </a>
                 <span v-else>-</span>
               </div>
@@ -208,22 +175,13 @@
               添加分支
             </el-button>
           </div>
-          <el-table
-            :data="branchList"
-            v-loading="branchLoading"
-            size="small"
-            border
-          >
+          <el-table :data="branchList" v-loading="branchLoading" size="small" border>
             <el-table-column prop="branchName" label="分支名称" min-width="160" />
             <el-table-column label="访问地址" min-width="220">
               <template #default="{ row }">
-                <a
-                  v-if="currentApp?.defaultDomain"
-                  :href="`https://${row.branchName}.${currentApp.defaultDomain}`"
-                  target="_blank"
-                  class="url-link"
-                  style="font-size: 12px"
-                >https://{{ row.branchName }}.{{ currentApp.defaultDomain }}</a>
+                <a v-if="currentApp?.defaultDomain" :href="`https://${row.branchName}.${currentApp.defaultDomain}`"
+                  target="_blank" class="url-link" style="font-size: 12px">https://{{ row.branchName }}.{{
+                    currentApp.defaultDomain }}</a>
                 <span v-else>-</span>
               </template>
             </el-table-column>
@@ -261,7 +219,9 @@
           <div class="danger-body">
             <p class="danger-desc">应用程序一旦被删除，将无法恢复。</p>
             <el-button type="danger" plain @click="handleDeleteApp(currentApp)">
-              <el-icon><Delete /></el-icon> 删除应用程序
+              <el-icon>
+                <Delete />
+              </el-icon> 删除应用程序
             </el-button>
           </div>
         </div>
@@ -269,12 +229,7 @@
     </template>
 
     <!-- 新建应用对话框 -->
-    <el-dialog
-      v-model="createAppVisible"
-      title="新建应用程序"
-      width="660px"
-      :close-on-click-modal="false"
-    >
+    <el-dialog v-model="createAppVisible" title="新建应用程序" width="660px" :close-on-click-modal="false">
       <el-form :model="createAppForm" label-width="130px" size="default">
         <el-form-item label="应用名称" required>
           <el-input v-model="createAppForm.name" placeholder="请输入应用名称" />
@@ -304,14 +259,9 @@
         <!-- ZIP 上传 -->
         <template v-if="createAppForm.deployMode === 'zip'">
           <el-form-item label="ZIP 文件" required>
-            <el-upload
-              ref="zipUploadRef"
-              :auto-upload="false"
-              :limit="1"
-              accept=".zip"
+            <el-upload ref="zipUploadRef" :auto-upload="false" :limit="1" accept=".zip"
               :on-change="(f: { raw: File }) => { createAppForm.zipFile = f.raw }"
-              :on-remove="() => { createAppForm.zipFile = null }"
-            >
+              :on-remove="() => { createAppForm.zipFile = null }">
               <el-button>选择文件</el-button>
               <template #tip>
                 <div class="form-tip">仅支持 .zip 格式</div>
@@ -339,40 +289,22 @@
         <!-- GitLab 授权 -->
         <template v-if="createAppForm.deployMode === 'gitlab'">
           <el-form-item label="GitLab 仓库" required>
-            <el-input
-              v-model="createAppForm.gitlab_repo"
-              placeholder="https://gitlab.com/user/repo.git"
-            />
+            <el-input v-model="createAppForm.gitlab_repo" placeholder="https://gitlab.com/user/repo.git" />
           </el-form-item>
-          <el-form-item label="GitLab 授权">
-            <GitLabAuthPanel
-              :gitlab-url="ampGitlabBase"
-              :visible="createAppVisible && createAppForm.deployMode === 'gitlab'"
-              v-model="glAccessToken"
-              v-model:client-id="createAppForm.gitlab_client_id"
-              @authorized="onAmpGitlabAuthorized"
-            />
-          </el-form-item>
+          <GitLabAuthPanel :gitlab-url="ampGitlabBase"
+            :visible="createAppVisible && createAppForm.deployMode === 'gitlab'" v-model="glAccessToken"
+            v-model:client-id="createAppForm.gitlab_client_id" @authorized="onAmpGitlabAuthorized" />
           <el-form-item label="分支">
             <div class="branch-row">
-              <el-select
-                v-model="createAppForm.gitlab_branch"
-                filterable
-                allow-create
-                default-first-option
-                placeholder="请先完成授权"
-                style="flex: 1"
-                :loading="glBranchLoading"
-              >
+              <el-select v-model="createAppForm.gitlab_branch" filterable allow-create default-first-option
+                placeholder="请先完成授权" style="flex: 1" :loading="glBranchLoading">
                 <el-option v-for="b in glBranches" :key="b" :label="b" :value="b" />
               </el-select>
-              <el-button
-                :loading="glBranchLoading"
-                :disabled="!glAccessToken || !createAppForm.gitlab_repo"
-                size="small"
-                @click="fetchGitlabBranches"
-              >
-                <el-icon><Refresh /></el-icon>
+              <el-button :loading="glBranchLoading" :disabled="!glAccessToken || !createAppForm.gitlab_repo"
+                size="small" @click="fetchGitlabBranches">
+                <el-icon>
+                  <Refresh />
+                </el-icon>
               </el-button>
             </div>
           </el-form-item>
@@ -382,12 +314,8 @@
         <template v-if="createAppForm.deployMode === 'resource'">
           <el-form-item label="资源" required>
             <div class="resource-select-row">
-              <el-input
-                :value="createAppForm.resource_name || createAppForm.resource_id"
-                placeholder="请选择资源"
-                readonly
-                style="flex: 1"
-              />
+              <el-input :value="createAppForm.resource_name || createAppForm.resource_id" placeholder="请选择资源" readonly
+                style="flex: 1" />
               <el-button @click="ampResourceDrawerVisible = true">选择资源</el-button>
             </div>
           </el-form-item>
@@ -400,18 +328,10 @@
     </el-dialog>
 
     <!-- 资源选择抽屉 -->
-    <ResourcePickerDrawer
-      v-model="ampResourceDrawerVisible"
-      @select="handleSelectAmpResource"
-    />
+    <ResourcePickerDrawer v-model="ampResourceDrawerVisible" @select="handleSelectAmpResource" />
 
     <!-- 编辑应用对话框 -->
-    <el-dialog
-      v-model="editAppVisible"
-      title="编辑应用程序"
-      width="580px"
-      :close-on-click-modal="false"
-    >
+    <el-dialog v-model="editAppVisible" title="编辑应用程序" width="580px" :close-on-click-modal="false">
       <el-form :model="editAppForm" label-width="120px" size="default">
         <el-form-item label="应用名称">
           <el-input v-model="editAppForm.name" />
@@ -437,12 +357,7 @@
     </el-dialog>
 
     <!-- 新建分支对话框 -->
-    <el-dialog
-      v-model="createBranchVisible"
-      title="添加分支"
-      width="500px"
-      :close-on-click-modal="false"
-    >
+    <el-dialog v-model="createBranchVisible" title="添加分支" width="500px" :close-on-click-modal="false">
       <el-form :model="createBranchForm" label-width="110px" size="default">
         <el-form-item label="分支名称" required>
           <el-input v-model="createBranchForm.branchName" placeholder="例如: main" />
@@ -838,7 +753,7 @@ const handleDeleteApp = (app: AmplifyAppSnapshot) => {
     } catch (e: unknown) {
       ElMessage.error(getErrMsg(e) || '删除失败');
     }
-  }).catch(() => {});
+  }).catch(() => { });
 };
 
 // ====== 新建分支 ======
@@ -902,7 +817,7 @@ const handleDeleteBranch = (branch: { branchName?: string }) => {
     } catch (e: unknown) {
       ElMessage.error(getErrMsg(e) || '删除失败');
     }
-  }).catch(() => {});
+  }).catch(() => { });
 };
 </script>
 

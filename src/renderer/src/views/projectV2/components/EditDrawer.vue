@@ -1,11 +1,5 @@
 <template>
-  <el-drawer
-    v-model="visible"
-    :title="isEdit ? '修改项目' : '创建项目'"
-    size="600px"
-    destroy-on-close
-    @close="handleClose"
-  >
+  <el-drawer v-model="visible" :title="isEdit ? '修改项目' : '创建项目'" size="600px" destroy-on-close @close="handleClose">
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" style="padding-right: 16px">
       <!-- 基础信息 -->
       <el-divider content-position="left">基础信息</el-divider>
@@ -31,82 +25,39 @@
       </el-form-item>
 
       <el-form-item label="资源配置">
-        <ResourceConfig
-          :model-value="form.resource_mapping"
-          @change="form.resource_mapping = [...$event]"
-        />
+        <ResourceConfig :model-value="form.resource_mapping" @change="form.resource_mapping = [...$event]" />
       </el-form-item>
 
       <!-- Git 仓库 -->
       <el-divider content-position="left">Git 仓库</el-divider>
 
       <el-form-item label="仓库地址" prop="gitRepo.repository">
-        <el-select
-          v-if="repoOptions.length > 0"
-          v-model="form.gitRepo.repository"
-          filterable
-          allow-create
-          default-first-option
-          placeholder="搜索或输入仓库地址"
-          style="width: 100%"
-          :loading="repoLoading"
-          @change="handleRepositoryChange(form.gitRepo.repository)"
-        >
-          <el-option
-            v-for="repo in repoOptions"
-            :key="repo.value"
-            :label="repo.label"
-            :value="repo.value"
-          >
+        <el-select v-if="repoOptions.length > 0" v-model="form.gitRepo.repository" filterable allow-create
+          default-first-option placeholder="搜索或输入仓库地址" style="width: 100%" :loading="repoLoading"
+          @change="handleRepositoryChange(form.gitRepo.repository)">
+          <el-option v-for="repo in repoOptions" :key="repo.value" :label="repo.label" :value="repo.value">
             <span style="font-size: 13px">{{ repo.label }}</span>
             <span style="font-size: 11px; color: #999; margin-left: 6px">{{ repo.value }}</span>
           </el-option>
         </el-select>
-        <el-input
-          v-else
-          v-model="form.gitRepo.repository"
-          placeholder="如：https://gitlab.example.com/group/repo（授权后可从下拉选择）"
-          clearable
-          @change="handleRepositoryChange"
-        />
+        <el-input v-else v-model="form.gitRepo.repository"
+          placeholder="如：https://gitlab.example.com/group/repo（授权后可从下拉选择）" clearable @change="handleRepositoryChange" />
       </el-form-item>
 
       <el-form-item label="GitLab 地址">
-        <el-input
-          v-model="form.gitlabUrl"
-          placeholder="如：https://gitlab.example.com（从仓库地址自动提取）"
-          clearable
-        />
+        <el-input v-model="form.gitlabUrl" placeholder="如：https://gitlab.example.com（从仓库地址自动提取）" clearable />
       </el-form-item>
 
-      <el-form-item label="GitLab 授权">
-        <GitLabAuthPanel
-          :gitlab-url="form.gitlabUrl"
-          :visible="visible"
-          v-model="accessToken"
-          v-model:client-id="form.clientId"
-          @authorized="onGitlabAuthorized"
-        />
-      </el-form-item>
+      <GitLabAuthPanel :gitlab-url="form.gitlabUrl" :visible="visible" v-model="accessToken"
+        v-model:client-id="form.clientId" @authorized="onGitlabAuthorized" />
 
       <el-form-item label="分支">
-        <el-select
-          v-model="form.gitRepo.branch"
-          placeholder="请先完成授权"
-          :disabled="!accessToken"
-          filterable
-          style="width: 100%"
-        >
+        <el-select v-model="form.gitRepo.branch" placeholder="请先完成授权" :disabled="!accessToken" filterable
+          style="width: 100%">
           <el-option v-for="b in branches" :key="b" :label="b" :value="b" />
         </el-select>
-        <el-button
-          v-if="accessToken"
-          link
-          type="primary"
-          style="margin-left: 8px; white-space: nowrap"
-          :loading="branchLoading"
-          @click="fetchBranches"
-        >
+        <el-button v-if="accessToken" link type="primary" style="margin-left: 8px; white-space: nowrap"
+          :loading="branchLoading" @click="fetchBranches">
           刷新
         </el-button>
       </el-form-item>

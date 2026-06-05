@@ -113,7 +113,6 @@
     >
       <el-form :model="gitlabForm" label-width="90px" label-position="left">
         <!-- 授权面板：无需提前填写地址，自动发现上次账号 -->
-        <el-form-item label="GitLab 授权">
           <GitLabAuthPanel
             :visible="showGitlabDialog"
             :auto-discover="true"
@@ -121,7 +120,6 @@
             v-model:client-id="gitlabForm.clientId"
             @authorized="onGitlabAuthorized"
           />
-        </el-form-item>
 
         <!-- 授权成功后才显示仓库和分支选择 -->
         <template v-if="gitlabForm.token">

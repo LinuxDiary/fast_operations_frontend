@@ -306,14 +306,12 @@
 
         <!-- GitLab 授权 -->
         <template v-if="createAppForm.deployMode === 'gitlab'">
-          <el-form-item label="GitLab 仓库" required>
+          <!-- <el-form-item label="GitLab 仓库" required>
             <el-input v-model="createAppForm.gitlab_repo" placeholder="https://gitlab.com/user/repo.git" />
-          </el-form-item>
-          <el-form-item label="GitLab 授权">
+          </el-form-item> -->
             <GitLabAuthPanel :gitlab-url="ampGitlabBase"
               :visible="createAppVisible && createAppForm.deployMode === 'gitlab'" v-model="glAccessToken"
-              v-model:client-id="createAppForm.gitlab_client_id" @authorized="onAmpGitlabAuthorized" />
-          </el-form-item>
+              v-model:client-id="createAppForm.gitlab_client_id"  v-model:repository="createAppForm.gitlab_repo" @authorized="onAmpGitlabAuthorized" />
           <el-form-item label="分支">
             <div class="branch-row">
               <el-select v-model="createAppForm.gitlab_branch" filterable allow-create default-first-option
@@ -778,7 +776,7 @@ const fetchGitlabBranches = async () => {
   const repo = createAppForm.gitlab_repo.trim();
   const base = ampGitlabBase.value;
   if (!base || !repo || !glAccessToken.value) {
-    ElMessage.warning('请先完成 GitLab 授权');
+    
     return;
   }
   let projectPath = '';
@@ -1029,6 +1027,7 @@ const handleCreateApp = async () => {
         return;
       }
       if (!glAccessToken.value) {
+        console.log(111111111);
         ElMessage.warning('请先完成 GitLab 授权');
         return;
       }

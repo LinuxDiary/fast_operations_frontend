@@ -46,7 +46,6 @@
           />
         </el-form-item>
 
-        <el-form-item label="GitLab 授权">
           <GitLabAuthPanel
             :gitlab-url="form.gitlabUrl"
             :visible="visible"
@@ -55,7 +54,6 @@
             v-model:client-id="form.clientId"
             @authorized="handleAuthorized"
           />
-        </el-form-item>
 
         <el-form-item label="镜像名预览">
           <div class="preview-list">

@@ -426,7 +426,6 @@
       <el-form-item label="GitLab 域名">
         <el-input v-model="projectLinkForm.gitlabUrl" placeholder="例如 https://gitlab.com" clearable :disabled="repoImporting" />
       </el-form-item>
-      <el-form-item label="GitLab 授权">
         <GitLabAuthPanel
           :gitlab-url="projectLinkForm.gitlabUrl"
           :visible="projectLinkDialogVisible"
@@ -434,7 +433,6 @@
           v-model:client-id="projectLinkForm.clientId"
           @authorized="onRmGitlabAuthorized"
         />
-      </el-form-item>
 
       <!-- 导入项目发布 专属字段 -->
       <template v-if="projectLinkForm.importMode === 'release'">
