@@ -6,6 +6,7 @@
       :clusters="clusterList"
       @refresh="refreshClusterList"
       @create="handleCreateCluster"
+      @import="openImportClusterDialog"
       @open="openClusterDetail"
       @delete="deleteCluster"
       @add-nodes="handleAddNodes"
@@ -89,6 +90,24 @@
     </div>
   </div>
   <CreateKubernetes ref="createKubernetesRef" @refresh="refreshClusterList" />
+
+  <el-dialog v-model="importClusterVisible" title="导入集群" width="720px" :close-on-click-modal="false">
+    <el-form ref="importFormRef" :model="importForm" :rules="importRules" label-width="110px">
+      <el-form-item label="云主机" prop="cloudHostIds">
+        <selectCloudHost v-model:objValue="importForm.cloudHostIds" placeholder="请选择云主机" style="width: 100%" />
+      </el-form-item>
+      <el-form-item label="集群名称" prop="clusterName">
+        <el-input v-model="importForm.clusterName" placeholder="请输入集群名称" />
+      </el-form-item>
+      <el-form-item label="备注" prop="remark">
+        <el-input v-model="importForm.remark" type="textarea" :rows="3" placeholder="可选" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="importClusterVisible = false">取消</el-button>
+      <el-button type="primary" :loading="importClusterLoading" @click="submitImportCluster">导入</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
@@ -107,40 +126,133 @@ import CreateKubernetes from './comps/CreateKubernetes.vue';
 import CloudHostsPanel from './comps/CloudHostsPanel.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { k8s } from '@renderer/api';
+import request from '@renderer/api/request';
+import selectCloudHost from '@renderer/components/selectCloudHost/index.vue';
+import type { FormInstance, FormRules } from 'element-plus';
+import type { Param } from '@renderer/types/indexApi';
 const page = ref<'list' | 'detail'>('list');
 const currentCluster = ref<ClusterInfo | null>(null);
 const currentClusterName = computed(() => currentCluster.value?.cluster_name || '');
 // 提取当前集群节点绑定的 EC2 instance_id（后端返回节点数据包含该字段）
-const clusterInstanceIds = computed(() =>
-  ((currentCluster.value?.nodes || []) as any[]).map((n: any) => n.instance_id).filter(Boolean)
-);
+const clusterInstanceIds = computed(() => {
+  const nodes = currentCluster.value?.nodes ?? [];
+  return nodes
+    .map((n) => (typeof n.instance_id === 'string' ? n.instance_id : ''))
+    .filter((id): id is string => Boolean(id));
+});
 const createKubernetesRef = useTemplateRef('createKubernetesRef');
 const { loading: clusterListLoading, clusters: clusterList, refresh: refreshClusterList } = useK8sClusterList();
 import { createK8sShellManager } from '@/utils/shellManager';
+
+const importClusterVisible = ref(false);
+const importClusterLoading = ref(false);
+const importFormRef = ref<FormInstance>();
+const importForm = ref({
+  cloudHostIds: [] as string[],
+  clusterName: '',
+  remark: '',
+});
+const importRules: FormRules = {
+  cloudHostIds: [
+    {
+      validator: (_rule: unknown, value: unknown, callback: (error?: Error) => void) => {
+        const ids = Array.isArray(value) ? value : [];
+        if (ids.length === 0) return callback(new Error('请选择云主机'));
+        callback();
+      },
+      trigger: 'change',
+    },
+  ],
+  clusterName: [{ required: true, message: '请输入集群名称', trigger: 'blur' }],
+};
+
+watch(
+  () => importForm.value.cloudHostIds,
+  (ids) => {
+    if (!Array.isArray(ids) || ids.length <= 1) return;
+    const last = ids[ids.length - 1];
+    importForm.value.cloudHostIds = last ? [last] : [];
+  },
+  { deep: true },
+);
+
+const openImportClusterDialog = () => {
+  importForm.value = {
+    cloudHostIds: [],
+    clusterName: '',
+    remark: '',
+  };
+  importFormRef.value?.clearValidate();
+  importClusterVisible.value = true;
+};
+
+const submitImportCluster = async () => {
+  const ok = await importFormRef.value?.validate().catch(() => false);
+  if (!ok) return;
+  const hostIdStr = importForm.value.cloudHostIds[0] || '';
+  const cloudHostId = Number(hostIdStr);
+  if (!Number.isFinite(cloudHostId) || !Number.isInteger(cloudHostId) || cloudHostId <= 0) {
+    ElMessage.warning('云主机 ID 不合法');
+    return;
+  }
+  const clusterName = importForm.value.clusterName.trim();
+  if (!clusterName) {
+    ElMessage.warning('请输入集群名称');
+    return;
+  }
+  const payload: Param.importClusterReq = {
+    cloudHostId,
+    clusterName,
+    remark: importForm.value.remark.trim() ? importForm.value.remark.trim() : undefined,
+  };
+  importClusterLoading.value = true;
+  try {
+    await request.post('/kubernetes/import-cluster', payload) as unknown as Param.importClusterResp;
+    ElMessage.success('导入集群成功');
+    importClusterVisible.value = false;
+    refreshClusterList();
+  } catch {
+    ElMessage.error('导入集群失败');
+  } finally {
+    importClusterLoading.value = false;
+  }
+};
+
 // 创建集群：逻辑入口保留（你后续实现）
 const handleCreateCluster = () => {
   // eslint-disable-next-line no-console
   // console.warn('[k8s] handleCreateCluster placeholder');
   createKubernetesRef.value?.open();
 };
-const handleAddNodes = (c: ClusterInfo) => {
-  // console.log(c);
-  // currentCluster.value = c;
+type ClusterOption = { cluster_id: string; cluster_name: string };
+const handleAddNodes = (c: ClusterInfo | ClusterOption | undefined) => {
   if (!c) return;
-  createKubernetesRef.value?.openAddNodes(c);
+  const cluster = clusterList.value.find((x) => x.cluster_id === c.cluster_id) ?? null;
+  const next: ClusterInfo =
+    cluster ??
+    ({
+      cluster_id: c.cluster_id,
+      cluster_name: c.cluster_name,
+      nodes: [],
+    } satisfies ClusterInfo);
+  createKubernetesRef.value?.openAddNodes(next);
 };
-const deleteNode = (n: any) => {
-  console.log(n);
+type K8sNodeLike = { metadata?: { name?: string } };
+const deleteNode = (n: K8sNodeLike) => {
+  const nodeName = String(n.metadata?.name || '').trim();
+  if (!nodeName) {
+    ElMessage.warning('节点名称为空');
+    return;
+  }
   ElMessageBox.confirm('确定要删除该节点吗？', '提示', {
     type: 'warning',
   }).then(async () => {
     try {
-      await k8s.deleteNode(clusterId.value, n.metadata.name);
+      await k8s.deleteNode(clusterId.value, nodeName);
       ElMessage.success('删除成功');
       refreshCurrent();
-    } catch (error) {
+    } catch (_error: unknown) {
       ElMessage.error('删除失败');
-      console.error('删除失败:', error);
     }
   });
 };
@@ -200,21 +312,24 @@ const deleteCluster = (c: ClusterInfo) => {
       await k8s.deleteCluster(c.cluster_id);
       ElMessage.success('删除成功');
       refreshClusterList();
-    } catch (error) {
-      console.error('删除失败:', error);
-      // ElMessage.error('删除失败');
+    } catch (_error: unknown) {
+      ElMessage.error('删除失败');
     }
   });
 };
 // 创建 K8s Shell 管理器（复用 Shell 窗口，但连接 namespace 为 /k8s）
 const k8sShellManager = createK8sShellManager();
-const openPodShell = (pod: any) => {
-  const podName = String(pod?.metadata?.name || '').trim();
-  const namespace = String(pod?.metadata?.namespace || '').trim();
+type PodLike = {
+  metadata?: { name?: string; namespace?: string };
+  spec?: { containers?: Array<{ name?: string }> };
+};
+const openPodShell = (pod: PodLike) => {
+  const podName = String(pod.metadata?.name || '').trim();
+  const namespace = String(pod.metadata?.namespace || '').trim();
   const cluster = String(clusterId.value || '').trim();
 
   // containerName：优先取第一个容器；如果后端支持空则可为空
-  const containerName = String(pod?.spec?.containers?.[0]?.name || '').trim();
+  const containerName = String(pod.spec?.containers?.[0]?.name || '').trim();
   k8sShellManager.handlePodShell({
     clusterId: cluster,
     namespace,

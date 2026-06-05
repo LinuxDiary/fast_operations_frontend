@@ -8,6 +8,7 @@ export type ClusterNodeInfo = {
   node_role: string;
   private_ipv4?: string;
   public_ipv4?: string;
+  instance_id?: string;
   status?: string;
   instance_type?: string;
 };
@@ -40,10 +41,13 @@ export function useK8sClusterList() {
       const data = (res && (res.data ?? res)) as unknown;
       clusters.value = asArray<ClusterInfo>(data).map(c => ({
         ...c,
-        nodes: asArray<ClusterNodeInfo>((c as any).nodes),
+        nodes: asArray<ClusterNodeInfo>(
+          c && typeof c === 'object' && !Array.isArray(c) ? (c as Record<string, unknown>).nodes : undefined,
+        ),
       }));
-    } catch (e: any) {
-      ElMessage.error(e?.message || '获取集群列表失败');
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : '获取集群列表失败';
+      ElMessage.error(msg);
     } finally {
       loading.value = false;
     }
@@ -63,5 +67,4 @@ export function useK8sClusterList() {
     refresh,
   };
 }
-
 

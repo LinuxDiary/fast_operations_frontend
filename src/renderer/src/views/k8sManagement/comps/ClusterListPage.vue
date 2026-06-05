@@ -7,6 +7,7 @@
       </div>
       <div class="right">
         <el-button :loading="loading" @click="$emit('refresh')">刷新</el-button>
+        <el-button type="primary" plain @click="$emit('import')">导入集群</el-button>
         <el-button type="primary" @click="$emit('create')">创建集群</el-button>
       </div>
     </div>
@@ -71,6 +72,7 @@ defineProps<{
 defineEmits<{
   refresh: [];
   create: [];
+  import: [];
   open: [cluster: ClusterInfo];
   delete: [cluster: ClusterInfo];
   shell: [cluster: ClusterInfo];
@@ -196,5 +198,4 @@ const nodeStatusTags = (c: ClusterInfo) => {
   gap: 6px;
 }
 </style>
-
 

@@ -962,6 +962,21 @@ export namespace Param {
       count: number;
     }[];
   }
+
+  interface importClusterReq {
+    cloudHostId: number;
+    clusterName: string;
+    remark?: string;
+  }
+
+  interface importClusterResp {
+    cluster_id: string;
+    cluster_name: string;
+    api_server: string;
+    cluster_version: string;
+    master_nodes: string[];
+    worker_nodes: string[];
+  }
 }
 
 // Cloudflare WAF 动作参数类型（全部可选）
