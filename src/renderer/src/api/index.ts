@@ -1,7 +1,63 @@
 import request from './request';
 import type { Param, Response } from '../types/indexApi';
+import { routeInterceptor } from '@/utils/routeInterceptor';
+import { useUserStore } from '@/stores/user';
 export type * from './type';
 export { Statement, resourceSpace } from './internal';
+
+export type SseMessageHandler = (data: any) => void;
+
+const postStream = async (url: string, data: any, onMessage?: SseMessageHandler): Promise<any> => {
+  const store = useUserStore();
+  const isFormData = data instanceof FormData;
+  const body = isFormData ? data : JSON.stringify(data);
+  const headers: Record<string, string> = {
+    Accept: 'text/event-stream',
+    Authorization: store.token,
+  };
+  if (!isFormData) headers['Content-Type'] = 'application/json;charset=UTF-8';
+  const response = await fetch(`${routeInterceptor.getBaseURL()}${url}`, {
+    method: 'POST',
+    headers,
+    body,
+  });
+  if (!response.ok) throw new Error(`请求失败：${response.status}`);
+  const reader = response.body?.getReader();
+  if (!reader) return null;
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  let lastData: any = null;
+  const parseBlock = (block: string) => {
+    const dataLines = block
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.replace(/^data:\s*/, ''));
+    if (!dataLines.length) return;
+    const raw = dataLines.join('\n');
+    if (!raw || raw === '[DONE]') return;
+    try {
+      lastData = JSON.parse(raw);
+    } catch {
+      lastData = raw;
+    }
+    onMessage?.(lastData);
+    if (lastData?.code && ![1, 200, '1', '200'].includes(lastData.code)) {
+      throw new Error(lastData.message || lastData.msg || '流式请求失败');
+    }
+  };
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const blocks = buffer.split(/\n\n/);
+    buffer = blocks.pop() || '';
+    blocks.forEach(parseBlock);
+  }
+  if (buffer.trim()) parseBlock(buffer);
+  return lastData?.data ?? lastData;
+};
+
 export const userInfo = (): Promise<any> => {
   return request.get('/admins/info');
 };
@@ -1134,8 +1190,12 @@ export const amplify = {
     request.post('/amplify/app/detail', data),
   createApp: (data: any): Promise<any> =>
     request.post('/amplify/app/create', data),
+  createAppStream: (data: any, onMessage?: SseMessageHandler): Promise<any> =>
+    postStream('/amplify/app/create', {...data,stream: true}, onMessage),
   createDomain: (data: any): Promise<any> =>
     request.post('/amplify/domain/create', data),
+  createDomainStream: (data: any, onMessage?: SseMessageHandler): Promise<any> =>
+    postStream('/amplify/domain/create', {...data,stream: true}, onMessage),
   listDomains: (data: { aws_account_id: number; region: string; appId: string }): Promise<any> =>
     request.post('/amplify/domains/list', data),
   domainDetail: (data: { aws_account_id: number; region: string; appId: string; domainName: string }): Promise<any> =>
@@ -1146,6 +1206,8 @@ export const amplify = {
     request.post('/amplify/domain/delete', data),
   updateApp: (data: any): Promise<any> =>
     request.post('/amplify/app/update', data),
+  updateAppStream: (data: any, onMessage?: SseMessageHandler): Promise<any> =>
+    postStream('/amplify/app/update', {...data,stream: true}, onMessage),
   deleteApp: (data: { aws_account_id: number; region: string; appId: string }): Promise<any> =>
     request.post('/amplify/app/delete', data),
   listBranches: (data: { aws_account_id: number; region: string; appId: string }): Promise<any> =>

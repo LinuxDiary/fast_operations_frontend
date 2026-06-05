@@ -10,6 +10,13 @@ export interface AmplifyCustomDomainSnapshot {
   certificateVerificationCname?: string;
 }
 
+export interface AmplifyCustomRule {
+  source: string;
+  target: string;
+  status?: string;
+  condition?: string;
+}
+
 export interface AmplifyAppSnapshot {
   aws_account_id: number;
   region: string;
@@ -19,6 +26,14 @@ export interface AmplifyAppSnapshot {
   defaultDomain: string;
   repository?: string | null;
   platform?: string;
+  enableBranchAutoBuild?: boolean;
+  enableBasicAuth?: boolean;
+  enableBranchAutoDeletion?: boolean;
+  enableAutoBranchCreation?: boolean;
+  customRules?: AmplifyCustomRule[];
+  customHeaders?: string;
+  cacheConfig?: { type: string };
+  jobConfig?: { buildComputeType: string };
   productionBranch?: {
     branchName?: string;
     lastDeployTime?: number;
@@ -76,7 +91,8 @@ export interface CloudflareAmplifyProjectItem {
   name: string;
   description: string;
   cloudflare_account_ids: number[];
-  amplify_apps: AmplifyAppSnapshot[];
+  frontend_app?: AmplifyAppSnapshot | null;
+  backend_app?: AmplifyAppSnapshot | null;
   remark: string;
   create_time: string;
   update_time: string;
@@ -89,7 +105,8 @@ export interface CreateCloudflareAmplifyProjectDto {
   name: string;
   description?: string;
   cloudflare_account_ids: number[];
-  amplify_apps?: AmplifyAppSnapshot[];
+  frontend_app?: AmplifyAppSnapshot | null;
+  backend_app?: AmplifyAppSnapshot | null;
   remark?: string;
 }
 

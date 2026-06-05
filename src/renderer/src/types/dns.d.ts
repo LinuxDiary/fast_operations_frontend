@@ -9,7 +9,7 @@ export interface DnsRecord {
   /** TTL值 */
   ttl: number;
   /** 元数据 */
-  meta: Record<string, any>;
+  meta: Record<string, unknown>;
   /** 记录名称 */
   name: string;
   /** 标签数组 */
@@ -23,7 +23,7 @@ export interface DnsRecord {
   /** 是否代理 */
   proxied: boolean;
   /** 设置 */
-  settings: Record<string, any>;
+  settings: Record<string, unknown>;
   /** 是否可代理 */
   proxiable: boolean;
   /** 创建时间 */

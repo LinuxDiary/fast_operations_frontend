@@ -1,5 +1,5 @@
 <template>
-  <el-drawer v-model="drawerVisible" :title="isEditMode ? '编辑发布项目' : '新建发布项目'" size="80%" :close-on-click-modal="false" 
+  <el-drawer v-model="drawerVisible" :title="isEditMode ? '编辑发布项目' : '新建发布项目'" size="80%" :close-on-click-modal="false"
     @close="handleClose">
     <div v-loading="pageLoading" class="market-publish-drawer">
       <!-- 基本信息 -->
@@ -7,12 +7,12 @@
         <el-form-item label="项目名称" required>
           <el-input v-model="formData.name" placeholder="请输入项目名称" />
         </el-form-item>
-        <el-form-item label="项目描述">
+        <!-- <el-form-item label="项目描述">
           <el-input v-model="formData.description" type="textarea" :rows="2" placeholder="请输入项目描述（选填）" />
         </el-form-item>
         <el-form-item label="备注">
           <el-input v-model="formData.remark" placeholder="备注（选填）" />
-        </el-form-item>
+        </el-form-item> -->
       </el-form>
 
       <el-divider />
@@ -21,138 +21,61 @@
       <div class="section-block">
         <div class="section-header">
           <span class="section-title">Amplify 应用</span>
-          <el-tag type="info" size="small">这里记录当前发布关联的 Amplify 应用；可先从 Amplify 页面选中已有应用，也可新建</el-tag>
+          <el-tag type="info" size="small">固定分为前端应用和后端应用两个槽位，可分别选择、新建、更新和移除</el-tag>
         </div>
 
-        <!-- 账号/区域选择 + 新建按钮 -->
         <div class="amplify-toolbar">
-          <el-form :inline="true">
-            <el-form-item label="AWS 账号" required>
-              <SelectAwsAccount v-model:objValue="createAppCtx.aws_account_id" accountType="aws"
-                placeholder="请选择 AWS 账号" style="width: 220px" @change="handleAwsAccountChange" />
-            </el-form-item>
-            <el-form-item label="区域" required>
-              <el-select v-model="createAppCtx.region" placeholder="请选择区域" style="width: 180px" :loading="regionLoading"
-                filterable>
-                <el-option v-for="r in regionList" :key="r.value" :label="r.label" :value="r.value" />
-              </el-select>
-            </el-form-item>
-            <el-form-item>
-              <el-button :disabled="!createAppCtx.aws_account_id || !createAppCtx.region"
-                @click="openAmplifyPickerDialog">
-                选择应用
-              </el-button>
-              <el-button type="primary" :disabled="!createAppCtx.aws_account_id || !createAppCtx.region"
-                @click="openCreateDialog">
-                新建应用
-              </el-button>
-            </el-form-item>
-          </el-form>
+          <AwsRegionTemplateSelector v-model:aws-account-id="createAppCtx.aws_account_id"
+            v-model:region="createAppCtx.region" @change="handleAwsRegionTemplateChange" />
         </div>
 
-
-        <!-- Amplify 应用列表（卡片展示） -->
-        <div v-if="amplifyApps.length > 0" class="amplify-apps-grid">
-          <div v-for="(app, index) in amplifyApps" :key="index" class="amplify-app-card">
+        <div class="amplify-apps-grid fixed-two-apps">
+          <div v-for="slot in appSlots" :key="slot.key" class="amplify-app-card">
             <div class="app-card-header">
-              <span class="app-card-title">{{ app.name }}</span>
+              <div>
+                <div class="app-card-slot-title">{{ slot.title }}</div>
+                <div class="app-card-title">{{ slot.app?.name || '未选择应用' }}</div>
+              </div>
               <div class="app-card-actions">
-                <el-button type="primary" size="small" plain
-                  @click="openCreateCustomDomainDialog(app)">添加自定义域</el-button>
-                <el-button type="danger" size="small" text @click="removeAmplifyApp(index)">移除</el-button>
+                <el-button size="small" :disabled="!createAppCtx.aws_account_id || !createAppCtx.region"
+                  @click="openAmplifyPickerDialog(slot.key)">选择应用</el-button>
+                <el-button size="small" type="primary" :loading="isAnyAppCreating"
+                  :disabled="!createAppCtx.aws_account_id || !createAppCtx.region || isAnyAppCreating"
+                  @click="openCreateDialog(slot.key)">
+                  {{ isAnyAppCreating ? '创建中' : '新建应用' }}
+                </el-button>
+                <el-button v-if="slot.app" size="small" @click="openUpdateAppDialog(slot.key, slot.app)">更新</el-button>
+                <el-button v-if="slot.app" size="small" type="danger" text
+                  @click="clearAppSlot(slot.key)">删除</el-button>
               </div>
             </div>
-            <el-collapse class="custom-domain-collapse" :model-value="[`domains-${app.appId}-${index}`]">
-              <el-collapse-item :name="`domains-${app.appId}-${index}`">
-                <template #title>
-                  <div class="custom-domain-collapse-title">
-                    <span>自定义域列表</span>
-                    <el-tag style="margin-left: 8px" size="small" type="info">{{ app.customDomains?.length || 0
-                      }}</el-tag>
-                    <el-button size="small" text :loading="amplifyDomainLoadingMap[`${app.region}:${app.appId}`]"
-                      @click.stop="loadAmplifyDomains(app)">
-                      刷新
-                    </el-button>
-                  </div>
-                </template>
-                <div v-if="app.customDomains?.length" class="custom-domain-list">
-                  <div v-for="domain in app.customDomains" :key="domain.domainName" style="margin-bottom: 10px"
-                    class="custom-domain-item">
-                    <div class="custom-domain-main">
-                      <el-tag size="small" style="cursor: pointer" @click="copyText(row.type)" type="success">{{ domain.domainName }}</el-tag>
-                      <!-- <span class="custom-domain-status">{{ domain.status || 'pending' }}</span> -->
-                    </div>
-                    <div v-if="domain.certificateVerificationCname" class="custom-domain-dns-record">
-                      <el-tag size="small" type="info">CNAME</el-tag>
-                      <el-tag size="small" style="cursor: pointer" @click="copyText(domain.certificateVerificationCname)" type="success">{{ domain.certificateVerificationCname }}</el-tag>
-                      <el-button size="small" text @click="copyText(domain.certificateVerificationCname)">
-                        <template #icon><el-icon>
-                            <CopyDocument />
-                          </el-icon></template>
-                      </el-button>
-                    </div>
-                    <!-- <div v-if="domain.certificateVerificationDNSRecord" class="custom-domain-dns-record full-record">
-                      <span class="dns-record-label">DNS 验证记录</span>
-                      <span class="dns-record-value mono">{{ domain.certificateVerificationDNSRecord }}</span>
-                      <el-button size="small" text @click="copyText(domain.certificateVerificationDNSRecord)">
-                        <template #icon><el-icon><CopyDocument /></el-icon></template>
-                      </el-button>
-                    </div> -->
-                    <div class="custom-domain-actions">
-                      <!-- <el-button size="small" type="primary" plain @click="openDnsGuide(domain)">如何配置 DNS</el-button> -->
-                      <el-button size="small" @click="openUpdateCustomDomainDialog(app, domain)">编辑</el-button>
-                      <el-button size="small" type="danger" plain
-                        @click="handleDeleteCustomDomain(app, domain)">删除</el-button>
-                    </div>
-                  </div>
-                </div>
-                <el-empty v-else description="暂无自定义域" :image-size="50" />
-              </el-collapse-item>
-            </el-collapse>
-            <div class="app-card-body">
-              <div class="app-field-row">
-                <span class="field-label">App ID</span>
-                <span class="field-value">{{ app.appId }}</span>
-                <el-button size="small" text @click="copyText(app.appId)">
-                  <template #icon><el-icon>
-                      <CopyDocument />
-                    </el-icon></template>
-                </el-button>
-              </div>
-              <div class="app-field-row">
-                <span class="field-label">默认域名</span>
-                <span class="field-value">{{ app.defaultDomain }}</span>
-                <el-button size="small" text @click="copyText(app.defaultDomain)">
-                  <template #icon><el-icon>
-                      <CopyDocument />
-                    </el-icon></template>
-                </el-button>
-              </div>
-              <div class="app-field-row" v-if="app.appArn">
-                <span class="field-label">ARN</span>
-                <span class="field-value arn-text">{{ app.appArn }}</span>
-                <el-button size="small" text @click="copyText(app.appArn!)">
-                  <template #icon><el-icon>
-                      <CopyDocument />
-                    </el-icon></template>
-                </el-button>
-              </div>
-              <div class="app-field-row">
-                <span class="field-label">区域</span>
-                <span class="field-value">{{ app.region }}</span>
-              </div>
-              <div class="app-field-row" v-if="app.platform">
-                <span class="field-label">平台</span>
-                <span class="field-value">{{ app.platform }}</span>
-              </div>
-              <div class="app-field-row" v-if="app.tags && Object.keys(app.tags).length">
-                <span class="field-label">标签</span>
-                <span class="field-value">{{ Object.keys(app.tags).join(', ') }}</span>
+
+            <div v-if="amplifyAppStreamLogs[slot.key]?.length" class="stream-log-title">应用操作日志</div>
+            <div v-if="amplifyAppStreamLogs[slot.key]?.length" class="stream-log-box">
+              <div v-for="(log, logIndex) in amplifyAppStreamLogs[slot.key]" :key="logIndex" class="stream-log-line">{{
+                log }}</div>
+            </div>
+            <div v-if="amplifyDomainStreamLogsBySlot[slot.key]?.length" class="stream-log-title">自定义域操作日志</div>
+            <div v-if="amplifyDomainStreamLogsBySlot[slot.key]?.length" class="stream-log-box">
+              <div
+                v-for="(log, logIndex) in amplifyDomainStreamLogsBySlot[slot.key]"
+                :key="logIndex"
+                class="stream-log-line"
+              >
+                {{ log }}
               </div>
             </div>
+
+            <template v-if="slot.app">
+              <div class="slot-footer">
+                <el-button size="lager" type="primary" plain @click="openCreateCustomDomainDialog(slot.key, slot.app)">
+                  添加自定义域
+                </el-button>
+              </div>
+            </template>
+            <el-empty v-else description="暂未选择应用" :image-size="60" />
           </div>
         </div>
-        <el-empty v-else description="暂无 Amplify 应用，请先选择账号和区域后新建" :image-size="60" />
       </div>
 
       <el-divider />
@@ -183,72 +106,100 @@
         </div>
 
         <!-- 已选择账号下的域名列表 -->
-        <div v-loading="domainLoading" v-if="createdDomains.length > 0" class="cf-domains-list">
-          <div v-for="domain in createdDomains" :key="domain.id" class="cf-domain-card">
-            <div class="domain-card-header">
-              <div class="domain-info">
-                <el-tag style="cursor: pointer" @click="copyText(domain.name)" size="small" type="success" >{{ domain.name }}</el-tag>
-                <el-tag size="small" v-if="domain.status === 'active'" type="success"
-                  style="margin-left: 8px">可用</el-tag>
-                <el-tag size="small" v-else type="danger" style="margin-left: 8px">不可用</el-tag>
+        <el-card v-loading="domainLoading" v-if="createdDomains.length > 0" class="cf-domains-card">
+          <template #header>
+            <div class="cf-domains-card-header">
+              <span>已选择域名</span>
+              <el-tag size="small" type="info">{{ createdDomains.length }}</el-tag>
+            </div>
+          </template>
+          <div class="cf-domains-list">
+            <div v-for="domain in createdDomains" :key="domain.id" class="cf-domain-item">
+              <div class="domain-card-header">
+                <div class="domain-info">
+                  <el-tag style="cursor: pointer" @click="copyText(domain.name)" size="small" type="success">
+                    {{ domain.name }}
+                  </el-tag>
+                  <el-tag
+                    size="small"
+                    v-if="domain.status === 'active'"
+                    type="success"
+                    style="margin-left: 8px"
+                  >
+                    可用
+                  </el-tag>
+                  <el-tag size="small" v-else type="danger" style="margin-left: 8px">不可用</el-tag>
+                </div>
+                <div class="domain-actions">
+                  <el-button size="small" @click="toggleDnsRecords(domain.id)">
+                    {{ isDnsRecordsVisible(domain.id) ? '隐藏 DNS 记录' : '查看 DNS 记录' }}
+                  </el-button>
+                  <el-button size="small" type="primary" plain @click="startInlineDnsRecord(domain)">添加 DNS 记录</el-button>
+                  <el-button size="small" type="danger" text @click="removeDomain(domain.id)">移除</el-button>
+                </div>
               </div>
-              <div class="domain-actions">
-                <el-button size="small" type="primary" plain @click="startInlineDnsRecord(domain)">添加 DNS 记录</el-button>
-                <el-button size="small" type="danger" text @click="removeDomain(domain.id)">移除</el-button>
+              <div class="domain-ns" v-if="domain.name_servers?.length">
+                <span class="ns-label">名称服务器：</span>
+                <el-tag v-for="ns in domain.name_servers" :key="ns" size="small" style="margin-right: 4px">
+                  {{ ns }}
+                </el-tag>
+                <el-button size="small" text @click="copyNsList(domain.name_servers)">
+                  <template #icon>
+                    <el-icon><CopyDocument /></el-icon>
+                  </template>
+                  复制 NS
+                </el-button>
+              </div>
+              <div class="inline-dns-editor" v-if="inlineDnsRecordForm.zone_id === domain.id">
+                <el-select v-model="inlineDnsRecordForm.type" size="small" style="width: 100px">
+                  <el-option label="CNAME" value="CNAME" />
+                  <el-option label="A" value="A" />
+                  <el-option label="TXT" value="TXT" />
+                  <el-option label="MX" value="MX" />
+                </el-select>
+                <el-input v-model="inlineDnsRecordForm.name" size="small" placeholder="记录名，如 www" />
+                <el-input v-model="inlineDnsRecordForm.content" size="small" placeholder="记录值，可粘贴上方 CNAME" />
+                <el-input-number
+                  v-model="inlineDnsRecordForm.ttl"
+                  size="small"
+                  :min="1"
+                  :controls="false"
+                  style="width: 90px"
+                />
+                <el-switch v-model="inlineDnsRecordForm.proxied" size="small" active-text="代理" />
+                <el-button size="small" type="primary" :loading="inlineDnsSubmitting" @click="submitInlineDnsRecord">提交</el-button>
+                <el-button size="small" @click="cancelInlineDnsRecord">取消</el-button>
+              </div>
+              <div v-if="isDnsRecordsVisible(domain.id)" class="dns-records-panel">
+                <div v-if="domain.records?.length" class="dns-records-table">
+                  <el-table :data="domain.records" size="small" stripe>
+                    <el-table-column prop="type" label="类型" width="80">
+                      <template #default="{ row }">
+                        <el-tag size="small">{{ row.type }}</el-tag>
+                      </template>
+                    </el-table-column>
+                    <el-table-column prop="name" label="名称" min-width="140" show-overflow-tooltip />
+                    <el-table-column prop="content" label="内容" min-width="160" show-overflow-tooltip />
+                    <el-table-column prop="ttl" label="TTL" width="60" />
+                    <el-table-column label="代理" width="60">
+                      <template #default="{ row }">
+                        <el-tag :type="row.proxied ? 'success' : 'info'" size="small">
+                          {{ row.proxied ? '是' : '否' }}
+                        </el-tag>
+                      </template>
+                    </el-table-column>
+                    <el-table-column label="操作" width="80" fixed="right">
+                      <template #default="{ row }">
+                        <el-button type="danger" size="small" text @click="handleDeleteDnsRecord(domain, row)">删除</el-button>
+                      </template>
+                    </el-table-column>
+                  </el-table>
+                </div>
+                <div v-else class="no-records-hint">暂无 DNS 记录</div>
               </div>
             </div>
-            <div class="domain-ns" v-if="domain.name_servers?.length">
-              <span class="ns-label">名称服务器：</span>
-              <el-tag v-for="ns in domain.name_servers" :key="ns" size="small"
-                style="margin-right: 4px; cursor: pointer" @click="copyText(ns)">
-                {{ ns }}
-              </el-tag>
-            </div>
-            <!-- DNS 记录列表 -->
-            <div class="inline-dns-editor" v-if="inlineDnsRecordForm.zone_id === domain.id">
-              <el-select v-model="inlineDnsRecordForm.type" size="small" style="width: 100px">
-                <el-option label="CNAME" value="CNAME" />
-                <el-option label="A" value="A" />
-                <el-option label="TXT" value="TXT" />
-                <el-option label="MX" value="MX" />
-              </el-select>
-              <el-input v-model="inlineDnsRecordForm.name" size="small" placeholder="记录名，如 www" />
-              <el-input v-model="inlineDnsRecordForm.content" size="small" placeholder="记录值，可粘贴上方 CNAME" />
-              <el-input-number v-model="inlineDnsRecordForm.ttl" size="small" :min="1" :controls="false"
-                style="width: 90px" />
-              <el-switch v-model="inlineDnsRecordForm.proxied" size="small" active-text="代理" />
-              <el-button size="small" type="primary" :loading="inlineDnsSubmitting"
-                @click="submitInlineDnsRecord(domain)">提交</el-button>
-              <el-button size="small" @click="cancelInlineDnsRecord">取消</el-button>
-            </div>
-            <div v-if="domain.records?.length" class="dns-records-table">
-              <el-table :data="domain.records" size="small" stripe>
-                <el-table-column prop="type" label="类型" width="80">
-                  <template #default="{ row }">
-                    <el-tag size="small">{{ row.type }}</el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="name" label="名称" min-width="140" show-overflow-tooltip />
-                <el-table-column prop="content" label="内容" min-width="160" show-overflow-tooltip />
-                <el-table-column prop="ttl" label="TTL" width="60" />
-                <el-table-column label="代理" width="60">
-                  <template #default="{ row }">
-                    <el-tag :type="row.proxied ? 'success' : 'info'" size="small">
-                      {{ row.proxied ? '是' : '否' }}
-                    </el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column label="操作" width="80" fixed="right">
-                  <template #default="{ row }">
-                    <el-button type="danger" size="small" text
-                      @click="handleDeleteDnsRecord(domain, row)">删除</el-button>
-                  </template>
-                </el-table-column>
-              </el-table>
-            </div>
-            <div v-else class="no-records-hint">暂无 DNS 记录</div>
           </div>
-        </div>
+        </el-card>
         <el-empty v-else :description="selectedCfAccountIds.length ? '所选账号下暂无域名，可点击新建/选择域名创建' : '请先选择 Cloudflare 账号'"
           :image-size="60" />
       </div>
@@ -296,8 +247,8 @@
     </el-dialog>
 
     <!-- ====== 创建 Amplify 应用对话框 ====== -->
-    <el-dialog v-model="createAppVisible" title="新建 Amplify 应用程序" width="660px" :close-on-click-modal="false"
-      append-to-body>
+    <el-dialog v-model="createAppVisible" :title="createAppMode === 'create' ? '新建 Amplify 应用程序' : '更新 Amplify 应用程序'"
+      width="660px" :close-on-click-modal="false" append-to-body>
       <el-form :model="createAppForm" label-width="130px" size="default">
         <el-form-item label="应用名称" required>
           <el-input v-model="createAppForm.name" placeholder="请输入应用名称" />
@@ -392,7 +343,8 @@
       </el-form>
       <template #footer>
         <el-button @click="createAppVisible = false">取消</el-button>
-        <el-button type="primary" :loading="createLoading" @click="handleCreateApp">创建</el-button>
+        <el-button type="primary" :loading="createLoading" @click="handleCreateApp">{{ createAppMode === 'create' ? '创建'
+          : '更新' }}</el-button>
       </template>
     </el-dialog>
 
@@ -405,7 +357,7 @@
         </el-form-item>
         <el-form-item label="自定义域名" required>
           <el-select v-model="createCustomDomainForm.domainName" filterable allow-create default-first-option
-            placeholder="可从下方 Cloudflare 域名中选择，也可手动输入" style="width: 100%">
+            placeholder="可从下方 Cloudflare 域名中选择，也可手动输入" style="width: 100%" @change="handleCustomDomainNameChange">
             <el-option v-for="domain in createdDomains" :key="domain.id" :label="domain.name" :value="domain.name" />
           </el-select>
         </el-form-item>
@@ -475,9 +427,6 @@
       </template>
     </el-dialog>
 
-    <!-- 添加 DNS 记录弹窗 -->
-    <DnsRecordDialog v-model:visible="dnsRecordDialogVisible" :params="dnsRecordDialogParams"
-      @submit="handleDnsRecordSubmit" />
   </el-drawer>
 </template>
 
@@ -485,19 +434,20 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { CopyDocument, Refresh } from '@element-plus/icons-vue';
-import type { AmplifyAppSnapshot, DnsRecordFormData } from '@/types/market-publish';
-import type { DnsDomain, DnsRecordDialogParams } from '@/types/dns';
-import { cloudflareAmplifyProjects, amplify, ec2instance, cloudflare, account } from '@/api';
-import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
-import DnsRecordDialog from '@/views/cloud/dns/DnsRecordDialog.vue';
+import type { AmplifyAppSnapshot } from '@/types/market-publish';
+import type { DnsDomain, DnsRecord } from '@/types/dns';
+import { cloudflareAmplifyProjects, amplify, cloudflare, account } from '@/api';
 import TagSelector from '@/components/TagSelector/index.vue';
 import ResourcePickerDrawer from '@/components/ResourcePickerDrawer/index.vue';
 import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
+import AwsRegionTemplateSelector from './AwsRegionTemplateSelector.vue';
 import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
-import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
+import { normalizeAmplifyAppSnapshot as normalizeAmplifyAppSnapshotRaw } from '@/utils/amplify';
 interface Props {
   visible: boolean;
   editId?: number;
+  defaultAwsAccountId?: string;
+  defaultRegion?: string;
 }
 
 interface Emits {
@@ -508,6 +458,8 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
   editId: undefined,
+  defaultAwsAccountId: '',
+  defaultRegion: '',
 });
 
 const emit = defineEmits<Emits>();
@@ -532,37 +484,32 @@ const createAppCtx = reactive({
   aws_account_id: '',
   region: '',
 });
-const regionList = ref<{ label: string; value: string }[]>([]);
-const regionLoading = ref(false);
 
-
-
-const getRegionLabel = (region: string) => `${regionNameMap[region] || region} (${region})`;
-
-const handleAwsAccountChange = async () => {
-  createAppCtx.region = '';
-  regionList.value = [];
-  if (!createAppCtx.aws_account_id) return;
-  regionLoading.value = true;
-  try {
-    const res = await ec2instance.regionList(String(createAppCtx.aws_account_id));
-    const regions = Array.isArray(res?.regions) ? res.regions : [];
-    regionList.value = convertRegionsToOptions(regions);
-    // regionList.value = regions.map((r: string) => ({
-    //   label: getRegionLabel(r),
-    //   value: r,
-    // })).filter((r: { value: string }) => r.value);
-  } catch {
-    ElMessage.error('获取区域列表失败');
-  } finally {
-    regionLoading.value = false;
-  }
+const handleAwsRegionTemplateChange = (value: { awsAccountId: string; region: string }) => {
+  createAppCtx.aws_account_id = value.awsAccountId;
+  createAppCtx.region = value.region;
 };
 
 // ====== Amplify 应用列表 ======
-const amplifyApps = ref<AmplifyAppSnapshot[]>([]);
-const amplifyDomainLoadingMap = ref<Record<string, boolean>>({});
+const frontendApp = ref<AmplifyAppSnapshot | null>(null);
+const backendApp = ref<AmplifyAppSnapshot | null>(null);
+const amplifyAppStreamLogs = ref<Record<string, string[]>>({});
+const amplifyDomainStreamLogsBySlot = ref<Record<'frontend_app' | 'backend_app', string[]>>({
+  frontend_app: [],
+  backend_app: [],
+});
 const amplifyPickerVisible = ref(false);
+const activeAppSlot = ref<'frontend_app' | 'backend_app'>('frontend_app');
+// 跟踪每个应用槽位的创建状态
+const appCreatingStatus = ref<Record<'frontend_app' | 'backend_app', boolean>>({
+  frontend_app: false,
+  backend_app: false,
+});
+const isAnyAppCreating = computed(() => appCreatingStatus.value.frontend_app || appCreatingStatus.value.backend_app);
+const appSlots = computed(() => [
+  { key: 'frontend_app' as const, title: '前端应用', app: frontendApp.value, creating: appCreatingStatus.value.frontend_app },
+  { key: 'backend_app' as const, title: '后端应用', app: backendApp.value, creating: appCreatingStatus.value.backend_app },
+]);
 const amplifyPickerLoading = ref(false);
 const amplifyPickerOptions = ref<AmplifyAppSnapshot[]>([]);
 const amplifyPickerQuery = reactive({
@@ -578,82 +525,39 @@ const filteredAmplifyOptions = computed(() => {
   });
 });
 
-const normalizeAmplifyAppSnapshot = (app: Record<string, any>): AmplifyAppSnapshot => ({
-  aws_account_id: Number(createAppCtx.aws_account_id),
-  region: createAppCtx.region,
-  appId: app.appId || app.app_id || '',
-  appArn: app.appArn || app.app_arn,
-  name: app.name || '',
-  defaultDomain: app.defaultDomain || app.default_domain || '',
-  repository: app.repository || null,
-  platform: app.platform || 'WEB',
-  tags: app.tags || {},
-  productionBranch: app.productionBranch || app.production_branch || null,
-  createTime: app.createTime || app.create_time,
-  updateTime: app.updateTime || app.update_time,
-});
-
-const isAmplifyAppSelected = (app: AmplifyAppSnapshot) => {
-  return amplifyApps.value.some((item) => item.appId === app.appId && item.region === app.region);
+const normalizeAmplifyAppSnapshot = (app: Record<string, unknown>): AmplifyAppSnapshot => {
+  const fallback = { aws_account_id: Number(createAppCtx.aws_account_id), region: createAppCtx.region };
+  const normalized = normalizeAmplifyAppSnapshotRaw(app, fallback);
+  return (
+    normalized ?? {
+      aws_account_id: fallback.aws_account_id,
+      region: fallback.region,
+      appId: '',
+      name: '',
+      defaultDomain: '',
+    }
+  );
 };
 
-const openAmplifyPickerDialog = () => {
+const getAllSelectedApps = () => [frontendApp.value, backendApp.value].filter(Boolean) as AmplifyAppSnapshot[];
+
+const isAmplifyAppSelected = (app: AmplifyAppSnapshot) => {
+  return getAllSelectedApps().some((item) => item.appId === app.appId && item.region === app.region);
+};
+
+const openAmplifyPickerDialog = (slot: 'frontend_app' | 'backend_app') => {
   if (!createAppCtx.aws_account_id || !createAppCtx.region) {
     ElMessage.warning('请先选择 AWS 账号和区域');
     return;
   }
+  activeAppSlot.value = slot;
   amplifyPickerVisible.value = true;
   loadAmplifyAppOptions();
 };
 
-const extractCnameTarget = (record?: string) => {
-  if (!record) return '';
-  const match = record.match(/\bCNAME\b\s+(.+)$/i);
-  return (match?.[1] || record).trim().replace(/\.$/, '');
-};
-
-const normalizeAmplifyDomain = (domain: Record<string, any>) => {
-  const firstSubDomain = Array.isArray(domain.subDomains) && domain.subDomains.length ? domain.subDomains[0] : null;
-  const rawRecord =
-    domain.certificateVerificationDNSRecord ||
-    domain.certificate_verification_dns_record ||
-    domain.certificate?.certificateVerificationDNSRecord ||
-    domain.certificate?.certificate_verification_dns_record ||
-    '';
-  return {
-    domainName: domain.domainName || domain.domain_name || domain.domain || '',
-    subdomain: domain.subdomain || firstSubDomain?.subDomainSetting?.branchName || firstSubDomain?.subdomain || '',
-    status: domain.status || domain.domainStatus || 'pending',
-    autoSubDomain: domain.autoSubDomain || domain.enableAutoSubDomain || domain.auto_sub_domain,
-    certificateVerificationDNSRecord: rawRecord,
-    certificateVerificationCname: extractCnameTarget(rawRecord),
-  };
-};
-
-const loadAmplifyDomains = async (app: AmplifyAppSnapshot) => {
-  if (!app.appId) return;
-  const key = `${app.region}:${app.appId}`;
-  amplifyDomainLoadingMap.value[key] = true;
-  try {
-    const res = await amplify.listDomains({
-      aws_account_id: app.aws_account_id,
-      region: app.region,
-      appId: app.appId,
-    });
-    const list = Array.isArray(res?.data) ? res.data : Array.isArray(res?.domains) ? res.domains : Array.isArray(res?.list) ? res.list : Array.isArray(res) ? res : [];
-    const domains = list.map((item: Record<string, any>) => normalizeAmplifyDomain(item));
-    const idx = amplifyApps.value.findIndex((item) => item.appId === app.appId && item.region === app.region);
-    if (idx !== -1) {
-      amplifyApps.value[idx] = { ...amplifyApps.value[idx], customDomains: domains };
-    }
-    if (currentAmplifyApp.value?.appId === app.appId && currentAmplifyApp.value.region === app.region) {
-      currentAmplifyApp.value.customDomains = domains;
-    }
-  } catch {
-    ElMessage.error('加载自定义域列表失败');
-  } finally {
-    amplifyDomainLoadingMap.value[key] = false;
-  }
+const setAppToSlot = (slot: 'frontend_app' | 'backend_app', app: AmplifyAppSnapshot | null) => {
+  if (slot === 'frontend_app') frontendApp.value = app;
+  else backendApp.value = app;
 };
 
 const loadAmplifyAppOptions = async () => {
@@ -666,8 +570,7 @@ const loadAmplifyAppOptions = async () => {
       maxResults: 100,
     });
     const apps = Array.isArray(res?.apps) ? res.apps : Array.isArray(res?.list) ? res.list : [];
-    amplifyPickerOptions.value = apps.map((app: Record<string, any>) => normalizeAmplifyAppSnapshot(app));
-    // await Promise.all(amplifyPickerOptions.value.map((app) => loadAmplifyDomains(app)));
+    amplifyPickerOptions.value = apps.map((app: Record<string, unknown>) => normalizeAmplifyAppSnapshot(app));
   } catch {
     ElMessage.error('加载 Amplify 应用列表失败');
   } finally {
@@ -682,15 +585,13 @@ const resetAmplifyPickerQuery = () => {
 
 const addAmplifyAppFromPicker = async (app: AmplifyAppSnapshot) => {
   if (isAmplifyAppSelected(app)) return;
-  const snapshot = { ...app, customDomains: app.customDomains || [] };
-  amplifyApps.value.push(snapshot);
+  setAppToSlot(activeAppSlot.value, { ...app });
   amplifyPickerVisible.value = false;
-  await loadAmplifyDomains(snapshot);
-  ElMessage.success('应用已添加');
+  ElMessage.success('应用已设置');
 };
 
-const removeAmplifyApp = (index: number) => {
-  amplifyApps.value.splice(index, 1);
+const clearAppSlot = (slot: 'frontend_app' | 'backend_app') => {
+  setAppToSlot(slot, null);
 };
 
 const copyText = async (text: string) => {
@@ -702,9 +603,138 @@ const copyText = async (text: string) => {
   }
 };
 
+const dnsRecordsVisibleMap = ref<Record<string, boolean>>({});
+
+const isDnsRecordsVisible = (domainId: string): boolean => {
+  return Boolean(dnsRecordsVisibleMap.value[domainId]);
+};
+
+const toggleDnsRecords = (domainId: string) => {
+  dnsRecordsVisibleMap.value[domainId] = !dnsRecordsVisibleMap.value[domainId];
+};
+
+const copyNsList = (nameServers: string[] | undefined) => {
+  const list = Array.isArray(nameServers) ? nameServers.filter((ns) => typeof ns === 'string' && ns.trim()) : [];
+  if (list.length === 0) {
+    ElMessage.warning('暂无名称服务器');
+    return;
+  }
+  void copyText(list.join('\n'));
+};
+
+const parseCnameVerificationRecord = (record: string): { name: string; content: string } | null => {
+  const raw = String(record || '').trim();
+  if (!raw) return null;
+  const match = raw.match(/^(.+?)\s+CNAME\s+(.+?)\s*$/i);
+  if (!match) return null;
+  const left = String(match[1] || '').trim().replace(/\.$/, '');
+  const right = String(match[2] || '').trim().replace(/\.$/, '');
+  if (!left || !right) return null;
+  return { name: left, content: right };
+};
+
+const findCloudflareDomainForFqdn = (fqdn: string): DnsDomain | null => {
+  const target = String(fqdn || '').trim().replace(/\.$/, '');
+  if (!target) return null;
+  const candidates = createdDomains.value.filter((d) => {
+    const zoneName = String(d.name || '').trim().replace(/\.$/, '');
+    if (!zoneName) return false;
+    return target === zoneName || target.endsWith(`.${zoneName}`);
+  });
+  if (candidates.length === 0) return null;
+  return candidates.sort((a, b) => String(b.name || '').length - String(a.name || '').length)[0] || null;
+};
+
+const createDnsRecordFromAmplifyVerification = async (fqdn: string, record: string) => {
+  const domain = findCloudflareDomainForFqdn(fqdn);
+  if (!domain) {
+    ElMessage.warning('未找到匹配的 Cloudflare 域名，无法自动创建 DNS 记录');
+    return;
+  }
+  const parsed = parseCnameVerificationRecord(record);
+  if (!parsed) {
+    ElMessage.warning('未能解析证书验证记录，无法自动创建 DNS 记录');
+    return;
+  }
+  inlineDnsRecordForm.account_id = domain.account_id;
+  inlineDnsRecordForm.zone_id = domain.id;
+  inlineDnsRecordForm.type = 'CNAME';
+  inlineDnsRecordForm.name = parsed.name;
+  inlineDnsRecordForm.content = parsed.content;
+  inlineDnsRecordForm.ttl = 300;
+  inlineDnsRecordForm.proxied = false;
+
+  inlineDnsSubmitting.value = true;
+  try {
+    const res = await cloudflare.createDnsRecord({
+      account_id: inlineDnsRecordForm.account_id,
+      zone_id: inlineDnsRecordForm.zone_id,
+      record: {
+        type: inlineDnsRecordForm.type,
+        name: inlineDnsRecordForm.name.trim(),
+        content: inlineDnsRecordForm.content.trim(),
+        ttl: inlineDnsRecordForm.ttl,
+        proxied: inlineDnsRecordForm.proxied,
+      },
+    });
+    ElMessage.success('已自动创建证书验证 DNS 记录');
+
+    const normalizeDnsRecord = (raw: unknown): DnsRecord => {
+      const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+      const getString = (key: string): string => (typeof obj[key] === 'string' ? (obj[key] as string) : '');
+      const getNumber = (key: string): number => (typeof obj[key] === 'number' ? (obj[key] as number) : 0);
+      const getBoolean = (key: string): boolean => (typeof obj[key] === 'boolean' ? (obj[key] as boolean) : false);
+      const getRecord = (key: string): Record<string, unknown> => {
+        const v = obj[key];
+        return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+      };
+      const getStringArray = (key: string): string[] => {
+        const v = obj[key];
+        return Array.isArray(v) ? v.filter((x) => typeof x === 'string') as string[] : [];
+      };
+      return {
+        id: getString('id'),
+        ttl: getNumber('ttl'),
+        meta: getRecord('meta'),
+        name: getString('name'),
+        tags: getStringArray('tags'),
+        type: getString('type'),
+        comment: obj.comment === null ? null : typeof obj.comment === 'string' ? obj.comment : null,
+        content: getString('content'),
+        proxied: getBoolean('proxied'),
+        settings: getRecord('settings'),
+        proxiable: getBoolean('proxiable'),
+        created_on: getString('created_on'),
+        modified_on: getString('modified_on'),
+        priority: typeof obj.priority === 'number' ? obj.priority : undefined,
+      };
+    };
+
+    const resObj = res && typeof res === 'object' && !Array.isArray(res) ? (res as Record<string, unknown>) : {};
+    const recordObj = resObj.result && typeof resObj.result === 'object' && !Array.isArray(resObj.result)
+      ? resObj.result
+      : resObj.record && typeof resObj.record === 'object' && !Array.isArray(resObj.record)
+        ? resObj.record
+        : resObj;
+    const createdRecord = normalizeDnsRecord(recordObj);
+    const idx = createdDomains.value.findIndex((d) => d.id === domain.id);
+    if (idx !== -1 && createdRecord.id) {
+      const list = Array.isArray(createdDomains.value[idx].records) ? createdDomains.value[idx].records : [];
+      createdDomains.value[idx].records = [...list, createdRecord];
+    }
+    cancelInlineDnsRecord();
+  } catch {
+    ElMessage.error('自动创建 DNS 记录失败');
+  } finally {
+    inlineDnsSubmitting.value = false;
+  }
+};
+
 // ====== 新建 Amplify 应用对话框 ======
 const createAppVisible = ref(false);
 const createLoading = ref(false);
+const createAppMode = ref<'create' | 'update'>('create');
+const editingApp = ref<AmplifyAppSnapshot | null>(null);
 const zipUploadRef = ref();
 const createAppForm = reactive({
   name: '',
@@ -804,64 +834,27 @@ const creatingCustomDomain = ref(false);
 const dnsGuideVisible = ref(false);
 const dnsGuideDomain = ref<NonNullable<AmplifyAppSnapshot['customDomains']>[number] | null>(null);
 const currentAmplifyApp = ref<AmplifyAppSnapshot | null>(null);
+const currentCustomDomainSlot = ref<'frontend_app' | 'backend_app'>('frontend_app');
 const createCustomDomainForm = reactive({
   domainName: '',
   subdomain: '',
 });
 
-const openCreateCustomDomainDialog = (app: AmplifyAppSnapshot) => {
+const handleCustomDomainNameChange = (value: string) => {
+  const nextValue = String(value || '').trim();
+  if (!nextValue) {
+    createCustomDomainForm.subdomain = '';
+    return;
+  }
+  createCustomDomainForm.subdomain = `api.${nextValue}`;
+};
+
+const openCreateCustomDomainDialog = (slot: 'frontend_app' | 'backend_app', app: AmplifyAppSnapshot) => {
+  currentCustomDomainSlot.value = slot;
   currentAmplifyApp.value = app;
   createCustomDomainForm.domainName = '';
   createCustomDomainForm.subdomain = '';
   createCustomDomainVisible.value = true;
-};
-
-const upsertAmplifyAppCustomDomains = (domains: NonNullable<AmplifyAppSnapshot['customDomains']>) => {
-  if (!currentAmplifyApp.value) return;
-  currentAmplifyApp.value.customDomains = domains;
-  const idx = amplifyApps.value.findIndex((item) => item.appId === currentAmplifyApp.value?.appId && item.region === currentAmplifyApp.value?.region);
-  if (idx !== -1) {
-    amplifyApps.value[idx] = { ...amplifyApps.value[idx], customDomains: domains };
-  }
-};
-
-const openDnsGuide = (domain: NonNullable<AmplifyAppSnapshot['customDomains']>[number]) => {
-  dnsGuideDomain.value = domain;
-  dnsGuideVisible.value = true;
-};
-
-const fetchCustomDomainDetail = async (domainName: string) => {
-  if (!currentAmplifyApp.value) return null;
-  const detail = await amplify.domainDetail({
-    aws_account_id: Number(currentAmplifyApp.value.aws_account_id),
-    region: currentAmplifyApp.value.region,
-    appId: currentAmplifyApp.value.appId,
-    domainName,
-  });
-  return detail?.domain || detail?.data || detail;
-};
-
-const openUpdateCustomDomainDialog = (app: AmplifyAppSnapshot, domain: NonNullable<AmplifyAppSnapshot['customDomains']>[number]) => {
-  currentAmplifyApp.value = app;
-  createCustomDomainForm.domainName = domain.domainName;
-  createCustomDomainForm.subdomain = domain.subdomain || '';
-  createCustomDomainVisible.value = true;
-};
-
-const handleDeleteCustomDomain = async (app: AmplifyAppSnapshot, domain: NonNullable<AmplifyAppSnapshot['customDomains']>[number]) => {
-  try {
-    await ElMessageBox.confirm(`确认删除自定义域 ${domain.domainName} 吗？`, '提示', { type: 'warning' });
-    await amplify.deleteDomain({
-      aws_account_id: app.aws_account_id,
-      region: app.region,
-      appId: app.appId,
-      domainName: domain.domainName,
-    });
-    await loadAmplifyDomains(app);
-    ElMessage.success('删除成功');
-  } catch {
-    // cancel
-  }
 };
 
 const handleCreateCustomDomain = async () => {
@@ -874,34 +867,51 @@ const handleCreateCustomDomain = async () => {
     return;
   }
   creatingCustomDomain.value = true;
+  const domainName = createCustomDomainForm.domainName.trim();
+  createCustomDomainVisible.value = false;
   try {
-    await amplify.createDomain({
+    amplifyDomainStreamLogsBySlot.value[currentCustomDomainSlot.value] = [];
+    const slot = currentCustomDomainSlot.value;
+    const onDomainStreamMessage = (event: unknown) => {
+      const eventObj = event as Record<string, unknown>;
+      const isDone = String(eventObj?.type || eventObj?.status || '').toLowerCase() === 'done';
+      if (!isDone) {
+        const message = getStreamMessage(event);
+        if (message) {
+          amplifyDomainStreamLogsBySlot.value[slot] = [
+            ...(amplifyDomainStreamLogsBySlot.value[slot] || []),
+            message,
+          ];
+        }
+        return;
+      }
+      const data = eventObj.data;
+      const dataObj =
+        data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
+      const fqdn = typeof dataObj.domainName === 'string' ? dataObj.domainName : domainName;
+      const certificateObj =
+        dataObj.certificate && typeof dataObj.certificate === 'object' && !Array.isArray(dataObj.certificate)
+          ? (dataObj.certificate as Record<string, unknown>)
+          : {};
+      const record =
+        typeof dataObj.certificateVerificationDNSRecord === 'string'
+          ? dataObj.certificateVerificationDNSRecord
+          : typeof certificateObj.certificateVerificationDNSRecord === 'string'
+            ? certificateObj.certificateVerificationDNSRecord
+            : '';
+      if (record) {
+        void createDnsRecordFromAmplifyVerification(fqdn, record);
+      }
+      amplifyDomainStreamLogsBySlot.value[slot] = [];
+    };
+    await amplify.createDomainStream({
       aws_account_id: Number(currentAmplifyApp.value.aws_account_id),
       region: currentAmplifyApp.value.region,
       appId: currentAmplifyApp.value.appId,
-      domainName: createCustomDomainForm.domainName.trim(),
+      domainName,
       subdomain: createCustomDomainForm.subdomain.trim(),
-    });
-    const detail = await fetchCustomDomainDetail(createCustomDomainForm.domainName.trim());
-    const domains = Array.isArray(currentAmplifyApp.value.customDomains)
-      ? [...currentAmplifyApp.value.customDomains]
-      : [];
-    const nextDomain = {
-      domainName: detail?.domainName || detail?.domain_name || createCustomDomainForm.domainName.trim(),
-      subdomain: detail?.subdomain || createCustomDomainForm.subdomain.trim(),
-      status: detail?.status || 'pending',
-      autoSubDomain: detail?.autoSubDomain || detail?.auto_sub_domain,
-      certificateVerificationDNSRecord: detail?.certificateVerificationDNSRecord || detail?.certificate_verification_dns_record,
-    } as NonNullable<AmplifyAppSnapshot['customDomains']>[number];
-    const existedIndex = domains.findIndex((item) => item.domainName === nextDomain.domainName);
-    if (existedIndex === -1) domains.push(nextDomain);
-    else domains[existedIndex] = nextDomain;
-    upsertAmplifyAppCustomDomains(domains);
-    dnsGuideDomain.value = nextDomain;
-    dnsGuideVisible.value = true;
-    await loadAmplifyDomains(currentAmplifyApp.value);
-    ElMessage.success('自定义域创建成功');
-    createCustomDomainVisible.value = false;
+    }, onDomainStreamMessage);
+    ElMessage.success('自定义域创建任务已提交');
   } catch {
     ElMessage.error('自定义域创建失败');
   } finally {
@@ -909,7 +919,7 @@ const handleCreateCustomDomain = async () => {
   }
 };
 
-const openCreateDialog = () => {
+const resetCreateAppForm = () => {
   Object.assign(createAppForm, {
     name: '',
     tags: [] as string[],
@@ -928,50 +938,40 @@ const openCreateDialog = () => {
   glAccessToken.value = '';
   glBranches.value = [];
   zipUploadRef.value?.clearFiles?.();
+};
+
+const openCreateDialog = (slot?: 'frontend_app' | 'backend_app') => {
+  if (slot) activeAppSlot.value = slot;
+  createAppMode.value = 'create';
+  editingApp.value = null;
+  resetCreateAppForm();
+  createAppVisible.value = true;
+};
+
+const openUpdateAppDialog = (slot: 'frontend_app' | 'backend_app', app: AmplifyAppSnapshot) => {
+  activeAppSlot.value = slot;
+  createAppMode.value = 'update';
+  editingApp.value = app;
+  resetCreateAppForm();
+  createAppForm.name = app.name || '';
+  createAppForm.platform = app.platform || 'WEB';
+  createAppForm.tags = app.tags ? Object.keys(app.tags) : [];
   createAppVisible.value = true;
 };
 
 const handleCreateApp = async () => {
-  if (createAppForm.deployMode === 'resource') {
-    if (!createAppForm.name.trim()) { ElMessage.warning('请输入应用名称'); return; }
-    if (!createAppForm.resource_path) { ElMessage.warning('请选择资源'); return; }
-    createLoading.value = true;
-    try {
-      const res = await amplify.createApp({
-        aws_account_id: Number(createAppCtx.aws_account_id),
-        region: createAppCtx.region,
-        name: createAppForm.name,
-        tags: createAppForm.tags?.length ? Object.fromEntries(createAppForm.tags.map((t: string) => [t, ''])) : undefined,
-        platform: createAppForm.platform,
-        resource_url: createAppForm.resource_path,
-      });
-      pushAppSnapshot(res);
-      ElMessage.success('资源部署成功');
-      createAppVisible.value = false;
-    } catch {
-      ElMessage.error('资源部署失败');
-    } finally {
-      createLoading.value = false;
-    }
+  if (!createAppForm.name.trim()) {
+    ElMessage.warning('请输入应用名称');
     return;
   }
 
-  if (!createAppForm.name.trim()) { ElMessage.warning('请输入应用名称'); return; }
-  if (createAppForm.deployMode === 'zip' && !createAppForm.zipFile) {
-    ElMessage.warning('请选择 ZIP 文件'); return;
-  }
-  if (createAppForm.deployMode === 's3' && !createAppForm.deploy_s3.trim()) {
-    ElMessage.warning('请输入 S3 路径'); return;
-  }
-  if (createAppForm.deployMode === 'url' && !createAppForm.deploy_url.trim()) {
-    ElMessage.warning('请输入源 URL'); return;
-  }
-  if (createAppForm.deployMode === 'gitlab') {
-    if (!createAppForm.gitlab_repo.trim()) { ElMessage.warning('请输入 GitLab 仓库地址'); return; }
-    if (!glAccessToken.value) { ElMessage.warning('请先完成 GitLab 授权'); return; }
-  }
-
   createLoading.value = true;
+  const currentSlot = activeAppSlot.value;
+  const onAppStreamMessage = (event: unknown) => handleAmplifyStreamMessage(event, currentSlot);
+  const shouldShowCreating = createAppMode.value === 'create';
+  if (shouldShowCreating) appCreatingStatus.value[currentSlot] = true;
+  amplifyAppStreamLogs.value[currentSlot] = [];
+  createAppVisible.value = false;
   try {
     const base = {
       aws_account_id: Number(createAppCtx.aws_account_id),
@@ -981,50 +981,143 @@ const handleCreateApp = async () => {
       platform: createAppForm.platform,
     };
 
+    if (createAppMode.value === 'update') {
+      if (!editingApp.value?.appId) {
+        ElMessage.warning('未找到待更新的应用');
+        return;
+      }
+      const res = await amplify.updateAppStream({
+        ...base,
+        appId: editingApp.value.appId,
+      }, onAppStreamMessage);
+      pushAppSnapshot(res, currentSlot);
+      ElMessage.success('应用更新成功');
+      createAppVisible.value = false;
+      return;
+    }
+
+    if (createAppForm.deployMode === 'resource') {
+      if (!createAppForm.resource_path) {
+        ElMessage.warning('请选择资源');
+        return;
+      }
+      const res = await amplify.createAppStream({
+        ...base,
+        resource_url: createAppForm.resource_path,
+      }, onAppStreamMessage);
+      pushAppSnapshot(res, currentSlot);
+      ElMessage.success('资源部署成功');
+      createAppVisible.value = false;
+      return;
+    }
+
+    if (createAppForm.deployMode === 'zip' && !createAppForm.zipFile) {
+      ElMessage.warning('请选择 ZIP 文件');
+      return;
+    }
+    if (createAppForm.deployMode === 's3' && !createAppForm.deploy_s3.trim()) {
+      ElMessage.warning('请输入 S3 路径');
+      return;
+    }
+    if (createAppForm.deployMode === 'url' && !createAppForm.deploy_url.trim()) {
+      ElMessage.warning('请输入源 URL');
+      return;
+    }
+    if (createAppForm.deployMode === 'gitlab') {
+      if (!createAppForm.gitlab_repo.trim()) {
+        ElMessage.warning('请输入 GitLab 仓库地址');
+        return;
+      }
+      if (!glAccessToken.value) {
+        ElMessage.warning('请先完成 GitLab 授权');
+        return;
+      }
+    }
+
     if (createAppForm.deployMode === 'zip') {
       const fd = new FormData();
-      Object.entries(base).forEach(([k, v]) => { if (v !== undefined) fd.append(k, String(v)); });
+      Object.entries(base).forEach(([k, v]) => {
+        if (v !== undefined) fd.append(k, String(v));
+      });
       fd.append('file', createAppForm.zipFile!);
-      const res = await amplify.createApp(fd);
-      pushAppSnapshot(res);
+      const res = await amplify.createAppStream(fd, onAppStreamMessage);
+      pushAppSnapshot(res, currentSlot);
     } else if (createAppForm.deployMode === 's3') {
-      const res = await amplify.createApp({ ...base, deploy_s3: createAppForm.deploy_s3 });
-      pushAppSnapshot(res);
+      const res = await amplify.createAppStream({ ...base, deploy_s3: createAppForm.deploy_s3 }, onAppStreamMessage);
+      pushAppSnapshot(res, currentSlot);
     } else if (createAppForm.deployMode === 'url') {
-      const res = await amplify.createApp({ ...base, deploy_url: createAppForm.deploy_url });
-      pushAppSnapshot(res);
+      const res = await amplify.createAppStream({ ...base, deploy_url: createAppForm.deploy_url }, onAppStreamMessage);
+      pushAppSnapshot(res, currentSlot);
     } else {
-      // gitlab
-      const res = await amplify.createApp({
+      const res = await amplify.createAppStream({
         ...base,
         deploy_gitlab: {
           gitlab_repo: createAppForm.gitlab_repo,
           gitlab_branch: createAppForm.gitlab_branch || 'main',
           gitlab_token: glAccessToken.value,
         },
-      });
-      pushAppSnapshot(res);
+      }, onAppStreamMessage);
+      pushAppSnapshot(res, currentSlot);
     }
 
     ElMessage.success('应用创建成功');
     createAppVisible.value = false;
-  } catch {
-    ElMessage.error('创建失败');
+  } catch (error: unknown) {
+    console.error(error);
+    ElMessage.error(createAppMode.value === 'create' ? '创建失败' : '更新失败');
   } finally {
     createLoading.value = false;
+    if (shouldShowCreating) appCreatingStatus.value[currentSlot] = false;
   }
 };
+const getStreamMessage = (event: unknown): string => {
+  if (!event) return '';
+  if (typeof event === 'string') return event;
+  const eventObj = event as Record<string, unknown>;
+  return String(
+    eventObj.message ||
+    eventObj.msg ||
+    (eventObj.data as Record<string, unknown>)?.message ||
+    (eventObj.data as Record<string, unknown>)?.msg ||
+    eventObj.step ||
+    eventObj.status ||
+    JSON.stringify(event)
+  );
+};
 
-const pushAppSnapshot = (res: unknown) => {
-  const app = (res as Record<string, unknown>)?.app || (res as Record<string, unknown>)?.data?.app || res;
+const handleAmplifyStreamMessage = (event: unknown, slot: 'frontend_app' | 'backend_app') => {
+  const eventObj = event as Record<string, unknown>;
+  const isDone = String(eventObj?.type || eventObj?.status || '').toLowerCase() === 'done';
+
+  if (!isDone) {
+    const message = getStreamMessage(event);
+    if (message) {
+      amplifyAppStreamLogs.value[slot] = [...(amplifyAppStreamLogs.value[slot] || []), message];
+    }
+  }
+
+  if (isDone) {
+    const data = eventObj.data as Record<string, unknown>;
+    const local = data?.local as Record<string, unknown>;
+    if (local) {
+      const snapshot = normalizeAmplifyAppSnapshot(local);
+      setAppToSlot(slot, snapshot);
+    }
+    amplifyAppStreamLogs.value[slot] = [];
+  }
+};
+const pushAppSnapshot = (res: unknown, slot: 'frontend_app' | 'backend_app') => {
+  const resObj = res as Record<string, unknown>;
+  const app = resObj?.app || (resObj?.data as Record<string, unknown>)?.app || res;
+  const appObj = app as Record<string, string>;
   const snapshot: AmplifyAppSnapshot = {
     aws_account_id: Number(createAppCtx.aws_account_id),
     region: createAppCtx.region,
-    appId: (app as Record<string, string>).appId || (app as Record<string, string>).app_id || '',
-    appArn: (app as Record<string, string>).appArn || (app as Record<string, string>).app_arn,
-    name: (app as Record<string, string>).name || createAppForm.name,
-    defaultDomain: (app as Record<string, string>).defaultDomain || (app as Record<string, string>).default_domain || '',
-    platform: (app as Record<string, string>).platform || 'WEB',
+    appId: appObj.appId || appObj.app_id || '',
+    appArn: appObj.appArn || appObj.app_arn,
+    name: appObj.name || createAppForm.name,
+    defaultDomain: appObj.defaultDomain || appObj.default_domain || '',
+    platform: appObj.platform || 'WEB',
     tags: createAppForm.tags?.length ? Object.fromEntries(createAppForm.tags.map((t: string) => [t, ''])) : {},
     productionBranch: (app as Record<string, unknown>).productionBranch
       ? {
@@ -1039,7 +1132,7 @@ const pushAppSnapshot = (res: unknown) => {
       ? (app as Record<string, unknown>).customDomains as AmplifyAppSnapshot['customDomains']
       : [],
   };
-  amplifyApps.value.push(snapshot);
+  setAppToSlot(slot, snapshot);
 };
 
 // ====== Cloudflare 部分 ======
@@ -1053,20 +1146,43 @@ const selectedCfAccounts = computed(() => {
   return cfAccountList.value.filter((a) => selectedCfAccountIds.value.includes(a.id));
 });
 
-const normalizeCloudflareDomain = (domain: Record<string, any>, accountId?: number): DnsDomain => ({
-  account_id: Number(domain.account_id || accountId || 0),
-  id: domain.id || domain.zone_id || '',
-  cfid: domain.cfid || domain.id || domain.zone_id || '',
-  name: domain.name || '',
-  status: domain.status || 'active',
-  name_servers: domain.name_servers || [],
-  original_name_servers: domain.original_name_servers || [],
-  create_time: domain.create_time || domain.created_on || '',
-  update_time: domain.update_time || domain.modified_on || '',
-  records: Array.isArray(domain.records) ? domain.records : [],
-  account_name: domain.account_name || '',
-  type: domain.type,
-});
+const normalizeCloudflareDomain = (domain: Record<string, unknown>, accountId?: number): DnsDomain => {
+  // 安全地访问属性
+  const getString = (key: string, altKey?: string): string => {
+    const value = domain[key] ?? (altKey ? domain[altKey] : undefined);
+    return typeof value === 'string' ? value : '';
+  };
+
+  const getNumber = (key: string, altKey?: string): number => {
+    const value = domain[key] ?? (altKey ? domain[altKey] : undefined);
+    return typeof value === 'number' ? value : 0;
+  };
+
+  const getStringArray = (key: string, altKey?: string): string[] => {
+    const value = domain[key] ?? (altKey ? domain[altKey] : undefined);
+    return Array.isArray(value) ? value.filter(item => typeof item === 'string') : [];
+  };
+
+  const getAnyArray = (key: string, altKey?: string): unknown[] => {
+    const value = domain[key] ?? (altKey ? domain[altKey] : undefined);
+    return Array.isArray(value) ? value : [];
+  };
+
+  return {
+    account_id: Number(getNumber('account_id') || accountId || 0),
+    id: getString('id', 'zone_id'),
+    cfid: getString('cfid', 'id') || getString('zone_id'),
+    name: getString('name'),
+    status: getString('status') || 'active',
+    name_servers: getStringArray('name_servers'),
+    original_name_servers: getStringArray('original_name_servers'),
+    create_time: getString('create_time', 'created_on'),
+    update_time: getString('update_time', 'modified_on'),
+    records: getAnyArray('records') as DnsRecord[],
+    account_name: getString('account_name'),
+    type: getString('type'),
+  };
+};
 
 const loadDomainsBySelectedAccounts = async () => {
   if (selectedCfAccountIds.value.length === 0) {
@@ -1079,7 +1195,7 @@ const loadDomainsBySelectedAccounts = async () => {
       selectedCfAccountIds.value.map(async (accountId) => {
         const res = await cloudflare.getList({ account_id: accountId, page: 1, size: 999 });
         const list = Array.isArray(res?.list) ? res.list : [];
-        return list.map((domain: Record<string, any>) => normalizeCloudflareDomain(domain, accountId));
+        return list.map((domain: Record<string, unknown>) => normalizeCloudflareDomain(domain, accountId));
       }),
     );
     const domainMap = new Map<string, DnsDomain>();
@@ -1185,7 +1301,7 @@ const cancelInlineDnsRecord = () => {
   inlineDnsRecordForm.zone_id = '';
 };
 
-const submitInlineDnsRecord = async (domain: DnsDomain) => {
+const submitInlineDnsRecord = async () => {
   if (!inlineDnsRecordForm.name.trim() || !inlineDnsRecordForm.content.trim()) {
     ElMessage.warning('请填写 DNS 记录名和记录值');
     return;
@@ -1213,15 +1329,15 @@ const submitInlineDnsRecord = async (domain: DnsDomain) => {
 };
 
 const handleDeleteDnsRecord = (
-  domain: { id: string; records: { type: string; name: string; content: string }[] },
-  record: { type: string; name: string; content: string },
+  domain: DnsDomain,
+  record: DnsRecord,
 ) => {
   ElMessageBox.confirm('确定要删除该 DNS 记录吗？', '提示', { type: 'warning' }).then(() => {
-    const idx = domain.records.findIndex(
+    const idx = domain.records?.findIndex(
       (r) => r.type === record.type && r.name === record.name && r.content === record.content,
-    );
+    ) ?? -1;
     if (idx !== -1) {
-      domain.records.splice(idx, 1);
+      domain.records?.splice(idx, 1);
       ElMessage.success('DNS 记录已删除');
     }
   }).catch(() => { });
@@ -1238,21 +1354,21 @@ const loadEditData = async (id: number) => {
       description: string;
       remark: string;
       cloudflare_account_ids: number[];
-      amplify_apps: AmplifyAppSnapshot[];
+      frontend_app?: AmplifyAppSnapshot | null;
+      backend_app?: AmplifyAppSnapshot | null;
       cloudflare_domains: DnsDomain[];
     };
     formData.name = data.name;
     formData.description = data.description || '';
     formData.remark = data.remark || '';
-    amplifyApps.value = (data.amplify_apps || []).map((app) => ({
-      ...app,
-      customDomains: app.customDomains || [],
-    }));
+    createAppCtx.aws_account_id = String(
+      data.frontend_app?.aws_account_id ?? data.backend_app?.aws_account_id ?? props.defaultAwsAccountId ?? '',
+    );
+    createAppCtx.region = String(data.frontend_app?.region ?? data.backend_app?.region ?? props.defaultRegion ?? '');
+    frontendApp.value = data.frontend_app ? { ...data.frontend_app } : null;
+    backendApp.value = data.backend_app ? { ...data.backend_app } : null;
     selectedCfAccountIds.value = data.cloudflare_account_ids || [];
-    createdDomains.value = (data.cloudflare_domains || []).map((d) => normalizeCloudflareDomain(d));
-    if (amplifyApps.value.length) {
-      Promise.all(amplifyApps.value.map((app) => loadAmplifyDomains(app)));
-    }
+    createdDomains.value = (data.cloudflare_domains || []).map((d) => normalizeCloudflareDomain(d as unknown as Record<string, unknown>));
     if (selectedCfAccountIds.value.length) {
       loadDomainsBySelectedAccounts();
     }
@@ -1269,22 +1385,14 @@ const handleSave = async () => {
     ElMessage.warning('请输入项目名称');
     return;
   }
-  const pendingCustomDomains = amplifyApps.value.flatMap((app) =>
-    (app.customDomains || []).filter((domain) => !domain.certificateVerificationDNSRecord)
-  );
-  if (pendingCustomDomains.length > 0) {
-    ElMessage.warning('请先完成自定义域的 DNS 配置，再保存发布项目');
-    dnsGuideDomain.value = pendingCustomDomains[0];
-    dnsGuideVisible.value = true;
-    return;
-  }
   saving.value = true;
   try {
     const payload = {
       name: formData.name.trim(),
       description: formData.description,
       cloudflare_account_ids: selectedCfAccountIds.value,
-      amplify_apps: amplifyApps.value,
+      frontend_app: frontendApp.value,
+      backend_app: backendApp.value,
       remark: formData.remark,
       cloudflare_domains: createdDomains.value,
     };
@@ -1316,15 +1424,16 @@ watch(
   (val) => {
     if (val) {
       if (props.editId) {
-        
+
         loadEditData(props.editId);
       } else {
         formData.name = '';
         formData.description = '';
         formData.remark = '';
-        createAppCtx.aws_account_id = '';
-        createAppCtx.region = '';
-        amplifyApps.value = [];
+        createAppCtx.aws_account_id = props.defaultAwsAccountId || '';
+        createAppCtx.region = props.defaultRegion || '';
+        frontendApp.value = null;
+        backendApp.value = null;
         selectedCfAccountIds.value = [];
         createdDomains.value = [];
         currentAmplifyApp.value = null;
@@ -1434,12 +1543,20 @@ onMounted(() => {
   border-radius: 6px;
 }
 
+.cf-domains-card {
+  .cf-domains-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
 .cf-domains-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
 
-  .cf-domain-card {
+  .cf-domain-item {
     border: 1px solid #e4e7ed;
     border-radius: 6px;
     padding: 12px;
@@ -1459,6 +1576,7 @@ onMounted(() => {
       .domain-actions {
         display: flex;
         gap: 8px;
+        flex-wrap: wrap;
       }
     }
 
@@ -1470,6 +1588,10 @@ onMounted(() => {
         color: #909399;
         margin-right: 4px;
       }
+    }
+
+    .dns-records-panel {
+      margin-top: 8px;
     }
 
     .dns-records-table {
@@ -1485,6 +1607,78 @@ onMounted(() => {
   }
 }
 
+ .stream-log-box {
+    margin-top: 8px;
+    padding: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        .stream-log-title {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+
+    .stream-log-line {
+      font-size: 12px;
+      color: #2d3748;
+      line-height: 1.7;
+      word-break: break-all;
+      white-space: pre-wrap;
+      padding: 4px 0;
+      border-bottom: 1px solid #edf2f7;
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      &:hover {
+        background: #edf2f7;
+      }
+
+      // 为不同类型的日志添加颜色
+      &[data-log-type="info"] {
+        color: #3182ce;
+      }
+
+      &[data-log-type="success"] {
+        color: #38a169;
+      }
+
+      &[data-log-type="warning"] {
+        color: #d69e2e;
+      }
+
+      &[data-log-type="error"] {
+        color: #e53e3e;
+      }
+    }
+
+    // 自定义域日志的特殊样式
+    &.domain-stream-log {
+      background: #f0fff4;
+      border-color: #c6f6d5;
+
+      .stream-log-title {
+        background: #f0fff4;
+        color: #276749;
+      }
+    }
+  }
 .drawer-footer {
   display: flex;
   justify-content: flex-end;

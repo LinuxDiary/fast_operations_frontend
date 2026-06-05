@@ -356,13 +356,13 @@ export namespace Param {
   interface createDnsRecordReq {
     account_id: number;
     zone_id: string;
-    record: { type: string; name: string; content: string; proxied: boolean };
+    record: { type: string; name: string; content: string; proxied: boolean; ttl?: number };
   }
   interface updateDnsRecordReq {
     account_id: number;
     zone_id: string;
     record_id: string;
-    record: { type: string; name: string; content: string; proxied: boolean };
+    record: { type: string; name: string; content: string; proxied: boolean; ttl?: number };
   }
   interface deleteDnsRecordReq {
     account_id: number;

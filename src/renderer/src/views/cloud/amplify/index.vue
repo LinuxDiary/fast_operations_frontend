@@ -309,7 +309,7 @@
               :auto-upload="false"
               :limit="1"
               accept=".zip"
-              :on-change="(f: any) => { createAppForm.zipFile = f.raw }"
+              :on-change="(f: { raw: File }) => { createAppForm.zipFile = f.raw }"
               :on-remove="() => { createAppForm.zipFile = null }"
             >
               <el-button>选择文件</el-button>
@@ -472,19 +472,31 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, watch } from 'vue';
+import { ref, reactive, computed } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Search, Refresh, ArrowLeft, Edit, Delete } from '@element-plus/icons-vue';
 import { amplify, ec2instance } from '@/api/index';
+import type { AmplifyAppSnapshot } from '@/types/market-publish';
 import TagSelector from '@/components/TagSelector/index.vue';
 import selectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import ResourcePickerDrawer from '@/components/ResourcePickerDrawer/index.vue';
 import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
 import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
 import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
+import { normalizeAmplifyAppSnapshot } from '@/utils/amplify';
+
+const getErrMsg = (e: unknown): string => {
+  if (e instanceof Error) return e.message;
+  if (typeof e === 'string') return e;
+  if (e && typeof e === 'object') {
+    const msg = (e as Record<string, unknown>).message;
+    if (typeof msg === 'string') return msg;
+  }
+  return '';
+};
 
 // ====== 账号/区域 ======
-const baseParams = reactive<{ aws_account_id: number | string; region: string }>({
+const baseParams = reactive<{ aws_account_id: string; region: string }>({
   aws_account_id: '',
   region: '',
 });
@@ -503,8 +515,8 @@ const handleAccountChange = async () => {
     // res.regions 可能为 undefined（账号无权限或接口异常），加容错保护
     const regions = Array.isArray(res?.regions) ? res.regions : [];
     regionList.value = convertRegionsToOptions(regions);
-  } catch (e: any) {
-    ElMessage.error(e?.message || '获取区域列表失败');
+  } catch (e: unknown) {
+    ElMessage.error(getErrMsg(e) || '获取区域列表失败');
   } finally {
     regionLoading.value = false;
   }
@@ -512,9 +524,9 @@ const handleAccountChange = async () => {
 
 // ====== 应用列表 ======
 const listLoading = ref(false);
-const appList = ref<any[]>([]);
+const appList = ref<AmplifyAppSnapshot[]>([]);
 const appKeyword = ref('');
-const currentApp = ref<any>(null);
+const currentApp = ref<AmplifyAppSnapshot | null>(null);
 
 const filteredApps = computed(() => {
   const kw = appKeyword.value.trim().toLowerCase();
@@ -531,16 +543,20 @@ const loadApps = async () => {
       region: baseParams.region,
       maxResults: 100,
     });
-    appList.value = Array.isArray(res?.list) ? res.list : [];
-  } catch (e: any) {
-    ElMessage.error(e?.message || '加载应用列表失败');
+    const list = Array.isArray(res?.list) ? res.list : [];
+    const fallback = { aws_account_id: Number(baseParams.aws_account_id), region: baseParams.region };
+    appList.value = list
+      .map((item: unknown) => normalizeAmplifyAppSnapshot(item, fallback))
+      .filter((item): item is AmplifyAppSnapshot => item !== null);
+  } catch (e: unknown) {
+    ElMessage.error(getErrMsg(e) || '加载应用列表失败');
   } finally {
     listLoading.value = false;
   }
 };
 
 const getStatusType = (domain: string) => (domain ? 'success' : 'info');
-const getStatusLabel = (row: any) => {
+const getStatusLabel = (row: AmplifyAppSnapshot) => {
   if (row.productionBranch?.status) return row.productionBranch.status;
   return row.defaultDomain ? '可用' : '待配置';
 };
@@ -555,15 +571,15 @@ const formatDate = (ts: string | number | undefined) => {
 };
 
 // ====== 应用详情 ======
-const branchList = ref<any[]>([]);
+const branchList = ref<Record<string, unknown>[]>([]);
 const branchLoading = ref(false);
 
-const openAppDetail = async (row: any) => {
+const openAppDetail = async (row: AmplifyAppSnapshot) => {
   currentApp.value = row;
   loadBranches(row);
 };
 
-const loadBranches = async (app: any) => {
+const loadBranches = async (app: AmplifyAppSnapshot) => {
   branchLoading.value = true;
   branchList.value = [];
   try {
@@ -644,8 +660,8 @@ const handleCreateApp = async () => {
       ElMessage.success('资源部署成功');
       createAppVisible.value = false;
       loadApps();
-    } catch (e: any) {
-      ElMessage.error(e?.message || '资源部署失败');
+    } catch (e: unknown) {
+      ElMessage.error(getErrMsg(e) || '资源部署失败');
     } finally {
       createLoading.value = false;
     }
@@ -668,7 +684,7 @@ const handleCreateApp = async () => {
   }
   createLoading.value = true;
   try {
-    let payload: any;
+    let payload: FormData | Record<string, unknown>;
     const base = {
       aws_account_id: Number(baseParams.aws_account_id),
       region: baseParams.region,
@@ -696,12 +712,12 @@ const handleCreateApp = async () => {
         },
       };
     }
-    await amplify.createApp(payload);
     ElMessage.success('应用创建成功');
+    await amplify.createApp(payload);
     createAppVisible.value = false;
     loadApps();
-  } catch (e: any) {
-    ElMessage.error(e?.message || '创建失败');
+  } catch (e: unknown) {
+    ElMessage.error(getErrMsg(e) || '创建失败');
   } finally {
     createLoading.value = false;
   }
@@ -710,9 +726,9 @@ const handleCreateApp = async () => {
 // ====== 资源部署 ======
 const ampResourceDrawerVisible = ref(false);
 
-const handleSelectAmpResource = (row: any) => {
-  createAppForm.resource_id = row.rs_id;
-  createAppForm.resource_name = row.rs_name || row.rs_path;
+const handleSelectAmpResource = (row: { rs_id?: string; rs_name?: string; rs_path?: string }) => {
+  createAppForm.resource_id = row.rs_id || '';
+  createAppForm.resource_name = row.rs_name || row.rs_path || '';
   createAppForm.resource_path = row.rs_path || '';
 };
 
@@ -794,15 +810,15 @@ const handleEditApp = async () => {
     currentApp.value = { ...currentApp.value, ...res };
     editAppVisible.value = false;
     loadApps();
-  } catch (e: any) {
-    ElMessage.error(e?.message || '更新失败');
+  } catch (e: unknown) {
+    ElMessage.error(getErrMsg(e) || '更新失败');
   } finally {
     editLoading.value = false;
   }
 };
 
 // ====== 删除应用 ======
-const handleDeleteApp = (app: any) => {
+const handleDeleteApp = (app: AmplifyAppSnapshot) => {
   ElMessageBox.confirm(`确定删除应用程序「${app.name}」吗？删除后无法恢复。`, '删除确认', {
     type: 'warning',
     confirmButtonText: '删除',
@@ -819,8 +835,8 @@ const handleDeleteApp = (app: any) => {
         currentApp.value = null;
       }
       loadApps();
-    } catch (e: any) {
-      ElMessage.error(e?.message || '删除失败');
+    } catch (e: unknown) {
+      ElMessage.error(getErrMsg(e) || '删除失败');
     }
   }).catch(() => {});
 };
@@ -845,26 +861,30 @@ const handleCreateBranch = async () => {
     ElMessage.warning('请输入分支名称');
     return;
   }
+  const app = currentApp.value;
+  if (!app) return;
   branchCreateLoading.value = true;
   try {
     await amplify.createBranch({
       aws_account_id: Number(baseParams.aws_account_id),
       region: baseParams.region,
-      appId: currentApp.value.appId,
+      appId: app.appId,
       ...createBranchForm,
     });
     ElMessage.success('分支创建成功');
     createBranchVisible.value = false;
-    loadBranches(currentApp.value);
-  } catch (e: any) {
-    ElMessage.error(e?.message || '创建失败');
+    loadBranches(app);
+  } catch (e: unknown) {
+    ElMessage.error(getErrMsg(e) || '创建失败');
   } finally {
     branchCreateLoading.value = false;
   }
 };
 
 // ====== 删除分支 ======
-const handleDeleteBranch = (branch: any) => {
+const handleDeleteBranch = (branch: { branchName?: string }) => {
+  const app = currentApp.value;
+  if (!app?.appId) return;
   ElMessageBox.confirm(`确定删除分支「${branch.branchName}」吗？`, '删除确认', {
     type: 'warning',
     confirmButtonText: '删除',
@@ -874,13 +894,13 @@ const handleDeleteBranch = (branch: any) => {
       await amplify.deleteBranch({
         aws_account_id: Number(baseParams.aws_account_id),
         region: baseParams.region,
-        appId: currentApp.value.appId,
-        branchName: branch.branchName,
+        appId: app.appId,
+        branchName: branch.branchName || '',
       });
       ElMessage.success('已删除');
-      loadBranches(currentApp.value);
-    } catch (e: any) {
-      ElMessage.error(e?.message || '删除失败');
+      loadBranches(app);
+    } catch (e: unknown) {
+      ElMessage.error(getErrMsg(e) || '删除失败');
     }
   }).catch(() => {});
 };

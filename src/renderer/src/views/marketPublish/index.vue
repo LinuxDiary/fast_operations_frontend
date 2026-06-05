@@ -19,25 +19,31 @@
     </div>
 
     <div class="table-toolbar">
+      <AwsRegionTemplateSelector
+        v-model:aws-account-id="templateState.awsAccountId"
+        v-model:region="templateState.region"
+        @change="handleTemplateChange"
+      />
       <el-button type="primary" @click="handleCreate">新建发布</el-button>
     </div>
 
     <el-table :data="tableData" v-loading="loading" stripe row-key="id">
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column prop="name" label="项目名称" min-width="150" />
-      <el-table-column label="Amplify 应用" min-width="200">
+      <el-table-column label="Amplify 应用" min-width="240">
         <template #default="{ row }">
-          <template v-if="row.amplify_apps?.length">
-            <el-tag
-              v-for="app in row.amplify_apps"
-              :key="app.appId"
-              size="small"
-              style="margin-right: 4px; margin-bottom: 4px"
-            >
-              {{ app.name }}
-            </el-tag>
-          </template>
-          <span v-else class="text-gray">—</span>
+          <div class="app-pair-cell">
+            <div class="app-pair-item">
+              <span class="app-pair-label">前端</span>
+              <el-tag v-if="row.frontend_app?.appId" size="small">{{ row.frontend_app.name }}</el-tag>
+              <span v-else class="text-gray">未配置</span>
+            </div>
+            <div class="app-pair-item">
+              <span class="app-pair-label">后端</span>
+              <el-tag v-if="row.backend_app?.appId" size="small" type="success">{{ row.backend_app.name }}</el-tag>
+              <span v-else class="text-gray">未配置</span>
+            </div>
+          </div>
         </template>
       </el-table-column>
       <el-table-column label="Cloudflare 账号" min-width="160">
@@ -102,6 +108,8 @@
     <MarketPublishDrawer
       v-model:visible="drawerVisible"
       :edit-id="editId"
+      :default-aws-account-id="templateState.awsAccountId"
+      :default-region="templateState.region"
       @saved="handleSaved"
     />
   </div>
@@ -113,12 +121,17 @@ import { ElMessage } from 'element-plus';
 import type { CloudflareAmplifyProjectItem, ListCloudflareAmplifyProjectDto } from '@/types/market-publish';
 import { cloudflareAmplifyProjects } from '@/api';
 import MarketPublishDrawer from './components/MarketPublishDrawer.vue';
+import AwsRegionTemplateSelector from './components/AwsRegionTemplateSelector.vue';
 
 const loading = ref(false);
 const tableData = ref<CloudflareAmplifyProjectItem[]>([]);
 const total = ref(0);
 const drawerVisible = ref(false);
 const editId = ref<number | undefined>(undefined);
+const templateState = reactive({
+  awsAccountId: '',
+  region: '',
+});
 
 const searchForm = reactive({
   name: '',
@@ -181,6 +194,11 @@ const handleDelete = async (id: number) => {
 
 const handleSaved = () => {
   loadData();
+};
+
+const handleTemplateChange = (value: { awsAccountId: string; region: string }) => {
+  templateState.awsAccountId = value.awsAccountId;
+  templateState.region = value.region;
 };
 
 onMounted(() => {

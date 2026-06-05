@@ -378,8 +378,8 @@ const startDrag = (event: MouseEvent) => {
     const dx = moveEvent.clientX - startX;
     const dy = moveEvent.clientY - startY;
     if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
-    const x = Math.min(Math.max(origin.x - dx, 12), window.innerWidth - 72);
-    const y = Math.min(Math.max(origin.y - dy, 12), window.innerHeight - 72);
+    const x = Math.min(Math.max(origin.x - dx, -26), window.innerWidth - 28);
+    const y = Math.min(Math.max(origin.y - dy, -26), window.innerHeight - 58 -60);
     store.setFabPosition({ x, y });
   };
 

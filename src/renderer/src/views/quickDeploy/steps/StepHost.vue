@@ -595,6 +595,7 @@ import { convertRegionsToOptions } from '@renderer/utils/aws-regions';
 import ResourcePickerDrawer from '@/components/ResourcePickerDrawer/index.vue';
 import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
 import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
+import { normalizeAmplifyAppSnapshot } from '@/utils/amplify';
 
 // 不展示的内部字段（系统自动生成，无需用户编辑）
 const HIDDEN_KEYS = ['placeholder', 'run_id'];
@@ -1131,7 +1132,11 @@ const loadAmplifyApps = () =>
         region: awsRegion.value,
         maxResults: 100,
       });
-      amplifyApps.value = res?.list ?? res?.apps ?? [];
+      const list = Array.isArray(res?.list) ? res.list : Array.isArray(res?.apps) ? res.apps : [];
+      const fallback = { aws_account_id: awsAccountId.value, region: awsRegion.value };
+      amplifyApps.value = list
+        .map((item: unknown) => normalizeAmplifyAppSnapshot(item, fallback))
+        .filter((item): item is NonNullable<ReturnType<typeof normalizeAmplifyAppSnapshot>> => item !== null);
     } catch { amplifyApps.value = []; }
   });
 
