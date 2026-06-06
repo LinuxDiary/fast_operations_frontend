@@ -7,6 +7,9 @@
         <el-form-item label="项目名称" required>
           <el-input v-model="formData.name" placeholder="请输入项目名称" />
         </el-form-item>
+         <el-form-item label="绑定ip" >
+          <el-input v-model="formData.bind_ip" placeholder="请输入绑定ip" />
+        </el-form-item>
         <!-- <el-form-item label="项目描述">
           <el-input v-model="formData.description" type="textarea" :rows="2" placeholder="请输入项目描述（选填）" />
         </el-form-item>
@@ -99,7 +102,7 @@
             </el-form-item>
             <el-form-item>
               <el-button type="primary" :disabled="selectedCfAccountIds.length === 0" @click="openCreateDomainDialog">
-                新建/选择域名
+                新建域名
               </el-button>
             </el-form-item>
           </el-form>
@@ -405,8 +408,8 @@
     <!-- 资源选择抽屉 -->
     <ResourcePickerDrawer v-model="ampResourceDrawerVisible" @select="handleSelectAmpResource" />
 
-    <!-- 创建自定义域弹窗 -->
-    <el-dialog v-model="createDomainVisible" title="创建 Amplify 自定义域" width="520px" :close-on-click-modal="false"
+    <!-- 创建域名弹窗 -->
+    <el-dialog v-model="createDomainVisible" title="新建域名" width="640px" :close-on-click-modal="false"
       append-to-body>
       <el-form :model="createDomainForm" label-width="100px">
         <el-form-item label="选择账号" required>
@@ -416,7 +419,21 @@
           </el-select>
         </el-form-item>
         <el-form-item label="域名" required>
-          <el-input v-model="createDomainForm.name" placeholder="例如：example.com" />
+          <div class="create-domain-list">
+            <div v-for="(item, idx) in createDomainForm.domains" :key="idx" class="create-domain-row">
+              <el-button :icon="Plus" circle plain type="primary" @click="addCreateDomainRow" />
+              <el-input v-model="item.name" placeholder="例如：example.com" style="flex: 1" />
+              <el-select
+                v-model="item.bind_target"
+                clearable
+                placeholder="绑定应用（可选）"
+                style="width: 160px"
+              >
+                <el-option label="前端应用" value="frontend_app" />
+                <el-option label="后端应用" value="backend_app" />
+              </el-select>
+            </div>
+          </div>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -431,7 +448,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { CopyDocument, Refresh } from '@element-plus/icons-vue';
+import { CopyDocument, Refresh, Plus } from '@element-plus/icons-vue';
 import type { AmplifyAppSnapshot } from '@/types/market-publish';
 import type { DnsDomain, DnsRecord } from '@/types/dns';
 import { cloudflareAmplifyProjects, amplify, cloudflare, account } from '@/api';
@@ -475,6 +492,7 @@ const formData = reactive({
   name: '',
   description: '',
   remark: '',
+  bind_ip: '',
 });
 
 // ====== Amplify 上下文（账号/区域） ======
@@ -855,6 +873,70 @@ const openCreateCustomDomainDialog = (slot: 'frontend_app' | 'backend_app', app:
   createCustomDomainVisible.value = true;
 };
 
+type AppSlotKey = 'frontend_app' | 'backend_app';
+
+const buildFallbackFqdn = (domainName: string, subdomain: string): string => {
+  const d = String(domainName || '').trim().replace(/\.$/, '');
+  const s = String(subdomain || '').trim().replace(/\.$/, '');
+  if (!d) return s;
+  if (!s) return d;
+  if (s.includes('.')) return s;
+  return `${s}.${d}`;
+};
+
+const createAmplifyCustomDomainForSlot = async (slot: AppSlotKey, app: AmplifyAppSnapshot, domainName: string, subdomain: string) => {
+  if (!app.appId) return;
+  const awsAccountId = Number(app.aws_account_id);
+  if (!awsAccountId || !app.region) return;
+
+  amplifyDomainStreamLogsBySlot.value[slot] = [];
+
+  const onDomainStreamMessage = (event: unknown) => {
+    const eventObj = event as Record<string, unknown>;
+    const isDone = String(eventObj?.type || eventObj?.status || '').toLowerCase() === 'done';
+    if (!isDone) {
+      const message = getStreamMessage(event);
+      if (message) {
+        amplifyDomainStreamLogsBySlot.value[slot] = [
+          ...(amplifyDomainStreamLogsBySlot.value[slot] || []),
+          message,
+        ];
+      }
+      return;
+    }
+
+    const data = eventObj.data;
+    const dataObj =
+      data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
+    const certificateObj =
+      dataObj.certificate && typeof dataObj.certificate === 'object' && !Array.isArray(dataObj.certificate)
+        ? (dataObj.certificate as Record<string, unknown>)
+        : {};
+    const record =
+      typeof dataObj.certificateVerificationDNSRecord === 'string'
+        ? dataObj.certificateVerificationDNSRecord
+        : typeof certificateObj.certificateVerificationDNSRecord === 'string'
+          ? certificateObj.certificateVerificationDNSRecord
+          : '';
+    const fqdn =
+      typeof dataObj.domainName === 'string'
+        ? dataObj.domainName
+        : buildFallbackFqdn(domainName, subdomain);
+    if (record) {
+      void createDnsRecordFromAmplifyVerification(fqdn, record);
+    }
+    amplifyDomainStreamLogsBySlot.value[slot] = [];
+  };
+
+  await amplify.createDomainStream({
+    aws_account_id: awsAccountId,
+    region: app.region,
+    appId: app.appId,
+    domainName,
+    subdomain,
+  }, onDomainStreamMessage);
+};
+
 const handleCreateCustomDomain = async () => {
   if (!currentAmplifyApp.value?.appId) {
     ElMessage.warning('请选择应用');
@@ -868,47 +950,12 @@ const handleCreateCustomDomain = async () => {
   const domainName = createCustomDomainForm.domainName.trim();
   createCustomDomainVisible.value = false;
   try {
-    amplifyDomainStreamLogsBySlot.value[currentCustomDomainSlot.value] = [];
-    const slot = currentCustomDomainSlot.value;
-    const onDomainStreamMessage = (event: unknown) => {
-      const eventObj = event as Record<string, unknown>;
-      const isDone = String(eventObj?.type || eventObj?.status || '').toLowerCase() === 'done';
-      if (!isDone) {
-        const message = getStreamMessage(event);
-        if (message) {
-          amplifyDomainStreamLogsBySlot.value[slot] = [
-            ...(amplifyDomainStreamLogsBySlot.value[slot] || []),
-            message,
-          ];
-        }
-        return;
-      }
-      const data = eventObj.data;
-      const dataObj =
-        data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
-      const fqdn = typeof dataObj.domainName === 'string' ? dataObj.domainName : domainName;
-      const certificateObj =
-        dataObj.certificate && typeof dataObj.certificate === 'object' && !Array.isArray(dataObj.certificate)
-          ? (dataObj.certificate as Record<string, unknown>)
-          : {};
-      const record =
-        typeof dataObj.certificateVerificationDNSRecord === 'string'
-          ? dataObj.certificateVerificationDNSRecord
-          : typeof certificateObj.certificateVerificationDNSRecord === 'string'
-            ? certificateObj.certificateVerificationDNSRecord
-            : '';
-      if (record) {
-        void createDnsRecordFromAmplifyVerification(fqdn, record);
-      }
-      amplifyDomainStreamLogsBySlot.value[slot] = [];
-    };
-    await amplify.createDomainStream({
-      aws_account_id: Number(currentAmplifyApp.value.aws_account_id),
-      region: currentAmplifyApp.value.region,
-      appId: currentAmplifyApp.value.appId,
+    await createAmplifyCustomDomainForSlot(
+      currentCustomDomainSlot.value,
+      currentAmplifyApp.value,
       domainName,
-      subdomain: createCustomDomainForm.subdomain.trim(),
-    }, onDomainStreamMessage);
+      createCustomDomainForm.subdomain.trim(),
+    );
     ElMessage.success('自定义域创建任务已提交');
   } catch {
     ElMessage.error('自定义域创建失败');
@@ -1228,10 +1275,16 @@ const loadCfAccounts = async () => {
 // 创建域名
 const createDomainVisible = ref(false);
 const creatingDomain = ref(false);
+type CreateDomainBindTarget = '' | AppSlotKey;
+type CreateDomainItem = { name: string; bind_target: CreateDomainBindTarget };
 const createDomainForm = reactive({
   account_id: undefined as number | undefined,
-  name: '',
+  domains: [{ name: '', bind_target: '' }] as CreateDomainItem[],
 });
+
+const addCreateDomainRow = () => {
+  createDomainForm.domains.push({ name: '', bind_target: '' });
+};
 
 const openCreateDomainDialog = () => {
   if (selectedCfAccounts.value.length === 0) {
@@ -1239,29 +1292,69 @@ const openCreateDomainDialog = () => {
     return;
   }
   createDomainForm.account_id = selectedCfAccounts.value[0].id;
-  createDomainForm.name = '';
+  createDomainForm.domains = [{ name: '', bind_target: '' }];
   createDomainVisible.value = true;
 };
 
 const handleCreateDomain = async () => {
-  if (!createDomainForm.account_id || !createDomainForm.name.trim()) {
+  const accountId = createDomainForm.account_id;
+  const items = createDomainForm.domains
+    .map((d) => ({
+      name: String(d.name || '').trim().replace(/\.$/, ''),
+      bind_target: d.bind_target,
+    }))
+    .filter((d) => d.name.length > 0);
+  const uniqueNames = Array.from(new Set(items.map((d) => d.name)));
+  if (!accountId || uniqueNames.length === 0) {
     ElMessage.warning('请填写完整信息');
     return;
   }
   creatingDomain.value = true;
   try {
-    const res = await cloudflare.createDomain({
-      account_id: createDomainForm.account_id,
-      name: createDomainForm.name.trim(),
-    });
-    const domain = res?.domain || res;
-    createdDomains.value.push(normalizeCloudflareDomain({
-      ...domain,
-      name: createDomainForm.name.trim(),
-      records: [],
-    }, createDomainForm.account_id));
-    ElMessage.success(`域名 ${createDomainForm.name.trim()} 创建成功`);
-    createDomainVisible.value = false;
+    const failed: string[] = [];
+
+    for (const rawName of uniqueNames) {
+      try {
+        const res = await cloudflare.createDomain({
+          account_id: accountId,
+          name: rawName,
+        });
+        const domain = (res && typeof res === 'object' && !Array.isArray(res) ? (res as Record<string, unknown>) : {});
+        const domainRaw = domain.domain && typeof domain.domain === 'object' && !Array.isArray(domain.domain)
+          ? (domain.domain as Record<string, unknown>)
+          : domain;
+
+        createdDomains.value.push(normalizeCloudflareDomain({
+          ...domainRaw,
+          name: rawName,
+          records: [],
+        }, accountId));
+
+        const bindTargets = items
+          .filter((d) => d.name === rawName && d.bind_target)
+          .map((d) => d.bind_target)
+          .filter((x): x is AppSlotKey => x === 'frontend_app' || x === 'backend_app');
+
+        const bindTarget = bindTargets[0];
+        if (bindTarget) {
+          const app = bindTarget === 'frontend_app' ? frontendApp.value : backendApp.value;
+          if (!app) {
+            ElMessage.warning(`域名 ${rawName} 已创建，但未选择对应应用，跳过添加自定义域`);
+          } else {
+            await createAmplifyCustomDomainForSlot(bindTarget, app, rawName, `api.${rawName}`);
+          }
+        }
+      } catch {
+        failed.push(rawName);
+      }
+    }
+
+    if (failed.length) {
+      ElMessage.error(`部分域名创建失败：${failed.join(', ')}`);
+    } else {
+      ElMessage.success(`已创建 ${uniqueNames.length} 个域名`);
+      createDomainVisible.value = false;
+    }
   } catch {
     ElMessage.error('创建域名解析失败');
   } finally {
@@ -1356,10 +1449,12 @@ const loadEditData = async (id: number) => {
       frontend_app?: AmplifyAppSnapshot | null;
       backend_app?: AmplifyAppSnapshot | null;
       cloudflare_domains: DnsDomain[];
+      bind_ip?: string;
     };
     formData.name = data.name;
     formData.description = data.description || '';
     formData.remark = data.remark || '';
+    formData.bind_ip = data.bind_ip || '';
     createAppCtx.aws_account_id = String(
       data.frontend_app?.aws_account_id ?? data.backend_app?.aws_account_id ?? props.defaultAwsAccountId ?? '',
     );
@@ -1392,7 +1487,8 @@ const handleSave = async () => {
       cloudflare_account_ids: selectedCfAccountIds.value,
       frontend_app: frontendApp.value,
       backend_app: backendApp.value,
-      remark: formData.remark,
+      bind_ip: formData.bind_ip,
+           remark: formData.remark,
       cloudflare_domains: createdDomains.value,
     };
     if (isEditMode.value) {
@@ -1706,5 +1802,18 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+.create-domain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.create-domain-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 </style>

@@ -30,7 +30,11 @@ const open = (row: any) => {
     : { max_count: 1, boot_task_id: '', security_group_ids: [], subnet_id: '', image_des: '', image_id: '' };
   isEdit.value = !!row;
   title.value = row ? '修改' : '创建';
-  if (!row) selectedImageArchitecture.value = '';
+  if (!row) {
+    selectedImageArchitecture.value = '';
+    systemSelectorRef.value?.reset();
+    // serverData.value.image_des = '';
+  }
   if (row?.account_id) getRegionList();
   drawer.value = true;
 };

@@ -837,9 +837,14 @@ const fetchDecsImageInfo = async (imageDesc: string) => {
   }
   return '';
 };
+const reset = () => {
+  selectedImage.value = null;
+  selectedImageDesc.value = '';
+};
 defineExpose({
   fetchImageInfo,
   fetchDecsImageInfo,
+  reset
 });
 
 // 筛选选项
