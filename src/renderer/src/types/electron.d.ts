@@ -105,6 +105,7 @@ interface ProxyConfig {
   username?: string;
   password?: string;
   type?: 'http' | 'https' | 'socks5';
+  bypass?: string[];
 }
 
 // 更新状态类型
@@ -238,7 +239,7 @@ interface ElectronAPI {
   setProxy: (config: ProxyConfig) => Promise<ProxyResult>;
   clearProxy: () => Promise<ProxyResult>;
   testProxy: (config: ProxyConfig) => Promise<ProxyTestResult>;
-  getProxySettings: () => Promise<ProxyConfig>;
+  getProxySettings: () => Promise<ProxyConfig | null>;
 
   // 应用更新相关API
   checkForUpdates: () => Promise<UpdateCheckResult>;

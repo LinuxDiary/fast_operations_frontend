@@ -342,6 +342,12 @@ export const appRoutes: AppRouteRecord[] = [
             component: () => import('@/views/registryManagement/index.vue'),
             meta: { title: '镜像仓库', icon: 'log', componentKey: 'registry-management', description: '管理 Docker Registry 镜像仓库' },
           },
+          {
+            path: '/proxyBrowser',
+            name: 'proxyBrowser',
+            component: () => import('@/views/proxyBrowser/index.vue'),
+            meta: { title: '代理浏览器', icon: 'cloud-serve', componentKey: 'proxy-browser', description: '通过后端正向代理访问网络' },
+          },
 
           {
             path: '/manual',
@@ -453,4 +459,3 @@ export const detailComponentRoutes: AppRouteRecord[] = [
   { path: '/__detail/download-window', name: 'detailDownloadWindow', component: () => import('@/views/downloadWindow/index.vue'), meta: { hideInMenu: true, componentKey: 'download-window' } },
   { path: '/__detail/project-logs', name: 'detailProjectLogs', component: () => import('@/views/project/components/projectLogList.vue'), meta: { hideInMenu: true, componentKey: 'project-logs' } },
 ];
-

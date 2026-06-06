@@ -35,7 +35,15 @@ export default defineConfig({
         '@': resolve('src/renderer/src'),
       },
     },
-    plugins: [vue()],
+    plugins: [
+      vue({
+        template: {
+          compilerOptions: {
+            isCustomElement: tag => tag === 'webview',
+          },
+        },
+      }),
+    ],
     server: {
       port: 8089,
       // 忽略源码映射相关的警告

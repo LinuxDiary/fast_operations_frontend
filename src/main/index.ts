@@ -30,6 +30,62 @@ try {
 // 单实例锁：必须尽早设置，防止第二实例创建窗口
 let mainWindow: BrowserWindow | null;
 
+type ElectronProxyConfig = {
+  enabled?: boolean;
+  type?: 'http' | 'https' | 'socks5';
+  host?: string;
+  port?: number;
+  username?: string;
+  password?: string;
+  bypass?: string[];
+};
+
+let currentProxyConfig: ElectronProxyConfig | null = null;
+
+const getProxyRules = (config: ElectronProxyConfig) => {
+  if (!config.type || !config.host || !config.port) return '';
+  return `${config.type}://${config.host}:${config.port}`;
+};
+
+const getProxyBypassRules = (config: ElectronProxyConfig) => {
+  const rules = Array.isArray(config.bypass) && config.bypass.length ? config.bypass : ['localhost', '127.0.0.1'];
+  return rules.filter(Boolean).join(',');
+};
+
+const setProxyForPrimarySessions = async (proxyConfig: ElectronProxyConfig | null) => {
+  const targetSessions = new Set<Electron.Session>([
+    session.defaultSession,
+    session.fromPartition('persist:proxy-browser'),
+  ]);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    targetSessions.add(mainWindow.webContents.session);
+  }
+
+  if (!proxyConfig?.enabled) {
+    await Promise.all(Array.from(targetSessions).map(item => item.setProxy({})));
+    return;
+  }
+
+  const proxyRules = getProxyRules(proxyConfig);
+  if (!proxyRules) throw new Error('代理配置不完整');
+
+  await Promise.all(
+    Array.from(targetSessions).map(item =>
+      item.setProxy({
+        proxyRules,
+        proxyBypassRules: getProxyBypassRules(proxyConfig),
+      })
+    )
+  );
+};
+
+app.on('login', (event, _webContents, _request, authInfo, callback) => {
+  if (!authInfo.isProxy || !currentProxyConfig?.username || !currentProxyConfig?.password) return;
+
+  event.preventDefault();
+  callback(currentProxyConfig.username, currentProxyConfig.password);
+});
+
 // macOS：应用已运行时系统通过 open-url 事件传递自定义协议链接
 // 必须在 app.whenReady() 之前注册，否则早期事件会丢失
 // 广播深链接到所有已打开的 Electron 窗口（主窗口 + 所有独立子窗口）
@@ -606,6 +662,7 @@ function createWindow(): void {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      webviewTag: true,
       webSecurity: false, // 禁用web安全以解决HTTPS证书问题
       preload: path.join(__dirname, '../preload/index.js'),
     },
@@ -1162,29 +1219,20 @@ function createDetailWindow(options: {
   }
 }
 
-// 代理设置管理
-let currentProxyConfig = null;
-
 // 设置代理
-ipcMain.handle('set-proxy', async (event, config) => {
+ipcMain.handle('set-proxy', async (_event, config) => {
   try {
     currentProxyConfig = config;
 
-    if (config.enabled) {
-      const proxyRules = `${config.type}://${config.host}:${config.port}`;
-
-      // 设置会话代理
-      await mainWindow.webContents.session.setProxy({
-        proxyRules: proxyRules,
-        proxyBypassRules: config.bypass ? config.bypass.join(',') : 'localhost,127.0.0.1',
-      });
-
-      console.log('代理已设置:', proxyRules);
-    } else {
-      // 清除代理
-      await mainWindow.webContents.session.setProxy({});
+    if (!config.enabled) {
+      await setProxyForPrimarySessions(null);
       console.log('代理已清除');
+      return { success: true };
     }
+
+    const proxyRules = getProxyRules(config);
+    await setProxyForPrimarySessions(config);
+    console.log('代理已设置:', proxyRules);
 
     return { success: true };
   } catch (error: unknown) {
@@ -1197,7 +1245,7 @@ ipcMain.handle('set-proxy', async (event, config) => {
 ipcMain.handle('clear-proxy', async () => {
   try {
     currentProxyConfig = null;
-    await mainWindow.webContents.session.setProxy({});
+    await setProxyForPrimarySessions(null);
     console.log('代理已清除');
     return { success: true };
   } catch (error: unknown) {

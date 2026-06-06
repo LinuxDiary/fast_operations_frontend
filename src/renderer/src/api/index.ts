@@ -1370,6 +1370,18 @@ export const cloudflareAmplifyProjects = {
     request.delete('/cloudflare-amplify-projects', { data: { ids } }),
 };
 
+export type ForwardProxyStatus = {
+  running: boolean;
+  host: string;
+  port: number;
+  activeUsers: number;
+  activeConnections: number;
+};
+
+export const forwardProxy = {
+  getStatus: (): Promise<ForwardProxyStatus> => request.get('/forward-proxy/status'),
+};
+
 // S3 云存储接口（需要先配置 aws_s3 类型账号）
 export const s3Storage = {
   // 列出对象，prefix 为目录前缀（以 / 结尾表示目录），返回 { key, type, size?, lastModified? }[]
