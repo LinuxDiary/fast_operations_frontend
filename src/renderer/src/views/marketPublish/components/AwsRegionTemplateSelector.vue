@@ -108,7 +108,7 @@ const regionNameMap: Record<string, string> = {
 
 const getRegionLabel = (region: string) => `${regionNameMap[region] || region} (${region})`;
 
-const localAwsAccountId = ref(props.awsAccountId || '');
+const localAwsAccountId = ref(props.awsAccountId || undefined);
 const localAwsAccountName = ref('');
 const localRegion = ref(props.region || '');
 const regionList = ref<RegionOption[]>([]);
@@ -224,8 +224,9 @@ const handleAccountChange = async (value?: string | Record<string, unknown>) => 
   }
 
   if (typeof value === 'object') {
-    localAwsAccountId.value = String(value.id || '');
+    localAwsAccountId.value = value.id ;
     localAwsAccountName.value = typeof value.name === 'string' ? value.name : '';
+    console.log('value', value,localAwsAccountName.value );
   } else {
     localAwsAccountId.value = String(value);
     const matched = templates.value.find((item) => item.awsAccountId === localAwsAccountId.value);

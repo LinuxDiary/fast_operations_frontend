@@ -1191,7 +1191,7 @@ export const amplify = {
   createApp: (data: any): Promise<any> =>
     request.post('/amplify/app/create', data),
   createAppStream: (data: any, onMessage?: SseMessageHandler): Promise<any> =>
-    postStream('/amplify/app/create', {...data,stream: true}, onMessage),
+    postStream('/amplify/app/create', data, onMessage),
   createDomain: (data: any): Promise<any> =>
     request.post('/amplify/domain/create', data),
   createDomainStream: (data: any, onMessage?: SseMessageHandler): Promise<any> =>

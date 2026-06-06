@@ -405,8 +405,7 @@
       </template>
     </el-dialog>
 
-    <!-- 资源选择抽屉 -->
-    <ResourcePickerDrawer v-model="ampResourceDrawerVisible" @select="handleSelectAmpResource" />
+
 
     <!-- 创建域名弹窗 -->
     <el-dialog v-model="createDomainVisible" title="新建域名" width="640px" :close-on-click-modal="false"
@@ -443,6 +442,8 @@
     </el-dialog>
 
   </el-drawer>
+      <!-- 资源选择抽屉 -->
+    <ResourcePickerDrawer v-model="ampResourceDrawerVisible" @select="handleSelectAmpResource" />
 </template>
 
 <script setup lang="ts">
@@ -1046,9 +1047,11 @@ const handleCreateApp = async () => {
         ElMessage.warning('请选择资源');
         return;
       }
+      console.log('21313',base)
       const res = await amplify.createAppStream({
         ...base,
         resource_url: createAppForm.resource_path,
+        stream: true,
       }, onAppStreamMessage);
       pushAppSnapshot(res, currentSlot);
       ElMessage.success('资源部署成功');
@@ -1086,17 +1089,19 @@ const handleCreateApp = async () => {
         if (v !== undefined) fd.append(k, String(v));
       });
       fd.append('file', createAppForm.zipFile!);
+      fd.append('stream', 'true');
       const res = await amplify.createAppStream(fd, onAppStreamMessage);
       pushAppSnapshot(res, currentSlot);
     } else if (createAppForm.deployMode === 's3') {
-      const res = await amplify.createAppStream({ ...base, deploy_s3: createAppForm.deploy_s3 }, onAppStreamMessage);
+      const res = await amplify.createAppStream({ ...base, deploy_s3: createAppForm.deploy_s3 ,stream: true}, onAppStreamMessage);
       pushAppSnapshot(res, currentSlot);
     } else if (createAppForm.deployMode === 'url') {
-      const res = await amplify.createAppStream({ ...base, deploy_url: createAppForm.deploy_url }, onAppStreamMessage);
+      const res = await amplify.createAppStream({ ...base, deploy_url: createAppForm.deploy_url ,stream: true}, onAppStreamMessage);
       pushAppSnapshot(res, currentSlot);
     } else {
       const res = await amplify.createAppStream({
         ...base,
+        stream: true,
         deploy_gitlab: {
           gitlab_repo: createAppForm.gitlab_repo,
           gitlab_branch: createAppForm.gitlab_branch || 'main',

@@ -4,6 +4,7 @@
     title="选择资源"
     direction="rtl"
     size="640px"
+    :z-index="2200"
     :close-on-click-modal="false"
     @update:model-value="emit('update:modelValue', $event)"
   >
