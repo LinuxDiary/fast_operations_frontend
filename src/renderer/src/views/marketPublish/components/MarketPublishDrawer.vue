@@ -24,7 +24,6 @@
       <div class="section-block">
         <div class="section-header">
           <span class="section-title">Amplify 应用</span>
-          <el-tag type="info" size="small">固定分为前端应用和后端应用两个槽位，可分别选择、新建、更新和移除</el-tag>
         </div>
 
         <div class="amplify-toolbar">
@@ -35,17 +34,17 @@
         <div class="amplify-apps-grid fixed-two-apps">
           <div v-for="slot in appSlots" :key="slot.key" class="amplify-app-card">
             <div class="app-card-header">
-              <div>
+              <div class="app-card-main">
                 <div class="app-card-slot-title">{{ slot.title }}</div>
-                <div class="app-card-title">{{ slot.app?.name || '未选择应用' }}</div>
+                <div class="app-card-title" :class="{ 'is-empty': !slot.app }">{{ slot.app?.name || '未选择应用' }}</div>
               </div>
               <div class="app-card-actions">
                 <el-button size="small" :disabled="!createAppCtx.aws_account_id || !createAppCtx.region"
                   @click="openAmplifyPickerDialog(slot.key)">选择应用</el-button>
-                <el-button size="small" type="primary" :loading="isAnyAppCreating"
+                <el-button size="small" type="primary" :loading="slot.creating"
                   :disabled="!createAppCtx.aws_account_id || !createAppCtx.region || isAnyAppCreating"
                   @click="openCreateDialog(slot.key)">
-                  {{ isAnyAppCreating ? '创建中' : '新建应用' }}
+                  {{ slot.creating ? '创建中' : '新建' }}
                 </el-button>
                 <el-button v-if="slot.app" size="small" @click="openUpdateAppDialog(slot.key, slot.app)">更新</el-button>
                 <el-button v-if="slot.app" size="small" type="danger" text
@@ -53,30 +52,44 @@
               </div>
             </div>
 
-            <div v-if="amplifyAppStreamLogs[slot.key]?.length" class="stream-log-title">应用操作日志</div>
-            <div v-if="amplifyAppStreamLogs[slot.key]?.length" class="stream-log-box">
-              <div v-for="(log, logIndex) in amplifyAppStreamLogs[slot.key]" :key="logIndex" class="stream-log-line">{{
-                log }}</div>
+            <div v-if="slot.app" class="app-card-meta">
+              <div class="app-meta-item">
+                <span>App ID</span>
+                <strong>{{ slot.app.appId || '—' }}</strong>
+              </div>
+              <div class="app-meta-item">
+                <span>默认域名</span>
+                <strong>{{ slot.app.defaultDomain || '—' }}</strong>
+              </div>
             </div>
-            <div v-if="amplifyDomainStreamLogsBySlot[slot.key]?.length" class="stream-log-title">自定义域操作日志</div>
-            <div v-if="amplifyDomainStreamLogsBySlot[slot.key]?.length" class="stream-log-box">
-              <div
-                v-for="(log, logIndex) in amplifyDomainStreamLogsBySlot[slot.key]"
-                :key="logIndex"
-                class="stream-log-line"
-              >
-                {{ log }}
+
+            <div v-if="slot.operation.visible" class="slot-operation" :class="`is-${slot.operation.status}`">
+              <div class="slot-operation-head">
+                <div>
+                  <div class="slot-operation-title">{{ slot.operation.title }}</div>
+                  <div class="slot-operation-stage">{{ slot.operation.stage }}</div>
+                </div>
+                <el-tag size="small" :type="slotOperationTagType(slot.operation.status)">{{ slotOperationTagText(slot.operation.status) }}</el-tag>
+              </div>
+              <el-progress
+                :percentage="slot.operation.progress"
+                :status="slotOperationProgressStatus(slot.operation.status)"
+                :stroke-width="6"
+              />
+              <div class="slot-operation-detail">{{ slot.operation.detail }}</div>
+              <div v-if="slot.operation.messages.length > 1" class="slot-operation-events">
+                <span v-for="message in slot.operation.messages.slice(-3)" :key="message">{{ message }}</span>
               </div>
             </div>
 
             <template v-if="slot.app">
               <div class="slot-footer">
-                <el-button size="lager" type="primary" plain @click="openCreateCustomDomainDialog(slot.key, slot.app)">
+                <el-button size="small" type="primary" plain @click="openCreateCustomDomainDialog(slot.key, slot.app)">
                   添加自定义域
                 </el-button>
               </div>
             </template>
-            <el-empty v-else description="暂未选择应用" :image-size="60" />
+            <div v-else class="app-empty-hint">选择已有应用，或新建一个 Amplify 应用</div>
           </div>
         </div>
       </div>
@@ -87,7 +100,6 @@
       <div class="section-block">
         <div class="section-header">
           <span class="section-title">Cloudflare 域名解析</span>
-          <el-tag type="info" size="small">这里记录正式域名的 DNS 解析；建议 CNAME 指向 Amplify 默认域名</el-tag>
         </div>
 
         <!-- Cloudflare 账号多选 -->
@@ -488,6 +500,141 @@ const drawerVisible = computed({
 const isEditMode = computed(() => !!props.editId);
 const saving = ref(false);
 
+type AppSlotKey = 'frontend_app' | 'backend_app';
+type ActivityStatus = 'info' | 'process' | 'success' | 'warning' | 'error';
+type SlotOperationStatus = 'idle' | 'running' | 'success' | 'error' | 'warning';
+
+interface SlotOperationState {
+  visible: boolean;
+  title: string;
+  stage: string;
+  detail: string;
+  status: SlotOperationStatus;
+  progress: number;
+  messages: string[];
+}
+
+const inferActivityStatus = (event: unknown): ActivityStatus => {
+  const raw = typeof event === 'string' ? event : JSON.stringify(event || {});
+  const lower = raw.toLowerCase();
+  if (lower.includes('error') || lower.includes('fail') || lower.includes('失败')) return 'error';
+  if (lower.includes('warn') || lower.includes('等待') || lower.includes('pending')) return 'warning';
+  if (lower.includes('success') || lower.includes('done') || lower.includes('完成') || lower.includes('成功')) return 'success';
+  return 'info';
+};
+
+const createEmptySlotOperation = (): SlotOperationState => ({
+  visible: false,
+  title: '',
+  stage: '',
+  detail: '',
+  status: 'idle',
+  progress: 0,
+  messages: [],
+});
+
+const slotOperations = ref<Record<AppSlotKey, SlotOperationState>>({
+  frontend_app: createEmptySlotOperation(),
+  backend_app: createEmptySlotOperation(),
+});
+
+const resetSlotOperation = (slot: AppSlotKey) => {
+  slotOperations.value[slot] = createEmptySlotOperation();
+};
+
+const resetAllSlotOperations = () => {
+  resetSlotOperation('frontend_app');
+  resetSlotOperation('backend_app');
+};
+
+const startSlotOperation = (slot: AppSlotKey, title: string, stage: string) => {
+  slotOperations.value[slot] = {
+    visible: true,
+    title,
+    stage,
+    detail: '已提交操作，等待服务端响应',
+    status: 'running',
+    progress: 12,
+    messages: [],
+  };
+};
+
+const normalizeProgress = (value: unknown): number | null => {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Math.max(0, Math.min(100, Math.round(n)));
+};
+
+const inferProgressFromMessage = (message: string, status: ActivityStatus): number => {
+  const lower = message.toLowerCase();
+  if (status === 'success' || status === 'error') return 100;
+  if (lower.includes('deploy') || message.includes('部署')) return 70;
+  if (lower.includes('upload') || message.includes('上传')) return 45;
+  if (lower.includes('domain') || message.includes('域名')) return 65;
+  if (lower.includes('dns') || message.includes('解析')) return 82;
+  if (lower.includes('create') || message.includes('创建')) return 35;
+  return 25;
+};
+
+const extractStreamProgress = (event: unknown, fallbackMessage: string, status: ActivityStatus): number => {
+  const eventObj = event && typeof event === 'object' && !Array.isArray(event) ? (event as Record<string, unknown>) : {};
+  const data = eventObj.data && typeof eventObj.data === 'object' && !Array.isArray(eventObj.data)
+    ? (eventObj.data as Record<string, unknown>)
+    : {};
+  return normalizeProgress(eventObj.progress ?? eventObj.percent ?? data.progress ?? data.percent)
+    ?? inferProgressFromMessage(fallbackMessage, status);
+};
+
+const updateSlotOperation = (slot: AppSlotKey, message: string, status: SlotOperationStatus = 'running', progress?: number) => {
+  const current = slotOperations.value[slot];
+  const nextProgress = progress === undefined ? current.progress : Math.max(current.progress, progress);
+  slotOperations.value[slot] = {
+    ...current,
+    visible: true,
+    detail: message,
+    stage: status === 'running' ? current.stage || '执行中' : status === 'success' ? '已完成' : '执行异常',
+    status,
+    progress: status === 'success' || status === 'error' ? 100 : nextProgress,
+    messages: message ? [...current.messages, message].slice(-3) : current.messages,
+  };
+};
+
+const updateSlotOperationFromStream = (slot: AppSlotKey, event: unknown, fallbackStatus: ActivityStatus = 'info') => {
+  const message = getStreamMessage(event);
+  if (!message) return;
+  const inferredStatus = inferActivityStatus(event);
+  const status = inferredStatus === 'info' ? fallbackStatus : inferredStatus;
+  updateSlotOperation(
+    slot,
+    message,
+    status === 'success' ? 'success' : status === 'error' ? 'error' : status === 'warning' ? 'warning' : 'running',
+    extractStreamProgress(event, message, status),
+  );
+};
+
+const slotOperationTagType = (status: SlotOperationStatus): 'info' | 'primary' | 'success' | 'warning' | 'danger' => {
+  if (status === 'running') return 'primary';
+  if (status === 'success') return 'success';
+  if (status === 'warning') return 'warning';
+  if (status === 'error') return 'danger';
+  return 'info';
+};
+
+const slotOperationTagText = (status: SlotOperationStatus) => {
+  if (status === 'running') return '进行中';
+  if (status === 'success') return '成功';
+  if (status === 'warning') return '待确认';
+  if (status === 'error') return '失败';
+  return '待开始';
+};
+
+const slotOperationProgressStatus = (status: SlotOperationStatus): '' | 'success' | 'warning' | 'exception' => {
+  if (status === 'success') return 'success';
+  if (status === 'warning') return 'warning';
+  if (status === 'error') return 'exception';
+  return '';
+};
+
 // ====== 基础表单 ======
 const formData = reactive({
   name: '',
@@ -510,11 +657,6 @@ const handleAwsRegionTemplateChange = (value: { awsAccountId: string; region: st
 // ====== Amplify 应用列表 ======
 const frontendApp = ref<AmplifyAppSnapshot | null>(null);
 const backendApp = ref<AmplifyAppSnapshot | null>(null);
-const amplifyAppStreamLogs = ref<Record<string, string[]>>({});
-const amplifyDomainStreamLogsBySlot = ref<Record<'frontend_app' | 'backend_app', string[]>>({
-  frontend_app: [],
-  backend_app: [],
-});
 const amplifyPickerVisible = ref(false);
 const activeAppSlot = ref<'frontend_app' | 'backend_app'>('frontend_app');
 // 跟踪每个应用槽位的创建状态
@@ -524,8 +666,8 @@ const appCreatingStatus = ref<Record<'frontend_app' | 'backend_app', boolean>>({
 });
 const isAnyAppCreating = computed(() => appCreatingStatus.value.frontend_app || appCreatingStatus.value.backend_app);
 const appSlots = computed(() => [
-  { key: 'frontend_app' as const, title: '前端应用', app: frontendApp.value, creating: appCreatingStatus.value.frontend_app },
-  { key: 'backend_app' as const, title: '后端应用', app: backendApp.value, creating: appCreatingStatus.value.backend_app },
+  { key: 'frontend_app' as const, title: '前端应用', app: frontendApp.value, creating: appCreatingStatus.value.frontend_app, operation: slotOperations.value.frontend_app },
+  { key: 'backend_app' as const, title: '后端应用', app: backendApp.value, creating: appCreatingStatus.value.backend_app, operation: slotOperations.value.backend_app },
 ]);
 const amplifyPickerLoading = ref(false);
 const amplifyPickerOptions = ref<AmplifyAppSnapshot[]>([]);
@@ -609,6 +751,7 @@ const addAmplifyAppFromPicker = async (app: AmplifyAppSnapshot) => {
 
 const clearAppSlot = (slot: 'frontend_app' | 'backend_app') => {
   setAppToSlot(slot, null);
+  resetSlotOperation(slot);
 };
 
 const copyText = async (text: string) => {
@@ -662,14 +805,16 @@ const findCloudflareDomainForFqdn = (fqdn: string): DnsDomain | null => {
   return candidates.sort((a, b) => String(b.name || '').length - String(a.name || '').length)[0] || null;
 };
 
-const createDnsRecordFromAmplifyVerification = async (fqdn: string, record: string) => {
+const createDnsRecordFromAmplifyVerification = async (fqdn: string, record: string, slot?: AppSlotKey) => {
   const domain = findCloudflareDomainForFqdn(fqdn);
   if (!domain) {
+    if (slot) updateSlotOperation(slot, `未找到匹配的 Cloudflare 域名：${fqdn}`, 'warning', 88);
     ElMessage.warning('未找到匹配的 Cloudflare 域名，无法自动创建 DNS 记录');
     return;
   }
   const parsed = parseCnameVerificationRecord(record);
   if (!parsed) {
+    if (slot) updateSlotOperation(slot, '证书验证记录解析失败，需要手动检查', 'warning', 88);
     ElMessage.warning('未能解析证书验证记录，无法自动创建 DNS 记录');
     return;
   }
@@ -682,6 +827,7 @@ const createDnsRecordFromAmplifyVerification = async (fqdn: string, record: stri
   inlineDnsRecordForm.proxied = false;
 
   inlineDnsSubmitting.value = true;
+  if (slot) updateSlotOperation(slot, `正在写入 ${domain.name} 的证书验证 DNS`, 'running', 86);
   try {
     const res = await cloudflare.createDnsRecord({
       account_id: inlineDnsRecordForm.account_id,
@@ -739,8 +885,10 @@ const createDnsRecordFromAmplifyVerification = async (fqdn: string, record: stri
       const list = Array.isArray(createdDomains.value[idx].records) ? createdDomains.value[idx].records : [];
       createdDomains.value[idx].records = [...list, createdRecord];
     }
+    if (slot) updateSlotOperation(slot, `证书验证 DNS 已写入 ${domain.name}`, 'success', 100);
     cancelInlineDnsRecord();
   } catch {
+    if (slot) updateSlotOperation(slot, `DNS 验证记录写入失败：${domain.name}`, 'error', 100);
     ElMessage.error('自动创建 DNS 记录失败');
   } finally {
     inlineDnsSubmitting.value = false;
@@ -866,15 +1014,13 @@ const handleCustomDomainNameChange = (value: string) => {
   createCustomDomainForm.subdomain = `api.${nextValue}`;
 };
 
-const openCreateCustomDomainDialog = (slot: 'frontend_app' | 'backend_app', app: AmplifyAppSnapshot) => {
+const openCreateCustomDomainDialog = (slot: AppSlotKey, app: AmplifyAppSnapshot) => {
   currentCustomDomainSlot.value = slot;
   currentAmplifyApp.value = app;
   createCustomDomainForm.domainName = '';
   createCustomDomainForm.subdomain = '';
   createCustomDomainVisible.value = true;
 };
-
-type AppSlotKey = 'frontend_app' | 'backend_app';
 
 const buildFallbackFqdn = (domainName: string, subdomain: string): string => {
   const d = String(domainName || '').trim().replace(/\.$/, '');
@@ -890,19 +1036,13 @@ const createAmplifyCustomDomainForSlot = async (slot: AppSlotKey, app: AmplifyAp
   const awsAccountId = Number(app.aws_account_id);
   if (!awsAccountId || !app.region) return;
 
-  amplifyDomainStreamLogsBySlot.value[slot] = [];
+  startSlotOperation(slot, '创建自定义域', `准备创建 ${buildFallbackFqdn(domainName, subdomain)}`);
 
   const onDomainStreamMessage = (event: unknown) => {
     const eventObj = event as Record<string, unknown>;
     const isDone = String(eventObj?.type || eventObj?.status || '').toLowerCase() === 'done';
     if (!isDone) {
-      const message = getStreamMessage(event);
-      if (message) {
-        amplifyDomainStreamLogsBySlot.value[slot] = [
-          ...(amplifyDomainStreamLogsBySlot.value[slot] || []),
-          message,
-        ];
-      }
+      updateSlotOperationFromStream(slot, event);
       return;
     }
 
@@ -923,10 +1063,12 @@ const createAmplifyCustomDomainForSlot = async (slot: AppSlotKey, app: AmplifyAp
       typeof dataObj.domainName === 'string'
         ? dataObj.domainName
         : buildFallbackFqdn(domainName, subdomain);
+    updateSlotOperation(slot, `${fqdn} 已创建，正在处理证书验证 DNS`, 'running', 78);
     if (record) {
-      void createDnsRecordFromAmplifyVerification(fqdn, record);
+      void createDnsRecordFromAmplifyVerification(fqdn, record, slot);
+    } else {
+      updateSlotOperation(slot, '未返回证书验证记录，请稍后手动检查 Amplify 域名状态', 'warning', 100);
     }
-    amplifyDomainStreamLogsBySlot.value[slot] = [];
   };
 
   await amplify.createDomainStream({
@@ -1011,13 +1153,42 @@ const handleCreateApp = async () => {
     return;
   }
 
+  if (createAppMode.value === 'create') {
+    if (createAppForm.deployMode === 'resource' && !createAppForm.resource_path) {
+      ElMessage.warning('请选择资源');
+      return;
+    }
+    if (createAppForm.deployMode === 'zip' && !createAppForm.zipFile) {
+      ElMessage.warning('请选择 ZIP 文件');
+      return;
+    }
+    if (createAppForm.deployMode === 's3' && !createAppForm.deploy_s3.trim()) {
+      ElMessage.warning('请输入 S3 路径');
+      return;
+    }
+    if (createAppForm.deployMode === 'url' && !createAppForm.deploy_url.trim()) {
+      ElMessage.warning('请输入源 URL');
+      return;
+    }
+    if (createAppForm.deployMode === 'gitlab') {
+      if (!createAppForm.gitlab_repo.trim()) {
+        ElMessage.warning('请输入 GitLab 仓库地址');
+        return;
+      }
+      if (!glAccessToken.value) {
+        ElMessage.warning('请先完成 GitLab 授权');
+        return;
+      }
+    }
+  }
+
   createLoading.value = true;
   const currentSlot = activeAppSlot.value;
+  const actionLabel = createAppMode.value === 'create' ? '创建应用' : '更新应用';
   const onAppStreamMessage = (event: unknown) => handleAmplifyStreamMessage(event, currentSlot);
-  const shouldShowCreating = createAppMode.value === 'create';
-  if (shouldShowCreating) appCreatingStatus.value[currentSlot] = true;
-  amplifyAppStreamLogs.value[currentSlot] = [];
+  appCreatingStatus.value[currentSlot] = true;
   createAppVisible.value = false;
+  startSlotOperation(currentSlot, actionLabel, `${actionLabel} ${createAppForm.name.trim()}`);
   try {
     const base = {
       aws_account_id: Number(createAppCtx.aws_account_id),
@@ -1037,50 +1208,23 @@ const handleCreateApp = async () => {
         appId: editingApp.value.appId,
       }, onAppStreamMessage);
       pushAppSnapshot(res, currentSlot);
+      updateSlotOperation(currentSlot, `应用 ${createAppForm.name.trim()} 更新成功`, 'success', 100);
       ElMessage.success('应用更新成功');
       createAppVisible.value = false;
       return;
     }
 
     if (createAppForm.deployMode === 'resource') {
-      if (!createAppForm.resource_path) {
-        ElMessage.warning('请选择资源');
-        return;
-      }
-      console.log('21313',base)
       const res = await amplify.createAppStream({
         ...base,
         resource_url: createAppForm.resource_path,
         stream: true,
       }, onAppStreamMessage);
       pushAppSnapshot(res, currentSlot);
+      updateSlotOperation(currentSlot, `资源部署成功：${createAppForm.name.trim()}`, 'success', 100);
       ElMessage.success('资源部署成功');
       createAppVisible.value = false;
       return;
-    }
-
-    if (createAppForm.deployMode === 'zip' && !createAppForm.zipFile) {
-      ElMessage.warning('请选择 ZIP 文件');
-      return;
-    }
-    if (createAppForm.deployMode === 's3' && !createAppForm.deploy_s3.trim()) {
-      ElMessage.warning('请输入 S3 路径');
-      return;
-    }
-    if (createAppForm.deployMode === 'url' && !createAppForm.deploy_url.trim()) {
-      ElMessage.warning('请输入源 URL');
-      return;
-    }
-    if (createAppForm.deployMode === 'gitlab') {
-      if (!createAppForm.gitlab_repo.trim()) {
-        ElMessage.warning('请输入 GitLab 仓库地址');
-        return;
-      }
-      if (!glAccessToken.value) {
-        console.log(111111111);
-        ElMessage.warning('请先完成 GitLab 授权');
-        return;
-      }
     }
 
     if (createAppForm.deployMode === 'zip') {
@@ -1111,14 +1255,16 @@ const handleCreateApp = async () => {
       pushAppSnapshot(res, currentSlot);
     }
 
+    updateSlotOperation(currentSlot, `应用 ${createAppForm.name.trim()} 创建成功`, 'success', 100);
     ElMessage.success('应用创建成功');
     createAppVisible.value = false;
   } catch (error: unknown) {
     console.error(error);
+    updateSlotOperation(currentSlot, `${actionLabel}失败，请检查配置后重试`, 'error', 100);
     ElMessage.error(createAppMode.value === 'create' ? '创建失败' : '更新失败');
   } finally {
     createLoading.value = false;
-    if (shouldShowCreating) appCreatingStatus.value[currentSlot] = false;
+    appCreatingStatus.value[currentSlot] = false;
   }
 };
 const getStreamMessage = (event: unknown): string => {
@@ -1136,15 +1282,11 @@ const getStreamMessage = (event: unknown): string => {
   );
 };
 
-const handleAmplifyStreamMessage = (event: unknown, slot: 'frontend_app' | 'backend_app') => {
+const handleAmplifyStreamMessage = (event: unknown, slot: AppSlotKey) => {
   const eventObj = event as Record<string, unknown>;
   const isDone = String(eventObj?.type || eventObj?.status || '').toLowerCase() === 'done';
-
   if (!isDone) {
-    const message = getStreamMessage(event);
-    if (message) {
-      amplifyAppStreamLogs.value[slot] = [...(amplifyAppStreamLogs.value[slot] || []), message];
-    }
+    updateSlotOperationFromStream(slot, event);
   }
 
   if (isDone) {
@@ -1154,10 +1296,11 @@ const handleAmplifyStreamMessage = (event: unknown, slot: 'frontend_app' | 'back
       const snapshot = normalizeAmplifyAppSnapshot(local);
       setAppToSlot(slot, snapshot);
     }
-    amplifyAppStreamLogs.value[slot] = [];
+    const doneMessage = getStreamMessage(event);
+    updateSlotOperation(slot, doneMessage || '应用操作完成', 'success', 100);
   }
 };
-const pushAppSnapshot = (res: unknown, slot: 'frontend_app' | 'backend_app') => {
+const pushAppSnapshot = (res: unknown, slot: AppSlotKey) => {
   const resObj = res as Record<string, unknown>;
   const app = resObj?.app || (resObj?.data as Record<string, unknown>)?.app || res;
   const appObj = app as Record<string, string>;
@@ -1334,7 +1477,6 @@ const handleCreateDomain = async () => {
           name: rawName,
           records: [],
         }, accountId));
-
         const bindTargets = items
           .filter((d) => d.name === rawName && d.bind_target)
           .map((d) => d.bind_target)
@@ -1369,7 +1511,9 @@ const handleCreateDomain = async () => {
 
 const removeDomain = (domainId: string) => {
   const idx = createdDomains.value.findIndex((d) => d.id === domainId);
-  if (idx !== -1) createdDomains.value.splice(idx, 1);
+  if (idx !== -1) {
+    createdDomains.value.splice(idx, 1);
+  }
 };
 
 // DNS 记录
@@ -1404,6 +1548,7 @@ const submitInlineDnsRecord = async () => {
     return;
   }
   inlineDnsSubmitting.value = true;
+  const domain = createdDomains.value.find((item) => item.id === inlineDnsRecordForm.zone_id);
   try {
     await cloudflare.createDnsRecord({
       account_id: inlineDnsRecordForm.account_id,
@@ -1416,6 +1561,9 @@ const submitInlineDnsRecord = async () => {
         proxied: inlineDnsRecordForm.proxied,
       },
     });
+    if (domain && selectedCfAccountIds.value.length) {
+      await loadDomainsBySelectedAccounts();
+    }
     ElMessage.success('DNS 记录添加成功');
     cancelInlineDnsRecord();
   } catch {
@@ -1523,6 +1671,7 @@ watch(
   () => props.visible,
   (val) => {
     if (val) {
+      resetAllSlotOperations();
       if (props.editId) {
 
         loadEditData(props.editId);
@@ -1530,6 +1679,7 @@ watch(
         formData.name = '';
         formData.description = '';
         formData.remark = '';
+        formData.bind_ip = '';
         createAppCtx.aws_account_id = props.defaultAwsAccountId || '';
         createAppCtx.region = props.defaultRegion || '';
         frontendApp.value = null;
@@ -1576,8 +1726,8 @@ onMounted(() => {
 }
 
 .amplify-toolbar {
-  margin-bottom: 16px;
-  padding: 16px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
   background: #f8f9fa;
   border-radius: 6px;
 }
@@ -1590,48 +1740,152 @@ onMounted(() => {
   .amplify-app-card {
     border: 1px solid #e4e7ed;
     border-radius: 6px;
-    padding: 12px;
+    padding: 10px;
     background: #fff;
 
     .app-card-header {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid #f0f0f0;
+      align-items: flex-start;
+      gap: 10px;
+
+      .app-card-main {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .app-card-slot-title {
+        font-size: 12px;
+        color: #909399;
+        line-height: 18px;
+      }
 
       .app-card-title {
+        margin-top: 2px;
         font-weight: 600;
         font-size: 14px;
+        color: #303133;
+        line-height: 20px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &.is-empty {
+          color: #909399;
+          font-weight: 500;
+        }
       }
     }
 
-    .app-card-body {
-      .app-field-row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 6px;
-        font-size: 13px;
+    .app-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
 
-        .field-label {
-          color: #909399;
-          min-width: 70px;
-          flex-shrink: 0;
-        }
+    .app-card-meta {
+      display: grid;
+      grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #f0f2f5;
+    }
 
-        .field-value {
-          flex: 1;
-          word-break: break-all;
-          color: #303133;
-        }
+    .app-meta-item {
+      min-width: 0;
+      font-size: 12px;
+      line-height: 18px;
 
-        .arn-text {
-          font-size: 11px;
-          font-family: monospace;
-        }
+      span {
+        display: block;
+        color: #909399;
       }
+
+      strong {
+        display: block;
+        color: #303133;
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    .app-empty-hint {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #f8f9fa;
+      color: #909399;
+      font-size: 12px;
+      line-height: 18px;
+    }
+
+    .slot-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+
+    .slot-operation {
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid #d9ecff;
+      border-radius: 6px;
+      background: #f5faff;
+
+      &.is-success {
+        border-color: #e1f3d8;
+        background: #f7fbf4;
+      }
+
+      &.is-warning {
+        border-color: #faecd8;
+        background: #fffaf2;
+      }
+
+      &.is-error {
+        border-color: #fde2e2;
+        background: #fff7f7;
+      }
+    }
+
+    .slot-operation-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .slot-operation-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #303133;
+      line-height: 18px;
+    }
+
+    .slot-operation-stage,
+    .slot-operation-detail,
+    .slot-operation-events {
+      font-size: 12px;
+      line-height: 18px;
+      color: #606266;
+    }
+
+    .slot-operation-detail {
+      margin-top: 6px;
+      word-break: break-word;
+    }
+
+    .slot-operation-events {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 4px;
+      color: #909399;
     }
   }
 }
@@ -1707,78 +1961,6 @@ onMounted(() => {
   }
 }
 
- .stream-log-box {
-    margin-top: 8px;
-    padding: 12px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    max-height: 200px;
-    overflow-y: auto;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-        .stream-log-title {
-      position: sticky;
-      top: 0;
-      background: #f8fafc;
-      font-size: 13px;
-      font-weight: 600;
-      color: #4a5568;
-      margin-bottom: 8px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid #e2e8f0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-
-    .stream-log-line {
-      font-size: 12px;
-      color: #2d3748;
-      line-height: 1.7;
-      word-break: break-all;
-      white-space: pre-wrap;
-      padding: 4px 0;
-      border-bottom: 1px solid #edf2f7;
-
-      &:last-child {
-        border-bottom: none;
-      }
-
-      &:hover {
-        background: #edf2f7;
-      }
-
-      // 为不同类型的日志添加颜色
-      &[data-log-type="info"] {
-        color: #3182ce;
-      }
-
-      &[data-log-type="success"] {
-        color: #38a169;
-      }
-
-      &[data-log-type="warning"] {
-        color: #d69e2e;
-      }
-
-      &[data-log-type="error"] {
-        color: #e53e3e;
-      }
-    }
-
-    // 自定义域日志的特殊样式
-    &.domain-stream-log {
-      background: #f0fff4;
-      border-color: #c6f6d5;
-
-      .stream-log-title {
-        background: #f0fff4;
-        color: #276749;
-      }
-    }
-  }
 .drawer-footer {
   display: flex;
   justify-content: flex-end;
