@@ -1,0 +1,300 @@
+.market-publish-drawer {
+  padding: 0 16px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.section-block {
+  margin-bottom: 8px;
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+    }
+  }
+}
+
+.amplify-toolbar {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: #f8f9fa;
+  border-radius: 6px;
+}
+
+.amplify-apps-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  .amplify-app-card {
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    padding: 10px;
+    background: #fff;
+
+    .app-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+
+      .app-card-main {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .app-card-slot-title {
+        font-size: 12px;
+        color: #909399;
+        line-height: 18px;
+      }
+
+      .app-card-title {
+        margin-top: 2px;
+        font-weight: 600;
+        font-size: 14px;
+        color: #303133;
+        line-height: 20px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &.is-empty {
+          color: #909399;
+          font-weight: 500;
+        }
+      }
+    }
+
+    .app-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+
+    .app-card-meta {
+      display: grid;
+      grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #f0f2f5;
+    }
+
+    .app-meta-item {
+      min-width: 0;
+      font-size: 12px;
+      line-height: 18px;
+
+      span {
+        display: block;
+        color: #909399;
+      }
+
+      strong {
+        display: block;
+        color: #303133;
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    .app-empty-hint {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #f8f9fa;
+      color: #909399;
+      font-size: 12px;
+      line-height: 18px;
+    }
+
+    .slot-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+
+    .slot-operation {
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid #d9ecff;
+      border-radius: 6px;
+      background: #f5faff;
+
+      &.is-success {
+        border-color: #e1f3d8;
+        background: #f7fbf4;
+      }
+
+      &.is-warning {
+        border-color: #faecd8;
+        background: #fffaf2;
+      }
+
+      &.is-error {
+        border-color: #fde2e2;
+        background: #fff7f7;
+      }
+    }
+
+    .slot-operation-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .slot-operation-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #303133;
+      line-height: 18px;
+    }
+
+    .slot-operation-stage,
+    .slot-operation-detail,
+    .slot-operation-events {
+      font-size: 12px;
+      line-height: 18px;
+      color: #606266;
+    }
+
+    .slot-operation-detail {
+      margin-top: 6px;
+      word-break: break-word;
+    }
+
+    .slot-operation-events {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 4px;
+      color: #909399;
+    }
+  }
+}
+
+.cf-account-select {
+  margin-bottom: 16px;
+  padding: 16px;
+  background: #f8f9fa;
+  border-radius: 6px;
+}
+
+.cf-domains-card {
+  .cf-domains-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.cf-domains-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .cf-domain-item {
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    padding: 12px;
+    background: #fff;
+
+    .domain-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+
+      .domain-info {
+        display: flex;
+        align-items: center;
+      }
+
+      .domain-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+    }
+
+    .domain-ns {
+      margin-bottom: 10px;
+      font-size: 12px;
+
+      .ns-label {
+        color: #909399;
+        margin-right: 4px;
+      }
+    }
+
+    .dns-records-panel {
+      margin-top: 8px;
+    }
+
+    .dns-records-table {
+      margin-top: 8px;
+    }
+
+    .no-records-hint {
+      padding: 12px;
+      text-align: center;
+      color: #c0c4cc;
+      font-size: 13px;
+    }
+  }
+}
+
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.form-tip {
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.4;
+}
+
+.branch-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.resource-select-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.inline-dns-editor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.create-domain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.create-domain-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
