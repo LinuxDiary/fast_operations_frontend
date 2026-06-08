@@ -3,7 +3,7 @@ import { ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { integration } from '@/api';
 import { deepClone } from '@/utils';
-import { Handle,FastFormRender,FastForm } from 'fast-form';
+import { Handle, FastFormRender, FastForm } from 'fast-form';
 const drawer = ref(false);
 
 const title = ref('修改');
@@ -15,7 +15,7 @@ const open = async (row: any) => {
   if (row) {
     serverData.value = deepClone(row);
   } else {
-    serverData.value = { isc_type: 'webhook', isc_enabled: true, isc_config_form: '' };
+    serverData.value = { isc_type: 'feishu_webhook', isc_enabled: true, isc_config_form: '' };
   }
 
   isEdit.value = row ? true : false;
@@ -94,7 +94,7 @@ defineExpose({
 
 <template>
   <div>
-    <el-drawer v-model="drawer" :title="title + '账号'" size="900px" class="cloud-host-edit-drawer">
+    <el-drawer v-model="drawer" :title="title + '集成服务'" size="900px" class="cloud-host-edit-drawer">
       <div class="form-warp">
         <span class="form-title required">名称</span>
         <el-form-item>
@@ -105,10 +105,10 @@ defineExpose({
         <span class="form-title required">集成服务类型</span>
         <el-form-item>
           <el-radio-group v-model="serverData.isc_type" :disabled="isEdit">
-            <el-radio label="email" disabled>email</el-radio>
-            <el-radio label="sms" disabled>sms</el-radio>
-            <el-radio label="webhook">webhook</el-radio>
-            <el-radio label="telegram" disabled>telegram</el-radio>
+            <el-radio label="email">email</el-radio>
+            <el-radio label="sms">sms</el-radio>
+            <el-radio label="feishu_webhook">feishu_webhook</el-radio>
+            <el-radio label="telegram">telegram</el-radio>
           </el-radio-group>
         </el-form-item>
       </div>
@@ -121,8 +121,11 @@ defineExpose({
       <div class="form-warp">
         <span class="form-title">配置参数</span>
         <el-form-item>
-        
-          <FastFormRender :data="Handle.parse(serverData.isc_config_form)" v-model:form="serverData.isc_config" style="width: 100%" />
+          <FastFormRender
+            :data="Handle.parse(serverData.isc_config_form)"
+            v-model:form="serverData.isc_config"
+            style="width: 100%"
+          />
         </el-form-item>
       </div>
       <div class="form-warp">

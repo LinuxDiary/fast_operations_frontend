@@ -61,8 +61,10 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="110" fixed="right">
+        <el-table-column label="操作" width="230" fixed="right">
           <template #default="{ row }">
+            <el-button size="small" type="primary" link :loading="deploymentActionLoadingKey === deploymentKey(row, 'scale')" @click="$emit('scaleDeployment', row)">伸缩</el-button>
+            <el-button size="small" type="warning" link :loading="deploymentActionLoadingKey === deploymentKey(row, 'restart')" @click="$emit('restartDeployment', row)">重启</el-button>
             <el-button size="small" @click="$emit('openRaw', 'Deployment', row)">原始</el-button>
           </template>
         </el-table-column>
@@ -80,6 +82,7 @@ import PodsTable from './PodsTable.vue';
 
 defineProps<{
   loadingWorkloads: boolean;
+  deploymentActionLoadingKey?: string;
   deployments: any[];
   pods: any[];
   overviewStats: {
@@ -93,7 +96,15 @@ defineEmits<{
   refreshWorkloads: [];
   openRaw: [kind: string, obj: any];
   shell: [pod: any];
+  scaleDeployment: [deployment: any];
+  restartDeployment: [deployment: any];
 }>();
+
+const deploymentKey = (row: any, action: 'scale' | 'restart') => {
+  const namespace = String(row?.metadata?.namespace || '');
+  const name = String(row?.metadata?.name || '');
+  return `${action}:${namespace}:${name}`;
+};
 
 const ageText = (ts?: string): string => {
   if (!ts) return '-';
@@ -179,4 +190,3 @@ const ageText = (ts?: string): string => {
   color: #909399;
 }
 </style>
-

@@ -30,9 +30,9 @@ const postStream = async (url: string, data: any, onMessage?: SseMessageHandler)
   const parseBlock = (block: string) => {
     const dataLines = block
       .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line.startsWith('data:'))
-      .map((line) => line.replace(/^data:\s*/, ''));
+      .map(line => line.trim())
+      .filter(line => line.startsWith('data:'))
+      .map(line => line.replace(/^data:\s*/, ''));
     if (!dataLines.length) return;
     const raw = dataLines.join('\n');
     if (!raw || raw === '[DONE]') return;
@@ -685,7 +685,7 @@ export const project = {
   },
   configFileCreate: (
     projectId: number,
-    data: { project_id: number; file_name: string; git_file_path: string; sort_order?: number },
+    data: { project_id: number; file_name: string; git_file_path: string; sort_order?: number }
   ): Promise<any> => {
     return request.post(`/project/${projectId}/config-files`, data);
   },
@@ -751,13 +751,62 @@ export const integration = {
     return request.post('/integration/create', data);
   },
   update: (data: Param.integrationUpdateReq): Promise<any> => {
-    return request.post('/integration/update/' + data.isc_id, data);
+    const { isc_id, ...body } = data;
+    return request.post('/integration/update/' + isc_id, body);
   },
   delete: (data: string | number): Promise<any> => {
     return request.post('/integration/delete/' + data);
   },
   detail: (data: string | number): Promise<any> => {
     return request.post('/integration/detail/' + data);
+  },
+  test: (id: string | number, data: Param.integrationTestReq): Promise<any> => {
+    return request.post('/integration/test/' + id, data);
+  },
+  gitlabWebhook: (data: unknown): Promise<any> => {
+    return request.post('/integration/webhook/gitlab', data);
+  },
+  createContact: (data: Param.integrationContactEndpointReq): Promise<any> => {
+    return request.post('/integration/contacts/create', data);
+  },
+  getContacts: (data: Param.integrationContactListReq): Promise<any> => {
+    return request.post('/integration/contacts/list', data);
+  },
+  updateContact: (data: Param.integrationContactEndpointReq & { ce_id: string | number }): Promise<any> => {
+    const { ce_id, ...body } = data;
+    return request.post('/integration/contacts/update/' + ce_id, body);
+  },
+  deleteContact: (id: string | number): Promise<any> => {
+    return request.post('/integration/contacts/delete/' + id);
+  },
+  createResponsibility: (data: Param.integrationResponsibilityReq): Promise<any> => {
+    return request.post('/integration/responsibilities/create', data);
+  },
+  getResponsibilities: (data: Param.integrationResponsibilityListReq): Promise<any> => {
+    return request.post('/integration/responsibilities/list', data);
+  },
+  updateResponsibility: (data: Param.integrationResponsibilityReq & { rb_id: string | number }): Promise<any> => {
+    const { rb_id, ...body } = data;
+    return request.post('/integration/responsibilities/update/' + rb_id, body);
+  },
+  deleteResponsibility: (id: string | number): Promise<any> => {
+    return request.post('/integration/responsibilities/delete/' + id);
+  },
+  createPolicy: (data: Param.integrationPolicyReq): Promise<any> => {
+    return request.post('/integration/policies/create', data);
+  },
+  getPolicies: (data: Param.integrationPolicyListReq): Promise<any> => {
+    return request.post('/integration/policies/list', data);
+  },
+  updatePolicy: (data: Param.integrationPolicyReq & { np_id: string | number }): Promise<any> => {
+    const { np_id, ...body } = data;
+    return request.post('/integration/policies/update/' + np_id, body);
+  },
+  deletePolicy: (id: string | number): Promise<any> => {
+    return request.post('/integration/policies/delete/' + id);
+  },
+  testDispatch: (data: Param.integrationDispatchTestReq): Promise<any> => {
+    return request.post('/integration/dispatch/test', data);
   },
 };
 // 开机任务
@@ -1092,14 +1141,38 @@ export const k8s = {
   getNamespaces: (data: { cluster_id: string }): Promise<any> => {
     return request.get(`/kubernetes/namespaces/${data.cluster_id}`);
   },
-  getPods: (data: { cluster_id: string, namespace: string }): Promise<any> => {
-    return request.get(`/kubernetes/pods/${data.cluster_id}`,{params:{namespace:data.namespace}});
+  getPods: (data: { cluster_id: string; namespace: string }): Promise<any> => {
+    return request.get(`/kubernetes/pods/${data.cluster_id}`, { params: { namespace: data.namespace } });
   },
   getServices: (data: { cluster_id: string; namespace: string }): Promise<any> => {
     return request.get(`/kubernetes/services/${data.cluster_id}`, { params: { namespace: data.namespace } });
   },
   getDeployments: (data: { cluster_id: string; namespace: string }): Promise<any> => {
     return request.get(`/kubernetes/deployments/${data.cluster_id}`, { params: { namespace: data.namespace } });
+  },
+  scaleDeployment: (data: {
+    cluster_id: string;
+    namespace: string;
+    deployment_name: string;
+    replicas: number;
+  }): Promise<any> => {
+    const namespace = encodeURIComponent(data.namespace);
+    const deploymentName = encodeURIComponent(data.deployment_name);
+    return request.post(`/kubernetes/deployments/${data.cluster_id}/${namespace}/${deploymentName}/scale`, {
+      replicas: data.replicas,
+    });
+  },
+  restartDeployment: (data: {
+    cluster_id: string;
+    namespace: string;
+    deployment_name: string;
+    reason?: string;
+  }): Promise<any> => {
+    const namespace = encodeURIComponent(data.namespace);
+    const deploymentName = encodeURIComponent(data.deployment_name);
+    return request.post(`/kubernetes/deployments/${data.cluster_id}/${namespace}/${deploymentName}/restart`, {
+      reason: data.reason || '',
+    });
   },
   getIngresses: (data: { cluster_id: string; namespace: string }): Promise<any> => {
     return request.get(`/kubernetes/ingresses/${data.cluster_id}`, { params: { namespace: data.namespace } });
@@ -1114,10 +1187,12 @@ export const k8s = {
     return request.get(`/kubernetes/persistentvolumes/${data.cluster_id}`);
   },
   getPersistentVolumeClaims: (data: { cluster_id: string; namespace: string }): Promise<any> => {
-    return request.get(`/kubernetes/persistentvolumeclaims/${data.cluster_id}`, { params: { namespace: data.namespace } });
+    return request.get(`/kubernetes/persistentvolumeclaims/${data.cluster_id}`, {
+      params: { namespace: data.namespace },
+    });
   },
 
-  deleteCluster: ( cluster_id: string ): Promise<any> => {
+  deleteCluster: (cluster_id: string): Promise<any> => {
     return request.delete(`/kubernetes/cluster/${cluster_id}`);
   },
   addNodes: (data: Param.addNodesReq): Promise<any> => {
@@ -1129,38 +1204,34 @@ export const k8s = {
 };
 
 export const registry = {
-  catalog: (data?: { limit?: number; last?: string }): Promise<any> =>
-    request.post('/registry/catalog', data ?? {}),
+  catalog: (data?: { limit?: number; last?: string }): Promise<any> => request.post('/registry/catalog', data ?? {}),
   tags: (data: { repository: string; limit?: number; last?: string }): Promise<any> =>
     request.post('/registry/tags', data),
-  manifest: (data: { repository: string; reference: string }): Promise<any> =>
-    request.post('/registry/manifest', data),
+  manifest: (data: { repository: string; reference: string }): Promise<any> => request.post('/registry/manifest', data),
   deleteManifest: (data: { repository: string; reference: string }): Promise<any> =>
     request.delete('/registry/manifest', { data }),
-  deleteTag: (data: { repository: string; tag: string }): Promise<any> =>
-    request.delete('/registry/tag', { data }),
+  deleteTag: (data: { repository: string; tag: string }): Promise<any> => request.delete('/registry/tag', { data }),
 };
 
 // 云主机监控
 export const monitor = {
-  getMetrics: (instanceId: string): Promise<any> =>
-    request.get(`/monitor/metrics/${instanceId}`),
-  getRules: (data: { keyword?: string; instance_id?: string; enabled?: boolean; page?: number; pageSize?: number }): Promise<any> =>
-    request.post('/monitor/list', data),
-  createRule: (data: any): Promise<any> =>
-    request.post('/monitor', data),
-  getRule: (id: number): Promise<any> =>
-    request.get(`/monitor/${id}`),
-  updateRule: (id: number, data: any): Promise<any> =>
-    request.post(`/monitor/update/${id}`, data),
-  deleteRule: (id: number): Promise<any> =>
-    request.post(`/monitor/delete/${id}`),
+  getMetrics: (instanceId: string): Promise<any> => request.get(`/monitor/metrics/${instanceId}`),
+  getRules: (data: {
+    keyword?: string;
+    instance_id?: string;
+    enabled?: boolean;
+    page?: number;
+    pageSize?: number;
+  }): Promise<any> => request.post('/monitor/list', data),
+  createRule: (data: any): Promise<any> => request.post('/monitor', data),
+  getRule: (id: number): Promise<any> => request.get(`/monitor/${id}`),
+  updateRule: (id: number, data: any): Promise<any> => request.post(`/monitor/update/${id}`, data),
+  deleteRule: (id: number): Promise<any> => request.post(`/monitor/delete/${id}`),
 };
 
 // Cloudflare Workers
 export const cfWorker = {
-  list: (account_id: number): Promise<any> =>
-    request.post('/cloudflare/worker/list', { account_id }),
+  list: (account_id: number): Promise<any> => request.post('/cloudflare/worker/list', { account_id }),
   detail: (account_id: number, worker_id: string): Promise<any> =>
     request.post('/cloudflare/worker/detail', { account_id, worker_id }),
   deploy: (data: {
@@ -1176,8 +1247,7 @@ export const cfWorker = {
       html_handling?: string;
       not_found_handling?: string;
     };
-  }): Promise<any> =>
-    request.post('/cloudflare/worker/deploy', data),
+  }): Promise<any> => request.post('/cloudflare/worker/deploy', data),
   delete: (account_id: number, worker_id: string, force?: boolean): Promise<any> =>
     request.post('/cloudflare/worker/delete', { account_id, worker_id, force }),
 };
@@ -1188,32 +1258,26 @@ export const amplify = {
     request.post('/amplify/apps/list', data),
   appDetail: (data: { aws_account_id: number; region: string; appId: string }): Promise<any> =>
     request.post('/amplify/app/detail', data),
-  createApp: (data: any): Promise<any> =>
-    request.post('/amplify/app/create', data),
+  createApp: (data: any): Promise<any> => request.post('/amplify/app/create', data),
   createAppStream: (data: any, onMessage?: SseMessageHandler): Promise<any> =>
     postStream('/amplify/app/create', data, onMessage),
-  createDomain: (data: any): Promise<any> =>
-    request.post('/amplify/domain/create', data),
+  createDomain: (data: any): Promise<any> => request.post('/amplify/domain/create', data),
   createDomainStream: (data: any, onMessage?: SseMessageHandler): Promise<any> =>
-    postStream('/amplify/domain/create', {...data,stream: true}, onMessage),
+    postStream('/amplify/domain/create', { ...data, stream: true }, onMessage),
   listDomains: (data: { aws_account_id: number; region: string; appId: string }): Promise<any> =>
     request.post('/amplify/domains/list', data),
   domainDetail: (data: { aws_account_id: number; region: string; appId: string; domainName: string }): Promise<any> =>
     request.post('/amplify/domain/detail', data),
-  updateDomain: (data: any): Promise<any> =>
-    request.post('/amplify/domain/update', data),
-  deleteDomain: (data: any): Promise<any> =>
-    request.post('/amplify/domain/delete', data),
-  updateApp: (data: any): Promise<any> =>
-    request.post('/amplify/app/update', data),
+  updateDomain: (data: any): Promise<any> => request.post('/amplify/domain/update', data),
+  deleteDomain: (data: any): Promise<any> => request.post('/amplify/domain/delete', data),
+  updateApp: (data: any): Promise<any> => request.post('/amplify/app/update', data),
   updateAppStream: (data: any, onMessage?: SseMessageHandler): Promise<any> =>
-    postStream('/amplify/app/update', {...data,stream: true}, onMessage),
+    postStream('/amplify/app/update', { ...data, stream: true }, onMessage),
   deleteApp: (data: { aws_account_id: number; region: string; appId: string }): Promise<any> =>
     request.post('/amplify/app/delete', data),
   listBranches: (data: { aws_account_id: number; region: string; appId: string }): Promise<any> =>
     request.post('/amplify/branches/list', data),
-  createBranch: (data: any): Promise<any> =>
-    request.post('/amplify/branch/create', data),
+  createBranch: (data: any): Promise<any> => request.post('/amplify/branch/create', data),
   deleteBranch: (data: { aws_account_id: number; region: string; appId: string; branchName: string }): Promise<any> =>
     request.post('/amplify/branch/delete', data),
   listJobs: (data: { aws_account_id: number; region: string; appId: string; branchName: string }): Promise<any> =>
@@ -1232,13 +1296,11 @@ export const resourceSpaces = {
     password?: string;
     expiration?: number;
     burnOnRead?: boolean;
-  }): Promise<any> =>
-    request.post('/resource-spaces/distribute', data),
+  }): Promise<any> => request.post('/resource-spaces/distribute', data),
 };
 
 // ── 一键发布平台（release module） ────────────────────────────────────────────
 export const releaseApi = {
-
   // ── 项目 CRUD ──────────────────────────────────────────────────────────────
 
   /** POST /release/projects — 创建项目，同时支持 GitLab 仓库和资源路径 */
@@ -1262,34 +1324,43 @@ export const releaseApi = {
   getProject: (id: number): Promise<any> => request.get(`/release/projects/${id}`),
 
   /** PATCH /release/projects/:id — 更新项目基本信息 */
-  updateProject: (id: number, data: {
-    name?: string;
-    status?: string;
-    aws_account_id?: number;
-    region?: string;
-    cloudflare_account_id?: number;
-  }): Promise<any> => request.patch(`/release/projects/${id}`, data),
+  updateProject: (
+    id: number,
+    data: {
+      name?: string;
+      status?: string;
+      aws_account_id?: number;
+      region?: string;
+      cloudflare_account_id?: number;
+    }
+  ): Promise<any> => request.patch(`/release/projects/${id}`, data),
 
   /** DELETE /release/projects — 批量删除项目（单个时传单元素数组） */
-  deleteProjects: (ids: number[]): Promise<any> =>
-    request.delete('/release/projects', { data: { ids } }),
+  deleteProjects: (ids: number[]): Promise<any> => request.delete('/release/projects', { data: { ids } }),
 
   // ── 服务管理 ───────────────────────────────────────────────────────────────
 
   /** POST /release/projects/:id/services — 新增服务 */
-  createService: (id: number, data: {
-    service_name: string;
-    gitlab?: {
-      gitlab_token?: string;
-      gitlab_repos?: Array<{ repo_url: string; default_branch?: string }>;
-    };
-    resource_url?: string;
-  }): Promise<any> => request.post(`/release/projects/${id}/services`, data),
+  createService: (
+    id: number,
+    data: {
+      service_name: string;
+      gitlab?: {
+        gitlab_token?: string;
+        gitlab_repos?: Array<{ repo_url: string; default_branch?: string }>;
+      };
+      resource_url?: string;
+    }
+  ): Promise<any> => request.post(`/release/projects/${id}/services`, data),
 
   /** PATCH /release/projects/:id/services/:serviceId — 更新服务资源路径 */
-  updateService: (id: number, serviceId: string, data: {
-    resource_url: string;
-  }): Promise<any> => request.patch(`/release/projects/${id}/services/${serviceId}`, data),
+  updateService: (
+    id: number,
+    serviceId: string,
+    data: {
+      resource_url: string;
+    }
+  ): Promise<any> => request.patch(`/release/projects/${id}/services/${serviceId}`, data),
 
   /** DELETE /release/projects/:id/services — 批量删除服务 */
   deleteServices: (id: number, serviceIds: string[]): Promise<any> =>
@@ -1302,20 +1373,29 @@ export const releaseApi = {
   // ── 服务资源 ───────────────────────────────────────────────────────────────
 
   /** POST /release/projects/:id/services/:serviceId/resources — 为服务添加资源（amplify/cloudflare_worker 由发布流程生成，不可手动添加） */
-  addResource: (id: number, serviceId: string, data: {
-    resource_type: string;
-    config_json?: Record<string, any>;
-  }): Promise<any> => request.post(`/release/projects/${id}/services/${serviceId}/resources`, data),
+  addResource: (
+    id: number,
+    serviceId: string,
+    data: {
+      resource_type: string;
+      config_json?: Record<string, any>;
+    }
+  ): Promise<any> => request.post(`/release/projects/${id}/services/${serviceId}/resources`, data),
 
   /** DELETE /release/projects/:id/services/:serviceId/resources — 批量删除服务资源 */
   deleteResources: (id: number, serviceId: string, ids: string[]): Promise<any> =>
     request.delete(`/release/projects/${id}/services/${serviceId}/resources`, { data: { ids } }),
 
   /** PATCH /release/projects/:id/services/:serviceId/resources/:resourceId — 修改服务资源 */
-  updateResource: (id: number, serviceId: string, resourceId: string, data: {
-    resource_type?: string;
-    config_json?: Record<string, any>;
-  }): Promise<any> => request.patch(`/release/projects/${id}/services/${serviceId}/resources/${resourceId}`, data),
+  updateResource: (
+    id: number,
+    serviceId: string,
+    resourceId: string,
+    data: {
+      resource_type?: string;
+      config_json?: Record<string, any>;
+    }
+  ): Promise<any> => request.patch(`/release/projects/${id}/services/${serviceId}/resources/${resourceId}`, data),
 
   // ── 发布 ───────────────────────────────────────────────────────────────────
 
@@ -1356,18 +1436,20 @@ export const cloudflareAmplifyProjects = {
   detail: (id: number): Promise<unknown> => request.get(`/cloudflare-amplify-projects/${id}`),
 
   /** PATCH /cloudflare-amplify-projects/:id — 更新 */
-  update: (id: number, data: {
-    name?: string;
-    description?: string;
-    cloudflare_account_ids?: number[];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    amplify_apps?: Record<string, any>[];
-    remark?: string;
-  }): Promise<unknown> => request.patch(`/cloudflare-amplify-projects/${id}`, data),
+  update: (
+    id: number,
+    data: {
+      name?: string;
+      description?: string;
+      cloudflare_account_ids?: number[];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      amplify_apps?: Record<string, any>[];
+      remark?: string;
+    }
+  ): Promise<unknown> => request.patch(`/cloudflare-amplify-projects/${id}`, data),
 
   /** DELETE /cloudflare-amplify-projects — 批量删除 */
-  delete: (ids: number[]): Promise<unknown> =>
-    request.delete('/cloudflare-amplify-projects', { data: { ids } }),
+  delete: (ids: number[]): Promise<unknown> => request.delete('/cloudflare-amplify-projects', { data: { ids } }),
 };
 
 export type ForwardProxyStatus = {
@@ -1385,8 +1467,7 @@ export const forwardProxy = {
 // S3 云存储接口（需要先配置 aws_s3 类型账号）
 export const s3Storage = {
   // 列出对象，prefix 为目录前缀（以 / 结尾表示目录），返回 { key, type, size?, lastModified? }[]
-  list: (params: { prefix?: string; limit?: number }): Promise<any> =>
-    request.get('/s3-storate/list', { params }),
+  list: (params: { prefix?: string; limit?: number }): Promise<any> => request.get('/s3-storate/list', { params }),
   // 获取上传预签名 URL，前端直接 PUT 文件到此 URL
   presignUpload: (data: { key: string; contentType?: string; expires?: number }): Promise<string> =>
     request.post('/s3-storate/presign/upload', data),
@@ -1394,6 +1475,5 @@ export const s3Storage = {
   presignDownload: (params: { key: string; expires?: number }): Promise<string> =>
     request.get('/s3-storate/presign/download', { params }),
   // 删除对象
-  deleteObject: (data: { key: string }): Promise<any> =>
-    request.delete('/s3-storate/object', { data }),
+  deleteObject: (data: { key: string }): Promise<any> => request.delete('/s3-storate/object', { data }),
 };

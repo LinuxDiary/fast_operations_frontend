@@ -571,18 +571,65 @@ export namespace Param {
     page?: number;
     pageSize?: number;
     keyword?: string;
+    enabled?: boolean;
   }
+  type integrationType = 'email' | 'sms' | 'feishu_webhook' | 'telegram';
+  type notificationChannelType = 'email' | 'sms' | 'feishu_webhook' | 'telegram';
+  type notificationEndpointOwnerType = 'user' | 'admin';
+  type notificationPrincipalType = 'user' | 'admin';
+  type notificationScopeType = 'project' | 'kubernetes_cluster' | 'cloud_instance' | 'host' | 'server';
+  type notificationRoleKey = 'server' | 'k8s' | 'release' | 'alarm';
   interface integrationCreateReq {
     isc_id?: string;
     isc_name?: string;
-    isc_type?: string;
+    isc_type?: integrationType;
     isc_config?: Record<string, unknown>;
     isc_enabled?: boolean;
     isc_description?: string;
     isc_config_form?: string;
   }
   interface integrationUpdateReq extends integrationCreateReq {
-    id: string | number;
+    isc_id?: string | number;
+  }
+  interface integrationTestReq {
+    message?: string;
+  }
+  interface integrationContactListReq {
+    ownerType: notificationEndpointOwnerType;
+    ownerId: number;
+  }
+  interface integrationContactEndpointReq extends Partial<integrationContactListReq> {
+    channelType?: notificationChannelType;
+    address?: string;
+    isVerified?: boolean;
+    isEnabled?: boolean;
+    isPrimary?: boolean;
+    remark?: string;
+  }
+  interface integrationResponsibilityListReq {
+    scopeType?: notificationScopeType;
+    scopeId?: string;
+    roleKey?: notificationRoleKey;
+    principalType?: notificationPrincipalType;
+    principalId?: number;
+  }
+  interface integrationResponsibilityReq extends integrationResponsibilityListReq {}
+  interface integrationPolicyListReq {
+    eventKey?: string;
+    roleKey?: notificationRoleKey;
+    isEnabled?: boolean;
+  }
+  interface integrationPolicyReq extends integrationPolicyListReq {
+    channelTypes?: notificationChannelType[];
+    description?: string;
+  }
+  interface integrationDispatchTestReq {
+    eventKey: string;
+    roleKey?: notificationRoleKey;
+    scopeType?: notificationScopeType;
+    scopeId?: string;
+    projectId: number;
+    payload?: Record<string, unknown>;
   }
 
   interface startUpGetListReq {
@@ -818,7 +865,7 @@ export namespace Param {
     ruleId?: string;
     rulesetId?: string;
   }
-  type cfRulesSetRuleSetsReq =Omit<cfRulesSetRuleSetReq, 'rule'> & {
+  type cfRulesSetRuleSetsReq = Omit<cfRulesSetRuleSetReq, 'rule'> & {
     rules: Ruleset[];
   };
   // 获取规则集列表

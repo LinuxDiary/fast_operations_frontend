@@ -17,6 +17,10 @@
           </template>
         </div>
         <div class="card-actions">
+          <template v-if="nsTab === 'deployments'">
+            <el-button size="small" type="primary" link :loading="deploymentActionLoadingKey === deploymentKey('scale')" @click="$emit('scaleDeployment', item)">伸缩</el-button>
+            <el-button size="small" type="warning" link :loading="deploymentActionLoadingKey === deploymentKey('restart')" @click="$emit('restartDeployment', item)">重启</el-button>
+          </template>
           <el-button size="small" @click="$emit('openRaw', kindLabelNs(nsTab), item)">原始数据</el-button>
         </div>
       </div>
@@ -88,11 +92,20 @@ const props = defineProps<{
   nsTab: NsCardTab;
   item: any;
   showNamespaceTag?: boolean;
+  deploymentActionLoadingKey?: string;
 }>();
 
 defineEmits<{
   openRaw: [kind: string, obj: any];
+  scaleDeployment: [deployment: any];
+  restartDeployment: [deployment: any];
 }>();
+
+const deploymentKey = (action: 'scale' | 'restart') => {
+  const namespace = String(props.item?.metadata?.namespace || '');
+  const name = String(props.item?.metadata?.name || '');
+  return `${action}:${namespace}:${name}`;
+};
 
 const kindLabelNs = (tab: NsCardTab): string => {
   const map: Record<NsCardTab, string> = {
@@ -155,6 +168,14 @@ const dataKeysCount = (item: any): number => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .kv {

@@ -65,6 +65,7 @@
           :loading-namespaces="loadingNamespaces"
           :loading-overview="loadingOverview"
           :loading-workloads="loadingWorkloads"
+          :deployment-action-loading-key="deploymentActionLoadingKey"
           :selected-namespace="selectedNamespace"
           :selected-namespace-label="selectedNamespaceLabel"
           :all-namespace-count="allNamespaceCount"
@@ -83,6 +84,8 @@
           @select-namespace="selectNamespace"
           @open-raw="openRaw"
           @shell="openPodShell"
+          @scale-deployment="handleScaleDeployment"
+          @restart-deployment="handleRestartDeployment"
         />
       </div>
 
@@ -256,6 +259,113 @@ const deleteNode = (n: K8sNodeLike) => {
     }
   });
 };
+
+type K8sDeploymentLike = {
+  metadata?: { name?: string; namespace?: string };
+  spec?: { replicas?: number };
+};
+
+const deploymentActionLoadingKey = ref('');
+
+const deploymentActionKey = (deployment: K8sDeploymentLike, action: 'scale' | 'restart') => {
+  const namespace = String(deployment.metadata?.namespace || '');
+  const name = String(deployment.metadata?.name || '');
+  return `${action}:${namespace}:${name}`;
+};
+
+const getDeploymentTarget = (deployment: K8sDeploymentLike) => {
+  const cluster = String(clusterId.value || '').trim();
+  const namespace = String(deployment.metadata?.namespace || '').trim();
+  const name = String(deployment.metadata?.name || '').trim();
+  if (!cluster) {
+    ElMessage.warning('请先选择集群');
+    return null;
+  }
+  if (!namespace || !name) {
+    ElMessage.warning('Deployment 信息不完整');
+    return null;
+  }
+  return { cluster, namespace, name };
+};
+
+const assertK8sSuccess = (res: any) => {
+  if (res && typeof res === 'object' && res.success === false) {
+    throw new Error(String(res.message || '操作失败'));
+  }
+};
+
+const refreshAfterDeploymentAction = async () => {
+  if (activeTab.value !== 'namespaces') {
+    await refreshCurrent();
+    return;
+  }
+  if (nsTab.value === 'overview') await refreshOverview();
+  else if (nsTab.value === 'workloads') await refreshWorkloads();
+  else await refreshCurrent();
+};
+
+const handleScaleDeployment = async (deployment: K8sDeploymentLike) => {
+  const target = getDeploymentTarget(deployment);
+  if (!target) return;
+  const currentReplicas = Number(deployment.spec?.replicas ?? 1);
+  const { value } = await ElMessageBox.prompt(`Deployment：${target.name}`, '伸缩 Deployment', {
+    inputValue: String(Number.isFinite(currentReplicas) ? currentReplicas : 1),
+    inputPattern: /^\d+$/,
+    inputErrorMessage: '副本数必须是非负整数',
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+  }).catch(() => ({ value: '' }));
+  if (value === '') return;
+  const replicas = Number(value);
+  if (!Number.isInteger(replicas) || replicas < 0) {
+    ElMessage.warning('副本数必须是非负整数');
+    return;
+  }
+  deploymentActionLoadingKey.value = deploymentActionKey(deployment, 'scale');
+  try {
+    const res = await k8s.scaleDeployment({
+      cluster_id: target.cluster,
+      namespace: target.namespace,
+      deployment_name: target.name,
+      replicas,
+    });
+    assertK8sSuccess(res);
+    ElMessage.success('伸缩操作已提交');
+    await refreshAfterDeploymentAction();
+  } catch (error: any) {
+    ElMessage.error(error?.message || '伸缩操作失败');
+  } finally {
+    deploymentActionLoadingKey.value = '';
+  }
+};
+
+const handleRestartDeployment = async (deployment: K8sDeploymentLike) => {
+  const target = getDeploymentTarget(deployment);
+  if (!target) return;
+  const confirmed = await ElMessageBox.confirm(`确定要重启 Deployment「${target.name}」吗？`, '重启 Deployment', {
+    type: 'warning',
+    confirmButtonText: '重启',
+    cancelButtonText: '取消',
+  }).then(() => true).catch(() => false);
+  if (!confirmed) return;
+  deploymentActionLoadingKey.value = deploymentActionKey(deployment, 'restart');
+  try {
+    const res = await k8s.restartDeployment({
+      cluster_id: target.cluster,
+      namespace: target.namespace,
+      deployment_name: target.name,
+      reason: '',
+    });
+    assertK8sSuccess(res);
+    ElMessage.success('重启操作已提交');
+    await refreshAfterDeploymentAction();
+  } catch (error: any) {
+    ElMessage.error(error?.message || '重启操作失败');
+  } finally {
+    deploymentActionLoadingKey.value = '';
+  }
+};
+
 const {
   clusterId,
   recentClusterIds,

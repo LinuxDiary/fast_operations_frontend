@@ -66,11 +66,14 @@
       <WorkloadsPanel
         v-else-if="nsTab === 'workloads'"
         :loading-workloads="loadingWorkloads"
+        :deployment-action-loading-key="deploymentActionLoadingKey"
         :deployments="deploymentsInSelectedNamespace"
         :pods="podsInSelectedNamespace"
         :overview-stats="overviewStats"
         @refresh-workloads="$emit('refreshWorkloads')"
         @open-raw="$emit('openRaw', $event[0], $event[1])"
+        @scale-deployment="$emit('scaleDeployment', $event)"
+        @restart-deployment="$emit('restartDeployment', $event)"
       />
 
       <!-- Pods：无论是否“全部命名空间”，都使用同一套表格展示 -->
@@ -100,8 +103,11 @@
                 :key="item?.metadata?.uid || item?.metadata?.name"
                 :ns-tab="nsTab as Exclude<NsResourceTab, 'overview' | 'workloads'>"
                 :item="item"
+                :deployment-action-loading-key="deploymentActionLoadingKey"
                 show-namespace-tag
                 @open-raw="$emit('openRaw', $event[0], $event[1])"
+                @scale-deployment="$emit('scaleDeployment', $event)"
+                @restart-deployment="$emit('restartDeployment', $event)"
               />
             </div>
           </el-collapse-item>
@@ -115,7 +121,10 @@
           :key="item?.metadata?.uid || item?.metadata?.name"
           :ns-tab="nsTab as Exclude<NsResourceTab, 'overview' | 'workloads' | 'pods'>"
           :item="item"
+          :deployment-action-loading-key="deploymentActionLoadingKey"
           @open-raw="$emit('openRaw', $event[0], $event[1])"
+          @scale-deployment="$emit('scaleDeployment', $event)"
+          @restart-deployment="$emit('restartDeployment', $event)"
         />
       </div>
     </div>
@@ -138,6 +147,7 @@ defineProps<{
   loadingNamespaces: boolean;
   loadingOverview: boolean;
   loadingWorkloads: boolean;
+  deploymentActionLoadingKey?: string;
   selectedNamespace: string;
   selectedNamespaceLabel: string;
   allNamespaceCount: number;
@@ -163,6 +173,8 @@ const emit = defineEmits<{
   selectNamespace: [ns: string];
   openRaw: [kind: string, obj: any];
   shell: [pod: any];
+  scaleDeployment: [deployment: any];
+  restartDeployment: [deployment: any];
 }>();
 
 const handleTabChange = () => {
