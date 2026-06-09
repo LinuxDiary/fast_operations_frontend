@@ -1,6 +1,12 @@
 export namespace AiAgent {
   export type RiskLevel = 'low' | 'medium' | 'high';
-  export type Provider = 'deepseek-anthropic' | 'openai-compatible' | 'anthropic-compatible' | 'gemini-compatible' | 'qwen-compatible' | 'gemma-compatible';
+  export type Provider =
+    | 'deepseek-anthropic'
+    | 'openai-compatible'
+    | 'anthropic-compatible'
+    | 'gemini-compatible'
+    | 'qwen-compatible'
+    | 'gemma-compatible';
   export type MessageRole = 'user' | 'assistant' | 'tool' | 'system';
   export type MessageStatus = 'thinking' | 'streaming' | 'done' | 'error';
   export type InteractionType = 'confirm' | 'choice' | 'input' | 'form' | 'tool_result';
@@ -64,7 +70,16 @@ export namespace AiAgent {
     id: string;
     type: 'deploy';
     goal: string;
-    state: 'planning' | 'collecting' | 'validating' | 'waiting_confirm' | 'executing' | 'observing' | 'completed' | 'failed' | 'diagnosing';
+    state:
+      | 'planning'
+      | 'collecting'
+      | 'validating'
+      | 'waiting_confirm'
+      | 'executing'
+      | 'observing'
+      | 'completed'
+      | 'failed'
+      | 'diagnosing';
     context: Record<string, any>;
     steps: TaskStep[];
     max_retry: number;
@@ -132,11 +147,29 @@ export namespace AiAgent {
     blocks?: InteractionBlock[];
     tools: ToolDefinition[];
     frontend_tools?: FrontendToolDefinition[];
+    rendered_messages?: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
   }
 
   export interface ModelOption {
     provider: Provider;
     model: string;
     label: string;
+  }
+
+  export type PromptSource = 'code' | 'generated' | 'runtime';
+  export type PromptLanguage = 'markdown' | 'json' | 'text';
+
+  export interface PromptItem {
+    key: string;
+    title: string;
+    description: string;
+    category: string;
+    source: PromptSource;
+    language: PromptLanguage;
+    content: string;
+    defaultContent: string;
+    overridden: boolean;
+    updatedAt?: string;
+    variables?: string[];
   }
 }

@@ -20,7 +20,12 @@
             <div class="app-card-title" :class="{ 'is-empty': !slot.app }">{{ slot.app?.name || '未选择应用' }}</div>
           </div>
           <div class="app-card-actions">
-            <el-button size="small" :disabled="!ctx.aws_account_id || !ctx.region" @click="emit('open-picker', slot.key)">选择应用</el-button>
+            <el-button
+              size="small"
+              :disabled="!ctx.aws_account_id || !ctx.region"
+              @click="emit('open-picker', slot.key)"
+              >选择应用</el-button
+            >
             <el-button
               size="small"
               type="primary"
@@ -31,7 +36,9 @@
               {{ slot.creating ? '创建中' : '新建' }}
             </el-button>
             <el-button v-if="slot.app" size="small" @click="emit('open-update', slot.key, slot.app)">更新</el-button>
-            <el-button v-if="slot.app" size="small" type="danger" text @click="emit('clear-slot', slot.key)">删除</el-button>
+            <el-button v-if="slot.app" size="small" type="danger" text @click="emit('clear-slot', slot.key)"
+              >删除</el-button
+            >
           </div>
         </div>
 
@@ -52,17 +59,41 @@
               <div class="slot-operation-title">{{ slot.operation.title }}</div>
               <div class="slot-operation-stage">{{ slot.operation.stage }}</div>
             </div>
-            <el-tag size="small" :type="slotOperationTagType(slot.operation.status)">{{ slotOperationTagText(slot.operation.status) }}</el-tag>
+            <el-tag size="small" :type="slotOperationTagType(slot.operation.status)">{{
+              slotOperationTagText(slot.operation.status)
+            }}</el-tag>
           </div>
-          <el-progress :percentage="slot.operation.progress" :status="slotOperationProgressStatus(slot.operation.status)" :stroke-width="6" />
+          <el-progress
+            :percentage="slot.operation.progress"
+            :status="slotOperationProgressStatus(slot.operation.status)"
+            :stroke-width="6"
+          />
           <div class="slot-operation-detail">{{ slot.operation.detail }}</div>
-          <div v-if="slot.operation.messages.length > 1" class="slot-operation-events">
-            <span v-for="message in slot.operation.messages.slice(-3)" :key="message">{{ message }}</span>
+          <div
+            v-if="slot.operation.messages.length > 1"
+            class="slot-operation-events"
+            :class="{ 'is-expanded': isOperationLogExpanded(slot.key) }"
+          >
+            <div class="slot-operation-events-head">
+              <span>运行日志（{{ slot.operation.messages.length }}）</span>
+              <el-button size="small" type="primary" link @click="toggleOperationLog(slot.key)">
+                {{ isOperationLogExpanded(slot.key) ? '收起' : '展开' }}
+              </el-button>
+            </div>
+            <div class="slot-operation-events-list">
+              <span
+                v-for="(message, index) in displayedOperationMessages(slot)"
+                :key="`${slot.key}-${index}-${message}`"
+                >{{ message }}</span
+              >
+            </div>
           </div>
         </div>
 
         <div v-if="slot.app" class="slot-footer">
-          <el-button size="small" type="primary" plain @click="emit('create-custom-domain', slot.key, slot.app)">添加自定义域</el-button>
+          <el-button size="small" type="primary" plain @click="emit('create-custom-domain', slot.key, slot.app)"
+            >添加自定义域</el-button
+          >
         </div>
         <div v-else class="app-empty-hint">选择已有应用，或新建一个 Amplify 应用</div>
       </div>
@@ -71,6 +102,7 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue';
 import type { AmplifyAppSnapshot } from '@/types/market-publish';
 import type { AppSlotKey, AppSlotView, SlotOperationStatus } from '../types';
 import AwsRegionTemplateSelector from './AwsRegionTemplateSelector.vue';
@@ -111,6 +143,22 @@ const slotOperationProgressStatus = (status: SlotOperationStatus): '' | 'success
   if (status === 'warning') return 'warning';
   if (status === 'error') return 'exception';
   return '';
+};
+
+const expandedOperationLogs = ref<Record<AppSlotKey, boolean>>({
+  frontend_app: false,
+  backend_app: false,
+});
+
+const isOperationLogExpanded = (slot: AppSlotKey) => expandedOperationLogs.value[slot];
+
+const toggleOperationLog = (slot: AppSlotKey) => {
+  expandedOperationLogs.value[slot] = !expandedOperationLogs.value[slot];
+};
+
+const displayedOperationMessages = (slot: AppSlotView) => {
+  if (isOperationLogExpanded(slot.key)) return slot.operation.messages;
+  return slot.operation.messages.slice(-3);
 };
 </script>
 
@@ -197,7 +245,7 @@ const slotOperationProgressStatus = (status: SlotOperationStatus): '' | 'success
 
     .app-card-meta {
       display: grid;
-      grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
       gap: 8px;
       margin-top: 10px;
       padding-top: 8px;
@@ -288,6 +336,8 @@ const slotOperationProgressStatus = (status: SlotOperationStatus): '' | 'success
 
     .slot-operation-detail {
       margin-top: 6px;
+      max-height: 72px;
+      overflow: auto;
       overflow-wrap: anywhere;
       word-break: break-word;
     }
@@ -295,9 +345,32 @@ const slotOperationProgressStatus = (status: SlotOperationStatus): '' | 'success
     .slot-operation-events {
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      margin-top: 4px;
+      gap: 6px;
+      margin-top: 6px;
       color: #909399;
+
+      &.is-expanded {
+        .slot-operation-events-list {
+          max-height: 180px;
+        }
+      }
+
+      .slot-operation-events-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        color: #606266;
+      }
+
+      .slot-operation-events-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        max-height: 58px;
+        overflow: auto;
+        padding-right: 4px;
+      }
 
       span {
         max-width: 100%;

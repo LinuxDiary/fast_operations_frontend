@@ -21,6 +21,7 @@ interface AiConversationState {
 }
 
 const STORAGE_KEY = 'fastops.aiAssistant';
+const CONTEXT_STORAGE_KEY = 'fastops.aiAssistant.context';
 const DEFAULT_MODEL: AiAgent.ModelOption = {
   provider: 'gemma-compatible',
   model: 'gemma-4-31b',
@@ -44,39 +45,17 @@ const TOOL_REFRESH_MAP: Record<string, Array<{ operation: string; components: st
     { operation: 'project-save', components: ['project-manage', 'project-create'] },
     { operation: 'project-v2-save', components: ['project-v2-manage'] },
   ],
-  create_script: [
-    { operation: 'script-save', components: ['script-manage', 'project-create'] },
-  ],
-  update_script_basic_info: [
-    { operation: 'script-save', components: ['script-manage', 'project-create'] },
-  ],
-  delete_script: [
-    { operation: 'script-save', components: ['script-manage', 'project-create'] },
-  ],
-  delete_scripts: [
-    { operation: 'script-save', components: ['script-manage', 'project-create'] },
-  ],
-  update_template_basic_info: [
-    { operation: 'template-save', components: ['template-manage'] },
-  ],
-  delete_template: [
-    { operation: 'template-save', components: ['template-manage'] },
-  ],
-  delete_templates: [
-    { operation: 'template-save', components: ['template-manage'] },
-  ],
-  create_host: [
-    { operation: 'host-save', components: ['server-manage'] },
-  ],
-  update_host_basic_info: [
-    { operation: 'host-save', components: ['server-manage'] },
-  ],
-  delete_host: [
-    { operation: 'host-save', components: ['server-manage'] },
-  ],
-  delete_hosts: [
-    { operation: 'host-save', components: ['server-manage'] },
-  ],
+  create_script: [{ operation: 'script-save', components: ['script-manage', 'project-create'] }],
+  update_script_basic_info: [{ operation: 'script-save', components: ['script-manage', 'project-create'] }],
+  delete_script: [{ operation: 'script-save', components: ['script-manage', 'project-create'] }],
+  delete_scripts: [{ operation: 'script-save', components: ['script-manage', 'project-create'] }],
+  update_template_basic_info: [{ operation: 'template-save', components: ['template-manage'] }],
+  delete_template: [{ operation: 'template-save', components: ['template-manage'] }],
+  delete_templates: [{ operation: 'template-save', components: ['template-manage'] }],
+  create_host: [{ operation: 'host-save', components: ['server-manage'] }],
+  update_host_basic_info: [{ operation: 'host-save', components: ['server-manage'] }],
+  delete_host: [{ operation: 'host-save', components: ['server-manage'] }],
+  delete_hosts: [{ operation: 'host-save', components: ['server-manage'] }],
   create_release_service: [
     { operation: 'project-save', components: ['project-manage', 'project-create'] },
     { operation: 'project-v2-save', components: ['project-v2-manage'] },
@@ -89,12 +68,8 @@ const TOOL_REFRESH_MAP: Record<string, Array<{ operation: string; components: st
     { operation: 'project-save', components: ['project-manage', 'project-create'] },
     { operation: 'project-v2-save', components: ['project-v2-manage'] },
   ],
-  delete_registry_tag: [
-    { operation: 'registry-refresh', components: ['registry-management'] },
-  ],
-  push_registry_image: [
-    { operation: 'registry-refresh', components: ['registry-management'] },
-  ],
+  delete_registry_tag: [{ operation: 'registry-refresh', components: ['registry-management'] }],
+  push_registry_image: [{ operation: 'registry-refresh', components: ['registry-management'] }],
 };
 
 const guideMessage = (): AiAgent.Message => ({
@@ -132,9 +107,33 @@ const loadState = () => {
   }
 };
 
+const loadContext = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CONTEXT_STORAGE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+};
+
+const saveContext = (context: AiAgent.PageContext) => {
+  localStorage.setItem(CONTEXT_STORAGE_KEY, JSON.stringify(context || {}));
+};
+
+const isAiAssistantWindow = () => router.currentRoute.value.path === '/ai-assistant-window';
+
+const friendlyNetworkError = (error: any, baseUrl: string) => {
+  const message = error?.message || String(error);
+  if (/fetch failed|failed to fetch|networkerror|load failed/i.test(message)) {
+    return `请求失败：无法连接后端 ${baseUrl}，请检查当前线路、后端服务和 /api/ai/chat-stream 是否可访问。`;
+  }
+  return message ? `请求失败：${message}` : '请求失败';
+};
+
 const savedState = loadState();
 const initialConversation = createConversation();
-const frontendToolDefinitions = FRONTEND_AI_TOOLS.map(({ execute: _execute, ...tool }) => tool) as AiAgent.FrontendToolDefinition[];
+const frontendToolDefinitions = FRONTEND_AI_TOOLS.map(
+  ({ execute: _execute, ...tool }) => tool
+) as AiAgent.FrontendToolDefinition[];
 
 export const useAiAssistantStore = defineStore('aiAssistant', {
   state: () => ({
@@ -145,9 +144,11 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
     fabPosition: savedState.fabPosition || { x: 24, y: 24 },
     debugMode: savedState.debugMode || false,
     activeConversationId: savedState.activeConversationId || initialConversation.id,
-    conversations: (savedState.conversations?.length ? savedState.conversations : [initialConversation]) as AiConversationState[],
+    conversations: (savedState.conversations?.length
+      ? savedState.conversations
+      : [initialConversation]) as AiConversationState[],
     input: '',
-    context: {} as AiAgent.PageContext,
+    context: loadContext() as AiAgent.PageContext,
     tools: [] as AiAgent.ToolDefinition[],
     frontendTools: frontendToolDefinitions,
   }),
@@ -160,18 +161,35 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
     currentMessages(): AiAgent.Message[] {
       return this.activeConversation?.messages || [];
     },
-
   },
 
   actions: {
-    open(context?: AiAgent.PageContext) {
+    async open(context?: AiAgent.PageContext) {
+      if (context) {
+        this.context = context;
+        saveContext(context);
+      }
+      if (!isAiAssistantWindow() && window.electronAPI?.openAiAssistantWindow) {
+        const result = await window.electronAPI.openAiAssistantWindow();
+        if (result?.success) return;
+      }
       this.visible = true;
-      if (context) this.context = context;
       if (!this.conversations.length) this.newConversation();
       this.persist();
     },
 
-    close() {
+    showInCurrentWindow(context?: AiAgent.PageContext) {
+      this.visible = true;
+      this.context = context || loadContext();
+      if (!this.conversations.length) this.newConversation();
+      this.persist();
+    },
+
+    async close() {
+      if (isAiAssistantWindow() && window.electronAPI?.closeAiAssistantWindow) {
+        await window.electronAPI.closeAiAssistantWindow();
+        return;
+      }
       this.visible = false;
       this.persist();
     },
@@ -244,9 +262,10 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
       };
       this.input = '';
       this.loading = true;
+      const baseUrl = routeInterceptor.getBaseURL();
       try {
         const store = useUserStore();
-        const response = await fetch(`${routeInterceptor.getBaseURL()}/ai/chat-stream`, {
+        const response = await fetch(`${baseUrl}/ai/chat-stream`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -309,17 +328,19 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
                   id: `msg-${Date.now()}-tool-result`,
                   role: 'tool',
                   content: `系统工具已返回：${data.tool_call?.name || '未知工具'}`,
-                  blocks: [{
-                    id: `tool-result-${Date.now()}`,
-                    type: 'tool_result',
-                    title: '工具结果',
-                    tool_name: data.tool_call?.name,
-                    input: data.tool_call?.input,
-                    payload: {
-                      mode: 'result',
-                      result: data.result,
+                  blocks: [
+                    {
+                      id: `tool-result-${Date.now()}`,
+                      type: 'tool_result',
+                      title: '工具结果',
+                      tool_name: data.tool_call?.name,
+                      input: data.tool_call?.input,
+                      payload: {
+                        mode: 'result',
+                        result: data.result,
+                      },
                     },
-                  }],
+                  ],
                 });
                 continue;
               }
@@ -339,7 +360,11 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
                   plan: data.plan,
                   blocks: data.blocks,
                 });
-                this.notifyToolMutation(data.plan?.tool_name, data.blocks?.find((block: AiAgent.InteractionBlock) => block.type === 'tool_result')?.payload?.result, data.plan?.input);
+                this.notifyToolMutation(
+                  data.plan?.tool_name,
+                  data.blocks?.find((block: AiAgent.InteractionBlock) => block.type === 'tool_result')?.payload?.result,
+                  data.plan?.input
+                );
                 this.tools = data.tools || [];
                 continue;
               }
@@ -351,15 +376,15 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
         }
 
         if (conversation.messages[assistantIndex].status !== 'done') updateAssistantMessage({ status: 'done' });
-        conversation.title = conversation.title === '新的会话' ? content.slice(0, 18) || conversation.title : conversation.title;
+        conversation.title =
+          conversation.title === '新的会话' ? content.slice(0, 18) || conversation.title : conversation.title;
         conversation.updatedAt = Date.now();
         this.persist();
       } catch (error: any) {
-        const message = error?.message || String(error);
         updateAssistantMessage({
           status: 'error',
-          error: message,
-          content: message ? `请求失败：${message}` : '请求失败',
+          error: error?.message || String(error),
+          content: friendlyNetworkError(error, baseUrl),
         });
         conversation.updatedAt = Date.now();
         this.persist();
@@ -393,7 +418,11 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
       if (!conversation) return false;
       this.executing = true;
       executeAbortController = new AbortController();
-      conversation.messages.push({ id: `msg-${Date.now()}-tool-start`, role: 'tool', content: `开始执行：${plan.title}` });
+      conversation.messages.push({
+        id: `msg-${Date.now()}-tool-start`,
+        role: 'tool',
+        content: `开始执行：${plan.title}`,
+      });
       try {
         const store = useUserStore();
         const response = await fetch(`${routeInterceptor.getBaseURL()}/ai/confirm-stream`, {
@@ -520,7 +549,11 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
 
     async readExecutionStream(response: Response) {
       if (!response.ok) {
-        this.activeConversation?.messages.push({ id: `msg-${Date.now()}-http-error`, role: 'assistant', content: `HTTP 错误：${response.status} ${response.statusText}` });
+        this.activeConversation?.messages.push({
+          id: `msg-${Date.now()}-http-error`,
+          role: 'assistant',
+          content: `HTTP 错误：${response.status} ${response.statusText}`,
+        });
         return false;
       }
       const reader = response.body?.getReader();
@@ -619,7 +652,7 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
           debugMode: this.debugMode,
           activeConversationId: this.activeConversationId,
           conversations: this.conversations,
-        }),
+        })
       );
     },
   },

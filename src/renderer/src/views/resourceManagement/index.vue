@@ -423,10 +423,11 @@
       </el-form-item>
 
       <!-- 公共字段 -->
-      <el-form-item label="GitLab 域名">
+      <!-- <el-form-item label="GitLab 域名">
         <el-input v-model="projectLinkForm.gitlabUrl" placeholder="例如 https://gitlab.com" clearable :disabled="repoImporting" />
-      </el-form-item>
+      </el-form-item> -->
         <GitLabAuthPanel
+          :repo-picker="false"
           :gitlab-url="projectLinkForm.gitlabUrl"
           :visible="projectLinkDialogVisible"
           v-model="rmAccessToken"
@@ -505,7 +506,7 @@
   <ProjectPickerModal
     v-if="showProjectPicker"
     :visible="showProjectPicker"
-    :base-url="gitlabBaseUrl"
+    base-url="https://team.superbullb.com"
     :access-token="rmAccessToken"
     :root-path="projectLinkForm.syncRootPath"
     @close="showProjectPicker = false"
@@ -756,10 +757,10 @@ const onRmGitlabAuthorized = (token: string): void => {
 };
 
 const submitProjectLink = (): void => {
-  const gitlabUrl = projectLinkForm.gitlabUrl.trim();
+  // const gitlabUrl = projectLinkForm.gitlabUrl.trim();
 
-  if (!gitlabUrl) { ElMessage.warning('请输入 GitLab 域名'); return; }
-  if (!isValidHttpUrl(gitlabUrl)) { ElMessage.warning('请输入合法的HTTP/HTTPS地址'); return; }
+  // if (!gitlabUrl) { ElMessage.warning('请输入 GitLab 域名'); return; }
+  // if (!isValidHttpUrl(gitlabUrl)) { ElMessage.warning('请输入合法的HTTP/HTTPS地址'); return; }
 
   if (projectLinkForm.importMode === 'repo') {
     if (!projectLinkForm.gitlabRepo.trim()) { ElMessage.warning('请输入仓库地址'); return; }

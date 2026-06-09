@@ -29,6 +29,12 @@ try {
 
 // 单实例锁：必须尽早设置，防止第二实例创建窗口
 let mainWindow: BrowserWindow | null;
+const AI_ASSISTANT_WINDOW_ID = 'ai-assistant-window';
+const AI_ASSISTANT_WIDTH = 420;
+let mainBoundsBeforeAi: Electron.Rectangle | null = null;
+let mainWasFullScreenBeforeAi = false;
+let mainWasMaximizedBeforeAi = false;
+let aiDockTimer: NodeJS.Timeout | null = null;
 
 type ElectronProxyConfig = {
   enabled?: boolean;
@@ -104,7 +110,7 @@ app.on('open-url', (event, url) => {
       for (const [k, v] of u.searchParams.entries()) query[k] = v;
       const payload = { url, path: `${u.hostname}${u.pathname}`, query };
       // 聚焦主窗口后广播给全部窗口
-      const win = mainWindow ?? (BrowserWindow.getAllWindows()[0] ?? null);
+      const win = mainWindow ?? BrowserWindow.getAllWindows()[0] ?? null;
       if (win && !win.isDestroyed()) {
         if (win.isMinimized()) win.restore();
         win.focus();
@@ -500,6 +506,7 @@ function getWindowPosition() {
 // 管理所有打开的窗口
 const windowManager = {
   mainWindow: null as Electron.BrowserWindow | null,
+  aiAssistantWindow: null as Electron.BrowserWindow | null,
   shellWindows: new Map(), // 存储shell窗口，key为serverId，value为窗口对象
   detailWindows: new Map(), // 存储详情窗口，key为windowId，value为窗口对象
   initializationWindow: null as Electron.BrowserWindow | null, // 初始化窗口
@@ -596,6 +603,27 @@ const windowManager = {
     }
   },
 
+  setAiAssistantWindow(window) {
+    this.aiAssistantWindow = window;
+  },
+
+  getAiAssistantWindow() {
+    return this.aiAssistantWindow;
+  },
+
+  hasAiAssistantWindow() {
+    return this.aiAssistantWindow && !this.aiAssistantWindow.isDestroyed();
+  },
+
+  focusAiAssistantWindow() {
+    if (!this.aiAssistantWindow || this.aiAssistantWindow.isDestroyed()) return false;
+    if (this.aiAssistantWindow.isMinimized()) this.aiAssistantWindow.restore();
+    this.aiAssistantWindow.show();
+    this.aiAssistantWindow.focus();
+    dockAiAssistantWindow(this.aiAssistantWindow);
+    return true;
+  },
+
   // 关闭所有子窗口，只保留主窗口
   closeAllChildWindows() {
     console.log('开始关闭所有子窗口...');
@@ -637,6 +665,16 @@ const windowManager = {
       this.initializationWindow = null;
     }
 
+    if (this.aiAssistantWindow && !this.aiAssistantWindow.isDestroyed()) {
+      console.log('强制关闭 AI 助手窗口');
+      try {
+        this.aiAssistantWindow.destroy();
+      } catch (error) {
+        console.error('关闭 AI 助手窗口失败:', error);
+      }
+      this.aiAssistantWindow = null;
+    }
+
     // 清理相关状态
     this.pendingCommands.clear();
     this.readyWindows.clear();
@@ -646,6 +684,140 @@ const windowManager = {
     console.log('所有子窗口已强制关闭');
   },
 };
+
+function aiAssistantUrl() {
+  return isDev
+    ? `http://localhost:${DEV_SERVER_PORT}/#/ai-assistant-window`
+    : `file://${path.join(__dirname, '../../dist/index.html')}#/ai-assistant-window`;
+}
+
+function dockAiAssistantWindow(aiWindow: Electron.BrowserWindow) {
+  const mainBounds =
+    windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()
+      ? windowManager.mainWindow.getBounds()
+      : screen.getPrimaryDisplay().workArea;
+  aiWindow.setBounds({
+    x: mainBounds.x + mainBounds.width,
+    y: mainBounds.y,
+    width: AI_ASSISTANT_WIDTH,
+    height: mainBounds.height,
+  });
+}
+
+function syncAiAssistantDock() {
+  const aiWindow = windowManager.getAiAssistantWindow();
+  if (!aiWindow || aiWindow.isDestroyed()) return;
+  dockAiAssistantWindow(aiWindow);
+}
+
+function scheduleAiAssistantDock() {
+  if (aiDockTimer) clearTimeout(aiDockTimer);
+  aiDockTimer = setTimeout(() => {
+    aiDockTimer = null;
+    syncAiAssistantDock();
+  }, 16);
+}
+
+function narrowMainWindowForAi() {
+  const win = windowManager.mainWindow;
+  if (!win || win.isDestroyed()) return;
+  const display = screen.getDisplayMatching(win.getBounds());
+  const workArea = display.workArea;
+
+  if (!mainBoundsBeforeAi) {
+    mainWasFullScreenBeforeAi = win.isFullScreen();
+    mainWasMaximizedBeforeAi = win.isMaximized();
+    mainBoundsBeforeAi = win.getBounds();
+  }
+
+  if (mainWasFullScreenBeforeAi) win.setFullScreen(false);
+  if (mainWasMaximizedBeforeAi) win.unmaximize();
+
+  win.setBounds({
+    x: workArea.x,
+    y: workArea.y,
+    width: Math.max(900, workArea.width - AI_ASSISTANT_WIDTH),
+    height: workArea.height,
+  });
+}
+
+function restoreMainWindowAfterAi() {
+  const win = windowManager.mainWindow;
+  if (!win || win.isDestroyed()) return;
+  if (mainBoundsBeforeAi) win.setBounds(mainBoundsBeforeAi);
+  if (mainWasMaximizedBeforeAi) win.maximize();
+  if (mainWasFullScreenBeforeAi) win.setFullScreen(true);
+  mainBoundsBeforeAi = null;
+  mainWasMaximizedBeforeAi = false;
+  mainWasFullScreenBeforeAi = false;
+}
+
+function attachAiAssistantDockTracking(win: Electron.BrowserWindow) {
+  const dockEvents = [
+    'move',
+    'moved',
+    'resize',
+    'resized',
+    'maximize',
+    'unmaximize',
+    'leave-full-screen',
+  ];
+  for (const eventName of dockEvents) {
+    win.on(eventName, scheduleAiAssistantDock);
+  }
+}
+
+function createAiAssistantWindow(): Electron.BrowserWindow | null {
+  if (windowManager.hasAiAssistantWindow()) {
+    windowManager.focusAiAssistantWindow();
+    return windowManager.getAiAssistantWindow();
+  }
+
+  narrowMainWindowForAi();
+
+  const aiWindow = new BrowserWindow({
+    width: AI_ASSISTANT_WIDTH,
+    minWidth: 360,
+    maxWidth: 520,
+    height: 800,
+    minHeight: 520,
+    frame: false,
+    resizable: true,
+    movable: false,
+    alwaysOnTop: false,
+    skipTaskbar: false,
+    titleBarStyle: 'hidden',
+    icon: path.join(__dirname, '../../resources/max-logo.png'),
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      webviewTag: true,
+      webSecurity: false,
+      preload: path.join(__dirname, '../preload/index.js'),
+    },
+    show: false,
+  });
+
+  aiWindow.windowType = 'ai-assistant';
+  aiWindow.setTitle('AI 助手');
+  dockAiAssistantWindow(aiWindow);
+  attachWebContentsErrorHandlers(aiWindow, AI_ASSISTANT_WINDOW_ID);
+  aiWindow.loadURL(aiAssistantUrl());
+
+  aiWindow.once('ready-to-show', () => {
+    dockAiAssistantWindow(aiWindow);
+    aiWindow.show();
+    aiWindow.focus();
+  });
+
+  aiWindow.on('closed', () => {
+    windowManager.setAiAssistantWindow(null);
+    restoreMainWindowAfterAi();
+  });
+
+  windowManager.setAiAssistantWindow(aiWindow);
+  return aiWindow;
+}
 
 function createWindow(): void {
   // 创建浏览器窗口
@@ -698,6 +870,7 @@ function createWindow(): void {
 
   // 添加主窗口标识
   mainWindow.windowType = 'main';
+  attachAiAssistantDockTracking(mainWindow);
 
   // 将主窗口添加到管理器
   windowManager.mainWindow = mainWindow;
@@ -968,6 +1141,27 @@ ipcMain.on('shell-window-ready', (event, serverId) => {
       });
       windowManager.pendingCommands.delete(serverId);
     }
+  }
+});
+
+ipcMain.handle('open-ai-assistant-window', async () => {
+  try {
+    const window = createAiAssistantWindow();
+    return { success: !!window, windowId: window?.id };
+  } catch (error) {
+    console.error('创建 AI 助手窗口失败:', error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
+ipcMain.handle('close-ai-assistant-window', async () => {
+  try {
+    const window = windowManager.getAiAssistantWindow();
+    if (window && !window.isDestroyed()) window.close();
+    return { success: true };
+  } catch (error) {
+    console.error('关闭 AI 助手窗口失败:', error);
+    return { success: false, error: (error as Error).message };
   }
 });
 
@@ -1733,10 +1927,7 @@ ipcMain.handle(
 // 在主窗口的嵌入 iframe 中写入 LocalStorage（针对第三方存储分区）
 ipcMain.handle(
   'seed-localstorage-in-embedded-frame',
-  async (
-    _event,
-    params: { url: string; items: ReadonlyArray<{ key: string; value: string }>; timeoutMs?: number }
-  ) => {
+  async (_event, params: { url: string; items: ReadonlyArray<{ key: string; value: string }>; timeoutMs?: number }) => {
     try {
       const targetOrigin = new URL(params.url).origin;
       const win = windowManager.mainWindow ?? BrowserWindow.getAllWindows()[0] ?? null;

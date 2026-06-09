@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
-import { RouterView } from 'vue-router';
+import { RouterView, useRoute } from 'vue-router';
 import { ElMessageBox } from 'element-plus';
 import { useUserStore } from '@renderer/stores/user';
 import AiAssistant from '@/components/AiAssistant/index.vue';
 import { useAiAssistantStore } from '@/stores/aiAssistant';
 const userStore = useUserStore();
 const aiStore = useAiAssistantStore();
+const route = useRoute();
+const isAiAssistantWindow = computed(() => route.path === '/ai-assistant-window');
 // 初始化热更新检测
 onMounted(() => {
   // hotReloadDetector.init(20000) // 每20秒检查一次
@@ -51,13 +53,13 @@ const setupUpdateDialogListener = () => {
   <el-config-provider :locale="zhCn">
     <div
       class="app-shell"
-      :class="{ 'ai-open': aiStore.visible }"
+      :class="{ 'ai-open': aiStore.visible && !isAiAssistantWindow, 'ai-window-shell': isAiAssistantWindow }"
       :style="{ '--ai-panel-width': `${aiStore.panelWidth}px` }"
     >
-      <main class="app-main">
+      <main v-if="!isAiAssistantWindow" class="app-main">
         <RouterView />
       </main>
-      <AiAssistant />
+      <AiAssistant :window-mode="isAiAssistantWindow" />
     </div>
   </el-config-provider>
 </template>
@@ -78,5 +80,10 @@ const setupUpdateDialogListener = () => {
   min-width: 0;
   min-height: 100vh;
   overflow: hidden;
+}
+
+.app-shell.ai-window-shell {
+  display: block;
+  min-height: 100vh;
 }
 </style>

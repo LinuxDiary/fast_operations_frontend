@@ -13,6 +13,8 @@ try {
 
     // 关闭当前窗口（区分主窗口和shell窗口）
     closeCurrentWindow: () => ipcRenderer.send('close-current-window'),
+    openAiAssistantWindow: () => ipcRenderer.invoke('open-ai-assistant-window'),
+    closeAiAssistantWindow: () => ipcRenderer.invoke('close-ai-assistant-window'),
 
     // 打开Shell窗口
     openShellWindow: options => ipcRenderer.send('open-shell-window', options),

@@ -390,6 +390,7 @@ const fetchProjects = async (): Promise<void> => {
       page: 1,
       per_page: 100,
     });
+    console.log(data)
     projects.value = data;
     console.log('[GitLab] projects response:', data);
   } catch (err) {

@@ -1,19 +1,26 @@
 <template>
-  <div class="ai-assistant" :class="{ 'is-open': store.visible }">
+  <div class="ai-assistant" :class="{ 'is-open': store.visible || windowMode, 'is-window': windowMode }">
     <button
-      v-show="!store.visible"
+      v-show="!store.visible && !windowMode"
       class="ai-fab"
+      :class="mascotEdgeClass"
       :style="fabStyle"
       type="button"
+      title="AI 助手"
+      aria-label="打开 AI 助手"
       @mousedown="startDrag"
     >
-      <span class="ai-orb">
-        <span class="sparkle-glow" />
-        <span class="sparkle-main" />
+      <span class="ai-mascot">
+        <span class="mascot-shadow" />
+        <img :src="mascotSrc" alt="AI 助手" draggable="false" />
       </span>
     </button>
 
-    <aside v-if="store.visible" class="ai-panel" :style="{ width: `${store.panelWidth}px` }">
+    <aside
+      v-if="store.visible || windowMode"
+      class="ai-panel"
+      :style="{ width: windowMode ? '100vw' : `${store.panelWidth}px` }"
+    >
       <div class="panel-header">
         <div class="title-row">
           <div class="title-brand">
@@ -53,7 +60,11 @@
           >
             <div class="message-role">
               <span>{{ roleText(message.role) }}</span>
-              <el-tag v-if="message.status && message.status !== 'done'" size="small" :type="statusTagType(message.status)">
+              <el-tag
+                v-if="message.status && message.status !== 'done'"
+                size="small"
+                :type="statusTagType(message.status)"
+              >
                 {{ statusText(message.status) }}
               </el-tag>
             </div>
@@ -94,12 +105,22 @@
                 {{ block.payload.result_message }}
               </div>
               <template v-if="block.type === 'confirm'">
-                <el-button type="primary" size="small" :loading="store.executing" :disabled="blockExecuted(block)" @click="executeBlock(block)">
+                <el-button
+                  type="primary"
+                  size="small"
+                  :loading="store.executing"
+                  :disabled="blockExecuted(block)"
+                  @click="executeBlock(block)"
+                >
                   {{ blockExecuted(block) ? '已执行' : '确认执行' }}
                 </el-button>
               </template>
               <template v-else-if="block.type === 'choice' && ensureChoiceState(block)">
-                <label v-if="block.multiple && block.payload?.allow_select_all" class="choice-option select-all" :class="{ disabled: blockSubmitted(block) }">
+                <label
+                  v-if="block.multiple && block.payload?.allow_select_all"
+                  class="choice-option select-all"
+                  :class="{ disabled: blockSubmitted(block) }"
+                >
                   <input
                     type="checkbox"
                     :checked="isAllSelected(block)"
@@ -122,7 +143,13 @@
                       :value="option.value"
                       :disabled="blockSubmitted(block)"
                     />
-                    <input v-else v-model="blockState[block.id]" type="radio" :value="option.value" :disabled="blockSubmitted(block)" />
+                    <input
+                      v-else
+                      v-model="blockState[block.id]"
+                      type="radio"
+                      :value="option.value"
+                      :disabled="blockSubmitted(block)"
+                    />
                     <span class="choice-code">{{ option.code || String.fromCharCode(65 + index) }}</span>
                     <span>{{ option.label }}</span>
                   </label>
@@ -134,7 +161,13 @@
                   placeholder="也可以手动输入"
                   :disabled="blockSubmitted(block)"
                 />
-                <el-button size="small" type="primary" :loading="store.loading" :disabled="blockSubmitted(block)" @click="submitBlock(block)">
+                <el-button
+                  size="small"
+                  type="primary"
+                  :loading="store.loading"
+                  :disabled="blockSubmitted(block)"
+                  @click="submitBlock(block)"
+                >
                   {{ blockSubmitted(block) ? '已提交' : block.multiple ? '确认删除' : '提交选择' }}
                 </el-button>
               </template>
@@ -142,12 +175,24 @@
                 <el-input
                   v-model="blockState[block.id]"
                   size="small"
-                  :type="block.fields?.[0]?.type === 'textarea' ? 'textarea' : block.fields?.[0]?.type === 'password' ? 'password' : 'text'"
+                  :type="
+                    block.fields?.[0]?.type === 'textarea'
+                      ? 'textarea'
+                      : block.fields?.[0]?.type === 'password'
+                        ? 'password'
+                        : 'text'
+                  "
                   :placeholder="block.fields?.[0]?.placeholder || '请输入'"
                   show-password
                   :disabled="blockSubmitted(block)"
                 />
-                <el-button size="small" type="primary" :loading="store.loading" :disabled="blockSubmitted(block)" @click="submitBlock(block)">
+                <el-button
+                  size="small"
+                  type="primary"
+                  :loading="store.loading"
+                  :disabled="blockSubmitted(block)"
+                  @click="submitBlock(block)"
+                >
                   {{ blockSubmitted(block) ? '已提交' : '提交' }}
                 </el-button>
               </template>
@@ -163,7 +208,13 @@
                     />
                   </el-form-item>
                 </el-form>
-                <el-button size="small" type="primary" :loading="store.loading" :disabled="blockSubmitted(block)" @click="submitBlock(block)">
+                <el-button
+                  size="small"
+                  type="primary"
+                  :loading="store.loading"
+                  :disabled="blockSubmitted(block)"
+                  @click="submitBlock(block)"
+                >
                   {{ blockSubmitted(block) ? '已提交' : '提交信息' }}
                 </el-button>
               </template>
@@ -191,10 +242,7 @@
               </template>
               <div class="settings-menu">
                 <span>调试模式</span>
-                <el-switch
-                  :model-value="store.debugMode"
-                  @update:model-value="store.setDebugMode(Boolean($event))"
-                />
+                <el-switch :model-value="store.debugMode" @update:model-value="store.setDebugMode(Boolean($event))" />
               </div>
             </el-popover>
             <div class="action-buttons">
@@ -208,12 +256,11 @@
         </div>
       </div>
     </aside>
-
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { ElMessageBox } from 'element-plus';
 import { useAiAssistantStore } from '@/stores/aiAssistant';
 import type { AiAgent } from '@/types/ai';
@@ -221,16 +268,33 @@ import type { AiAgent } from '@/types/ai';
 type ExecutablePlan = AiAgent.Plan & { executed?: boolean };
 
 const store = useAiAssistantStore();
+const props = defineProps<{ windowMode?: boolean }>();
 const blockState = reactive<Record<string, any>>({});
 const customChoiceState = reactive<Record<string, string>>({});
 const formState = reactive<Record<string, Record<string, any>>>({});
 const messageListRef = ref<HTMLElement>();
 const isComposing = ref(false);
+const windowSize = ref({ width: window.innerWidth, height: window.innerHeight });
+const mascotSrc = 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f431.svg';
+
+const windowMode = computed(() => Boolean(props.windowMode));
+const handleResize = () => {
+  windowSize.value = { width: window.innerWidth, height: window.innerHeight };
+};
 
 const fabStyle = computed(() => ({
   right: `${store.fabPosition.x}px`,
   bottom: `${store.fabPosition.y}px`,
 }));
+
+const mascotEdgeClass = computed(() => {
+  const classes: Record<string, boolean> = {};
+  classes['peek-right'] = store.fabPosition.x <= 0;
+  classes['peek-left'] = store.fabPosition.x >= windowSize.value.width - 90;
+  classes['peek-bottom'] = store.fabPosition.y <= 0;
+  classes['peek-top'] = store.fabPosition.y >= windowSize.value.height - 130;
+  return classes;
+});
 
 const visibleMessages = computed(() => {
   if (store.debugMode) return store.currentMessages;
@@ -265,32 +329,43 @@ const scrollMessagesToBottom = async () => {
 };
 
 watch(
-  () => store.currentMessages.map(message => `${message.id}:${message.content.length}:${message.status || ''}:${message.blocks?.length || 0}`).join('|'),
+  () =>
+    store.currentMessages
+      .map(message => `${message.id}:${message.content.length}:${message.status || ''}:${message.blocks?.length || 0}`)
+      .join('|'),
   () => scrollMessagesToBottom(),
-  { flush: 'post' },
+  { flush: 'post' }
 );
 
 watch(
   () => store.activeConversationId,
   () => scrollMessagesToBottom(),
-  { flush: 'post' },
+  { flush: 'post' }
 );
 
 watch(
   () => store.visible,
-  (visible) => {
+  visible => {
     if (visible) scrollMessagesToBottom();
   },
-  { flush: 'post' },
+  { flush: 'post' }
 );
+
+onMounted(() => {
+  if (windowMode.value) store.showInCurrentWindow();
+  handleResize();
+  window.addEventListener('resize', handleResize);
+});
+
+onUnmounted(() => window.removeEventListener('resize', handleResize));
 
 const confirmPlan = async (plan: AiAgent.Plan) => {
   if (plan.risk_level === 'high') {
-    await ElMessageBox.confirm(
-      plan.confirmation_text || '该操作风险较高，请确认是否继续。',
-      '高风险操作确认',
-      { type: 'warning', confirmButtonText: '确认执行', cancelButtonText: '取消' },
-    );
+    await ElMessageBox.confirm(plan.confirmation_text || '该操作风险较高，请确认是否继续。', '高风险操作确认', {
+      type: 'warning',
+      confirmButtonText: '确认执行',
+      cancelButtonText: '取消',
+    });
   }
   const success = await store.executePlan(plan);
   if (success) (plan as ExecutablePlan).executed = true;
@@ -315,7 +390,10 @@ const submitBlock = async (block: AiAgent.InteractionBlock) => {
     block.type === 'form'
       ? formState[block.id]
       : block.type === 'choice'
-        ? { value: block.multiple ? [...(blockState[block.id] || [])] : blockState[block.id], custom: customChoiceState[block.id] }
+        ? {
+            value: block.multiple ? [...(blockState[block.id] || [])] : blockState[block.id],
+            custom: customChoiceState[block.id],
+          }
         : blockState[block.id];
   await store.respondBlock(block, value);
 };
@@ -337,7 +415,7 @@ const isAllSelected = (block: AiAgent.InteractionBlock) => {
 };
 
 const toggleSelectAll = (block: AiAgent.InteractionBlock, checked: boolean) => {
-  blockState[block.id] = checked ? (block.options?.map(option => option.value) || []) : [];
+  blockState[block.id] = checked ? block.options?.map(option => option.value) || [] : [];
 };
 
 const initFormState = (block: AiAgent.InteractionBlock) => {
@@ -356,7 +434,8 @@ const planExecuted = (plan: AiAgent.Plan) => Boolean((plan as ExecutablePlan).ex
 
 const blockExecuted = (block: AiAgent.InteractionBlock) => Boolean(block.payload?.executed);
 
-const blockSubmitted = (block: AiAgent.InteractionBlock) => Boolean(block.payload?.submitted || block.payload?.executed);
+const blockSubmitted = (block: AiAgent.InteractionBlock) =>
+  Boolean(block.payload?.submitted || block.payload?.executed);
 
 const visibleBlocks = (message: AiAgent.Message) => {
   const blocks = message.blocks || [];
@@ -379,7 +458,7 @@ const startDrag = (event: MouseEvent) => {
     const dy = moveEvent.clientY - startY;
     if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
     const x = Math.min(Math.max(origin.x - dx, -26), window.innerWidth - 28);
-    const y = Math.min(Math.max(origin.y - dy, -26), window.innerHeight - 58 -60);
+    const y = Math.min(Math.max(origin.y - dy, -26), window.innerHeight - 118);
     store.setFabPosition({ x, y });
   };
 
@@ -427,45 +506,102 @@ const riskTagType = (risk: AiAgent.RiskLevel) => {
 
 <style scoped lang="scss">
 .ai-fab {
+  --peek-x: 0px;
+  --peek-y: 0px;
+  --peek-rotate: 0deg;
+
   position: fixed;
-  width: 58px;
-  height: 58px;
+  width: 86px;
+  height: 86px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 25%, #ffffff 0, var(--el-color-primary-light-8) 24%, var(--el-color-primary) 62%, #0b3a75 100%);
+  border-radius: 0;
+  background: transparent;
   cursor: grab;
   z-index: 3000;
-  box-shadow: 0 0 22px rgba(64, 158, 255, 0.42), 0 10px 34px rgba(64, 158, 255, 0.24);
-  animation: orbPulse 2.6s ease-in-out infinite;
+  filter: drop-shadow(0 12px 18px rgba(15, 23, 42, 0.2));
 
   &:active {
     cursor: grabbing;
   }
+
+  &.peek-right {
+    --peek-x: 34px;
+    --peek-rotate: -7deg;
+  }
+
+  &.peek-left {
+    --peek-x: -34px;
+    --peek-rotate: 7deg;
+  }
+
+  &.peek-bottom {
+    --peek-y: 34px;
+  }
+
+  &.peek-top {
+    --peek-y: -30px;
+  }
 }
 
-.ai-orb {
+.ai-mascot {
   position: relative;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: 100%;
+  transform: translate(var(--peek-x), var(--peek-y)) rotate(var(--peek-rotate));
+  transform-origin: center bottom;
+  transition: transform 0.22s ease;
+
+  img {
+    position: relative;
+    width: 70px;
+    height: 70px;
+    object-fit: contain;
+    user-select: none;
+    pointer-events: none;
+    transform-origin: center bottom;
+    animation:
+      mascotFloat 4.8s ease-in-out infinite,
+      mascotLookAround 9s ease-in-out infinite;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 18px;
+    right: 19px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.82);
+    opacity: 0;
+    animation: mascotBlink 5.6s ease-in-out infinite;
+  }
 }
 
-.sparkle-main,
+.mascot-shadow {
+  position: absolute;
+  bottom: 8px;
+  left: 18px;
+  width: 50px;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.18);
+  filter: blur(2px);
+  animation: mascotShadow 4.8s ease-in-out infinite;
+}
+
 .mini-sparkle {
-  position: absolute;
-  inset: 16px;
-  background: linear-gradient(135deg, #fff, var(--el-color-primary-light-7) 45%, var(--el-color-primary));
+  position: relative;
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(135deg, #ffffff, var(--el-color-primary-light-6) 48%, var(--el-color-primary));
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
-  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.9));
-}
-
-.sparkle-glow {
-  position: absolute;
-  inset: 7px;
-  border-radius: 50%;
-  background: conic-gradient(from 90deg, rgba(64, 158, 255, 0.12), rgba(64, 158, 255, 0.7), rgba(121, 187, 255, 0.22));
-  filter: blur(8px);
+  filter: drop-shadow(0 0 6px rgba(64, 158, 255, 0.35));
 }
 
 .ai-panel {
@@ -475,6 +611,11 @@ const riskTagType = (risk: AiAgent.RiskLevel) => {
   box-shadow: -8px 0 24px rgba(15, 23, 42, 0.08);
   display: flex;
   flex-direction: column;
+}
+
+.ai-assistant.is-window .ai-panel {
+  border-left: 0;
+  box-shadow: none;
 }
 
 .panel-header {
@@ -499,13 +640,6 @@ const riskTagType = (risk: AiAgent.RiskLevel) => {
   align-items: center;
   gap: 8px;
   font-weight: 700;
-}
-
-.mini-sparkle {
-  position: relative;
-  inset: auto;
-  width: 18px;
-  height: 18px;
 }
 
 .header-actions {
@@ -801,14 +935,58 @@ const riskTagType = (risk: AiAgent.RiskLevel) => {
   padding-top: 12px;
 }
 
-@keyframes orbPulse {
-  0%, 100% {
-    transform: scale(1);
-    box-shadow: 0 0 22px rgba(64, 158, 255, 0.42), 0 10px 34px rgba(64, 158, 255, 0.24);
+@keyframes mascotFloat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
   }
+
   50% {
-    transform: scale(1.04);
-    box-shadow: 0 0 34px rgba(121, 187, 255, 0.52), 0 14px 42px rgba(64, 158, 255, 0.3);
+    transform: translateY(-6px) rotate(-1deg);
+  }
+}
+
+@keyframes mascotLookAround {
+  0%,
+  62%,
+  100% {
+    scale: 1;
+  }
+
+  66% {
+    scale: 0.96 1.04;
+  }
+
+  72% {
+    scale: 1.04 0.97;
+  }
+}
+
+@keyframes mascotShadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.85;
+  }
+
+  50% {
+    transform: scaleX(0.82);
+    opacity: 0.58;
+  }
+}
+
+@keyframes mascotBlink {
+  0%,
+  88%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+
+  90%,
+  92% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 

@@ -221,6 +221,8 @@ interface ElectronAPI {
   maximize: () => void;
   close: () => void;
   closeCurrentWindow: () => void;
+  openAiAssistantWindow: () => Promise<{ success: boolean; windowId?: number; error?: string }>;
+  closeAiAssistantWindow: () => Promise<{ success: boolean; error?: string }>;
   getAppPath: () => Promise<string>;
   openExternal: (url: string) => Promise<void>;
 
@@ -325,7 +327,7 @@ interface DetailWindowMessage {
 // 扩展Electron类型声明
 declare module 'electron' {
   interface BrowserWindow {
-    windowType?: 'main' | 'shell';
+    windowType?: 'main' | 'shell' | 'ai-assistant';
     shellServerId?: string;
   }
 }

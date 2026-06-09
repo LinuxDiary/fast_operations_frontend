@@ -5,13 +5,21 @@ import { appRoutes, detailComponentRoutes, getLayoutRoutePaths } from '@/router/
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
-  routes: [...(appRoutes as unknown as RouteRecordRaw[]), ...(detailComponentRoutes as unknown as RouteRecordRaw[])],
+  routes: [
+    ...(appRoutes as unknown as RouteRecordRaw[]),
+    ...(detailComponentRoutes as unknown as RouteRecordRaw[]),
+    {
+      path: '/ai-assistant-window',
+      component: { template: '<div />' },
+      meta: { requiresAuth: false },
+    },
+  ],
 });
 
 const protectedLayoutPaths = new Set(getLayoutRoutePaths());
 // 公共路由白名单：不做 token/pages 权限判断，避免 404 等页面被权限守卫导致死循环
 // 注意：/home 作为首页入口也不走 pages 权限判断
-const publicPaths = new Set(['/login', '/shell', '/404', '/home']);
+const publicPaths = new Set(['/login', '/shell', '/404', '/home', '/ai-assistant-window']);
 
 /**
  * 路由守卫 - 检测token，未登录则跳转到登录页

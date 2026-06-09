@@ -1,4 +1,3 @@
-
 // 日志数据类型
 interface LogData {
   cmd: string;
@@ -113,56 +112,65 @@ interface ElectronAPI {
   // 窗口管理相关API
   closeAllChildWindows: () => Promise<CloseWindowsResult>;
   openDetailWindow: (params: OpenDetailWindowParams) => Promise<OpenDetailWindowResult>;
+  openAiAssistantWindow: () => Promise<{ success: boolean; windowId?: number; error?: string }>;
+  closeAiAssistantWindow: () => Promise<{ success: boolean; error?: string }>;
 
   // 日志相关API
-    loadLogHistory: (logId: string) => Promise<LogData[]>;
-    onLoadLogHistoryRequest: (callback: (data: { logId: string }) => void) => void;
-    sendLogHistoryResponse: (data: { requestId: string; logs: LogData[] }) => void;
-    removeLogHistoryListeners: () => void;
+  loadLogHistory: (logId: string) => Promise<LogData[]>;
+  onLoadLogHistoryRequest: (callback: (data: { logId: string }) => void) => void;
+  sendLogHistoryResponse: (data: { requestId: string; logs: LogData[] }) => void;
+  removeLogHistoryListeners: () => void;
 
-    // 下载相关API
-    writeDownloadChunk: (data: DownloadChunkData) => Promise<void>;
-    completeDownload: (data: CompleteDownloadData) => Promise<CompleteDownloadResult>;
-    openFileFolder: (data: OpenFolderData) => Promise<void>;
-    loadDownloadHistory: (downloadId: string) => Promise<DownloadData[]>;
-    onLoadDownloadHistoryRequest: (callback: (data: { downloadId: string }) => void) => void;
-    sendDownloadHistoryResponse: (data: { requestId: string; downloads: DownloadData[] }) => void;
-    removeDownloadHistoryListeners: () => void;
+  // 下载相关API
+  writeDownloadChunk: (data: DownloadChunkData) => Promise<void>;
+  completeDownload: (data: CompleteDownloadData) => Promise<CompleteDownloadResult>;
+  openFileFolder: (data: OpenFolderData) => Promise<void>;
+  loadDownloadHistory: (downloadId: string) => Promise<DownloadData[]>;
+  onLoadDownloadHistoryRequest: (callback: (data: { downloadId: string }) => void) => void;
+  sendDownloadHistoryResponse: (data: { requestId: string; downloads: DownloadData[] }) => void;
+  removeDownloadHistoryListeners: () => void;
 
-    // 登录过期相关API
-    notifyLoginExpired: () => void;
-    onNavigateToLogin: (callback: () => void) => void;
-    removeNavigateToLoginListener: () => void;
+  // 登录过期相关API
+  notifyLoginExpired: () => void;
+  onNavigateToLogin: (callback: () => void) => void;
+  removeNavigateToLoginListener: () => void;
 
-    // 应用更新相关API
-    checkForUpdates: () => Promise<{ success: boolean; updateInfo?: unknown }>;
-    downloadUpdate: () => Promise<{ success: boolean; error?: string }>;
-    restartApp: () => Promise<void>;
-    getVersion: () => Promise<string>;
-    checkUpdateStatus: () => Promise<unknown>;
-    toInstall: (opts?: { forceRunAfterInstall?: boolean }) => Promise<void>;
-    getAutoUpdateEnabled: () => Promise<{ success: boolean; enabled: boolean; error?: string }>;
-    setAutoUpdateEnabled: (enabled: boolean) => Promise<{ success: boolean; enabled: boolean; error?: string }>;
-    onUpdateAvailable: (callback: (event: unknown, info: unknown) => void) => void;
-    onUpdateNotAvailable: (callback: (event: unknown, info: unknown) => void) => void;
-    onUpdateDownloaded: (callback: (event: unknown, info: unknown) => void) => void;
-    onUpdateError: (callback: (event: unknown, error: unknown) => void) => void;
-    onDownloadProgress: (callback: (event: unknown, progress: unknown) => void) => void;
-    onUpdateReadyDialog?: (callback: (event: unknown, data: { version: string; message: string }) => void) => void;
+  // 应用更新相关API
+  checkForUpdates: () => Promise<{ success: boolean; updateInfo?: unknown }>;
+  downloadUpdate: () => Promise<{ success: boolean; error?: string }>;
+  restartApp: () => Promise<void>;
+  getVersion: () => Promise<string>;
+  checkUpdateStatus: () => Promise<unknown>;
+  toInstall: (opts?: { forceRunAfterInstall?: boolean }) => Promise<void>;
+  getAutoUpdateEnabled: () => Promise<{ success: boolean; enabled: boolean; error?: string }>;
+  setAutoUpdateEnabled: (enabled: boolean) => Promise<{ success: boolean; enabled: boolean; error?: string }>;
+  onUpdateAvailable: (callback: (event: unknown, info: unknown) => void) => void;
+  onUpdateNotAvailable: (callback: (event: unknown, info: unknown) => void) => void;
+  onUpdateDownloaded: (callback: (event: unknown, info: unknown) => void) => void;
+  onUpdateError: (callback: (event: unknown, error: unknown) => void) => void;
+  onDownloadProgress: (callback: (event: unknown, progress: unknown) => void) => void;
+  onUpdateReadyDialog?: (callback: (event: unknown, data: { version: string; message: string }) => void) => void;
 
-    // 打开外部链接
-    openExternal: (url: string) => Promise<void>;
+  // 打开外部链接
+  openExternal: (url: string) => Promise<void>;
 
-    // Cookies 设置
-    setCookie: (cookie: CookieParams) => Promise<void>;
+  // Cookies 设置
+  setCookie: (cookie: CookieParams) => Promise<void>;
 
-    // 远程页面 LocalStorage 预置
-    seedLocalStorage: (params: SeedLocalStorageParams) => Promise<SeedLocalStorageResult>;
+  // 远程页面 LocalStorage 预置
+  seedLocalStorage: (params: SeedLocalStorageParams) => Promise<SeedLocalStorageResult>;
 
-    // 在嵌入的 iframe 中预置 LocalStorage（第三方分区）
-    seedLocalStorageInEmbeddedFrame: (
-      params: SeedLocalStorageParams & { timeoutMs?: number }
-    ) => Promise<SeedLocalStorageInFrameResult>;
+  // 在嵌入的 iframe 中预置 LocalStorage（第三方分区）
+  seedLocalStorageInEmbeddedFrame: (
+    params: SeedLocalStorageParams & { timeoutMs?: number }
+  ) => Promise<SeedLocalStorageInFrameResult>;
+}
+
+declare namespace Electron {
+  interface BrowserWindow {
+    windowType?: 'main' | 'shell' | 'ai-assistant';
+    shellServerId?: string;
+  }
 }
 
 declare global {
