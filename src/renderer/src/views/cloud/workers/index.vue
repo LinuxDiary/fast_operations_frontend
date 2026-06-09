@@ -172,13 +172,14 @@
         <!-- Pages 配置 -->
         <template v-if="deployForm.deployType === 'pages'">
           <!-- 仓库地址：填写后自动提取 GitLab 实例、加载 Client ID 历史和缓存 Token -->
-          <el-form-item label="GitLab 仓库" required>
+          <!-- <el-form-item label="GitLab 仓库" required>
             <el-input v-model="deployForm.gitlab_repo" placeholder="例如: https://gitlab.com/user/repo.git"
               @change="handleRepoChange" @blur="handleRepoBlur" />
-          </el-form-item>
+          </el-form-item> -->
 
           <!-- GitLab 授权 -->
-          <GitLabAuthPanel :gitlab-url="pagesGitlabBase" :visible="deployVisible && deployForm.deployType === 'pages'"
+          <GitLabAuthPanel :gitlab-url="pagesGitlabBase" v-model:repository="deployForm.gitlab_repo"
+            :visible="deployVisible && deployForm.deployType === 'pages'"
             v-model="pagesAccessToken" v-model:client-id="deployForm.gitlab_client_id"
             @authorized="onPagesAuthorized" />
 

@@ -49,7 +49,7 @@
           <GitLabAuthPanel
             :gitlab-url="form.gitlabUrl"
             :visible="visible"
-            :auto-discover="true"
+            :auto-discover="false"
             v-model="accessToken"
             v-model:client-id="form.clientId"
             @authorized="handleAuthorized"

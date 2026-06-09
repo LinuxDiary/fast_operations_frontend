@@ -5,7 +5,7 @@
       <el-form-item :label="repositoryLabel" :prop="repositoryProp || undefined">
         <el-select v-if="isAuthorized" v-model="repository" filterable remote clearable
           :remote-method="handleRepoSearch" :loading="repoLoading" placeholder="搜索或选择仓库" style="width: 100%"
-          @visible-change="handleRepoDropdownVisibleChange">
+          @visible-change="handleRepoDropdownVisibleChange" @change="onRepoChange">
           <el-option v-for="repo in repoOptions" :key="repo.value" :label="repo.label" :value="repo.value">
             <span style="font-size: 13px">{{ repo.label }}</span>
             <span style="font-size: 11px; color: #999; margin-left: 6px">{{ repo.value }}</span>
@@ -160,8 +160,11 @@ const emit = defineEmits<{
   (e: 'update:modelValue', token: string): void;
   (e: 'update:clientId', id: string): void;
   (e: 'authorized', token: string): void;
+  (e: 'onRepoChange', repo: string): void;
 }>();
-
+const onRepoChange = (repo: string) => {
+  emit('onRepoChange', repo);
+};
 const repository = defineModel<string>('repository', { default: '' });
 
 const loading = ref(false);

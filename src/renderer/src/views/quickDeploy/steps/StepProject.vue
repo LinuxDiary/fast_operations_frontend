@@ -115,15 +115,17 @@
         <!-- 授权面板：无需提前填写地址，自动发现上次账号 -->
           <GitLabAuthPanel
             :visible="showGitlabDialog"
-            :auto-discover="true"
+            :auto-discover="false"
             v-model="gitlabForm.token"
+            v-model:repository="gitlabForm.repo_url"
             v-model:client-id="gitlabForm.clientId"
             @authorized="onGitlabAuthorized"
+            @onRepoChange="onRepoChange"
           />
 
         <!-- 授权成功后才显示仓库和分支选择 -->
         <template v-if="gitlabForm.token">
-          <el-form-item label="仓库搜索">
+          <!-- <el-form-item label="仓库搜索">
             <el-select
               v-model="gitlabForm.repo_url"
               filterable
@@ -143,7 +145,7 @@
                 :value="r.http_url_to_repo"
               />
             </el-select>
-          </el-form-item>
+          </el-form-item> -->
 
           <el-form-item v-if="gitlabForm.repo_url" label="默认分支">
             <el-select

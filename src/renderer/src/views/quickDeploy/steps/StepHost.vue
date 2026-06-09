@@ -506,10 +506,11 @@
         <template v-else>
             <GitLabAuthPanel
               :visible="showCreateServiceDialog"
-              :auto-discover="true"
+              :auto-discover="false"
               v-model="gitlabForm.token"
               v-model:client-id="gitlabForm.clientId"
               @authorized="onGitlabAuthorized"
+              @onRepoChange="onRepoChange"
             />
 
           <template v-if="gitlabForm.token">
@@ -950,6 +951,7 @@ const searchRepos = async (query: string, baseOverride?: string) => {
 };
 
 const onRepoChange = async (url: string) => {
+  console.log(url);
   if (!url || !gitlabForm.value.token) return;
   gitlabForm.value.default_branch = '';
   branchLoading.value = true;

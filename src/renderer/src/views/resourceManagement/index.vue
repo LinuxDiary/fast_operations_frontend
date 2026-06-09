@@ -427,7 +427,8 @@
         <el-input v-model="projectLinkForm.gitlabUrl" placeholder="例如 https://gitlab.com" clearable :disabled="repoImporting" />
       </el-form-item> -->
         <GitLabAuthPanel
-          :repo-picker="false"
+          :repo-picker="projectLinkForm.importMode === 'repo'"
+          v-model:repository="projectLinkForm.gitlabRepo"
           :gitlab-url="projectLinkForm.gitlabUrl"
           :visible="projectLinkDialogVisible"
           v-model="rmAccessToken"
@@ -448,14 +449,14 @@
 
       <!-- 导入仓库 专属字段 -->
       <template v-if="projectLinkForm.importMode === 'repo'">
-        <el-form-item label="仓库地址">
+        <!-- <el-form-item label="仓库地址">
           <el-input
             v-model="projectLinkForm.gitlabRepo"
             placeholder="完整仓库地址，例如 https://gitlab.com/user/repo.git"
             clearable
             :disabled="repoImporting"
           />
-        </el-form-item>
+        </el-form-item> -->
         <el-form-item label="分支">
           <el-input v-model="projectLinkForm.gitlabBranch" placeholder="默认 main" clearable :disabled="repoImporting" />
         </el-form-item>

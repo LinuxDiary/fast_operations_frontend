@@ -288,10 +288,10 @@
 
         <!-- GitLab 授权 -->
         <template v-if="createAppForm.deployMode === 'gitlab'">
-          <el-form-item label="GitLab 仓库" required>
+          <!-- <el-form-item label="GitLab 仓库" required>
             <el-input v-model="createAppForm.gitlab_repo" placeholder="https://gitlab.com/user/repo.git" />
-          </el-form-item>
-          <GitLabAuthPanel :gitlab-url="ampGitlabBase"
+          </el-form-item> -->
+          <GitLabAuthPanel :gitlab-url="ampGitlabBase" v-model:repository="createAppForm.gitlab_repo"
             :visible="createAppVisible && createAppForm.deployMode === 'gitlab'" v-model="glAccessToken"
             v-model:client-id="createAppForm.gitlab_client_id" @authorized="onAmpGitlabAuthorized" />
           <el-form-item label="分支">
