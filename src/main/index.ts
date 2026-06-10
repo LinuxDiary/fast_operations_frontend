@@ -2109,8 +2109,8 @@ type RemoteServerConfig = {
 };
 
 const DOCKER_COMPOSE_FILE_NAME = 'docker-compose.backend.yml';
+const DOCKER_REGISTRY_CONFIG_FILE_NAME = 'registry_config.yml';
 const DOCKER_COMPOSE_SERVICE_NAME = 'fast_operations_backend';
-const DOCKER_COMPOSE_DEPLOY_TARGET = 'api';
 
 const resolveResourceFilePath = (fileName: string): string | null => {
   const candidates = isDev
@@ -2185,6 +2185,17 @@ const replaceComposeServiceImage = (composeContent: string, serviceName: string,
   }
 
   return nextLines.join('\n');
+};
+
+const replaceComposeVolumeSource = (composeContent: string, sourcePath: string, targetPath: string): string => {
+  const escapedSourcePath = sourcePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const sourcePattern = new RegExp(`^(\\s*-\\s*)${escapedSourcePath}(:.+)$`, 'm');
+
+  if (!sourcePattern.test(composeContent)) {
+    return composeContent;
+  }
+
+  return composeContent.replace(sourcePattern, `$1${targetPath}$2`);
 };
 
 const emitDockerComposeLogs = (
@@ -2527,9 +2538,11 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
 
 ipcMain.handle('execute-docker-compose-initialization', async (event, config) => {
   let tempComposePath = '';
+  let tempRegistryConfigPath = '';
   let conn: Client | null = null;
   let sftp: SftpClient | null = null;
   let remoteComposePath = '';
+  let remoteRegistryConfigPath = '';
 
   try {
     global.shouldStopInitialization = false;
@@ -2537,6 +2550,10 @@ ipcMain.handle('execute-docker-compose-initialization', async (event, config) =>
     const composeTemplate = readResourceTextFile(DOCKER_COMPOSE_FILE_NAME);
     if (!composeTemplate) {
       throw new Error(`未找到 ${DOCKER_COMPOSE_FILE_NAME} 模板文件`);
+    }
+    const registryConfigContent = readResourceTextFile(DOCKER_REGISTRY_CONFIG_FILE_NAME);
+    if (!registryConfigContent) {
+      throw new Error(`未找到 ${DOCKER_REGISTRY_CONFIG_FILE_NAME} 模板文件`);
     }
 
     const image = (config.image || '').trim();
@@ -2554,32 +2571,41 @@ ipcMain.handle('execute-docker-compose-initialization', async (event, config) =>
     conn = new Client();
     const connectionConfig = await connectSSHClient(conn, event.sender, server);
 
-    const renderedCompose = replaceComposeServiceImage(composeTemplate, DOCKER_COMPOSE_SERVICE_NAME, image);
+    remoteRegistryConfigPath = `/tmp/fastops-${DOCKER_REGISTRY_CONFIG_FILE_NAME}`;
+    const renderedCompose = replaceComposeVolumeSource(
+      replaceComposeServiceImage(composeTemplate, DOCKER_COMPOSE_SERVICE_NAME, image),
+      './registry_config.yml',
+      remoteRegistryConfigPath
+    );
     tempComposePath = path.join(os.tmpdir(), `fastops-docker-compose-${Date.now()}.yml`);
+    tempRegistryConfigPath = path.join(os.tmpdir(), `fastops-${DOCKER_REGISTRY_CONFIG_FILE_NAME}`);
     fs.writeFileSync(tempComposePath, renderedCompose, 'utf8');
+    fs.writeFileSync(tempRegistryConfigPath, registryConfigContent, 'utf8');
     remoteComposePath = `/tmp/${path.basename(tempComposePath)}`;
     currentRemoteExecutionTarget = path.basename(remoteComposePath);
 
     sendInitializationLog(event.sender, 'info', `已加载模板文件 ${DOCKER_COMPOSE_FILE_NAME}`);
     sendInitializationLog(event.sender, 'info', `已更新 ${DOCKER_COMPOSE_SERVICE_NAME} 镜像为 ${image}`);
-    sendInitializationLog(event.sender, 'info', '正在上传 Docker Compose 文件...');
+    sendInitializationLog(event.sender, 'info', '正在上传 Docker Compose 文件与 Registry 配置...');
 
     sftp = await connectSftpClient(connectionConfig);
     await sftp.put(tempComposePath, remoteComposePath);
+    await sftp.put(tempRegistryConfigPath, remoteRegistryConfigPath);
     await sftp.end();
     global.currentSFTPConnection = null;
     sftp = null;
 
     sendInitializationLog(event.sender, 'success', `Docker Compose 文件上传完成: ${remoteComposePath}`);
+    sendInitializationLog(event.sender, 'success', `Registry 配置文件上传完成: ${remoteRegistryConfigPath}`);
 
     const commandQueue = [
       [
-        `docker compose -f ${remoteComposePath} pull ${DOCKER_COMPOSE_DEPLOY_TARGET}`,
-        `docker compose -f ${remoteComposePath} up -d --no-deps ${DOCKER_COMPOSE_DEPLOY_TARGET}`,
+        `docker compose -f ${remoteComposePath} pull`,
+        `docker compose -f ${remoteComposePath} up -d --no-deps`,
       ],
       [
-        `docker-compose -f ${remoteComposePath} pull ${DOCKER_COMPOSE_DEPLOY_TARGET}`,
-        `docker-compose -f ${remoteComposePath} up -d --no-deps ${DOCKER_COMPOSE_DEPLOY_TARGET}`,
+        `docker-compose -f ${remoteComposePath} pull`,
+        `docker-compose -f ${remoteComposePath} up -d --no-deps`,
       ],
     ];
 
@@ -2603,7 +2629,7 @@ ipcMain.handle('execute-docker-compose-initialization', async (event, config) =>
         sendInitializationLog(event.sender, 'success', 'Docker Compose 启动完成');
 
         await new Promise<void>(resolve => {
-          conn?.exec(`rm -f ${remoteComposePath}`, (_err, stream) => {
+          conn?.exec(`rm -f ${remoteComposePath} ${remoteRegistryConfigPath}`, (_err, stream) => {
             if (!stream) {
               resolve();
               return;
@@ -2651,6 +2677,13 @@ ipcMain.handle('execute-docker-compose-initialization', async (event, config) =>
         fs.unlinkSync(tempComposePath);
       } catch (cleanupError) {
         console.warn('清理临时 Docker Compose 文件失败:', cleanupError);
+      }
+    }
+    if (tempRegistryConfigPath && fs.existsSync(tempRegistryConfigPath)) {
+      try {
+        fs.unlinkSync(tempRegistryConfigPath);
+      } catch (cleanupError) {
+        console.warn('清理临时 Registry 配置文件失败:', cleanupError);
       }
     }
   }
