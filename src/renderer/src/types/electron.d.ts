@@ -15,6 +15,16 @@ interface InitializationConfig {
   script: string;
 }
 
+interface DockerComposeTemplateResult {
+  content: string;
+  image: string;
+}
+
+interface DockerComposeExecutionConfig {
+  server: ServerConfig;
+  image: string;
+}
+
 interface FileSelectOptions {
   title?: string;
   filters?: Array<{ name: string; extensions: string[] }>;
@@ -271,10 +281,12 @@ interface ElectronAPI {
   selectFile: (options: FileSelectOptions) => Promise<FileSelectResult>;
   loadDefaultScript: () => Promise<string | null>;
   loadUpdateScript: () => Promise<string | null>;
+  loadDockerComposeTemplate: () => Promise<DockerComposeTemplateResult | null>;
   getDefaultAppPath: () => Promise<string | null>;
   // 下载并替换内置应用包（.tar.gz -> dist.zip）
   downloadAppPackage: (url?: string) => Promise<{ success: boolean; path?: string; error?: string }>;
   executeServerInitialization: (config: InitializationConfig) => Promise<InitializationResult>;
+  executeDockerComposeInitialization: (config: DockerComposeExecutionConfig) => Promise<InitializationResult>;
   stopServerInitialization: () => Promise<{ success: boolean; message?: string; error?: string }>;
   checkFileExists: (filePath: string) => Promise<boolean>;
   onInitializationLog: (callback: (data: LogData) => void) => void;

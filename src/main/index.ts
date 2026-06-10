@@ -211,6 +211,7 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 
 import { Client, ClientChannel } from 'ssh2';
+import type { ConnectConfig } from 'ssh2';
 import SftpClient from 'ssh2-sftp-client';
 import os from 'os';
 import { Worker } from 'node:worker_threads';
@@ -2093,6 +2094,255 @@ ipcMain.handle('load-update-script', async () => {
   }
 });
 
+type DockerComposeCommandResult = {
+  success: boolean;
+  error?: string;
+};
+
+type RemoteServerConfig = {
+  host: string;
+  port?: number;
+  username: string;
+  authType: 'password' | 'key';
+  password?: string;
+  keyFile?: string;
+};
+
+const DOCKER_COMPOSE_FILE_NAME = 'docker-compose.backend.yml';
+const DOCKER_COMPOSE_SERVICE_NAME = 'fast_operations_backend';
+
+const resolveResourceFilePath = (fileName: string): string | null => {
+  const candidates = isDev
+    ? [path.join(process.cwd(), 'resources', fileName)]
+    : [
+        path.join(process.resourcesPath, fileName),
+        path.join(process.resourcesPath, 'app.asar.unpacked', 'public', fileName),
+        path.join(process.resourcesPath, 'resources', fileName),
+      ];
+
+  return candidates.find(candidate => fs.existsSync(candidate)) ?? null;
+};
+
+const readResourceTextFile = (fileName: string): string | null => {
+  const filePath = resolveResourceFilePath(fileName);
+  if (!filePath) {
+    return null;
+  }
+  return fs.readFileSync(filePath, 'utf8');
+};
+
+const extractComposeServiceImage = (composeContent: string, serviceName: string): string => {
+  const lines = composeContent.split(/\r?\n/);
+  let inTargetService = false;
+
+  for (const line of lines) {
+    const serviceMatch = line.match(/^ {2}([A-Za-z0-9_.-]+):\s*$/);
+    if (serviceMatch) {
+      inTargetService = serviceMatch[1] === serviceName;
+      continue;
+    }
+
+    if (!inTargetService) {
+      continue;
+    }
+
+    const imageMatch = line.match(/^ {4}image:\s*(.+?)\s*$/);
+    if (imageMatch) {
+      return imageMatch[1].trim();
+    }
+  }
+
+  return '';
+};
+
+const replaceComposeServiceImage = (composeContent: string, serviceName: string, image: string): string => {
+  const lines = composeContent.split(/\r?\n/);
+  let inTargetService = false;
+  let replaced = false;
+
+  const nextLines = lines.map(line => {
+    const serviceMatch = line.match(/^ {2}([A-Za-z0-9_.-]+):\s*$/);
+    if (serviceMatch) {
+      inTargetService = serviceMatch[1] === serviceName;
+      return line;
+    }
+
+    if (!inTargetService) {
+      return line;
+    }
+
+    if (/^ {4}image:\s*(.+?)\s*$/.test(line)) {
+      replaced = true;
+      return `    image: ${image}`;
+    }
+
+    return line;
+  });
+
+  if (!replaced) {
+    throw new Error(`未在 ${serviceName} 服务中找到 image 配置`);
+  }
+
+  return nextLines.join('\n');
+};
+
+const emitDockerComposeLogs = (
+  sender: Electron.WebContents,
+  chunk: Buffer,
+  type: 'info' | 'warning' | 'error'
+): void => {
+  const messages = chunk
+    .toString()
+    .split(/\r?\n/)
+    .map(item => item.trim())
+    .filter(Boolean);
+
+  for (const message of messages) {
+    sender.send('initialization-log', { type, message });
+  }
+};
+
+const sendInitializationLog = (
+  sender: Electron.WebContents,
+  type: 'info' | 'success' | 'error' | 'warning',
+  message: string
+): void => {
+  sender.send('initialization-log', { type, message });
+};
+
+const createSSHConnectionConfig = (server: RemoteServerConfig): ConnectConfig => {
+  const connectionConfig: ConnectConfig = {
+    host: server.host,
+    port: server.port || 22,
+    username: server.username,
+  };
+
+  if (server.authType === 'password') {
+    connectionConfig.password = server.password;
+    return connectionConfig;
+  }
+
+  if (!server.keyFile) {
+    throw new Error('未提供密钥文件');
+  }
+  if (!fs.existsSync(server.keyFile)) {
+    throw new Error(`密钥文件不存在: ${server.keyFile}`);
+  }
+
+  connectionConfig.privateKey = fs.readFileSync(server.keyFile);
+  return connectionConfig;
+};
+
+const connectSSHClient = async (
+  conn: Client,
+  sender: Electron.WebContents,
+  server: RemoteServerConfig
+): Promise<ConnectConfig> => {
+  const connectionConfig = createSSHConnectionConfig(server);
+  global.currentSSHConnection = conn;
+
+  await new Promise<void>((resolve, reject) => {
+    conn.on('ready', () => {
+      sendInitializationLog(sender, 'success', 'SSH连接建立成功');
+
+      if (global.shouldStopInitialization) {
+        reject(new Error('用户停止了初始化过程'));
+        return;
+      }
+
+      resolve();
+    });
+
+    conn.on('error', err => {
+      reject(err);
+    });
+
+    conn.connect(connectionConfig);
+  });
+
+  return connectionConfig;
+};
+
+const connectSftpClient = async (connectionConfig: ConnectConfig): Promise<SftpClient> => {
+  const sftp = new SftpClient();
+  global.currentSFTPConnection = sftp;
+  await sftp.connect(connectionConfig);
+  return sftp;
+};
+
+const classifyRemoteLogType = (message: string): 'warning' | 'error' => {
+  const normalizedMessage = message.toLowerCase();
+  return normalizedMessage.includes('error') || normalizedMessage.includes('failed') ? 'error' : 'warning';
+};
+
+let currentRemoteExecutionTarget = 'init-script.sh';
+
+const runRemoteCommandWithLogs = async (
+  conn: Client,
+  sender: Electron.WebContents,
+  command: string
+): Promise<DockerComposeCommandResult> => {
+  sendInitializationLog(sender, 'info', `执行命令: ${command}`);
+
+  return await new Promise<DockerComposeCommandResult>((resolve, reject) => {
+    conn.exec(command, (err, stream) => {
+      if (err) {
+        reject(err);
+        return;
+      }
+
+      globStream = stream;
+
+      stream.on('close', code => {
+        globStream = null;
+        if (code === 0) {
+          resolve({ success: true });
+          return;
+        }
+
+        resolve({
+          success: false,
+          error: `远程命令执行失败，退出码: ${code ?? 'unknown'}`,
+        });
+      });
+
+      stream.on('data', data => {
+        emitDockerComposeLogs(sender, data, 'info');
+      });
+
+      stream.stderr.on('data', data => {
+        const messages = data
+          .toString()
+          .split(/\r?\n/)
+          .map(item => item.trim())
+          .filter(Boolean);
+
+        for (const message of messages) {
+          sendInitializationLog(sender, classifyRemoteLogType(message), message);
+        }
+      });
+    });
+  });
+};
+
+ipcMain.handle('load-docker-compose-template', async () => {
+  try {
+    const composeContent = readResourceTextFile(DOCKER_COMPOSE_FILE_NAME);
+    if (!composeContent) {
+      console.warn('Docker Compose 模板文件不存在:', DOCKER_COMPOSE_FILE_NAME);
+      return null;
+    }
+
+    return {
+      content: composeContent,
+      image: extractComposeServiceImage(composeContent, DOCKER_COMPOSE_SERVICE_NAME),
+    };
+  } catch (error) {
+    console.error('加载 Docker Compose 模板失败:', error);
+    return null;
+  }
+});
+
 // 获取默认应用路径
 ipcMain.handle('get-default-app-path', async () => {
   try {
@@ -2274,6 +2524,120 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
   }
 });
 
+ipcMain.handle('execute-docker-compose-initialization', async (event, config) => {
+  let tempComposePath = '';
+  let conn: Client | null = null;
+  let sftp: SftpClient | null = null;
+  let remoteComposePath = '';
+
+  try {
+    global.shouldStopInitialization = false;
+
+    const composeTemplate = readResourceTextFile(DOCKER_COMPOSE_FILE_NAME);
+    if (!composeTemplate) {
+      throw new Error(`未找到 ${DOCKER_COMPOSE_FILE_NAME} 模板文件`);
+    }
+
+    const image = (config.image || '').trim();
+    if (!image) {
+      throw new Error('fast_operations_backend 镜像不能为空');
+    }
+
+    const server = config.server as RemoteServerConfig;
+    sendInitializationLog(
+      event.sender,
+      'info',
+      `正在连接服务器 ${server.username}@${server.host}:${server.port || 22}`
+    );
+
+    conn = new Client();
+    const connectionConfig = await connectSSHClient(conn, event.sender, server);
+
+    const renderedCompose = replaceComposeServiceImage(composeTemplate, DOCKER_COMPOSE_SERVICE_NAME, image);
+    tempComposePath = path.join(os.tmpdir(), `fastops-docker-compose-${Date.now()}.yml`);
+    fs.writeFileSync(tempComposePath, renderedCompose, 'utf8');
+    remoteComposePath = `/tmp/${path.basename(tempComposePath)}`;
+    currentRemoteExecutionTarget = path.basename(remoteComposePath);
+
+    sendInitializationLog(event.sender, 'info', `已加载模板文件 ${DOCKER_COMPOSE_FILE_NAME}`);
+    sendInitializationLog(event.sender, 'info', `已更新 ${DOCKER_COMPOSE_SERVICE_NAME} 镜像为 ${image}`);
+    sendInitializationLog(event.sender, 'info', '正在上传 Docker Compose 文件...');
+
+    sftp = await connectSftpClient(connectionConfig);
+    await sftp.put(tempComposePath, remoteComposePath);
+    await sftp.end();
+    global.currentSFTPConnection = null;
+    sftp = null;
+
+    sendInitializationLog(event.sender, 'success', `Docker Compose 文件上传完成: ${remoteComposePath}`);
+
+    const commandQueue = [
+      `docker compose -f ${remoteComposePath} up -d`,
+      `docker-compose -f ${remoteComposePath} up -d`,
+    ];
+
+    let lastError = 'Docker Compose 执行失败';
+
+    for (const item of commandQueue) {
+      const result = await runRemoteCommandWithLogs(conn, event.sender, item);
+      if (result.success) {
+        sendInitializationLog(event.sender, 'success', 'Docker Compose 启动完成');
+
+        await new Promise<void>(resolve => {
+          conn?.exec(`rm -f ${remoteComposePath}`, (_err, stream) => {
+            if (!stream) {
+              resolve();
+              return;
+            }
+            stream.on('close', () => resolve());
+          });
+        });
+
+        return {
+          success: true,
+          message: 'Docker Compose 启动完成',
+        };
+      }
+
+      lastError = result.error ?? `${item} 执行失败`;
+      if (item !== commandQueue[commandQueue.length - 1]) {
+        sendInitializationLog(event.sender, 'warning', `命令执行失败，尝试备用命令: ${lastError}`);
+      }
+    }
+
+    throw new Error(lastError);
+  } catch (error) {
+    console.error('执行 Docker Compose 失败:', error);
+    sendInitializationLog(event.sender, 'error', `Docker Compose 执行失败: ${(error as Error).message}`);
+    return {
+      success: false,
+      error: (error as Error).message,
+    };
+  } finally {
+    currentRemoteExecutionTarget = 'init-script.sh';
+    global.currentSSHConnection = null;
+    global.currentSFTPConnection = null;
+
+    if (sftp) {
+      try {
+        await sftp.end();
+      } catch (cleanupError) {
+        console.warn('关闭 Docker Compose SFTP 连接失败:', cleanupError);
+      }
+    }
+    if (conn) {
+      conn.end();
+    }
+    if (tempComposePath && fs.existsSync(tempComposePath)) {
+      try {
+        fs.unlinkSync(tempComposePath);
+      } catch (cleanupError) {
+        console.warn('清理临时 Docker Compose 文件失败:', cleanupError);
+      }
+    }
+  }
+});
+
 // 保存脚本文件
 ipcMain.handle('save-script-file', async (event, options) => {
   try {
@@ -2319,60 +2683,15 @@ ipcMain.handle('execute-server-initialization', async (event, config) => {
     console.log('开始服务器初始化:', config.server.host);
 
     // 发送初始化开始事件
-    event.sender.send('initialization-log', {
-      type: 'info',
-      message: `正在连接服务器 ${config.server.username}@${config.server.host}:${config.server.port}`,
-    });
+    sendInitializationLog(
+      event.sender,
+      'info',
+      `正在连接服务器 ${config.server.username}@${config.server.host}:${config.server.port}`
+    );
 
     // 1. 建立SSH连接
     conn = new Client();
-    const connectionConfig = {
-      host: config.server.host,
-      port: config.server.port || 22,
-      username: config.server.username,
-      password: config.server.password,
-      privateKey: config.server.privateKey,
-    };
-
-    // 根据认证方式设置连接配置
-    if (config.server.authType === 'password') {
-      connectionConfig.password = config.server.password;
-    } else if (config.server.authType === 'key') {
-      if (fs.existsSync(config.server.keyFile)) {
-        connectionConfig.privateKey = fs.readFileSync(config.server.keyFile);
-      } else {
-        throw new Error(`密钥文件不存在: ${config.server.keyFile}`);
-      }
-    }
-
-    // 将连接保存到全局变量以便停止时清理
-    global.currentSSHConnection = conn;
-
-    // 连接SSH
-    await new Promise((resolve, reject) => {
-      conn?.on('ready', () => {
-        console.log('SSH连接建立成功');
-        event.sender.send('initialization-log', {
-          type: 'success',
-          message: 'SSH连接建立成功',
-        });
-
-        // 检查是否需要停止
-        if (global.shouldStopInitialization) {
-          reject(new Error('用户停止了初始化过程'));
-          return;
-        }
-
-        resolve(void 0);
-      });
-
-      conn?.on('error', err => {
-        console.error('SSH连接失败:', err);
-        reject(err);
-      });
-
-      conn?.connect(connectionConfig);
-    });
+    const connectionConfig = await connectSSHClient(conn, event.sender, config.server as RemoteServerConfig);
 
     // 检查是否需要停止
     if (global.shouldStopInitialization) {
@@ -2381,57 +2700,43 @@ ipcMain.handle('execute-server-initialization', async (event, config) => {
 
     // 2. 上传应用程序文件（如果指定了文件）
     if (config.server.appFile && config.server.appFile !== 'dist.zip') {
-      event.sender.send('initialization-log', {
-        type: 'info',
-        message: `正在上传应用程序文件: ${path.basename(config.server.appFile)}`,
-      });
+      sendInitializationLog(event.sender, 'info', `正在上传应用程序文件: ${path.basename(config.server.appFile)}`);
 
-      sftp = new SftpClient();
-      global.currentSFTPConnection = sftp;
-      await sftp.connect(connectionConfig);
+      sftp = await connectSftpClient(connectionConfig);
 
       const remoteAppPath = `/home/${config.server.username}/${path.basename(config.server.appFile)}`;
       await sftp.put(config.server.appFile, remoteAppPath);
 
-      event.sender.send('initialization-log', {
-        type: 'success',
-        message: `应用程序文件上传完成: ${remoteAppPath}`,
-      });
+      sendInitializationLog(event.sender, 'success', `应用程序文件上传完成: ${remoteAppPath}`);
 
       await sftp.end();
+      global.currentSFTPConnection = null;
+      sftp = null;
     }
 
     // 3. 创建并上传脚本文件
-    event.sender.send('initialization-log', {
-      type: 'info',
-      message: '正在上传初始化脚本...',
-    });
+    sendInitializationLog(event.sender, 'info', '正在上传初始化脚本...');
 
     const tempScriptPath = path.join(os.tmpdir(), 'init-script.sh');
     fs.writeFileSync(tempScriptPath, config.script);
 
-    sftp = new SftpClient();
-    global.currentSFTPConnection = sftp;
-    await sftp.connect(connectionConfig);
+    sftp = await connectSftpClient(connectionConfig);
 
     const remoteScriptPath = '/tmp/init-script.sh';
+    currentRemoteExecutionTarget = 'init-script.sh';
     await sftp.put(tempScriptPath, remoteScriptPath);
 
-    event.sender.send('initialization-log', {
-      type: 'success',
-      message: '初始化脚本上传完成',
-    });
+    sendInitializationLog(event.sender, 'success', '初始化脚本上传完成');
 
     await sftp.end();
+    global.currentSFTPConnection = null;
+    sftp = null;
 
     // 清理临时文件
     fs.unlinkSync(tempScriptPath);
 
     // 4. 执行脚本
-    event.sender.send('initialization-log', {
-      type: 'info',
-      message: '开始执行初始化脚本...',
-    });
+    sendInitializationLog(event.sender, 'info', '开始执行初始化脚本...');
 
     await new Promise((resolve, reject) => {
       conn?.exec(
@@ -2446,16 +2751,10 @@ ipcMain.handle('execute-server-initialization', async (event, config) => {
           stream.on('close', code => {
             console.log('脚本执行完成，退出码:', code);
             if (code == 0) {
-              event.sender.send('initialization-log', {
-                type: 'success',
-                message: '初始化脚本执行完成',
-              });
+              sendInitializationLog(event.sender, 'success', '初始化脚本执行完成');
               resolve(void 0);
             } else {
-              event.sender.send('initialization-log', {
-                type: 'error',
-                message: `脚本执行失败，退出码: ${code}`,
-              });
+              sendInitializationLog(event.sender, 'error', `脚本执行失败，退出码: ${code}`);
               reject(new Error(`脚本执行失败，退出码: ${code}`));
             }
           });
@@ -2464,10 +2763,7 @@ ipcMain.handle('execute-server-initialization', async (event, config) => {
             const output = data.toString().trim();
             if (output) {
               console.log('脚本输出:', output);
-              event.sender.send('initialization-log', {
-                type: 'info',
-                message: output,
-              });
+              sendInitializationLog(event.sender, 'info', output);
             }
           });
 
@@ -2477,15 +2773,9 @@ ipcMain.handle('execute-server-initialization', async (event, config) => {
               console.error('脚本错误:', error);
               // 不是所有stderr输出都是错误，有些只是警告
               if (error.toLowerCase().includes('error') || error.toLowerCase().includes('failed')) {
-                event.sender.send('initialization-log', {
-                  type: 'error',
-                  message: error,
-                });
+                sendInitializationLog(event.sender, 'error', error);
               } else {
-                event.sender.send('initialization-log', {
-                  type: 'warning',
-                  message: error,
-                });
+                sendInitializationLog(event.sender, 'warning', error);
               }
             }
           });
@@ -2507,10 +2797,7 @@ ipcMain.handle('execute-server-initialization', async (event, config) => {
     global.currentSSHConnection = null;
     global.currentSFTPConnection = null;
 
-    event.sender.send('initialization-log', {
-      type: 'success',
-      message: '服务器初始化完成！',
-    });
+    sendInitializationLog(event.sender, 'success', '服务器初始化完成！');
 
     return {
       success: true,
@@ -2518,15 +2805,13 @@ ipcMain.handle('execute-server-initialization', async (event, config) => {
     };
   } catch (error: unknown) {
     console.error('服务器初始化失败:', error);
-    event.sender.send('initialization-log', {
-      type: 'error',
-      message: `初始化失败: ${(error as Error).message}`,
-    });
+    sendInitializationLog(event.sender, 'error', `初始化失败: ${(error as Error).message}`);
     return {
       success: false,
       error: (error as Error).message,
     };
   } finally {
+    currentRemoteExecutionTarget = 'init-script.sh';
     // 清理全局连接变量
     global.currentSSHConnection = null;
     global.currentSFTPConnection = null;
@@ -2553,6 +2838,7 @@ ipcMain.handle('stop-server-initialization', async event => {
     // 停止SSH连接和清理资源
     // 设置全局停止标志
     global.shouldStopInitialization = true;
+
     // 终止服务器上正在执行的脚本
     if (globStream) {
       try {
@@ -2579,7 +2865,9 @@ ipcMain.handle('stop-server-initialization', async event => {
     if (global.currentSSHConnection) {
       try {
         console.log('发送脚本终止命令到服务器...');
-        global.currentSSHConnection.exec('pkill -f "init-script.sh" || killall -9 bash', (err, stream) => {
+        global.currentSSHConnection.exec(
+          `pkill -f "${currentRemoteExecutionTarget}" || pkill -f "init-script.sh" || killall -9 bash`,
+          (err, stream) => {
           if (err) {
             console.warn('发送终止命令失败:', err);
           } else {
@@ -2587,7 +2875,8 @@ ipcMain.handle('stop-server-initialization', async event => {
               console.log('终止命令输出:', data.toString());
             });
           }
-        });
+          }
+        );
       } catch (execError) {
         console.error('执行终止命令时出错:', execError);
       }
@@ -2683,25 +2972,7 @@ ipcMain.handle('connect-terminal', async (event, config) => {
     }
 
     terminalConnection = new Client();
-
-    const connectionConfig = {
-      host: config.host,
-      port: config.port || 22,
-      username: config.username,
-      password: config.password,
-      privateKey: config.privateKey,
-    };
-
-    // 根据认证方式设置连接配置
-    if (config.authType === 'password') {
-      connectionConfig.password = config.password;
-    } else if (config.authType === 'key') {
-      if (fs.existsSync(config.keyFile)) {
-        connectionConfig.privateKey = fs.readFileSync(config.keyFile);
-      } else {
-        throw new Error(`密钥文件不存在: ${config.keyFile}`);
-      }
-    }
+    const connectionConfig = createSSHConnectionConfig(config as RemoteServerConfig);
 
     // 建立SSH连接
     await new Promise((resolve, reject) => {

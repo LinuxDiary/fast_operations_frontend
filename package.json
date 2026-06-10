@@ -146,6 +146,10 @@
       {
         "from": "resources/快速运维一键环境初始化.sh",
         "to": "快速运维一键环境初始化.sh"
+      },
+      {
+        "from": "resources/docker-compose.backend.yml",
+        "to": "docker-compose.backend.yml"
       }
     ],
     "win": {

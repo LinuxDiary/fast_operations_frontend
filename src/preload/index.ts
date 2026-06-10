@@ -98,12 +98,14 @@ try {
     selectFile: options => ipcRenderer.invoke('select-file', options),
     loadDefaultScript: () => ipcRenderer.invoke('load-default-script'),
     loadUpdateScript: () => ipcRenderer.invoke('load-update-script'),
+    loadDockerComposeTemplate: () => ipcRenderer.invoke('load-docker-compose-template'),
     getDefaultAppPath: () => ipcRenderer.invoke('get-default-app-path'),
     // 下载并替换内置应用包
     downloadAppPackage: (url?: string) => ipcRenderer.invoke('download-app-package', url),
 
     // 执行服务器初始化
     executeServerInitialization: config => ipcRenderer.invoke('execute-server-initialization', config),
+    executeDockerComposeInitialization: config => ipcRenderer.invoke('execute-docker-compose-initialization', config),
 
     // 停止服务器初始化
     stopServerInitialization: () => ipcRenderer.invoke('stop-server-initialization'),

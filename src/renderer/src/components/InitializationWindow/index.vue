@@ -109,7 +109,7 @@
           <!-- 版本号配置 -->
           <div class="form-section">
             <div class="section-title">
-            <h3>在线下载应用包</h3>
+              <h3>在线下载应用包</h3>
               <el-tooltip content="配置下载地址与 Token" placement="top">
                 <el-button link type="primary" class="section-title__icon-btn" @click="openGitlabSettingsDialog">
                   <el-icon><Setting /></el-icon>
@@ -144,6 +144,23 @@
               </el-button>
             </div>
             <p class="file-hint">输入版本号，点击下载后将替换当前的应用程序包</p>
+          </div>
+
+          <div class="form-section" v-if="activeTab === 'dockerCompose'">
+            <h3>Docker Compose 配置</h3>
+            <el-form label-width="100px" style="margin-bottom: 0">
+              <el-form-item label="后端镜像">
+                <el-input
+                  v-model="dockerComposeImage"
+                  placeholder="请输入 fast_operations_backend 的镜像地址"
+                  clearable
+                />
+              </el-form-item>
+              <el-form-item label="Compose 文件">
+                <el-input model-value="resources/docker-compose.backend.yml" readonly />
+              </el-form-item>
+            </el-form>
+            <p class="file-hint">执行时会基于模板生成临时 compose 文件，并替换 `fast_operations_backend.image`。</p>
           </div>
 
           <!-- 下载地址/Token 配置弹窗 -->
@@ -199,16 +216,16 @@
           <div class="form-section">
             <div class="execute-actions">
               <el-button
-                @click="executeInitialization"
+                @click="handlePrimaryExecution"
                 type="primary"
                 size="large"
                 :loading="executing"
-                :disabled="!canExecute"
+                :disabled="!canExecuteCurrentAction"
               >
-                {{ executing ? '执行中...' : '开始初始化' }}
+                {{ primaryActionLabel }}
               </el-button>
-              <el-button @click="resetServerConfig" type="info" size="large" :disabled="executing">
-                重置配置
+              <el-button @click="handleResetAction" type="info" size="large" :disabled="executing">
+                {{ secondaryActionLabel }}
               </el-button>
             </div>
           </div>
@@ -225,6 +242,7 @@
           <el-tabs v-model="activeTab" class="script-log-tabs" @tab-change="handleTabsChange">
             <el-tab-pane label="初始化脚本" name="script"> </el-tab-pane>
             <el-tab-pane label="更新脚本" name="update"> </el-tab-pane>
+            <el-tab-pane label="Docker Compose" name="dockerCompose"> </el-tab-pane>
             <!-- 执行日志Tab -->
             <el-tab-pane label="执行日志" name="log"> </el-tab-pane>
 
@@ -250,6 +268,29 @@
               />
             </div>
           </template>
+          <template v-if="activeTab === 'dockerCompose'">
+            <div class="tab-actions">
+              <el-button @click="loadDockerComposeTemplate" type="info" size="small">重新加载模板</el-button>
+              <el-button @click="resetDockerComposeConfig" type="warning" size="small">恢复默认镜像</el-button>
+              <el-button
+                @click="executeDockerCompose"
+                type="success"
+                size="small"
+                :disabled="!canExecuteDockerCompose || executing"
+              >
+                执行 Docker Compose
+              </el-button>
+            </div>
+            <div class="script-editor">
+              <codeEdit
+                v-model="dockerComposeContent"
+                ref="codeEditRef"
+                :options="{ language: 'yaml', fontSize: 14 }"
+                codeHeight="100%"
+                :disabled="true"
+              />
+            </div>
+          </template>
           <template v-if="activeTab === 'log'">
             <div class="log-actions">
               <el-button @click="stopExecution" type="danger" size="small" v-if="executing"> 停止执行 </el-button>
@@ -265,7 +306,7 @@
                 </div>
                 <div v-if="executionLogs.length === 0" class="empty-log">
                   <p>暂无执行日志</p>
-                  <p class="empty-hint">点击"开始初始化"按钮执行脚本后，日志将在此处显示</p>
+                  <p class="empty-hint">点击初始化、更新或 Docker Compose 执行按钮后，日志将在此处显示</p>
                 </div>
               </div>
             </div>
@@ -319,14 +360,25 @@ import type { TerminalSize } from '@/types/typeTeam/sshTermain';
 // 服务器配置store
 const serverConfigStore = useServerConfigStore();
 const serverConfig = computed(() => serverConfigStore.config);
+type InitializationLogType = 'info' | 'success' | 'error' | 'warning';
+type InitializationTabName = 'script' | 'update' | 'dockerCompose' | 'log' | 'terminal';
+type CodeEditInstance = {
+  setEditValue: (value: string) => void;
+};
+
 // 脚本内容
 const scriptContent = ref('');
 const updataContent = ref('');
 const defaultScript = ref('');
+const dockerComposeContent = ref('');
+const dockerComposeTemplate = ref('');
+const dockerComposeImage = ref('');
+const defaultDockerComposeImage = ref('');
+const dockerComposeServiceName = 'fast_operations_backend';
 
 // 执行状态
 const executing = ref(false);
-const executionLogs = ref<Array<{ time: string; message: string; type: 'info' | 'success' | 'error' | 'warning' }>>([]);
+const executionLogs = ref<Array<{ time: string; message: string; type: InitializationLogType }>>([]);
 
 // 下载相关状态
 const versionNumber = ref('latest'); // 版本号输入
@@ -457,7 +509,7 @@ const formatBytes = (n: number): string => {
 };
 const activeSeverTab = ref('serverInfo');
 // Tab切换状态
-const activeTab = ref('log');
+const activeTab = ref<InitializationTabName>('log');
 
 // 终端相关状态
 const terminalConnected = ref(false);
@@ -486,11 +538,11 @@ const sendTerminalSize = async (size: TerminalSize) => {
 };
 
 // 引用
-const codeEditRef = ref();
+const codeEditRef = ref<CodeEditInstance | null>(null);
 const logContainer = ref();
 const terminalElement = useTemplateRef<HTMLDivElement>('terminalElement');
-const handleTabsChange = e => {
-  if (e === 'terminal' && !terminal.value) {
+const handleTabsChange = (tabName: string | number) => {
+  if (tabName === 'terminal' && !terminal.value) {
     // if(terminalConnected.value){
     //   disconnectTerminal();
     // }
@@ -499,6 +551,76 @@ const handleTabsChange = e => {
     });
   }
 };
+
+const extractComposeServiceImage = (composeContent: string): string => {
+  const lines = composeContent.split(/\r?\n/);
+  let inTargetService = false;
+
+  for (const line of lines) {
+    const serviceMatch = line.match(/^ {2}([A-Za-z0-9_.-]+):\s*$/);
+    if (serviceMatch) {
+      inTargetService = serviceMatch[1] === dockerComposeServiceName;
+      continue;
+    }
+
+    if (!inTargetService) {
+      continue;
+    }
+
+    const imageMatch = line.match(/^ {4}image:\s*(.+?)\s*$/);
+    if (imageMatch) {
+      return imageMatch[1].trim();
+    }
+  }
+
+  return '';
+};
+
+const replaceComposeServiceImage = (composeContent: string, image: string): string => {
+  const lines = composeContent.split(/\r?\n/);
+  let inTargetService = false;
+  let replaced = false;
+
+  const nextLines = lines.map(line => {
+    const serviceMatch = line.match(/^ {2}([A-Za-z0-9_.-]+):\s*$/);
+    if (serviceMatch) {
+      inTargetService = serviceMatch[1] === dockerComposeServiceName;
+      return line;
+    }
+
+    if (!inTargetService) {
+      return line;
+    }
+
+    if (/^ {4}image:\s*(.+?)\s*$/.test(line)) {
+      replaced = true;
+      return `    image: ${image}`;
+    }
+
+    return line;
+  });
+
+  return replaced ? nextLines.join('\n') : composeContent;
+};
+
+const resolvedDockerComposeImage = computed(() => {
+  const currentImage = dockerComposeImage.value.trim();
+  if (currentImage) {
+    return currentImage;
+  }
+  return defaultDockerComposeImage.value.trim();
+});
+
+const dockerComposePreview = computed(() => {
+  const template = dockerComposeTemplate.value;
+  if (!template.trim()) {
+    return '';
+  }
+
+  const image = resolvedDockerComposeImage.value;
+  return image ? replaceComposeServiceImage(template, image) : template;
+});
+
 // 计算属性
 const canExecute = computed(() => {
   return (
@@ -507,6 +629,34 @@ const canExecute = computed(() => {
     (serverConfig.value.authType === 'key' ? serverConfig.value.keyFile : true) &&
     scriptContent.value.trim()
   );
+});
+
+const canExecuteDockerCompose = computed(() => {
+  return Boolean(dockerComposeTemplate.value.trim() && resolvedDockerComposeImage.value && canConnect.value);
+});
+
+const canExecuteCurrentAction = computed(() => {
+  if (activeTab.value === 'dockerCompose') {
+    return canExecuteDockerCompose.value;
+  }
+  return canExecute.value;
+});
+
+const primaryActionLabel = computed(() => {
+  if (executing.value) {
+    return '执行中...';
+  }
+  if (activeTab.value === 'dockerCompose') {
+    return '启动 Docker Compose';
+  }
+  if (activeTab.value === 'update') {
+    return '开始更新';
+  }
+  return '开始初始化';
+});
+
+const secondaryActionLabel = computed(() => {
+  return activeTab.value === 'dockerCompose' ? '重置镜像' : '重置配置';
 });
 
 const canConnect = computed(() => {
@@ -533,15 +683,32 @@ watch(
       if (newVal === 'script') {
         scriptContent.value = defaultScript.value;
         await nextTick();
-        codeEditRef.value.setEditValue(defaultScript.value);
+        codeEditRef.value?.setEditValue(defaultScript.value);
       } else if (newVal === 'update') {
         scriptContent.value = updataContent.value;
         await nextTick();
-        codeEditRef.value.setEditValue(updataContent.value);
+        codeEditRef.value?.setEditValue(updataContent.value);
+      } else if (newVal === 'dockerCompose') {
+        dockerComposeContent.value = dockerComposePreview.value;
+        await nextTick();
+        codeEditRef.value?.setEditValue(dockerComposePreview.value);
       }
     } catch (err) {
       console.error('切换Tab同步脚本内容失败:', err);
       ElMessage.error('切换标签同步脚本内容失败');
+    }
+  },
+  { immediate: false }
+);
+
+watch(
+  dockerComposePreview,
+  value => {
+    dockerComposeContent.value = value;
+    if (activeTab.value === 'dockerCompose') {
+      nextTick(() => {
+        codeEditRef.value?.setEditValue(value);
+      });
     }
   },
   { immediate: false }
@@ -664,14 +831,38 @@ const loadDefaultScript = async () => {
       // codeEditRef.value?.setEditValue(script);
     }
     if (activeTab.value === 'script') {
-      codeEditRef.value.setEditValue(script);
+      codeEditRef.value?.setEditValue(script || '');
     }
     if (activeTab.value === 'update') {
-      codeEditRef.value.setEditValue(update);
+      codeEditRef.value?.setEditValue(update || '');
     }
   } catch (error) {
     console.error('加载默认脚本失败:', error);
     ElMessage.error('加载默认脚本失败');
+  }
+};
+
+const loadDockerComposeTemplate = async () => {
+  try {
+    const template = await window.electronAPI.loadDockerComposeTemplate();
+    if (!template?.content) {
+      ElMessage.error('加载 Docker Compose 模板失败');
+      return;
+    }
+
+    dockerComposeTemplate.value = template.content;
+    const image = template.image.trim() || extractComposeServiceImage(template.content);
+    defaultDockerComposeImage.value = image;
+    dockerComposeImage.value = image;
+    dockerComposeContent.value = replaceComposeServiceImage(template.content, image);
+
+    if (activeTab.value === 'dockerCompose') {
+      await nextTick();
+      codeEditRef.value?.setEditValue(dockerComposeContent.value);
+    }
+  } catch (error) {
+    console.error('加载 Docker Compose 模板失败:', error);
+    ElMessage.error('加载 Docker Compose 模板失败');
   }
 };
 
@@ -684,12 +875,24 @@ const resetScript = async () => {
     if (activeTab.value === 'script') {
       scriptContent.value = '';
       defaultScript.value = '';
-      codeEditRef.value.setEditValue('');
+      codeEditRef.value?.setEditValue('');
     } else if (activeTab.value === 'update') {
       updataContent.value = '';
-      codeEditRef.value.setEditValue('');
+      codeEditRef.value?.setEditValue('');
     }
     ElMessage.success('脚本已重置');
+  } catch {
+    // 用户取消
+  }
+};
+
+const resetDockerComposeConfig = async () => {
+  try {
+    await ElMessageBox.confirm('确定要恢复 Docker Compose 的默认镜像吗？', '确认重置', {
+      type: 'warning',
+    });
+    dockerComposeImage.value = defaultDockerComposeImage.value;
+    ElMessage.success('Docker Compose 镜像已恢复默认');
   } catch {
     // 用户取消
   }
@@ -721,7 +924,7 @@ const saveScript = async () => {
 };
 
 // 添加日志
-const addLog = (message: string, type: 'info' | 'success' | 'error' | 'warning' = 'info') => {
+const addLog = (message: string, type: InitializationLogType = 'info') => {
   const now = new Date();
   const time = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
 
@@ -732,7 +935,11 @@ const addLog = (message: string, type: 'info' | 'success' | 'error' | 'warning' 
   });
 
   // 检测初始化脚本执行完成
-  if (message.includes('初始化脚本执行完成') || message.includes('服务器初始化完成')) {
+  if (
+    message.includes('初始化脚本执行完成') ||
+    message.includes('服务器初始化完成') ||
+    message.includes('Docker Compose 启动完成')
+  ) {
     executing.value = false;
   }
 
@@ -742,6 +949,67 @@ const addLog = (message: string, type: 'info' | 'success' | 'error' | 'warning' 
       logContainer.value.scrollTop = logContainer.value.scrollHeight;
     }
   });
+};
+
+const getPlainServerConfig = () => {
+  return {
+    host: serverConfig.value.host,
+    port: serverConfig.value.port,
+    username: serverConfig.value.username,
+    authType: serverConfig.value.authType,
+    password: serverConfig.value.password,
+    keyFile: serverConfig.value.keyFile,
+    appFile: serverConfig.value.appFile,
+  };
+};
+
+const executeDockerCompose = async () => {
+  if (!canExecuteDockerCompose.value) {
+    ElMessage.error('请先确认服务器连接、Docker Compose 模板与镜像配置');
+    return;
+  }
+
+  try {
+    executing.value = true;
+    executionLogs.value = [];
+    activeTab.value = 'log';
+
+    addLog('开始执行 Docker Compose...', 'info');
+
+    if (window.electronAPI) {
+      if (window.electronAPI.removeInitializationLogListener) {
+        window.electronAPI.removeInitializationLogListener();
+      }
+
+      const logListener = (logData: { message: string; type: InitializationLogType }) => {
+        addLog(logData.message, logData.type);
+      };
+
+      if (window.electronAPI.onInitializationLog) {
+        window.electronAPI.onInitializationLog(logListener);
+      }
+
+      try {
+        const result = await window.electronAPI.executeDockerComposeInitialization({
+          server: getPlainServerConfig(),
+          image: resolvedDockerComposeImage.value,
+        });
+
+        if (!result.success) {
+          addLog(`Docker Compose 执行失败: ${result.error}`, 'error');
+        }
+      } finally {
+        if (window.electronAPI.removeInitializationLogListener) {
+          window.electronAPI.removeInitializationLogListener();
+        }
+      }
+    }
+  } catch (error) {
+    console.error('执行 Docker Compose 失败:', error);
+    addLog(`Docker Compose 执行失败: ${error}`, 'error');
+  } finally {
+    executing.value = false;
+  }
 };
 
 // 执行初始化/更新
@@ -791,7 +1059,7 @@ const executeInitialization = async (isUpdate: boolean = false) => {
 
       // 设置日志监听器
       const logListener = (logData: { type: string; message: string }) => {
-        addLog(logData.message, logData.type as 'info' | 'success' | 'error' | 'warning');
+        addLog(logData.message, logData.type as InitializationLogType);
       };
 
       // 监听初始化日志事件
@@ -802,15 +1070,7 @@ const executeInitialization = async (isUpdate: boolean = false) => {
       try {
         // 调用Electron API执行初始化
         // 将reactive对象转换为普通对象以避免序列化问题
-        const plainServerConfig = {
-          host: serverConfig.value.host,
-          port: serverConfig.value.port,
-          username: serverConfig.value.username,
-          authType: serverConfig.value.authType,
-          password: serverConfig.value.password,
-          keyFile: serverConfig.value.keyFile,
-          appFile: serverConfig.value.appFile,
-        };
+        const plainServerConfig = getPlainServerConfig();
 
         // 将脚本内容中的123456替换为实际密码
         const processedScript = scriptContent.value.replace(/123456/g, serverConfig.value.password);
@@ -845,6 +1105,41 @@ const executeInitialization = async (isUpdate: boolean = false) => {
   } finally {
     executing.value = false;
   }
+};
+
+const handlePrimaryExecution = async () => {
+  if (activeTab.value === 'dockerCompose') {
+    await executeDockerCompose();
+    return;
+  }
+
+  await executeInitialization(activeTab.value === 'update');
+};
+
+const resetServerConfig = async () => {
+  try {
+    await ElMessageBox.confirm('确定要重置所有服务器配置吗？这将清空所有已保存的配置信息。', '确认重置', {
+      type: 'warning',
+    });
+
+    serverConfigStore.resetConfig();
+    const defaultAppPath = await window.electronAPI?.getDefaultAppPath();
+    if (defaultAppPath) {
+      serverConfigStore.updateConfig({ appFile: defaultAppPath });
+    }
+    ElMessage.success('配置已重置');
+  } catch {
+    // 用户取消
+  }
+};
+
+const handleResetAction = async () => {
+  if (activeTab.value === 'dockerCompose') {
+    await resetDockerComposeConfig();
+    return;
+  }
+
+  await resetServerConfig();
 };
 
 // 停止执行
@@ -1085,28 +1380,10 @@ const clearTerminal = () => {
   terminal.value?.clear();
 };
 
-// 重置服务器配置
-const resetServerConfig = async () => {
-  try {
-    await ElMessageBox.confirm('确定要重置所有服务器配置吗？这将清空所有已保存的配置信息。', '确认重置', {
-      type: 'warning',
-    });
-
-    serverConfigStore.resetConfig();
-    const defaultAppPath = await window.electronAPI?.getDefaultAppPath();
-    if (defaultAppPath) {
-      serverConfigStore.updateConfig({ appFile: defaultAppPath });
-    }
-    // serverConfig = serverConfigStore.config;
-    ElMessage.success('配置已重置');
-  } catch {
-    // 用户取消
-  }
-};
-
 // 组件挂载时初始化
 onMounted(() => {
   loadDefaultScript();
+  loadDockerComposeTemplate();
 
   // 设置默认应用文件路径（如果store中没有配置）
   const initDefaultPath = async () => {
