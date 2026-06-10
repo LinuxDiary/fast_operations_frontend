@@ -2110,6 +2110,7 @@ type RemoteServerConfig = {
 
 const DOCKER_COMPOSE_FILE_NAME = 'docker-compose.backend.yml';
 const DOCKER_COMPOSE_SERVICE_NAME = 'fast_operations_backend';
+const DOCKER_COMPOSE_DEPLOY_TARGET = 'api';
 
 const resolveResourceFilePath = (fileName: string): string | null => {
   const candidates = isDev
@@ -2572,15 +2573,33 @@ ipcMain.handle('execute-docker-compose-initialization', async (event, config) =>
     sendInitializationLog(event.sender, 'success', `Docker Compose 文件上传完成: ${remoteComposePath}`);
 
     const commandQueue = [
-      `docker compose -f ${remoteComposePath} up -d`,
-      `docker-compose -f ${remoteComposePath} up -d`,
+      [
+        `docker compose -f ${remoteComposePath} pull ${DOCKER_COMPOSE_DEPLOY_TARGET}`,
+        `docker compose -f ${remoteComposePath} up -d --no-deps ${DOCKER_COMPOSE_DEPLOY_TARGET}`,
+      ],
+      [
+        `docker-compose -f ${remoteComposePath} pull ${DOCKER_COMPOSE_DEPLOY_TARGET}`,
+        `docker-compose -f ${remoteComposePath} up -d --no-deps ${DOCKER_COMPOSE_DEPLOY_TARGET}`,
+      ],
     ];
 
     let lastError = 'Docker Compose 执行失败';
 
-    for (const item of commandQueue) {
-      const result = await runRemoteCommandWithLogs(conn, event.sender, item);
-      if (result.success) {
+    for (const commandGroup of commandQueue) {
+      let groupSucceeded = true;
+
+      for (const command of commandGroup) {
+        const result = await runRemoteCommandWithLogs(conn, event.sender, command);
+        if (result.success) {
+          continue;
+        }
+
+        groupSucceeded = false;
+        lastError = result.error ?? `${command} 执行失败`;
+        break;
+      }
+
+      if (groupSucceeded) {
         sendInitializationLog(event.sender, 'success', 'Docker Compose 启动完成');
 
         await new Promise<void>(resolve => {
@@ -2599,8 +2618,7 @@ ipcMain.handle('execute-docker-compose-initialization', async (event, config) =>
         };
       }
 
-      lastError = result.error ?? `${item} 执行失败`;
-      if (item !== commandQueue[commandQueue.length - 1]) {
+      if (commandGroup !== commandQueue[commandQueue.length - 1]) {
         sendInitializationLog(event.sender, 'warning', `命令执行失败，尝试备用命令: ${lastError}`);
       }
     }
