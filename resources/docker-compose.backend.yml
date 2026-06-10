@@ -6,7 +6,7 @@ services:
     volumes:
       # - ./registry-data:/var/lib/registry
       - ./data/registry:/var/lib/registry
-      - ./src/config/config.yml:/etc/distribution/config.yml:ro
+      - ./registry_config.yml:/etc/distribution/config.yml:ro
       # - ./src/config/public-cert.pem:/certs/public-cert.pem:ro
       # - ./src/config/private-key.pem:/certs/private-key.pem:ro
       # - ./src/config/public-cert.pem:/certs/registry-auth-public.pem:ro
