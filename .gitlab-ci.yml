@@ -270,3 +270,102 @@ release:
       curl --request POST --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --header "Content-Type: application/json" --data "$JSON_DATA" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases"
 
       echo "🎉 发布成功！"
+
+
+# --------------------------------------------------------------------------
+# 飞书通知阶段
+# --------------------------------------------------------------------------
+.feishu_notify:
+  tags:
+    - docker
+  image: node:24-alpine
+  stage: .post
+  allow_failure: true
+  script:
+    - |
+      node - <<'JS'
+      const crypto = require('crypto');
+      const https = require('https');
+
+      const status = process.env.FEISHU_STATUS;
+      const webhook = process.env.FEISHU_WEBHOOK;
+      const secret = process.env.FEISHU_SECRET || '';
+
+      if (!webhook) {
+        console.error('缺少 FEISHU_WEBHOOK 变量，请检查 GitLab CI/CD Variables 是否配置，或变量是否被 Protected 限制');
+        process.exit(0);
+      }
+
+      const text = [
+        `GitLab CI/CD ${status}`,
+        `项目：${process.env.CI_PROJECT_PATH || ''}`,
+        `版本：${process.env.CI_COMMIT_TAG || ''}`,
+        `提交：${process.env.CI_COMMIT_SHORT_SHA || ''} ${process.env.CI_COMMIT_TITLE || ''}`,
+        `触发人：${process.env.GITLAB_USER_NAME || ''}`,
+        `流水线：${process.env.CI_PIPELINE_URL || ''}`,
+      ].join('\n');
+
+      const payload = {
+        msg_type: 'text',
+        content: {
+          text,
+        },
+      };
+
+      if (secret) {
+        const timestamp = Math.floor(Date.now() / 1000).toString();
+        const stringToSign = `${timestamp}\n${secret}`;
+        payload.timestamp = timestamp;
+        payload.sign = crypto
+          .createHmac('sha256', stringToSign)
+          .update('')
+          .digest('base64');
+      }
+
+      const data = JSON.stringify(payload);
+      const request = https.request(
+        webhook,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(data),
+          },
+          timeout: 10000,
+        },
+        (response) => {
+          let body = '';
+          response.setEncoding('utf8');
+          response.on('data', (chunk) => {
+            body += chunk;
+          });
+          response.on('end', () => {
+            console.log(body);
+            if (response.statusCode < 200 || response.statusCode >= 300) {
+              console.error(`飞书通知请求失败，HTTP 状态码：${response.statusCode}`);
+            }
+          });
+        }
+      );
+
+      request.on('error', (error) => {
+        console.error(`飞书通知发送失败：${error.message}`);
+        process.exit(0);
+      });
+      request.write(data);
+      request.end();
+      JS
+
+notify_success:
+  extends: .feishu_notify
+  when: on_success
+  variables:
+    FEISHU_STATUS: "通过"
+
+notify_failure:
+  extends: .feishu_notify
+  when: on_failure
+  variables:
+    FEISHU_STATUS: "失败"
+
+
