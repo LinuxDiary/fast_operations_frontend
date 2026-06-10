@@ -1,0 +1,31 @@
+version: 0.1
+log:
+  fields:
+    service: registry
+storage:
+  filesystem:
+    rootdirectory: /var/lib/registry
+  delete:
+    enabled: true
+http:
+  addr: :5000
+  headers:
+    X-Content-Type-Options:
+      - nosniff
+  # tls:
+  #   certificate: /certs/public-cert.pem
+  #   key: /certs/private-key.pem
+auth:
+  # token:
+  #   realm: https://fast_operations_backend:40003/api/registry/login
+  #   service: container_registry
+  #   issuer: ansible-control-registry
+  #   rootcertbundle: /certs/registry-auth-public.pem
+  htpasswd:
+    realm: registry
+    path: /auth/htpasswd
+health:
+  storagedriver:
+    enabled: true
+    interval: 10s
+    threshold: 3
