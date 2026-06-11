@@ -111,6 +111,7 @@ interface WindowCallRecord {
 interface ElectronAPI {
   // 窗口管理相关API
   closeAllChildWindows: () => Promise<CloseWindowsResult>;
+  getCurrentWindowType: () => Promise<'main' | 'shell' | 'ai-assistant' | 'unknown'>;
   openDetailWindow: (params: OpenDetailWindowParams) => Promise<OpenDetailWindowResult>;
   openAiAssistantWindow: () => Promise<{ success: boolean; windowId?: number; error?: string }>;
   closeAiAssistantWindow: () => Promise<{ success: boolean; error?: string }>;

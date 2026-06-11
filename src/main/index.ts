@@ -34,7 +34,6 @@ const AI_ASSISTANT_WIDTH = 420;
 let mainBoundsBeforeAi: Electron.Rectangle | null = null;
 let mainWasFullScreenBeforeAi = false;
 let mainWasMaximizedBeforeAi = false;
-let aiDockTimer: NodeJS.Timeout | null = null;
 
 type ElectronProxyConfig = {
   enabled?: boolean;
@@ -697,26 +696,21 @@ function dockAiAssistantWindow(aiWindow: Electron.BrowserWindow) {
     windowManager.mainWindow && !windowManager.mainWindow.isDestroyed()
       ? windowManager.mainWindow.getBounds()
       : screen.getPrimaryDisplay().workArea;
-  aiWindow.setBounds({
-    x: mainBounds.x + mainBounds.width,
-    y: mainBounds.y,
-    width: AI_ASSISTANT_WIDTH,
-    height: mainBounds.height,
-  });
+  aiWindow.setBounds(
+    {
+      x: mainBounds.x + mainBounds.width,
+      y: mainBounds.y,
+      width: AI_ASSISTANT_WIDTH,
+      height: mainBounds.height,
+    },
+    false
+  );
 }
 
 function syncAiAssistantDock() {
   const aiWindow = windowManager.getAiAssistantWindow();
   if (!aiWindow || aiWindow.isDestroyed()) return;
   dockAiAssistantWindow(aiWindow);
-}
-
-function scheduleAiAssistantDock() {
-  if (aiDockTimer) clearTimeout(aiDockTimer);
-  aiDockTimer = setTimeout(() => {
-    aiDockTimer = null;
-    syncAiAssistantDock();
-  }, 16);
 }
 
 function narrowMainWindowForAi() {
@@ -734,12 +728,22 @@ function narrowMainWindowForAi() {
   if (mainWasFullScreenBeforeAi) win.setFullScreen(false);
   if (mainWasMaximizedBeforeAi) win.unmaximize();
 
-  win.setBounds({
-    x: workArea.x,
-    y: workArea.y,
-    width: Math.max(900, workArea.width - AI_ASSISTANT_WIDTH),
-    height: workArea.height,
-  });
+  const currentBounds = win.getBounds();
+  const maxMainWidth = Math.max(900, workArea.width - AI_ASSISTANT_WIDTH);
+  const nextWidth = Math.min(currentBounds.width, maxMainWidth);
+  const maxDockedMainX = workArea.x + workArea.width - AI_ASSISTANT_WIDTH - nextWidth;
+  const maxVisibleMainX = workArea.x + workArea.width - nextWidth;
+  const maxMainX = Math.max(workArea.x, Math.min(maxDockedMainX, maxVisibleMainX));
+  const nextX = Math.min(Math.max(currentBounds.x, workArea.x), maxMainX);
+
+  win.setBounds(
+    {
+      ...currentBounds,
+      x: Number.isFinite(nextX) ? nextX : currentBounds.x,
+      width: nextWidth,
+    },
+    false
+  );
 }
 
 function restoreMainWindowAfterAi() {
@@ -764,7 +768,7 @@ function attachAiAssistantDockTracking(win: Electron.BrowserWindow) {
     'leave-full-screen',
   ];
   for (const eventName of dockEvents) {
-    win.on(eventName, scheduleAiAssistantDock);
+    win.on(eventName, syncAiAssistantDock);
   }
 }
 
@@ -1058,6 +1062,12 @@ ipcMain.on('window-close', event => {
   if (window) {
     window.close();
   }
+});
+
+ipcMain.handle('get-current-window-type', event => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  if (!window) return 'unknown';
+  return window.windowType || (window === windowManager.mainWindow ? 'main' : 'unknown');
 });
 
 // 关闭当前窗口

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
 import { RouterView, useRoute } from 'vue-router';
 import { ElMessageBox } from 'element-plus';
@@ -10,13 +10,25 @@ const userStore = useUserStore();
 const aiStore = useAiAssistantStore();
 const route = useRoute();
 const isAiAssistantWindow = computed(() => route.path === '/ai-assistant-window');
+const currentWindowType = ref<'main' | 'shell' | 'ai-assistant' | 'unknown'>('unknown');
+const shouldMountAiAssistant = computed(() => isAiAssistantWindow.value || currentWindowType.value === 'main');
+
 // 初始化热更新检测
 onMounted(() => {
   // hotReloadDetector.init(20000) // 每20秒检查一次
   userStore.ensureUserInfoLoaded();
+  resolveCurrentWindowType();
   // 在Electron环境中设置更新弹窗监听器
   setupUpdateDialogListener();
 });
+
+const resolveCurrentWindowType = async () => {
+  try {
+    currentWindowType.value = (await window.electronAPI?.getCurrentWindowType?.()) || 'main';
+  } catch {
+    currentWindowType.value = 'main';
+  }
+};
 
 // 设置更新弹窗监听器
 const setupUpdateDialogListener = () => {
@@ -53,13 +65,16 @@ const setupUpdateDialogListener = () => {
   <el-config-provider :locale="zhCn">
     <div
       class="app-shell"
-      :class="{ 'ai-open': aiStore.visible && !isAiAssistantWindow, 'ai-window-shell': isAiAssistantWindow }"
+      :class="{
+        'ai-open': shouldMountAiAssistant && aiStore.visible && !isAiAssistantWindow,
+        'ai-window-shell': isAiAssistantWindow,
+      }"
       :style="{ '--ai-panel-width': `${aiStore.panelWidth}px` }"
     >
       <main v-if="!isAiAssistantWindow" class="app-main">
         <RouterView />
       </main>
-      <AiAssistant :window-mode="isAiAssistantWindow" />
+      <AiAssistant v-if="shouldMountAiAssistant" :window-mode="isAiAssistantWindow" />
     </div>
   </el-config-provider>
 </template>

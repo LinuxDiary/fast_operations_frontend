@@ -231,6 +231,7 @@ interface ElectronAPI {
   maximize: () => void;
   close: () => void;
   closeCurrentWindow: () => void;
+  getCurrentWindowType: () => Promise<'main' | 'shell' | 'ai-assistant' | 'unknown'>;
   openAiAssistantWindow: () => Promise<{ success: boolean; windowId?: number; error?: string }>;
   closeAiAssistantWindow: () => Promise<{ success: boolean; error?: string }>;
   getAppPath: () => Promise<string>;

@@ -276,10 +276,15 @@ const messageListRef = ref<HTMLElement>();
 const isComposing = ref(false);
 const windowSize = ref({ width: window.innerWidth, height: window.innerHeight });
 const mascotSrc = 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f431.svg';
+const FAB_SIZE = 86;
+const EDGE_PEEK = 26;
+const TOP_RESERVED_SPACE = 92;
+const MIN_FAB_GAP = 12;
 
 const windowMode = computed(() => Boolean(props.windowMode));
 const handleResize = () => {
   windowSize.value = { width: window.innerWidth, height: window.innerHeight };
+  clampFabPosition();
 };
 
 const fabStyle = computed(() => ({
@@ -290,9 +295,9 @@ const fabStyle = computed(() => ({
 const mascotEdgeClass = computed(() => {
   const classes: Record<string, boolean> = {};
   classes['peek-right'] = store.fabPosition.x <= 0;
-  classes['peek-left'] = store.fabPosition.x >= windowSize.value.width - 90;
+  classes['peek-left'] = store.fabPosition.x >= windowSize.value.width - FAB_SIZE + EDGE_PEEK - MIN_FAB_GAP;
   classes['peek-bottom'] = store.fabPosition.y <= 0;
-  classes['peek-top'] = store.fabPosition.y >= windowSize.value.height - 130;
+  classes['peek-top'] = store.fabPosition.y >= windowSize.value.height - FAB_SIZE - TOP_RESERVED_SPACE - MIN_FAB_GAP;
   return classes;
 });
 
@@ -326,6 +331,34 @@ const scrollMessagesToBottom = async () => {
   requestAnimationFrame(() => {
     element.scrollTop = element.scrollHeight;
   });
+};
+
+const getFabBounds = () => {
+  const maxX = Math.max(MIN_FAB_GAP, window.innerWidth - FAB_SIZE + EDGE_PEEK);
+  const maxY = Math.max(MIN_FAB_GAP, window.innerHeight - FAB_SIZE - TOP_RESERVED_SPACE);
+  return {
+    minX: -EDGE_PEEK,
+    maxX,
+    minY: -EDGE_PEEK,
+    maxY,
+  };
+};
+
+const normalizeFabPosition = (position: { x: number; y: number }) => {
+  const bounds = getFabBounds();
+  return {
+    x: Math.min(Math.max(position.x, bounds.minX), bounds.maxX),
+    y: Math.min(Math.max(position.y, bounds.minY), bounds.maxY),
+  };
+};
+
+const isSamePosition = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.round(a.x) === Math.round(b.x) && Math.round(a.y) === Math.round(b.y);
+
+const clampFabPosition = () => {
+  if (windowMode.value) return;
+  const nextPosition = normalizeFabPosition(store.fabPosition);
+  if (!isSamePosition(nextPosition, store.fabPosition)) store.setFabPosition(nextPosition);
 };
 
 watch(
@@ -457,14 +490,13 @@ const startDrag = (event: MouseEvent) => {
     const dx = moveEvent.clientX - startX;
     const dy = moveEvent.clientY - startY;
     if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
-    const x = Math.min(Math.max(origin.x - dx, -26), window.innerWidth - 28);
-    const y = Math.min(Math.max(origin.y - dy, -26), window.innerHeight - 118);
-    store.setFabPosition({ x, y });
+    store.setFabPosition(normalizeFabPosition({ x: origin.x - dx, y: origin.y - dy }));
   };
 
   const onUp = () => {
     window.removeEventListener('mousemove', onMove);
     window.removeEventListener('mouseup', onUp);
+    clampFabPosition();
     if (!moved) store.open();
   };
 
