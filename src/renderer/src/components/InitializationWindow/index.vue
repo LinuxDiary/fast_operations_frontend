@@ -148,7 +148,7 @@
 
           <div class="form-section" v-if="activeTab === 'dockerCompose'">
             <h3>Docker Compose 配置</h3>
-            <el-form label-width="100px" style="margin-bottom: 0">
+            <el-form label-position="top" label-width="100px" style="margin-bottom: 0">
               <el-form-item label="后端镜像">
                 <el-input
                   v-model="dockerComposeImage"

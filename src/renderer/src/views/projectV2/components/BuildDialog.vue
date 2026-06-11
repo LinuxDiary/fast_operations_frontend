@@ -25,6 +25,7 @@
       <!-- GitLab 授权：始终可见，让用户能随时看到和刷新授权状态 -->
         <GitLabAuthPanel
           :gitlab-url="form.gitlabUrl"
+          v-model:repository="form.repository"
           :visible="visible"
           :auto-discover="false"
           v-model="accessToken"
