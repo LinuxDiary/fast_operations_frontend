@@ -296,7 +296,7 @@ export const uploadProjectFile = (data: string | number, file: File): Promise<an
 export const uploadSecretKey = (data: string | number, file: File): Promise<any> => {
   const formData = new FormData();
   formData.append('file', file);
-  return request.post(`/host/upload/${data}`, formData, {
+  return request.post(`/host/upload`, formData, {
     headers: {
       'Content-Type': 'multipart/form-data',
     },
