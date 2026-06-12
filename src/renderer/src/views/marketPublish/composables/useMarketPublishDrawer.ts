@@ -203,9 +203,11 @@ const {
   submitInlineDnsRecord,
   handleDeleteDnsRecord,
   createDnsRecordFromAmplifyVerification,
+  createApiBindARecord,
   normalizeCloudflareDomain,
 } = useCloudflareDomains({
   getAppForSlot: (slot) => (slot === 'frontend_app' ? frontendApp.value : backendApp.value),
+  getBindIp: () => formData.bind_ip,
   createAmplifyCustomDomainForSlot,
   updateSlotOperation,
 });
@@ -320,15 +322,6 @@ const createCustomDomainForm = reactive({
   subdomain: '',
 });
 
-const handleCustomDomainNameChange = (value: string) => {
-  const nextValue = String(value || '').trim();
-  if (!nextValue) {
-    createCustomDomainForm.subdomain = '';
-    return;
-  }
-  createCustomDomainForm.subdomain = `api.${nextValue}`;
-};
-
 const openCreateCustomDomainDialog = (slot: AppSlotKey, app: AmplifyAppSnapshot) => {
   currentCustomDomainSlot.value = slot;
   currentAmplifyApp.value = app;
@@ -399,6 +392,7 @@ async function createAmplifyCustomDomainForSlot(slot: AppSlotKey, app: AmplifyAp
         for (const runJob of dnsJobs) {
           await runJob();
         }
+        await createApiBindARecord(domainName, slot);
       })();
     } else {
       updateSlotOperation(slot, '未返回证书验证记录，请稍后手动检查 Amplify 域名状态', 'warning', 100);
@@ -805,7 +799,6 @@ onMounted(() => {
       createCustomDomainForm,
       currentAmplifyApp,
       creatingCustomDomain,
-      handleCustomDomainNameChange,
       openCreateCustomDomainDialog,
       handleCreateCustomDomain,
       dnsGuideVisible,

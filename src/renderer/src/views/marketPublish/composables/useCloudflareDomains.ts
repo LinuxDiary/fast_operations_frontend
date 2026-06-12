@@ -12,6 +12,7 @@ type UpdateSlotOperation = (slot: AppSlotKey, message: string, status?: SlotOper
 
 interface UseCloudflareDomainsOptions {
   getAppForSlot: (slot: AppSlotKey) => AmplifyAppSnapshot | null;
+  getBindIp: () => string;
   createAmplifyCustomDomainForSlot: (slot: AppSlotKey, app: AmplifyAppSnapshot, domainName: string, subdomain: string) => Promise<void>;
   updateSlotOperation: UpdateSlotOperation;
 }
@@ -213,7 +214,7 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
             if (!app) {
               ElMessage.warning(`域名 ${rawName} 已创建，但未选择对应应用，跳过添加自定义域`);
             } else {
-              await options.createAmplifyCustomDomainForSlot(bindTarget, app, rawName, `api.${rawName}`);
+              await options.createAmplifyCustomDomainForSlot(bindTarget, app, rawName, '');
             }
           }
         } catch {
@@ -379,6 +380,59 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
     }
   };
 
+  const createApiBindARecord = async (domainName: string, slot?: AppSlotKey) => {
+    const zoneName = String(domainName || '').trim().replace(/\.$/, '');
+    const bindIp = options.getBindIp().trim();
+    if (!zoneName) return;
+    if (!bindIp) {
+      if (slot) options.updateSlotOperation(slot, '未填写绑定 IP，跳过创建 api A 记录', 'warning', 100);
+      return;
+    }
+
+    const domain = findCloudflareDomainForFqdn(zoneName);
+    if (!domain) {
+      if (slot) options.updateSlotOperation(slot, `未找到匹配的 Cloudflare 域名：${zoneName}`, 'warning', 100);
+      ElMessage.warning('未找到匹配的 Cloudflare 域名，无法自动创建 api A 记录');
+      return;
+    }
+
+    inlineDnsSubmitting.value = true;
+    if (slot) options.updateSlotOperation(slot, `正在写入 ${domain.name} 的 api A 记录`, 'running', 92);
+    try {
+      const res = await cloudflare.createDnsRecord({
+        account_id: domain.account_id,
+        zone_id: domain.id,
+        record: {
+          type: 'A',
+          name: `api.${zoneName}`,
+          content: bindIp,
+          ttl: 300,
+          proxied: false,
+        },
+      });
+      ElMessage.success('已自动创建 api A 记录');
+
+      const resObj = res && typeof res === 'object' && !Array.isArray(res) ? (res as Record<string, unknown>) : {};
+      const recordObj = resObj.result && typeof resObj.result === 'object' && !Array.isArray(resObj.result)
+        ? resObj.result
+        : resObj.record && typeof resObj.record === 'object' && !Array.isArray(resObj.record)
+          ? resObj.record
+          : resObj;
+      const createdRecord = normalizeDnsRecord(recordObj);
+      const idx = createdDomains.value.findIndex((item) => item.id === domain.id);
+      if (idx !== -1 && createdRecord.id) {
+        const list = Array.isArray(createdDomains.value[idx].records) ? createdDomains.value[idx].records : [];
+        createdDomains.value[idx].records = [...list, createdRecord];
+      }
+      if (slot) options.updateSlotOperation(slot, `api A 记录已写入 ${domain.name}`, 'success', 100);
+    } catch {
+      if (slot) options.updateSlotOperation(slot, `api A 记录写入失败：${domain.name}`, 'warning', 100);
+      ElMessage.error('自动创建 api A 记录失败');
+    } finally {
+      inlineDnsSubmitting.value = false;
+    }
+  };
+
   return {
     cfAccountList,
     cfAccountLoading,
@@ -405,6 +459,7 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
     submitInlineDnsRecord,
     handleDeleteDnsRecord,
     createDnsRecordFromAmplifyVerification,
+    createApiBindARecord,
     normalizeCloudflareDomain,
   };
 };

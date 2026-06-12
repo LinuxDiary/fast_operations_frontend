@@ -200,10 +200,10 @@
     <CreateCustomDomainDialog
       v-model="createCustomDomainVisible"
       :form="createCustomDomainForm"
+      @update:form="Object.assign(createCustomDomainForm, $event)"
       :current-amplify-app="currentAmplifyApp"
       :created-domains="createdDomains"
       :creating="creatingCustomDomain"
-      @domain-name-change="handleCustomDomainNameChange"
       @submit="handleCreateCustomDomain"
     />
 
