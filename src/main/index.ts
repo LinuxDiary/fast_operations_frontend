@@ -2120,7 +2120,15 @@ type RemoteServerConfig = {
 
 const DOCKER_COMPOSE_FILE_NAME = 'docker-compose.backend.yml';
 const DOCKER_REGISTRY_CONFIG_FILE_NAME = 'registry_config.yml';
+const DOCKER_REGISTRY_PASSWORD_FILE_NAME = 'registry-passwd';
 const DOCKER_COMPOSE_SERVICE_NAME = 'fast_operations_backend';
+
+type DockerComposeExecutionConfig = {
+  server: RemoteServerConfig;
+  image: string;
+  registryUsername?: string;
+  registryPassword?: string;
+};
 
 const resolveResourceFilePath = (fileName: string): string | null => {
   const candidates = isDev
@@ -2206,6 +2214,28 @@ const replaceComposeVolumeSource = (composeContent: string, sourcePath: string, 
   }
 
   return composeContent.replace(sourcePattern, `$1${targetPath}$2`);
+};
+
+const quoteShellArg = (value: string): string => {
+  return `'${value.replace(/'/g, `'\\''`)}'`;
+};
+
+const resolveDockerRegistryServer = (image: string): string => {
+  const normalizedImage = image.trim();
+  if (!normalizedImage) {
+    return '';
+  }
+
+  const firstSegment = normalizedImage.split('/')[0]?.trim() || '';
+  if (!firstSegment) {
+    return '';
+  }
+
+  if (firstSegment === 'localhost' || firstSegment.includes('.') || firstSegment.includes(':')) {
+    return firstSegment;
+  }
+
+  return '';
 };
 
 const emitDockerComposeLogs = (
@@ -2549,10 +2579,12 @@ ipcMain.handle('download-app-package', async (event, customUrl?: string) => {
 ipcMain.handle('execute-docker-compose-initialization', async (event, config) => {
   let tempComposePath = '';
   let tempRegistryConfigPath = '';
+  let tempRegistryPasswordPath = '';
   let conn: Client | null = null;
   let sftp: SftpClient | null = null;
   let remoteComposePath = '';
   let remoteRegistryConfigPath = '';
+  let remoteRegistryPasswordPath = '';
 
   try {
     global.shouldStopInitialization = false;
@@ -2565,13 +2597,22 @@ ipcMain.handle('execute-docker-compose-initialization', async (event, config) =>
     if (!registryConfigContent) {
       throw new Error(`未找到 ${DOCKER_REGISTRY_CONFIG_FILE_NAME} 模板文件`);
     }
+    const registryPasswordContent = readResourceTextFile(DOCKER_REGISTRY_PASSWORD_FILE_NAME);
+    if (!registryPasswordContent) {
+      throw new Error(`未找到 ${DOCKER_REGISTRY_PASSWORD_FILE_NAME} 模板文件`);
+    }
 
-    const image = (config.image || '').trim();
+    const dockerComposeConfig = config as DockerComposeExecutionConfig;
+    const image = (dockerComposeConfig.image || '').trim();
     if (!image) {
       throw new Error('fast_operations_backend 镜像不能为空');
     }
 
-    const server = config.server as RemoteServerConfig;
+    const registryUsername = (dockerComposeConfig.registryUsername || '').trim();
+    const registryPassword = dockerComposeConfig.registryPassword || '';
+    const registryServer = resolveDockerRegistryServer(image);
+
+    const server = dockerComposeConfig.server;
     sendInitializationLog(
       event.sender,
       'info',
@@ -2582,31 +2623,53 @@ ipcMain.handle('execute-docker-compose-initialization', async (event, config) =>
     const connectionConfig = await connectSSHClient(conn, event.sender, server);
 
     remoteRegistryConfigPath = `/tmp/fastops-${DOCKER_REGISTRY_CONFIG_FILE_NAME}`;
+    remoteRegistryPasswordPath = `/tmp/fastops-${DOCKER_REGISTRY_PASSWORD_FILE_NAME}`;
     const renderedCompose = replaceComposeVolumeSource(
-      replaceComposeServiceImage(composeTemplate, DOCKER_COMPOSE_SERVICE_NAME, image),
-      './registry_config.yml',
-      remoteRegistryConfigPath
+      replaceComposeVolumeSource(
+        replaceComposeServiceImage(composeTemplate, DOCKER_COMPOSE_SERVICE_NAME, image),
+        `./${DOCKER_REGISTRY_CONFIG_FILE_NAME}`,
+        remoteRegistryConfigPath
+      ),
+      `./${DOCKER_REGISTRY_PASSWORD_FILE_NAME}`,
+      remoteRegistryPasswordPath
     );
     tempComposePath = path.join(os.tmpdir(), `fastops-docker-compose-${Date.now()}.yml`);
     tempRegistryConfigPath = path.join(os.tmpdir(), `fastops-${DOCKER_REGISTRY_CONFIG_FILE_NAME}`);
+    tempRegistryPasswordPath = path.join(os.tmpdir(), `fastops-${DOCKER_REGISTRY_PASSWORD_FILE_NAME}`);
     fs.writeFileSync(tempComposePath, renderedCompose, 'utf8');
     fs.writeFileSync(tempRegistryConfigPath, registryConfigContent, 'utf8');
+    fs.writeFileSync(tempRegistryPasswordPath, registryPasswordContent, 'utf8');
     remoteComposePath = `/tmp/${path.basename(tempComposePath)}`;
     currentRemoteExecutionTarget = path.basename(remoteComposePath);
 
     sendInitializationLog(event.sender, 'info', `已加载模板文件 ${DOCKER_COMPOSE_FILE_NAME}`);
     sendInitializationLog(event.sender, 'info', `已更新 ${DOCKER_COMPOSE_SERVICE_NAME} 镜像为 ${image}`);
-    sendInitializationLog(event.sender, 'info', '正在上传 Docker Compose 文件与 Registry 配置...');
+    sendInitializationLog(event.sender, 'info', '正在上传 Docker Compose 文件、Registry 配置与账号文件...');
 
     sftp = await connectSftpClient(connectionConfig);
     await sftp.put(tempComposePath, remoteComposePath);
     await sftp.put(tempRegistryConfigPath, remoteRegistryConfigPath);
+    await sftp.put(tempRegistryPasswordPath, remoteRegistryPasswordPath);
     await sftp.end();
     global.currentSFTPConnection = null;
     sftp = null;
 
     sendInitializationLog(event.sender, 'success', `Docker Compose 文件上传完成: ${remoteComposePath}`);
     sendInitializationLog(event.sender, 'success', `Registry 配置文件上传完成: ${remoteRegistryConfigPath}`);
+    sendInitializationLog(event.sender, 'success', `Registry 账号文件上传完成: ${remoteRegistryPasswordPath}`);
+
+    if (registryUsername && registryPassword) {
+      const loginTarget = registryServer || 'Docker 默认仓库';
+      const loginCommand = registryServer
+        ? `printf %s ${quoteShellArg(registryPassword)} | docker login ${quoteShellArg(registryServer)} -u ${quoteShellArg(registryUsername)} --password-stdin`
+        : `printf %s ${quoteShellArg(registryPassword)} | docker login -u ${quoteShellArg(registryUsername)} --password-stdin`;
+      sendInitializationLog(event.sender, 'info', `检测到仓库账号密码，正在登录 ${loginTarget}`);
+      const loginResult = await runRemoteCommandWithLogs(conn, event.sender, loginCommand);
+      if (!loginResult.success) {
+        throw new Error(loginResult.error || `docker login 执行失败: ${loginTarget}`);
+      }
+      sendInitializationLog(event.sender, 'success', `仓库登录成功: ${loginTarget}`);
+    }
 
     const commandQueue = [
       [
@@ -2639,7 +2702,7 @@ ipcMain.handle('execute-docker-compose-initialization', async (event, config) =>
         sendInitializationLog(event.sender, 'success', 'Docker Compose 启动完成');
 
         await new Promise<void>(resolve => {
-          conn?.exec(`rm -f ${remoteComposePath} ${remoteRegistryConfigPath}`, (_err, stream) => {
+          conn?.exec(`rm -f ${remoteComposePath} ${remoteRegistryConfigPath} ${remoteRegistryPasswordPath}`, (_err, stream) => {
             if (!stream) {
               resolve();
               return;
@@ -2694,6 +2757,13 @@ ipcMain.handle('execute-docker-compose-initialization', async (event, config) =>
         fs.unlinkSync(tempRegistryConfigPath);
       } catch (cleanupError) {
         console.warn('清理临时 Registry 配置文件失败:', cleanupError);
+      }
+    }
+    if (tempRegistryPasswordPath && fs.existsSync(tempRegistryPasswordPath)) {
+      try {
+        fs.unlinkSync(tempRegistryPasswordPath);
+      } catch (cleanupError) {
+        console.warn('清理临时 Registry 账号文件失败:', cleanupError);
       }
     }
   }

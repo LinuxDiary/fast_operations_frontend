@@ -150,6 +150,14 @@
       {
         "from": "resources/docker-compose.backend.yml",
         "to": "docker-compose.backend.yml"
+      },
+      {
+        "from": "resources/registry_config.yml",
+        "to": "registry_config.yml"
+      },
+      {
+        "from": "resources/registry-passwd",
+        "to": "registry-passwd"
       }
     ],
     "win": {

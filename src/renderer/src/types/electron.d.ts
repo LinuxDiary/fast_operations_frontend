@@ -23,6 +23,8 @@ interface DockerComposeTemplateResult {
 interface DockerComposeExecutionConfig {
   server: ServerConfig;
   image: string;
+  registryUsername?: string;
+  registryPassword?: string;
 }
 
 interface FileSelectOptions {

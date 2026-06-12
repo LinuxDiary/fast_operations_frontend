@@ -156,6 +156,22 @@
                   clearable
                 />
               </el-form-item>
+              <el-form-item label="仓库账号">
+                <el-input
+                  v-model="dockerComposeRegistryUsername"
+                  placeholder="可选，填写后执行前会先 docker login"
+                  clearable
+                />
+              </el-form-item>
+              <el-form-item label="仓库密码">
+                <el-input
+                  v-model="dockerComposeRegistryPassword"
+                  type="password"
+                  show-password
+                  placeholder="可选，需要与仓库账号一起填写"
+                  clearable
+                />
+              </el-form-item>
               <el-form-item label="Compose 文件">
                 <el-input model-value="resources/docker-compose.backend.yml" readonly />
               </el-form-item>
@@ -373,6 +389,8 @@ const defaultScript = ref('');
 const dockerComposeContent = ref('');
 const dockerComposeTemplate = ref('');
 const dockerComposeImage = ref('');
+const dockerComposeRegistryUsername = ref('');
+const dockerComposeRegistryPassword = ref('');
 const defaultDockerComposeImage = ref('');
 const dockerComposeServiceName = 'fast_operations_backend';
 
@@ -993,6 +1011,8 @@ const executeDockerCompose = async () => {
         const result = await window.electronAPI.executeDockerComposeInitialization({
           server: getPlainServerConfig(),
           image: resolvedDockerComposeImage.value,
+          registryUsername: dockerComposeRegistryUsername.value.trim(),
+          registryPassword: dockerComposeRegistryPassword.value,
         });
 
         if (!result.success) {
