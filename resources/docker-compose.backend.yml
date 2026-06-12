@@ -84,7 +84,8 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-    # volumes:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     #   - ./config/production.yaml:/config/production.yaml
     ports:
       - 40003:40003
