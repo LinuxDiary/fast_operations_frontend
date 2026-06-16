@@ -9,13 +9,7 @@
           style="width: 320px"
           @change="handleTemplateChange"
         >
-          <el-option
-            v-for="item in templates"
-            :key="item.key"
-            :label="item.label"
-            :value="item.key"
-          >
-            
+          <el-option v-for="item in templates" :key="item.key" :label="item.label" :value="item.key">
             <div class="template-option">
               <div class="template-title">{{ item.accountName || '未命名账号' }}</div>
               <div class="template-sub">{{ getRegionLabel(item.region) }}</div>
@@ -41,12 +35,7 @@
           filterable
           @change="handleRegionChange"
         >
-          <el-option
-            v-for="item in regionList"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
+          <el-option v-for="item in regionList" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
     </el-form>
@@ -57,6 +46,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { ec2instance } from '@/api';
 import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
+import { convertRegionsToOptions, getRegionDisplayName } from '@/utils/aws-regions';
 
 interface RegionOption {
   label: string;
@@ -82,31 +72,14 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const emit = defineEmits<{
-  (event: 'update:awsAccountId', value: string): void;
-  (event: 'update:region', value: string): void;
-  (event: 'change', value: { awsAccountId: string; region: string }): void;
+  'update:awsAccountId': [value: string];
+  'update:region': [value: string];
+  change: [value: { awsAccountId: string; region: string }];
 }>();
 
 const STORAGE_KEY = 'market_publish_aws_region_templates';
 
-const regionNameMap: Record<string, string> = {
-  'ap-south-1': '亚太地区（孟买）',
-  'ap-southeast-1': '亚太地区（新加坡）',
-  'ap-southeast-2': '亚太地区（悉尼）',
-  'ap-northeast-1': '亚太地区（东京）',
-  'ap-northeast-2': '亚太地区（首尔）',
-  'ap-east-1': '亚太地区（香港）',
-  'cn-north-1': '中国（北京）',
-  'cn-northwest-1': '中国（宁夏）',
-  'us-east-1': '美国东部（弗吉尼亚北部）',
-  'us-east-2': '美国东部（俄亥俄）',
-  'us-west-1': '美国西部（加利福尼亚北部）',
-  'us-west-2': '美国西部（俄勒冈）',
-  'eu-west-1': '欧洲（爱尔兰）',
-  'eu-central-1': '欧洲（法兰克福）',
-};
-
-const getRegionLabel = (region: string) => `${regionNameMap[region] || region} (${region})`;
+const getRegionLabel = (region: string) => getRegionDisplayName(region);
 
 const localAwsAccountId = ref(props.awsAccountId || '');
 const localAwsAccountName = ref('');
@@ -116,7 +89,7 @@ const regionLoading = ref(false);
 const templates = ref<TemplateItem[]>([]);
 const selectedTemplateKey = ref('');
 
-const activeTemplate = computed(() => templates.value.find((item) => item.key === selectedTemplateKey.value));
+const activeTemplate = computed(() => templates.value.find(item => item.key === selectedTemplateKey.value));
 
 const buildTemplateKey = (awsAccountId: string, region: string) => `${awsAccountId}::${region}`;
 
@@ -148,15 +121,11 @@ const emitValue = () => {
   emit('change', { awsAccountId: localAwsAccountId.value, region: localRegion.value });
 };
 
-const toRegionOptions = (regions: string[]): RegionOption[] =>
-  regions.map((item) => ({
-    label: getRegionLabel(item),
-    value: item,
-  }));
+const toRegionOptions = (regions: string[]): RegionOption[] => convertRegionsToOptions(regions) as RegionOption[];
 
 const ensureRegionOption = (region: string) => {
   if (!region) return;
-  if (regionList.value.some((item) => item.value === region)) return;
+  if (regionList.value.some(item => item.value === region)) return;
   regionList.value = [{ label: getRegionLabel(region), value: region }, ...regionList.value];
 };
 
@@ -205,10 +174,7 @@ const saveCurrentTemplate = () => {
     region: localRegion.value,
     label: `${accountName} ${getRegionLabel(localRegion.value)}`,
   };
-  templates.value = [
-    nextItem,
-    ...templates.value.filter((item) => item.key !== key),
-  ];
+  templates.value = [nextItem, ...templates.value.filter(item => item.key !== key)];
   selectedTemplateKey.value = key;
   persistTemplates();
 };
@@ -228,7 +194,7 @@ const handleAccountChange = async (value?: string | Record<string, unknown>) => 
     localAwsAccountName.value = typeof value.name === 'string' ? value.name : '';
   } else {
     localAwsAccountId.value = String(value);
-    const matched = templates.value.find((item) => item.awsAccountId === localAwsAccountId.value);
+    const matched = templates.value.find(item => item.awsAccountId === localAwsAccountId.value);
     localAwsAccountName.value = matched?.accountName || '';
   }
 
@@ -243,7 +209,7 @@ const handleRegionChange = () => {
 };
 
 const handleTemplateChange = async (key: string) => {
-  const item = templates.value.find((template) => template.key === key);
+  const item = templates.value.find(template => template.key === key);
   if (!item) return;
   localAwsAccountId.value = item.awsAccountId;
   localAwsAccountName.value = item.accountName;
@@ -255,23 +221,23 @@ const handleTemplateChange = async (key: string) => {
 
 watch(
   () => props.awsAccountId,
-  (value) => {
+  value => {
     if (value !== localAwsAccountId.value) localAwsAccountId.value = value || '';
-  },
+  }
 );
 
 watch(
   () => props.region,
-  (value) => {
+  value => {
     if (value !== localRegion.value) localRegion.value = value || '';
-  },
+  }
 );
 
 onMounted(async () => {
   loadTemplates();
   if (props.awsAccountId && props.region) {
     const key = buildTemplateKey(props.awsAccountId, props.region);
-    selectedTemplateKey.value = templates.value.some((t) => t.key === key) ? key : '';
+    selectedTemplateKey.value = templates.value.some(t => t.key === key) ? key : '';
     ensureRegionOption(props.region);
     if (props.awsAccountId) void loadRegions(props.awsAccountId);
     return;
@@ -286,7 +252,6 @@ onMounted(async () => {
 </script>
 
 <style scoped lang="scss">
-
 .el-select-dropdown__item {
   height: auto;
   padding: 8px 12px;
@@ -306,6 +271,5 @@ onMounted(async () => {
   }
 }
 .aws-region-template-selector {
-
 }
 </style>

@@ -28,7 +28,13 @@
     </template>
 
     <!-- 账户选项 -->
-    <el-option v-for="item in accountList" :key="item.id" :label="item.name" :value="item.id" class="account-option">
+    <el-option
+      v-for="item in accountList"
+      :key="item.id"
+      :label="item.name"
+      :value="String(item.id)"
+      class="account-option"
+    >
       <div class="option-content">
         <div class="option-main">
           <div class="account-wrap">
@@ -58,9 +64,9 @@
         </div>
         <div v-if="item.extra_info" class="option-description">
           <div class="extra-info">
-            <div v-for="(value, key) in parseExtraInfo(item.extra_info)" :key="key" class="info-item">
+            <div v-for="(infoValue, key) in parseExtraInfo(item.extra_info)" :key="key" class="info-item">
               <span class="info-key">{{ key }}:</span>
-              <span class="info-value">{{ value }}</span>
+              <span class="info-value">{{ infoValue }}</span>
             </div>
           </div>
         </div>
@@ -91,7 +97,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue';
+import { onMounted, ref } from 'vue';
 import { Loading } from '@element-plus/icons-vue';
 import { account } from '@/api';
 import { ElMessage } from 'element-plus';
@@ -100,13 +106,13 @@ import TagSelector from '@/components/TagSelector/index.vue';
 import type { Param } from '@/types/indexApi';
 
 interface AccountItem {
-  id: string;
+  id: string | number;
   name: string;
   type?: string;
   email?: string;
   tags?: string[];
-  extra_info?: any;
-  [key: string]: any;
+  extra_info?: unknown;
+  [key: string]: unknown;
 }
 
 interface Props {
@@ -124,7 +130,7 @@ const props = withDefaults(defineProps<Props>(), {
   width: '100%',
 });
 
-const value = defineModel<string>('objValue',{
+const value = defineModel<string | number>('objValue', {
   default: '',
 });
 const tags = ref<string[]>([]);
@@ -142,7 +148,6 @@ const pagination = ref({
 // 获取账户列表
 const getAccountList = async (reset = false) => {
   if (loading.value) return;
-console.log('getAccountList', props.accountType);
   try {
     loading.value = true;
 
@@ -172,8 +177,7 @@ console.log('getAccountList', props.accountType);
 
     total.value = res.total || 0;
     hasMore.value = accountList.value.length < total.value;
-  } catch (error) {
-    console.error('获取账户列表失败:', error);
+  } catch {
     ElMessage.error('获取账户列表失败');
   } finally {
     loading.value = false;
@@ -209,13 +213,13 @@ const handleScroll = (e: Event) => {
 
 // 处理选择变化
 const emit = defineEmits(['change']);
-const handleChange = (val: string) => {
-  const selectedAccount = accountList.value.find(item => item.id === val);
+const handleChange = (val: string | number) => {
+  const selectedAccount = accountList.value.find(item => String(item.id) === String(val));
   emit('change', selectedAccount || null);
 };
 
 // 解析附带信息JSON对象
-const parseExtraInfo = (extraInfo: any) => {
+const parseExtraInfo = (extraInfo: unknown): Record<string, unknown> => {
   if (!extraInfo) return {};
 
   try {
@@ -228,8 +232,7 @@ const parseExtraInfo = (extraInfo: any) => {
       return extraInfo;
     }
     return {};
-  } catch (error) {
-    console.warn('解析附带信息失败:', error);
+  } catch {
     // 如果解析失败，返回原始值作为单个键值对
     return { 原始数据: extraInfo };
   }
@@ -246,7 +249,7 @@ const handleRefresh = async () => {
 onMounted(async () => {
   await getAccountList(true);
   if (props.defaultFirst && accountList.value.length > 0) {
-    value.value = accountList.value[0]?.id || '';
+    value.value = accountList.value[0]?.id ? String(accountList.value[0].id) : '';
     emit('change', accountList.value[0] || null);
   }
 });

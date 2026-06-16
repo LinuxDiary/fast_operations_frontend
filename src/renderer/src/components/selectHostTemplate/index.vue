@@ -7,7 +7,7 @@
     @scroll="handleScroll"
     class="template-select"
     @change="handleChange"
-    style="width: 200px"
+    :style="{ width: props.width }"
     :disabled="disabled"
     clearable
   >
@@ -111,20 +111,22 @@ interface TemplateItem {
   tags?: string[];
   description?: string;
   key_id?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 interface Props {
   placeholder?: string;
   disabled?: boolean;
+  width?: string;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   placeholder: '请选择模板',
   disabled: false,
+  width: '200px',
 });
 
-const value = defineModel<string>('objValue',{
+const value = defineModel<string>('objValue', {
   default: '',
 });
 const tags = ref<string[]>([]);
@@ -171,8 +173,7 @@ const getTemplateList = async (reset = false) => {
 
     total.value = res.total || 0;
     hasMore.value = templateList.value.length < total.value;
-  } catch (error) {
-    console.error('获取模板列表失败:', error);
+  } catch {
     ElMessage.error('获取模板列表失败');
   } finally {
     loading.value = false;

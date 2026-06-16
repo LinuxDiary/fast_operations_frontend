@@ -310,6 +310,65 @@
                     style="width: 100%"
                     @update:obj-value="value => setSingleSelectParam(projectForm.params, step.step_key, param, value)"
                   />
+                  <SelectHostTemplate
+                    v-else-if="isLaunchTemplateParam(param.name)"
+                    :obj-value="getStringParamValue(projectForm.params, step.step_key, param.name)"
+                    width="100%"
+                    @update:obj-value="value => setParamValue(projectForm.params, step.step_key, param, value)"
+                  />
+                  <SelectAwsAccount
+                    v-else-if="isAwsAccountParam(param.name)"
+                    :obj-value="getStringParamValue(projectForm.params, step.step_key, param.name)"
+                    account-type="aws"
+                    width="100%"
+                    :placeholder="param.description || '请选择 AWS 账号'"
+                    @update:obj-value="
+                      value => handleAwsAccountParamChange(projectForm.params, step.step_key, param, value)
+                    "
+                  />
+                  <el-select
+                    v-else-if="isAwsRegionParam(param.name)"
+                    :model-value="getStringParamValue(projectForm.params, step.step_key, param.name)"
+                    :loading="isAwsRegionLoading(projectForm.params, step.step_key)"
+                    :disabled="!getAwsAccountId(projectForm.params, step.step_key)"
+                    filterable
+                    clearable
+                    :placeholder="param.description || '请选择 AWS 区域'"
+                    style="width: 100%"
+                    @visible-change="visible => handleAwsRegionVisible(projectForm.params, step.step_key, visible)"
+                    @update:model-value="
+                      value => handleAwsRegionParamChange(projectForm.params, step.step_key, param, value)
+                    "
+                  >
+                    <el-option
+                      v-for="region in getAwsRegionOptions(projectForm.params, step.step_key)"
+                      :key="region.value"
+                      :label="region.label"
+                      :value="region.value"
+                    />
+                  </el-select>
+                  <KeyPairSelector
+                    v-else-if="isKeyPairParam(param.name)"
+                    :model-value="getStringParamValue(projectForm.params, step.step_key, param.name)"
+                    :aws_account_id="getAwsAccountId(projectForm.params, step.step_key)"
+                    :region="getStringParamValue(projectForm.params, step.step_key, 'region')"
+                    has-secret
+                    @update:model-value="value => setParamValue(projectForm.params, step.step_key, param, value)"
+                  />
+                  <SubnetSelector
+                    v-else-if="isSubnetParam(param.name)"
+                    :model-value="getParamValue(projectForm.params, step.step_key, param.name)"
+                    :aws_account_id="getAwsAccountId(projectForm.params, step.step_key)"
+                    :region="getStringParamValue(projectForm.params, step.step_key, 'region')"
+                    :disabled="!getAwsAccountId(projectForm.params, step.step_key)"
+                    @update:model-value="value => setParamValue(projectForm.params, step.step_key, param, value)"
+                  />
+                  <SelectStartupTask
+                    v-else-if="isStartupTaskParam(param.name)"
+                    :model-value="getStringParamValue(projectForm.params, step.step_key, param.name)"
+                    style="width: 100%"
+                    @update:model-value="value => setParamValue(projectForm.params, step.step_key, param, value)"
+                  />
                   <GitLabBranchSelect
                     v-else-if="isGitlabBranchParam(step, param.name)"
                     :model-value="getStringParamValue(projectForm.params, step.step_key, param.name)"
@@ -445,6 +504,65 @@
                       style="width: 100%"
                       @update:obj-value="value => setSingleSelectParam(runForm.params, step.step_key, param, value)"
                     />
+                    <SelectHostTemplate
+                      v-else-if="isLaunchTemplateParam(param.name)"
+                      :obj-value="getStringParamValue(runForm.params, step.step_key, param.name)"
+                      width="100%"
+                      @update:obj-value="value => setParamValue(runForm.params, step.step_key, param, value)"
+                    />
+                    <SelectAwsAccount
+                      v-else-if="isAwsAccountParam(param.name)"
+                      :obj-value="getStringParamValue(runForm.params, step.step_key, param.name)"
+                      account-type="aws"
+                      width="100%"
+                      :placeholder="param.description || '请选择 AWS 账号'"
+                      @update:obj-value="
+                        value => handleAwsAccountParamChange(runForm.params, step.step_key, param, value)
+                      "
+                    />
+                    <el-select
+                      v-else-if="isAwsRegionParam(param.name)"
+                      :model-value="getStringParamValue(runForm.params, step.step_key, param.name)"
+                      :loading="isAwsRegionLoading(runForm.params, step.step_key)"
+                      :disabled="!getAwsAccountId(runForm.params, step.step_key)"
+                      filterable
+                      clearable
+                      :placeholder="param.description || '请选择 AWS 区域'"
+                      style="width: 100%"
+                      @visible-change="visible => handleAwsRegionVisible(runForm.params, step.step_key, visible)"
+                      @update:model-value="
+                        value => handleAwsRegionParamChange(runForm.params, step.step_key, param, value)
+                      "
+                    >
+                      <el-option
+                        v-for="region in getAwsRegionOptions(runForm.params, step.step_key)"
+                        :key="region.value"
+                        :label="region.label"
+                        :value="region.value"
+                      />
+                    </el-select>
+                    <KeyPairSelector
+                      v-else-if="isKeyPairParam(param.name)"
+                      :model-value="getStringParamValue(runForm.params, step.step_key, param.name)"
+                      :aws_account_id="getAwsAccountId(runForm.params, step.step_key)"
+                      :region="getStringParamValue(runForm.params, step.step_key, 'region')"
+                      has-secret
+                      @update:model-value="value => setParamValue(runForm.params, step.step_key, param, value)"
+                    />
+                    <SubnetSelector
+                      v-else-if="isSubnetParam(param.name)"
+                      :model-value="getParamValue(runForm.params, step.step_key, param.name)"
+                      :aws_account_id="getAwsAccountId(runForm.params, step.step_key)"
+                      :region="getStringParamValue(runForm.params, step.step_key, 'region')"
+                      :disabled="!getAwsAccountId(runForm.params, step.step_key)"
+                      @update:model-value="value => setParamValue(runForm.params, step.step_key, param, value)"
+                    />
+                    <SelectStartupTask
+                      v-else-if="isStartupTaskParam(param.name)"
+                      :model-value="getStringParamValue(runForm.params, step.step_key, param.name)"
+                      style="width: 100%"
+                      @update:model-value="value => setParamValue(runForm.params, step.step_key, param, value)"
+                    />
                     <GitLabBranchSelect
                       v-else-if="isGitlabBranchParam(step, param.name)"
                       :model-value="getStringParamValue(runForm.params, step.step_key, param.name)"
@@ -577,12 +695,19 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
+import { ec2instance } from '@/api';
 import { pipelineProjectApi, pipelineRunApi, pipelineTemplateApi } from '@/api/pipeline';
 import { formatDate } from '@/utils/date';
+import { convertRegionsToOptions, reorderOptionsByRecent } from '@/utils/aws-regions';
 import GitLabBranchSelect from '@/components/GitLabBranchSelect/index.vue';
 import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
+import KeyPairSelector from '@/views/cloud/host/components/KeyPairSelector.vue';
+import SelectAwsAccount from '@/components/selectAwsAccount/index.vue';
 import SelectCloudHost from '@/components/selectCloudHost/index.vue';
 import SelectHost from '@/components/selectHost/index.vue';
+import SelectHostTemplate from '@/components/selectHostTemplate/index.vue';
+import SelectStartupTask from '@/components/selectStartupTask/index.vue';
+import SubnetSelector from '@/views/cloud/host/components/SubnetSelector.vue';
 import type {
   PipelineProject,
   PipelineProjectParams,
@@ -597,9 +722,12 @@ import type {
 } from '@/types/project-v3-pipeline';
 
 type JsonDrafts = Record<string, string>;
+type AwsRegionOption = { label: string; value: string };
 
 const GITLAB_AUTH_PARAM_NAMES = new Set(['repo_url', 'auth_ref']);
 const CLOUD_HOST_PARAM_NAMES = new Set(['cloud_instance_id', 'cloud_instance_resource_id']);
+const AWS_ACCOUNT_PARAM_NAMES = new Set(['aws_account_id', 'account_id']);
+const AWS_REGION_PARAM_NAMES = new Set(['region', 'aws_region']);
 
 const pageLoading = ref(false);
 const projectLoading = ref(false);
@@ -653,6 +781,8 @@ const activeRun = ref<PipelineRun | null>(null);
 const activeRunSteps = ref<PipelineStepRun[]>([]);
 
 const stepKindSchemas = ref<Awaited<ReturnType<typeof pipelineTemplateApi.stepKinds>>>([]);
+const awsRegionOptions = reactive<Record<string, AwsRegionOption[]>>({});
+const awsRegionLoading = reactive<Record<string, boolean>>({});
 
 const projectFormRules: FormRules = {
   name: [{ required: true, message: '请输入项目名称', trigger: 'blur' }],
@@ -1115,6 +1245,97 @@ const setSingleSelectParam = (
 const isHostSelectorParam = (paramName: string) => paramName === 'host_id';
 
 const isCloudHostSelectorParam = (paramName: string) => CLOUD_HOST_PARAM_NAMES.has(paramName);
+
+const isLaunchTemplateParam = (paramName: string) => paramName === 'launch_template_id';
+
+const isAwsAccountParam = (paramName: string) => AWS_ACCOUNT_PARAM_NAMES.has(paramName);
+
+const isAwsRegionParam = (paramName: string) => AWS_REGION_PARAM_NAMES.has(paramName);
+
+const isKeyPairParam = (paramName: string) => paramName === 'key_id';
+
+const isSubnetParam = (paramName: string) => paramName === 'subnet_id';
+
+const isStartupTaskParam = (paramName: string) => paramName === 'boot_task_id';
+
+const clearDependentParams = (params: PipelineProjectParams, stepKey: string, paramNames: string[]) => {
+  const stepParams = params[stepKey];
+  if (!stepParams) return;
+  paramNames.forEach(paramName => {
+    delete stepParams[paramName];
+  });
+  pruneEmptySteps(params);
+};
+
+const getAwsAccountId = (params: PipelineProjectParams, stepKey: string) =>
+  getStringParamValue(params, stepKey, 'aws_account_id') || getStringParamValue(params, stepKey, 'account_id');
+
+const getAwsRegionCacheKey = (accountId: string) => `aws:${accountId}`;
+
+const ensureAwsRegionOption = (accountId: string, region: string) => {
+  if (!accountId || !region) return;
+  const key = getAwsRegionCacheKey(accountId);
+  const list = awsRegionOptions[key] ?? [];
+  if (list.some(item => item.value === region)) return;
+  awsRegionOptions[key] = [{ label: region, value: region }, ...list];
+};
+
+const loadAwsRegions = async (accountId: string) => {
+  if (!accountId) return;
+  const key = getAwsRegionCacheKey(accountId);
+  if (awsRegionOptions[key]?.length || awsRegionLoading[key]) return;
+  awsRegionLoading[key] = true;
+  try {
+    const res = await ec2instance.regionList(accountId);
+    const regions = Array.isArray(res?.regions) ? res.regions : [];
+    awsRegionOptions[key] = reorderOptionsByRecent(convertRegionsToOptions(regions));
+  } catch {
+    ElMessage.error('获取 AWS 区域列表失败');
+  } finally {
+    awsRegionLoading[key] = false;
+  }
+};
+
+const getAwsRegionOptions = (params: PipelineProjectParams, stepKey: string) => {
+  const accountId = getAwsAccountId(params, stepKey);
+  const selectedRegion = getStringParamValue(params, stepKey, 'region');
+  if (!accountId) return selectedRegion ? [{ label: selectedRegion, value: selectedRegion }] : [];
+  ensureAwsRegionOption(accountId, selectedRegion);
+  return awsRegionOptions[getAwsRegionCacheKey(accountId)] ?? [];
+};
+
+const isAwsRegionLoading = (params: PipelineProjectParams, stepKey: string) => {
+  const accountId = getAwsAccountId(params, stepKey);
+  return accountId ? Boolean(awsRegionLoading[getAwsRegionCacheKey(accountId)]) : false;
+};
+
+const handleAwsRegionVisible = (params: PipelineProjectParams, stepKey: string, visible: boolean) => {
+  if (!visible) return;
+  const accountId = getAwsAccountId(params, stepKey);
+  if (accountId) void loadAwsRegions(accountId);
+};
+
+const handleAwsAccountParamChange = (
+  params: PipelineProjectParams,
+  stepKey: string,
+  param: PipelineStepParamSchema,
+  value: string | number | undefined
+) => {
+  setParamValue(params, stepKey, param, value);
+  clearDependentParams(params, stepKey, ['region', 'aws_region', 'key_id', 'subnet_id']);
+  const accountId = getAwsAccountId(params, stepKey);
+  if (accountId) void loadAwsRegions(accountId);
+};
+
+const handleAwsRegionParamChange = (
+  params: PipelineProjectParams,
+  stepKey: string,
+  param: PipelineStepParamSchema,
+  value: string | number | undefined
+) => {
+  setParamValue(params, stepKey, param, value);
+  clearDependentParams(params, stepKey, ['key_id', 'subnet_id']);
+};
 
 const setParamValue = (
   params: PipelineProjectParams,

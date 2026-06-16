@@ -83,7 +83,9 @@ export function addRecentRegion(code: string): void {
     filtered.unshift(code);
     const limited = filtered.slice(0, 10);
     localStorage.setItem(RECENT_REGIONS_KEY, JSON.stringify(limited));
-  } catch {}
+  } catch {
+    // Ignore storage failures, recent regions are only a UI convenience.
+  }
 }
 
 export function reorderOptionsByRecent(options: UI.Option[], limit = 10): UI.Option[] {
