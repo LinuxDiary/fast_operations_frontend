@@ -141,7 +141,15 @@
             <h3>流水线执行</h3>
             <span>后端保留最近 200 条执行记录</span>
           </div>
-          <el-button @click="loadRuns" :loading="runLoading">刷新执行</el-button>
+          <div class="run-actions">
+            <el-switch
+              v-model="runAutoRefresh"
+              active-text="自动刷新"
+              inactive-text="手动刷新"
+              @change="handleRunAutoRefreshChange"
+            />
+            <el-button @click="loadRuns" :loading="runLoading">刷新执行</el-button>
+          </div>
         </div>
 
         <div class="filter-bar">
@@ -566,7 +574,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import { pipelineProjectApi, pipelineRunApi, pipelineTemplateApi } from '@/api/pipeline';
@@ -599,6 +607,8 @@ const runLoading = ref(false);
 const projectSaving = ref(false);
 const runSubmitting = ref(false);
 const stepLoading = ref(false);
+const runAutoRefresh = ref(false);
+let runAutoRefreshTimer: ReturnType<typeof window.setInterval> | null = null;
 
 const projects = ref<PipelineProject[]>([]);
 const templates = ref<PipelineTemplate[]>([]);
@@ -760,12 +770,35 @@ const loadProjects = async () => {
 };
 
 const loadRuns = async () => {
+  if (runLoading.value) return;
   runLoading.value = true;
   try {
     runs.value = await pipelineRunApi.list();
   } finally {
     runLoading.value = false;
   }
+};
+
+const startRunAutoRefresh = () => {
+  stopRunAutoRefresh();
+  runAutoRefreshTimer = window.setInterval(() => {
+    void loadRuns();
+  }, 5000);
+};
+
+const stopRunAutoRefresh = () => {
+  if (!runAutoRefreshTimer) return;
+  window.clearInterval(runAutoRefreshTimer);
+  runAutoRefreshTimer = null;
+};
+
+const handleRunAutoRefreshChange = (enabled: boolean) => {
+  if (enabled) {
+    void loadRuns();
+    startRunAutoRefresh();
+    return;
+  }
+  stopRunAutoRefresh();
 };
 
 const resetProjectPage = () => {
@@ -1233,6 +1266,7 @@ const canRetry = (status: PipelineRunStatus) => status === 'failed' || status ==
 const canCancel = (status: PipelineRunStatus) => status === 'pending' || status === 'running';
 
 onMounted(loadAll);
+onBeforeUnmount(stopRunAutoRefresh);
 </script>
 
 <style scoped lang="scss">
@@ -1271,6 +1305,14 @@ onMounted(loadAll);
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.run-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .summary-strip {
