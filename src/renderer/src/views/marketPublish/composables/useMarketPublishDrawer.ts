@@ -1,7 +1,6 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import type { AmplifyAppSnapshot, AmplifyCustomDomainSnapshot } from '@/types/market-publish';
-import type { DnsDomain } from '@/types/dns';
 import { cloudflareAmplifyProjects, amplify } from '@/api';
 import { gitlabGetJsonWithFallback } from '@/utils/gitlab';
 import { normalizeAmplifyAppSnapshot as normalizeAmplifyAppSnapshotRaw } from '@/utils/amplify';
@@ -104,6 +103,8 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
   ]);
   const appDomainMap = ref<Record<string, AmplifyCustomDomainSnapshot[]>>({});
   const appDomainLoadingMap = ref<Record<string, boolean>>({});
+  const appDomainDetailVisible = ref(false);
+  const currentDomainDetailRow = ref<AppListRow | null>(null);
   const amplifyPickerLoading = ref(false);
   const amplifyPickerOptions = ref<AmplifyAppSnapshot[]>([]);
   const amplifyPickerQuery = reactive({
@@ -304,13 +305,113 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
       .filter((domain): domain is AmplifyCustomDomainSnapshot => Boolean(domain));
   };
 
+  const mergeAppDomains = (
+    amplifyDomains: AmplifyCustomDomainSnapshot[],
+    boundDomains: AmplifyCustomDomainSnapshot[] = []
+  ) => {
+    const domainMap = new Map<string, AmplifyCustomDomainSnapshot>();
+    boundDomains.forEach(domain => {
+      if (domain.domainName) domainMap.set(domain.domainName, domain);
+    });
+    amplifyDomains.forEach(domain => {
+      if (!domain.domainName) return;
+      const matchedBoundDomains = Array.from(domainMap.values()).filter(
+        item => item.domainName === domain.domainName || item.rootDomain === domain.domainName
+      );
+      if (matchedBoundDomains.length) {
+        matchedBoundDomains.forEach(existing => {
+          domainMap.set(existing.domainName, { ...domain, ...existing, subDomains: domain.subDomains });
+        });
+        return;
+      }
+      domainMap.set(domain.domainName, domain);
+    });
+    return Array.from(domainMap.values());
+  };
+
+  const getAppBoundDomains = (app: AmplifyAppSnapshot): AmplifyCustomDomainSnapshot[] =>
+    Array.isArray(app.cloudflare_domains) ? app.cloudflare_domains : [];
+
+  const getAppDomains = (row: AppListRow): AmplifyCustomDomainSnapshot[] =>
+    mergeAppDomains(appDomainMap.value[row.rowKey] || row.app.customDomains || [], getAppBoundDomains(row.app));
+
+  const getProjectCloudflareAccountIds = () =>
+    Array.from(
+      new Set(
+        getAllSelectedApps()
+          .flatMap(app => getAppBoundDomains(app))
+          .map(domain => Number(domain.cloudflareAccountId || 0))
+          .filter(id => id > 0)
+      )
+    );
+
+  const setAppBoundDomains = (slot: AppSlotKey, app: AmplifyAppSnapshot, domains: AmplifyCustomDomainSnapshot[]) => {
+    const targetIdentity = normalizeAppIdentity(app);
+    setAppsForSlot(
+      slot,
+      getAppsForSlot(slot).map(item =>
+        normalizeAppIdentity(item) === targetIdentity
+          ? {
+              ...item,
+              cloudflare_domains: domains,
+              customDomains: mergeAppDomains(item.customDomains || [], domains),
+              updateTime: item.updateTime ?? Date.now(),
+            }
+          : item
+      )
+    );
+  };
+
+  const upsertAppBoundDomain = (slot: AppSlotKey, app: AmplifyAppSnapshot, domain: AmplifyCustomDomainSnapshot) => {
+    const existingDomains = getAppBoundDomains(app);
+    const nextDomains = [domain, ...existingDomains.filter(item => item.domainName !== domain.domainName)];
+    setAppBoundDomains(slot, app, nextDomains);
+    const rowKey = buildAppRowKey(slot, app);
+    appDomainMap.value = {
+      ...appDomainMap.value,
+      [rowKey]: mergeAppDomains(appDomainMap.value[rowKey] || app.customDomains || [], nextDomains),
+    };
+  };
+
+  const appendAppBoundDomainRecord = (
+    slot: AppSlotKey,
+    app: AmplifyAppSnapshot,
+    zoneId: string,
+    record: NonNullable<AmplifyCustomDomainSnapshot['dnsRecords']>[number]
+  ) => {
+    const currentApp =
+      getAppsForSlot(slot).find(item => normalizeAppIdentity(item) === normalizeAppIdentity(app)) || app;
+    const rowKey = buildAppRowKey(slot, currentApp);
+    const sourceDomains = getAppBoundDomains(currentApp).length
+      ? getAppBoundDomains(currentApp)
+      : appDomainMap.value[rowKey] || currentApp.customDomains || [];
+    const nextDomains = sourceDomains.map(domain => {
+      if (domain.cloudflareZoneId !== zoneId) return domain;
+      const records = Array.isArray(domain.dnsRecords) ? domain.dnsRecords : [];
+      return {
+        ...domain,
+        dnsRecords: [record, ...records.filter(item => item.id !== record.id)],
+        updateTime: Date.now(),
+      };
+    });
+    setAppBoundDomains(slot, currentApp, nextDomains);
+    appDomainMap.value = {
+      ...appDomainMap.value,
+      [rowKey]: mergeAppDomains(appDomainMap.value[rowKey] || currentApp.customDomains || [], nextDomains),
+    };
+  };
+
   const updateAppDomainsSnapshot = (row: AppListRow, domains: AmplifyCustomDomainSnapshot[]) => {
     const targetIdentity = normalizeAppIdentity(row.app);
     setAppsForSlot(
       row.slot,
       getAppsForSlot(row.slot).map(app =>
         normalizeAppIdentity(app) === targetIdentity
-          ? { ...app, customDomains: domains, updateTime: app.updateTime ?? Date.now() }
+          ? {
+              ...app,
+              customDomains: mergeAppDomains(domains, getAppBoundDomains(app)),
+              updateTime: app.updateTime ?? Date.now(),
+            }
           : app
       )
     );
@@ -328,7 +429,7 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
         refresh,
         maxResults: 100,
       });
-      const domains = extractAmplifyDomains(res);
+      const domains = mergeAppDomains(extractAmplifyDomains(res), getAppBoundDomains(row.app));
       appDomainMap.value = { ...appDomainMap.value, [row.rowKey]: domains };
       updateAppDomainsSnapshot(row, domains);
     } catch {
@@ -356,6 +457,11 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
       app,
     };
     await loadAppDomains(row, true);
+  };
+
+  const openAppDomainDetail = (row: AppListRow) => {
+    currentDomainDetailRow.value = row;
+    appDomainDetailVisible.value = true;
   };
 
   const addAmplifyAppFromPicker = async (app: AmplifyAppSnapshot) => {
@@ -387,39 +493,45 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
     void copyText(list.join('\n'));
   };
 
+  const getActiveDomainTarget = () =>
+    currentAmplifyApp.value ? { slot: currentCustomDomainSlot.value, app: currentAmplifyApp.value } : null;
+
   const {
     cfAccountList,
     cfAccountLoading,
-    selectedCfAccountIds,
     createdDomains,
-    domainLoading,
-    selectedCfAccounts,
     inlineDnsSubmitting,
     inlineDnsRecordForm,
     createDomainVisible,
     creatingDomain,
     createDomainForm,
+    createDomainAccountDomains,
+    createDomainAccountLoading,
     isDnsRecordsVisible,
     toggleDnsRecords,
-    loadDomainsBySelectedAccounts,
+    loadDomainsByAccountIds,
+    loadCreateDomainAccountDomains,
     loadCfAccounts,
     addCreateDomainRow,
     openCreateDomainDialog,
+    openCreateDomainDialogWithPreset,
     handleCreateDomain,
-    removeDomain,
     startInlineDnsRecord,
     cancelInlineDnsRecord,
     submitInlineDnsRecord,
     handleDeleteDnsRecord,
     createDnsRecordFromAmplifyVerification,
     createApiBindARecord,
-    normalizeCloudflareDomain,
   } = useCloudflareDomains({
     getAppForBindTarget: bindTarget => {
       const target = appRows.value.find(row => buildAppBindTarget(row.slot, row.app) === bindTarget);
       return target ? { slot: target.slot, app: target.app } : null;
     },
     getBindIp: () => formData.bind_ip,
+    getDomainsForApp: (slot, app) => getAppDomains({ rowKey: buildAppRowKey(slot, app), slot, slotTitle: '', app }),
+    getCurrentDomainTarget: getActiveDomainTarget,
+    onCloudflareDomainBound: upsertAppBoundDomain,
+    onCloudflareDomainRecordCreated: appendAppBoundDomainRecord,
     createAmplifyCustomDomainForSlot,
     onAmplifyCustomDomainCreated: refreshDomainsForApp,
     updateSlotOperation,
@@ -529,23 +641,30 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
   };
 
   // 自定义域
-  const createCustomDomainVisible = ref(false);
-  const creatingCustomDomain = ref(false);
   const dnsGuideVisible = ref(false);
   const dnsGuideDomain = ref<NonNullable<AmplifyAppSnapshot['customDomains']>[number] | null>(null);
   const currentAmplifyApp = ref<AmplifyAppSnapshot | null>(null);
   const currentCustomDomainSlot = ref<'frontend_app' | 'backend_app'>('frontend_app');
-  const createCustomDomainForm = reactive({
-    domainName: '',
-    subdomain: '',
-  });
 
   const openCreateCustomDomainDialog = (slot: AppSlotKey, app: AmplifyAppSnapshot) => {
     currentCustomDomainSlot.value = slot;
     currentAmplifyApp.value = app;
-    createCustomDomainForm.domainName = '';
-    createCustomDomainForm.subdomain = '';
-    createCustomDomainVisible.value = true;
+    openCreateDomainDialog(buildAppBindTarget(slot, app));
+  };
+
+  const openAddSubdomainDialog = (domain: AmplifyCustomDomainSnapshot) => {
+    const row = currentDomainDetailRow.value;
+    if (!row) {
+      ElMessage.warning('请先选择应用');
+      return;
+    }
+    currentCustomDomainSlot.value = row.slot;
+    currentAmplifyApp.value = row.app;
+    openCreateDomainDialogWithPreset({
+      account_id: domain.cloudflareAccountId,
+      name: domain.rootDomain || domain.domainName,
+      bind_target: buildAppBindTarget(row.slot, row.app),
+    });
   };
 
   const buildFallbackFqdn = (domainName: string, subdomain: string): string => {
@@ -610,7 +729,7 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
         dnsJobs.push(() => createDnsRecordFromAmplifyVerification(fqdn, record, slot));
       }
       subDomainRecords.forEach(dnsRecord => {
-        dnsJobs.push(() => createDnsRecordFromAmplifyVerification(fqdn, dnsRecord, slot, domainName));
+        dnsJobs.push(() => createDnsRecordFromAmplifyVerification(fqdn, dnsRecord, slot));
       });
       if (dnsJobs.length) {
         void (async () => {
@@ -635,36 +754,6 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
       onDomainStreamMessage
     );
   }
-
-  const handleCreateCustomDomain = async () => {
-    if (!currentAmplifyApp.value?.appId) {
-      ElMessage.warning('请选择应用');
-      return;
-    }
-    if (!createCustomDomainForm.domainName.trim()) {
-      ElMessage.warning('请输入自定义域名');
-      return;
-    }
-    creatingCustomDomain.value = true;
-    const domainName = createCustomDomainForm.domainName.trim();
-    const targetSlot = currentCustomDomainSlot.value;
-    const targetApp = currentAmplifyApp.value;
-    createCustomDomainVisible.value = false;
-    try {
-      await createAmplifyCustomDomainForSlot(
-        targetSlot,
-        targetApp,
-        domainName,
-        createCustomDomainForm.subdomain.trim()
-      );
-      await refreshDomainsForApp(targetSlot, targetApp);
-      ElMessage.success('自定义域创建任务已提交');
-    } catch {
-      ElMessage.error('自定义域创建失败');
-    } finally {
-      creatingCustomDomain.value = false;
-    }
-  };
 
   const resetCreateAppForm = () => {
     Object.assign(createAppForm, {
@@ -908,10 +997,8 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
         name: string;
         description: string;
         remark: string;
-        cloudflare_account_ids: number[];
         frontend_app?: AmplifyAppSnapshot[] | AmplifyAppSnapshot | null;
         backend_app?: AmplifyAppSnapshot[] | AmplifyAppSnapshot | null;
-        cloudflare_domains: DnsDomain[];
         bind_ip?: string;
       };
       formData.name = data.name;
@@ -925,15 +1012,11 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
       createAppCtx.region = String(firstApp?.region ?? props.defaultRegion ?? '');
       appDomainMap.value = {};
       appRows.value.forEach(row => {
-        if (row.app.customDomains?.length) appDomainMap.value[row.rowKey] = row.app.customDomains;
+        const domains = getAppDomains(row);
+        if (domains.length) appDomainMap.value[row.rowKey] = domains;
       });
-      selectedCfAccountIds.value = data.cloudflare_account_ids || [];
-      createdDomains.value = (data.cloudflare_domains || []).map(d =>
-        normalizeCloudflareDomain(d as unknown as Record<string, unknown>)
-      );
-      if (selectedCfAccountIds.value.length) {
-        loadDomainsBySelectedAccounts();
-      }
+      const accountIds = getProjectCloudflareAccountIds();
+      if (accountIds.length) void loadDomainsByAccountIds(accountIds);
     } catch {
       ElMessage.error('加载项目数据失败');
     } finally {
@@ -949,15 +1032,15 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
     }
     saving.value = true;
     try {
+      const cloudflareAccountIds = getProjectCloudflareAccountIds();
       const payload = {
         name: formData.name.trim(),
         description: formData.description,
-        cloudflare_account_ids: selectedCfAccountIds.value,
+        cloudflare_account_ids: cloudflareAccountIds,
         frontend_app: frontendApps.value,
         backend_app: backendApps.value,
         bind_ip: formData.bind_ip,
         remark: formData.remark,
-        cloudflare_domains: createdDomains.value,
       };
       if (isEditMode.value) {
         await cloudflareAmplifyProjects.update(props.editId!, payload);
@@ -1000,12 +1083,12 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
           backendApps.value = [];
           appDomainMap.value = {};
           appDomainLoadingMap.value = {};
-          selectedCfAccountIds.value = [];
           createdDomains.value = [];
           currentAmplifyApp.value = null;
+          currentDomainDetailRow.value = null;
+          appDomainDetailVisible.value = false;
           dnsGuideDomain.value = null;
           dnsGuideVisible.value = false;
-          createCustomDomainVisible.value = false;
           createDomainVisible.value = false;
           dnsGuideVisible.value = false;
         }
@@ -1028,6 +1111,9 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
     appRows,
     appDomainMap,
     appDomainLoadingMap,
+    appDomainDetailVisible,
+    currentDomainDetailRow,
+    getAppDomains,
     amplifyBindOptions,
     isAnyAppCreating,
     amplifyPickerVisible,
@@ -1037,6 +1123,7 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
     openAmplifyPickerDialog,
     handleAppRowExpand,
     refreshAppDomains,
+    openAppDomainDetail,
     loadAmplifyAppOptions,
     resetAmplifyPickerQuery,
     isAmplifyAppSelected,
@@ -1062,12 +1149,9 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
     fetchGitlabBranches,
     ampResourceDrawerVisible,
     handleSelectAmpResource,
-    createCustomDomainVisible,
-    createCustomDomainForm,
     currentAmplifyApp,
-    creatingCustomDomain,
     openCreateCustomDomainDialog,
-    handleCreateCustomDomain,
+    openAddSubdomainDialog,
     dnsGuideVisible,
     dnsGuideDomain,
     openCreateDialog,
@@ -1075,18 +1159,16 @@ export const useMarketPublishDrawer = (props: Readonly<MarketPublishDrawerProps>
     handleCreateApp,
     cfAccountList,
     cfAccountLoading,
-    selectedCfAccountIds,
     createdDomains,
-    domainLoading,
-    selectedCfAccounts,
-    loadDomainsBySelectedAccounts,
     createDomainVisible,
     creatingDomain,
     createDomainForm,
+    createDomainAccountDomains,
+    createDomainAccountLoading,
+    loadCreateDomainAccountDomains,
     addCreateDomainRow,
     openCreateDomainDialog,
     handleCreateDomain,
-    removeDomain,
     inlineDnsSubmitting,
     inlineDnsRecordForm,
     startInlineDnsRecord,

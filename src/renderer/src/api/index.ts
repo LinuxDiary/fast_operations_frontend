@@ -1438,7 +1438,7 @@ export const cloudflareAmplifyProjects = {
   }): Promise<unknown> => request.post('/cloudflare-amplify-projects', data),
 
   /** GET /cloudflare-amplify-projects — 列表 */
-  list: (params?: { page?: number; size?: number }): Promise<unknown> =>
+  list: (params?: { page?: number; size?: number; name?: string }): Promise<unknown> =>
     request.get('/cloudflare-amplify-projects', { params }),
 
   /** GET /cloudflare-amplify-projects/:id — 详情 */

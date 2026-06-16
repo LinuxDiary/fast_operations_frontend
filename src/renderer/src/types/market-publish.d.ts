@@ -4,6 +4,23 @@
 export interface AmplifyCustomDomainSnapshot {
   domainName: string;
   subdomain?: string;
+  rootDomain?: string;
+  cloudflareAccountId?: number;
+  cloudflareAccountName?: string;
+  cloudflareAccountEmail?: string;
+  cloudflareZoneId?: string;
+  cloudflareStatus?: string;
+  cloudflareNameServers?: string[];
+  dnsRecords?: Array<{
+    id?: string;
+    type?: string;
+    name?: string;
+    content?: string;
+    ttl?: number;
+    proxied?: boolean;
+    created_on?: string;
+    modified_on?: string;
+  }>;
   status?: string;
   domainStatus?: string;
   statusReason?: string;
@@ -58,6 +75,7 @@ export interface AmplifyAppSnapshot {
   updateTime?: number;
   remark?: string;
   customDomains?: AmplifyCustomDomainSnapshot[];
+  cloudflare_domains?: AmplifyCustomDomainSnapshot[];
 }
 
 /** Amplify 应用创建表单 */
@@ -85,6 +103,16 @@ export interface CloudflareDomainInfo {
   name: string;
   status: string;
   name_servers: string[];
+  records?: Array<{
+    id?: string;
+    type?: string;
+    name?: string;
+    content?: string;
+    ttl?: number;
+    proxied?: boolean;
+    created_on?: string;
+    modified_on?: string;
+  }>;
 }
 
 /** DNS 记录表单 */
@@ -131,6 +159,7 @@ export type UpdateCloudflareAmplifyProjectDto = Partial<CreateCloudflareAmplifyP
 export interface ListCloudflareAmplifyProjectDto {
   page?: number;
   size?: number;
+  name?: string;
 }
 
 /** 列表响应 */

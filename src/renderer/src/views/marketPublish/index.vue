@@ -70,7 +70,7 @@
       </el-table-column>
       <el-table-column label="域名数" width="80" align="center">
         <template #default="{ row }">
-          {{ row.cloudflare_domains?.length || 0 }}
+          {{ projectDomainCount(row) }}
         </template>
       </el-table-column>
       <el-table-column label="描述" min-width="160" show-overflow-tooltip>
@@ -80,12 +80,12 @@
       </el-table-column>
       <el-table-column label="创建时间" width="170">
         <template #default="{ row }">
-          {{ row.create_time }}
+          {{ formatDate(row.create_time) }}
         </template>
       </el-table-column>
       <el-table-column label="更新时间" width="170">
         <template #default="{ row }">
-          {{ row.update_time }}
+          {{ formatDate(row.update_time) }}
         </template>
       </el-table-column>
       <el-table-column label="操作" width="200" fixed="right">
@@ -124,6 +124,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
+import { formatDate } from '@/utils/date';
 import type {
   AmplifyAppSnapshot,
   CloudflareAmplifyProjectItem,
@@ -152,9 +153,22 @@ const appList = (value: AmplifyAppSnapshot[] | AmplifyAppSnapshot | null | undef
   return value ? [value] : [];
 };
 
+const projectDomainCount = (row: CloudflareAmplifyProjectItem) => {
+  const domains = [...appList(row.frontend_app), ...appList(row.backend_app)].flatMap(
+    app => app.cloudflare_domains || []
+  );
+  if (domains.length) {
+    return new Set(
+      domains.map(domain => domain.domainName || domain.rootDomain || domain.cloudflareZoneId).filter(Boolean)
+    ).size;
+  }
+  return row.cloudflare_domains?.length || 0;
+};
+
 const query = reactive<ListCloudflareAmplifyProjectDto>({
   page: 1,
   size: 10,
+  name: '',
 });
 
 const loadData = async () => {
@@ -178,12 +192,14 @@ const loadData = async () => {
 
 const handleSearch = () => {
   query.page = 1;
+  query.name = searchForm.name.trim();
   loadData();
 };
 
 const handleReset = () => {
   searchForm.name = '';
   query.page = 1;
+  query.name = '';
   loadData();
 };
 

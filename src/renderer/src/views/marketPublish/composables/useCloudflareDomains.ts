@@ -1,19 +1,28 @@
 import { computed, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import type { AmplifyAppSnapshot } from '@/types/market-publish';
+import type { AmplifyAppSnapshot, AmplifyCustomDomainSnapshot } from '@/types/market-publish';
 import type { DnsDomain, DnsRecord } from '@/types/dns';
 import { account, cloudflare } from '@/api';
 import type { AppSlotKey, SlotOperationStatus } from '../types';
 
 type CfAccountOption = { id: number; name: string; email: string };
 type CreateDomainBindTarget = string;
-type CreateDomainItem = { name: string; bind_target: CreateDomainBindTarget };
+type CreateDomainItem = { name: string; subdomain: string; bind_target: CreateDomainBindTarget };
 type UpdateSlotOperation = (slot: AppSlotKey, message: string, status?: SlotOperationStatus, progress?: number) => void;
 type BoundAmplifyApp = { slot: AppSlotKey; app: AmplifyAppSnapshot } | null;
 
 interface UseCloudflareDomainsOptions {
   getAppForBindTarget: (bindTarget: string) => BoundAmplifyApp;
   getBindIp: () => string;
+  getDomainsForApp?: (slot: AppSlotKey, app: AmplifyAppSnapshot) => AmplifyCustomDomainSnapshot[];
+  getCurrentDomainTarget?: () => BoundAmplifyApp;
+  onCloudflareDomainBound?: (slot: AppSlotKey, app: AmplifyAppSnapshot, domain: AmplifyCustomDomainSnapshot) => void;
+  onCloudflareDomainRecordCreated?: (
+    slot: AppSlotKey,
+    app: AmplifyAppSnapshot,
+    zoneId: string,
+    record: DnsRecordSnapshot
+  ) => void;
   createAmplifyCustomDomainForSlot: (
     slot: AppSlotKey,
     app: AmplifyAppSnapshot,
@@ -55,6 +64,19 @@ const normalizeDnsRecord = (raw: unknown): DnsRecord => {
   };
 };
 
+const toDnsRecordSnapshot = (record: DnsRecord) => ({
+  id: record.id,
+  type: record.type,
+  name: record.name,
+  content: record.content,
+  ttl: record.ttl,
+  proxied: record.proxied,
+  created_on: record.created_on,
+  modified_on: record.modified_on,
+});
+
+type DnsRecordSnapshot = ReturnType<typeof toDnsRecordSnapshot>;
+
 export const normalizeCloudflareDomain = (domain: Record<string, unknown>, accountId?: number): DnsDomain => {
   const getString = (key: string, altKey?: string): string => {
     const value = domain[key] ?? (altKey ? domain[altKey] : undefined);
@@ -83,7 +105,7 @@ export const normalizeCloudflareDomain = (domain: Record<string, unknown>, accou
     original_name_servers: getStringArray('original_name_servers'),
     create_time: getString('create_time', 'created_on'),
     update_time: getString('update_time', 'modified_on'),
-    records: getAnyArray('records') as DnsRecord[],
+    records: getAnyArray('records').map(record => normalizeDnsRecord(record)),
     account_name: getString('account_name'),
     type: getString('type'),
   };
@@ -107,11 +129,8 @@ const parseCnameVerificationRecord = (record: string): { name: string; content: 
 export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
   const cfAccountList = ref<CfAccountOption[]>([]);
   const cfAccountLoading = ref(false);
-  const selectedCfAccountIds = ref<number[]>([]);
   const createdDomains = ref<DnsDomain[]>([]);
   const domainLoading = ref(false);
-
-  const selectedCfAccounts = computed(() => cfAccountList.value.filter(a => selectedCfAccountIds.value.includes(a.id)));
 
   const dnsRecordsVisibleMap = ref<Record<string, boolean>>({});
   const inlineDnsSubmitting = ref(false);
@@ -129,8 +148,14 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
   const creatingDomain = ref(false);
   const createDomainForm = reactive({
     account_id: undefined as number | undefined,
-    domains: [{ name: '', bind_target: '' }] as CreateDomainItem[],
+    domains: [{ name: '', subdomain: '', bind_target: '' }] as CreateDomainItem[],
   });
+  const createDomainAccountDomains = ref<DnsDomain[]>([]);
+  const createDomainAccountLoading = ref(false);
+
+  const selectedCfAccounts = computed(() =>
+    cfAccountList.value.filter(a => (createDomainForm.account_id ? a.id === createDomainForm.account_id : false))
+  );
 
   const isDnsRecordsVisible = (domainId: string): boolean => Boolean(dnsRecordsVisibleMap.value[domainId]);
 
@@ -138,20 +163,21 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
     dnsRecordsVisibleMap.value[domainId] = !dnsRecordsVisibleMap.value[domainId];
   };
 
-  const loadDomainsBySelectedAccounts = async () => {
-    if (selectedCfAccountIds.value.length === 0) {
+  const loadDomainsByAccount = async (accountId: number): Promise<DnsDomain[]> => {
+    const res = await cloudflare.getList({ account_id: accountId, page: 1, size: 999 });
+    const list = Array.isArray(res?.list) ? res.list : [];
+    return list.map((domain: Record<string, unknown>) => normalizeCloudflareDomain(domain, accountId));
+  };
+
+  const loadDomainsByAccountIds = async (accountIds: number[]) => {
+    const ids = Array.from(new Set(accountIds.map(id => Number(id)).filter(id => id > 0)));
+    if (ids.length === 0) {
       createdDomains.value = [];
       return;
     }
     domainLoading.value = true;
     try {
-      const domainGroups = await Promise.all(
-        selectedCfAccountIds.value.map(async accountId => {
-          const res = await cloudflare.getList({ account_id: accountId, page: 1, size: 999 });
-          const list = Array.isArray(res?.list) ? res.list : [];
-          return list.map((domain: Record<string, unknown>) => normalizeCloudflareDomain(domain, accountId));
-        })
-      );
+      const domainGroups = await Promise.all(ids.map(accountId => loadDomainsByAccount(accountId)));
       const domainMap = new Map<string, DnsDomain>();
       domainGroups.flat().forEach(domain => {
         if (domain.id) domainMap.set(`${domain.account_id}:${domain.id}`, domain);
@@ -161,6 +187,20 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
       ElMessage.error('加载账号下域名失败');
     } finally {
       domainLoading.value = false;
+    }
+  };
+
+  const loadCreateDomainAccountDomains = async () => {
+    const accountId = Number(createDomainForm.account_id || 0);
+    createDomainAccountDomains.value = [];
+    if (!accountId) return;
+    createDomainAccountLoading.value = true;
+    try {
+      createDomainAccountDomains.value = await loadDomainsByAccount(accountId);
+    } catch {
+      ElMessage.error('加载账号下主域名失败');
+    } finally {
+      createDomainAccountLoading.value = false;
     }
   };
 
@@ -181,30 +221,124 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
   };
 
   const addCreateDomainRow = () => {
-    createDomainForm.domains.push({ name: '', bind_target: '' });
+    const previous = createDomainForm.domains[createDomainForm.domains.length - 1];
+    createDomainForm.domains.push({ name: '', subdomain: '', bind_target: previous?.bind_target || '' });
   };
 
-  const openCreateDomainDialog = () => {
-    if (selectedCfAccounts.value.length === 0) {
-      ElMessage.warning('请先选择 Cloudflare 账号');
+  const openCreateDomainDialog = (bindTarget?: CreateDomainBindTarget) => {
+    if (cfAccountList.value.length === 0) {
+      ElMessage.warning('暂无可用 Cloudflare 账号');
       return;
     }
-    createDomainForm.account_id = selectedCfAccounts.value[0].id;
-    createDomainForm.domains = [{ name: '', bind_target: '' }];
+    createDomainForm.account_id = cfAccountList.value[0].id;
+    createDomainForm.domains = [{ name: '', subdomain: '', bind_target: bindTarget || '' }];
     createDomainVisible.value = true;
+    void loadCreateDomainAccountDomains();
+  };
+
+  const openCreateDomainDialogWithPreset = (preset: {
+    account_id?: number;
+    name?: string;
+    subdomain?: string;
+    bind_target?: CreateDomainBindTarget;
+  }) => {
+    if (cfAccountList.value.length === 0) {
+      ElMessage.warning('暂无可用 Cloudflare 账号');
+      return;
+    }
+    createDomainForm.account_id = preset.account_id || cfAccountList.value[0].id;
+    createDomainForm.domains = [
+      {
+        name: preset.name || '',
+        subdomain: preset.subdomain || '',
+        bind_target: preset.bind_target || '',
+      },
+    ];
+    createDomainVisible.value = true;
+    void loadCreateDomainAccountDomains();
+  };
+
+  const normalizeDomainName = (value: string) =>
+    String(value || '')
+      .trim()
+      .replace(/\.$/, '')
+      .toLowerCase();
+
+  const normalizeSubdomain = (value: string, rootDomain: string) => {
+    const raw = String(value || '')
+      .trim()
+      .replace(/\.$/, '')
+      .toLowerCase();
+    if (!raw || raw === '@') return '';
+    const root = normalizeDomainName(rootDomain);
+    const suffix = `.${root}`;
+    if (root && raw === root) return '';
+    return root && raw.endsWith(suffix) ? raw.slice(0, -suffix.length) : raw;
+  };
+
+  const buildFqdn = (rootDomain: string, subdomain: string) => {
+    const root = normalizeDomainName(rootDomain);
+    const prefix = normalizeSubdomain(subdomain, root);
+    if (!root) return prefix;
+    return prefix ? `${prefix}.${root}` : root;
+  };
+
+  const getCloudflareDomainSnapshot = (
+    cfDomain: DnsDomain,
+    domainName: string,
+    subdomain: string,
+    account?: CfAccountOption
+  ): AmplifyCustomDomainSnapshot => ({
+    domainName,
+    subdomain: normalizeSubdomain(subdomain, cfDomain.name || domainName) || undefined,
+    rootDomain: cfDomain.name || domainName,
+    cloudflareAccountId: cfDomain.account_id,
+    cloudflareAccountName: account?.name || cfDomain.account_name,
+    cloudflareAccountEmail: account?.email,
+    cloudflareZoneId: cfDomain.id,
+    cloudflareStatus: cfDomain.status,
+    cloudflareNameServers: cfDomain.name_servers || [],
+    dnsRecords: (cfDomain.records || []).map(toDnsRecordSnapshot),
+    updateTime: Date.now(),
+  });
+
+  const bindCloudflareDomainToTarget = (
+    target: BoundAmplifyApp,
+    cfDomain: DnsDomain,
+    domainName: string,
+    subdomain: string,
+    account?: CfAccountOption
+  ) => {
+    if (!target) return;
+    const snapshot = getCloudflareDomainSnapshot(cfDomain, domainName, subdomain, account);
+    options.onCloudflareDomainBound?.(target.slot, target.app, snapshot);
+  };
+
+  const notifyBoundDomainRecordCreated = (domain: DnsDomain, record: DnsRecord) => {
+    const target = options.getCurrentDomainTarget?.();
+    if (!target) return;
+    options.onCloudflareDomainRecordCreated?.(target.slot, target.app, domain.id, toDnsRecordSnapshot(record));
   };
 
   const handleCreateDomain = async () => {
     const accountId = createDomainForm.account_id;
     const items = createDomainForm.domains
       .map(d => ({
-        name: String(d.name || '')
-          .trim()
-          .replace(/\.$/, ''),
+        name: normalizeDomainName(d.name),
+        subdomain: normalizeSubdomain(d.subdomain, d.name),
         bind_target: d.bind_target,
       }))
       .filter(d => d.name.length > 0);
-    const uniqueNames = Array.from(new Set(items.map(d => d.name)));
+    const itemsByRoot = items.reduce((map, item) => {
+      const list = map.get(item.name) || [];
+      const itemKey = `${item.subdomain}:${item.bind_target || ''}`;
+      if (!list.some(existing => `${existing.subdomain}:${existing.bind_target || ''}` === itemKey)) {
+        list.push(item);
+      }
+      map.set(item.name, list);
+      return map;
+    }, new Map<string, typeof items>());
+    const uniqueNames = Array.from(itemsByRoot.keys());
     if (!accountId || uniqueNames.length === 0) {
       ElMessage.warning('请填写完整信息');
       return;
@@ -212,37 +346,59 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
     creatingDomain.value = true;
     try {
       const failed: string[] = [];
+      let boundCount = 0;
+      const account = cfAccountList.value.find(item => item.id === accountId);
       for (const rawName of uniqueNames) {
         try {
-          const res = await cloudflare.createDomain({ account_id: accountId, name: rawName });
-          const domain = res && typeof res === 'object' && !Array.isArray(res) ? (res as Record<string, unknown>) : {};
-          const domainRaw =
-            domain.domain && typeof domain.domain === 'object' && !Array.isArray(domain.domain)
-              ? (domain.domain as Record<string, unknown>)
-              : domain;
-          createdDomains.value.push(normalizeCloudflareDomain({ ...domainRaw, name: rawName, records: [] }, accountId));
+          const matchedExistingDomain = createDomainAccountDomains.value.find(item => item.name === rawName);
+          const cfDomain = matchedExistingDomain
+            ? matchedExistingDomain
+            : await (async () => {
+                const res = await cloudflare.createDomain({ account_id: accountId, name: rawName });
+                const domain =
+                  res && typeof res === 'object' && !Array.isArray(res) ? (res as Record<string, unknown>) : {};
+                const domainRaw =
+                  domain.domain && typeof domain.domain === 'object' && !Array.isArray(domain.domain)
+                    ? (domain.domain as Record<string, unknown>)
+                    : domain;
+                return normalizeCloudflareDomain({ ...domainRaw, name: rawName, records: [] }, accountId);
+              })();
 
-          const bindTarget = items
-            .filter(d => d.name === rawName && d.bind_target)
-            .map(d => d.bind_target)
-            .find(x => Boolean(x));
-          if (bindTarget) {
-            const target = options.getAppForBindTarget(bindTarget);
-            if (!target) {
-              ElMessage.warning(`域名 ${rawName} 已创建，但未选择对应应用，跳过添加自定义域`);
-            } else {
-              await options.createAmplifyCustomDomainForSlot(target.slot, target.app, rawName, '');
+          const domainKey = `${cfDomain.account_id}:${cfDomain.id || cfDomain.name}`;
+          if (!createdDomains.value.some(item => `${item.account_id}:${item.id || item.name}` === domainKey)) {
+            createdDomains.value.push(cfDomain);
+          }
+
+          for (const item of itemsByRoot.get(rawName) || []) {
+            const fqdn = buildFqdn(rawName, item.subdomain);
+            try {
+              const target = item.bind_target
+                ? options.getAppForBindTarget(item.bind_target)
+                : options.getCurrentDomainTarget?.();
+              if (!target) {
+                ElMessage.warning(`域名 ${fqdn} 已添加，但未选择对应应用，跳过绑定`);
+                continue;
+              }
+              bindCloudflareDomainToTarget(target, cfDomain, fqdn, item.subdomain, account);
+              await options.createAmplifyCustomDomainForSlot(target.slot, target.app, rawName, item.subdomain);
               await options.onAmplifyCustomDomainCreated?.(target.slot, target.app);
+              boundCount += 1;
+            } catch {
+              failed.push(fqdn);
             }
           }
         } catch {
-          failed.push(rawName);
+          failed.push(
+            ...(itemsByRoot.get(rawName) || [{ name: rawName, subdomain: '', bind_target: '' }]).map(item =>
+              buildFqdn(rawName, item.subdomain)
+            )
+          );
         }
       }
       if (failed.length) {
         ElMessage.error(`部分域名创建失败：${failed.join(', ')}`);
       } else {
-        ElMessage.success(`已创建 ${uniqueNames.length} 个域名`);
+        ElMessage.success(`已添加 ${boundCount || uniqueNames.length} 个域名`);
         createDomainVisible.value = false;
       }
     } catch {
@@ -262,7 +418,7 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
       });
       await cloudflare.deleteDomain({ account_id: Number(domain.account_id), domain_id: domain.id });
       ElMessage.success('域名删除成功');
-      await loadDomainsBySelectedAccounts();
+      createdDomains.value = createdDomains.value.filter(item => item.id !== domain.id);
     } catch (error) {
       if (error !== 'cancel') ElMessage.error('域名删除失败');
     }
@@ -290,7 +446,7 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
     inlineDnsSubmitting.value = true;
     const domain = createdDomains.value.find(item => item.id === inlineDnsRecordForm.zone_id);
     try {
-      await cloudflare.createDnsRecord({
+      const res = await cloudflare.createDnsRecord({
         account_id: inlineDnsRecordForm.account_id,
         zone_id: inlineDnsRecordForm.zone_id,
         record: {
@@ -301,7 +457,19 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
           proxied: inlineDnsRecordForm.proxied,
         },
       });
-      if (domain && selectedCfAccountIds.value.length) await loadDomainsBySelectedAccounts();
+      const resObj = res && typeof res === 'object' && !Array.isArray(res) ? (res as Record<string, unknown>) : {};
+      const recordObj =
+        resObj.result && typeof resObj.result === 'object' && !Array.isArray(resObj.result)
+          ? resObj.result
+          : resObj.record && typeof resObj.record === 'object' && !Array.isArray(resObj.record)
+            ? resObj.record
+            : resObj;
+      const createdRecord = normalizeDnsRecord(recordObj);
+      if (domain && createdRecord.id) {
+        const list = Array.isArray(domain.records) ? domain.records : [];
+        domain.records = [...list, createdRecord];
+        notifyBoundDomainRecordCreated(domain, createdRecord);
+      }
       ElMessage.success('DNS 记录添加成功');
       cancelInlineDnsRecord();
     } catch {
@@ -329,7 +497,10 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
         record_id: record.id,
       });
       ElMessage.success('DNS 记录删除成功');
-      await loadDomainsBySelectedAccounts();
+      const targetDomain = createdDomains.value.find(item => item.id === domain.id);
+      if (targetDomain?.records) {
+        targetDomain.records = targetDomain.records.filter(item => item.id !== record.id);
+      }
     } catch (error) {
       if (error !== 'cancel') ElMessage.error('DNS 记录删除失败');
     }
@@ -340,7 +511,23 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
       .trim()
       .replace(/\.$/, '');
     if (!target) return null;
-    const candidates = createdDomains.value.filter(d => {
+    const targetApp = options.getCurrentDomainTarget?.();
+    const appDomains = targetApp ? options.getDomainsForApp?.(targetApp.slot, targetApp.app) || [] : [];
+    const boundDomains = appDomains.map(domain =>
+      normalizeCloudflareDomain(
+        {
+          id: domain.cloudflareZoneId || '',
+          account_id: domain.cloudflareAccountId || 0,
+          name: domain.rootDomain || domain.domainName,
+          status: domain.cloudflareStatus || domain.status || 'active',
+          name_servers: domain.cloudflareNameServers || [],
+          records: domain.dnsRecords || [],
+          account_name: domain.cloudflareAccountName || '',
+        },
+        domain.cloudflareAccountId
+      )
+    );
+    const candidates = [...boundDomains, ...createdDomains.value].filter(d => {
       const zoneName = String(d.name || '')
         .trim()
         .replace(/\.$/, '');
@@ -408,6 +595,7 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
         const list = Array.isArray(createdDomains.value[idx].records) ? createdDomains.value[idx].records : [];
         createdDomains.value[idx].records = [...list, createdRecord];
       }
+      if (createdRecord.id) notifyBoundDomainRecordCreated(domain, createdRecord);
       if (slot) options.updateSlotOperation(slot, `证书验证 DNS 已写入 ${domain.name}`, 'success', 100);
       cancelInlineDnsRecord();
     } catch {
@@ -465,6 +653,7 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
         const list = Array.isArray(createdDomains.value[idx].records) ? createdDomains.value[idx].records : [];
         createdDomains.value[idx].records = [...list, createdRecord];
       }
+      if (createdRecord.id) notifyBoundDomainRecordCreated(domain, createdRecord);
       if (slot) options.updateSlotOperation(slot, `api A 记录已写入 ${domain.name}`, 'success', 100);
     } catch {
       if (slot) options.updateSlotOperation(slot, `api A 记录写入失败：${domain.name}`, 'warning', 100);
@@ -477,7 +666,6 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
   return {
     cfAccountList,
     cfAccountLoading,
-    selectedCfAccountIds,
     createdDomains,
     domainLoading,
     selectedCfAccounts,
@@ -489,10 +677,14 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
     createDomainForm,
     isDnsRecordsVisible,
     toggleDnsRecords,
-    loadDomainsBySelectedAccounts,
+    createDomainAccountDomains,
+    createDomainAccountLoading,
+    loadDomainsByAccountIds,
+    loadCreateDomainAccountDomains,
     loadCfAccounts,
     addCreateDomainRow,
     openCreateDomainDialog,
+    openCreateDomainDialogWithPreset,
     handleCreateDomain,
     removeDomain,
     startInlineDnsRecord,

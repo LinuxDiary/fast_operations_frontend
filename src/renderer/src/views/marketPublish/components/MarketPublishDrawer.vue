@@ -31,6 +31,7 @@
         :app-rows="appRows"
         :app-domain-map="appDomainMap"
         :app-domain-loading-map="appDomainLoadingMap"
+        :get-app-domains="getAppDomains"
         :is-any-app-creating="isAnyAppCreating"
         @aws-region-change="handleAwsRegionTemplateChange"
         @open-picker="openAmplifyPickerDialog"
@@ -38,31 +39,10 @@
         @open-update="openUpdateAppDialog"
         @clear-slot="clearAppSlot"
         @create-custom-domain="openCreateCustomDomainDialog"
+        @open-domain-detail="openAppDomainDetail"
+        @copy-ns-list="copyNsList"
         @app-row-expand="handleAppRowExpand"
         @refresh-domains="refreshAppDomains"
-      />
-
-      <el-divider />
-
-      <CloudflareDomainsSection
-        v-model:selected-cf-account-ids="selectedCfAccountIds"
-        :cf-account-list="cfAccountList"
-        :cf-account-loading="cfAccountLoading"
-        :created-domains="createdDomains"
-        :domain-loading="domainLoading"
-        :inline-dns-record-form="inlineDnsRecordForm"
-        :inline-dns-submitting="inlineDnsSubmitting"
-        :is-dns-records-visible="isDnsRecordsVisible"
-        @account-change="loadDomainsBySelectedAccounts"
-        @open-create-domain="openCreateDomainDialog"
-        @toggle-dns-records="toggleDnsRecords"
-        @copy-text="copyText"
-        @copy-ns-list="copyNsList"
-        @start-inline-dns-record="startInlineDnsRecord"
-        @submit-inline-dns-record="submitInlineDnsRecord"
-        @cancel-inline-dns-record="cancelInlineDnsRecord"
-        @delete-dns-record="handleDeleteDnsRecord"
-        @remove-domain="removeDomain"
       />
     </div>
 
@@ -256,27 +236,38 @@
       </template>
     </el-dialog>
 
-    <CreateCustomDomainDialog
-      v-model="createCustomDomainVisible"
-      :form="createCustomDomainForm"
-      @update:form="Object.assign(createCustomDomainForm, $event)"
-      :current-amplify-app="currentAmplifyApp"
-      :created-domains="createdDomains"
-      :creating="creatingCustomDomain"
-      @submit="handleCreateCustomDomain"
-    />
-
     <DnsGuideDialog v-model="dnsGuideVisible" :domain="dnsGuideDomain" @copy-text="copyText" />
 
     <CreateDomainDialog
       v-model="createDomainVisible"
       :form="createDomainForm"
       @update:form="Object.assign(createDomainForm, $event)"
-      :selected-cf-accounts="selectedCfAccounts"
+      :cf-account-list="cfAccountList"
+      :cf-account-loading="cfAccountLoading"
+      :account-domains="createDomainAccountDomains"
+      :account-domain-loading="createDomainAccountLoading"
       :amplify-bind-options="amplifyBindOptions"
       :creating="creatingDomain"
+      @account-change="loadCreateDomainAccountDomains"
       @add-row="addCreateDomainRow"
       @submit="handleCreateDomain"
+    />
+
+    <AppDomainDetailDialog
+      v-model="appDomainDetailVisible"
+      :row="currentDomainDetailRow"
+      :domains="currentDomainDetailRow ? getAppDomains(currentDomainDetailRow) : []"
+      :inline-dns-record-form="inlineDnsRecordForm"
+      :inline-dns-submitting="inlineDnsSubmitting"
+      :is-dns-records-visible="isDnsRecordsVisible"
+      @toggle-dns-records="toggleDnsRecords"
+      @copy-text="copyText"
+      @copy-ns-list="copyNsList"
+      @add-subdomain="openAddSubdomainDialog"
+      @start-inline-dns-record="startInlineDnsRecord"
+      @submit-inline-dns-record="submitInlineDnsRecord"
+      @cancel-inline-dns-record="cancelInlineDnsRecord"
+      @delete-dns-record="handleDeleteDnsRecord"
     />
   </el-drawer>
   <!-- 资源选择抽屉 -->

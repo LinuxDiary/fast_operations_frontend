@@ -95,23 +95,58 @@
                 刷新
               </el-button>
             </div>
+            <div v-if="domainAccountGroups(row).length" class="cf-account-strip">
+              <div v-for="group in domainAccountGroups(row)" :key="group.key" class="cf-account-line">
+                <div class="cf-account-main">
+                  <span class="cf-account-label">CF 账号</span>
+                  <span class="cf-account-name">{{ group.name }}</span>
+                  <span v-if="group.email" class="cf-account-email">({{ group.email }})</span>
+                  <span class="cf-ns-label">NS</span>
+                  <template v-if="group.nameServers.length">
+                    <el-tag v-for="ns in group.nameServers" :key="ns" size="small" effect="plain">{{ ns }}</el-tag>
+                  </template>
+                  <span v-else class="text-muted">暂无 NS</span>
+                </div>
+                <div class="cf-account-actions">
+                  <el-button
+                    size="small"
+                    link
+                    type="primary"
+                    :disabled="!group.nameServers.length"
+                    @click="emit('copy-ns-list', group.nameServers)"
+                  >
+                    复制 NS
+                  </el-button>
+                  <el-button size="small" link type="primary" @click="emit('open-domain-detail', row)">详情</el-button>
+                </div>
+              </div>
+            </div>
             <el-table v-if="domainList(row).length" :data="domainList(row)" size="small" border>
-              <el-table-column prop="domainName" label="域名" min-width="180" show-overflow-tooltip />
-              <el-table-column label="状态" width="150">
+              <el-table-column prop="domainName" label="自定义域名" min-width="180" show-overflow-tooltip />
+              <el-table-column label="根域名" min-width="160" show-overflow-tooltip>
+                <template #default="{ row: domain }">
+                  {{ rootDomainText(domain) }}
+                </template>
+              </el-table-column>
+              <el-table-column label="Amplify 状态" width="140">
                 <template #default="{ row: domain }">
                   <el-tag size="small" :type="domainStatusTagType(domain)">
                     {{ domain.domainStatus || domain.status || 'UNKNOWN' }}
                   </el-tag>
                 </template>
               </el-table-column>
-              <el-table-column label="子域" min-width="180" show-overflow-tooltip>
+              <el-table-column label="CF 状态" width="130">
                 <template #default="{ row: domain }">
-                  {{ subDomainText(domain) }}
+                  <el-tag size="small" :type="cloudflareStatusTagType(domain)">
+                    {{ domain.cloudflareStatus || (domain.cloudflareZoneId ? 'active' : '未关联') }}
+                  </el-tag>
                 </template>
               </el-table-column>
-              <el-table-column label="验证记录" min-width="260" show-overflow-tooltip>
+              <el-table-column label="DNS 情况" width="130">
                 <template #default="{ row: domain }">
-                  {{ verificationText(domain) }}
+                  <el-tag size="small" :type="dnsStatusTagType(domain)">
+                    {{ dnsStatusText(domain) }}
+                  </el-tag>
                 </template>
               </el-table-column>
               <el-table-column label="更新时间" width="170">
@@ -142,6 +177,22 @@
       <el-table-column label="默认域名" min-width="220" show-overflow-tooltip>
         <template #default="{ row }">
           {{ row.app.defaultDomain || '—' }}
+        </template>
+      </el-table-column>
+      <el-table-column label="域名" width="130">
+        <template #default="{ row }">
+          <div class="domain-count-cell">
+            <el-tag size="small" type="info">{{ domainList(row).length }}</el-tag>
+            <el-button
+              v-if="domainList(row).length"
+              size="small"
+              link
+              type="primary"
+              @click="emit('open-domain-detail', row)"
+            >
+              详情
+            </el-button>
+          </div>
         </template>
       </el-table-column>
       <el-table-column label="Tag" min-width="180">
@@ -185,6 +236,7 @@ const props = defineProps<{
   appRows: AppListRow[];
   appDomainMap: Record<string, AmplifyCustomDomainSnapshot[]>;
   appDomainLoadingMap: Record<string, boolean>;
+  getAppDomains: (row: AppListRow) => AmplifyCustomDomainSnapshot[];
   isAnyAppCreating: boolean;
 }>();
 
@@ -195,6 +247,8 @@ const emit = defineEmits<{
   (event: 'open-update', slot: AppSlotKey, app: AmplifyAppSnapshot): void;
   (event: 'clear-slot', slot: AppSlotKey, app: AmplifyAppSnapshot): void;
   (event: 'create-custom-domain', slot: AppSlotKey, app: AmplifyAppSnapshot): void;
+  (event: 'open-domain-detail', row: AppListRow): void;
+  (event: 'copy-ns-list', nameServers: string[] | undefined): void;
   (event: 'app-row-expand', row: AppListRow, expanded: boolean): void;
   (event: 'refresh-domains', row: AppListRow): void;
 }>();
@@ -257,7 +311,41 @@ const handleExpandChange = (row: AppListRow, expandedRows: AppListRow[]) => {
   );
 };
 
-const domainList = (row: AppListRow) => props.appDomainMap[row.rowKey] || row.app.customDomains || [];
+const domainList = (row: AppListRow) => props.getAppDomains(row);
+
+type DomainAccountGroup = {
+  key: string;
+  name: string;
+  email?: string;
+  nameServers: string[];
+  domains: AmplifyCustomDomainSnapshot[];
+};
+
+const domainAccountGroups = (row: AppListRow): DomainAccountGroup[] => {
+  const map = new Map<string, DomainAccountGroup>();
+  domainList(row).forEach(domain => {
+    if (!domain.cloudflareAccountId && !domain.cloudflareAccountName && !domain.cloudflareZoneId) return;
+    const key = String(
+      domain.cloudflareAccountId || domain.cloudflareAccountName || domain.cloudflareZoneId || domain.domainName
+    );
+    const group = map.get(key) || {
+      key,
+      name:
+        domain.cloudflareAccountName ||
+        (domain.cloudflareAccountId ? `账号 ${domain.cloudflareAccountId}` : '未关联账号'),
+      email: domain.cloudflareAccountEmail,
+      nameServers: [],
+      domains: [],
+    };
+    group.domains.push(domain);
+    if (!group.email && domain.cloudflareAccountEmail) group.email = domain.cloudflareAccountEmail;
+    (domain.cloudflareNameServers || []).forEach(ns => {
+      if (ns && !group.nameServers.includes(ns)) group.nameServers.push(ns);
+    });
+    map.set(key, group);
+  });
+  return Array.from(map.values());
+};
 
 const appTagList = (app: AmplifyAppSnapshot) => {
   const tags = app.tags || {};
@@ -284,23 +372,31 @@ const domainStatusTagType = (
   return 'info';
 };
 
-const subDomainText = (domain: AmplifyCustomDomainSnapshot) => {
-  const list = Array.isArray(domain.subDomains) ? domain.subDomains : [];
-  if (!list.length) return domain.subdomain || '—';
-  return list
-    .map(item => {
-      const prefix = item.subDomainSetting?.prefix || '@';
-      const branch = item.subDomainSetting?.branchName || '—';
-      return `${prefix} -> ${branch}`;
-    })
-    .join('，');
+const cloudflareStatusTagType = (domain: AmplifyCustomDomainSnapshot): 'info' | 'success' | 'warning' | 'danger' => {
+  const status = String(domain.cloudflareStatus || '').toUpperCase();
+  if (!domain.cloudflareZoneId) return 'info';
+  if (status.includes('ACTIVE')) return 'success';
+  if (status.includes('PENDING') || status.includes('MOVED')) return 'warning';
+  if (status.includes('ERROR') || status.includes('FAILED')) return 'danger';
+  return 'info';
 };
 
-const verificationText = (domain: AmplifyCustomDomainSnapshot) => {
-  const direct = domain.certificateVerificationDNSRecord || domain.certificateVerificationCname;
-  if (direct) return direct;
-  const list = Array.isArray(domain.subDomains) ? domain.subDomains.map(item => item.dnsRecord).filter(Boolean) : [];
-  return list.length ? list.join('；') : '—';
+const rootDomainText = (domain: AmplifyCustomDomainSnapshot) => domain.rootDomain || domain.domainName || '—';
+
+const dnsStatusText = (domain: AmplifyCustomDomainSnapshot) => {
+  if (!domain.cloudflareZoneId) return '未关联';
+  const status = String(domain.domainStatus || domain.status || '').toUpperCase();
+  if (status.includes('FAILED') || status.includes('ERROR')) return '异常';
+  if (status.includes('PENDING') || status.includes('IN_PROGRESS')) return '待处理';
+  return '正常';
+};
+
+const dnsStatusTagType = (domain: AmplifyCustomDomainSnapshot): 'info' | 'success' | 'warning' | 'danger' => {
+  const text = dnsStatusText(domain);
+  if (text === '正常') return 'success';
+  if (text === '待处理') return 'warning';
+  if (text === '异常') return 'danger';
+  return 'info';
 };
 </script>
 
@@ -475,6 +571,12 @@ const verificationText = (domain: AmplifyCustomDomainSnapshot) => {
   gap: 4px;
 }
 
+.domain-count-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .domains-expand {
   padding: 10px 12px 12px 42px;
   background: #fafafa;
@@ -493,6 +595,55 @@ const verificationText = (domain: AmplifyCustomDomainSnapshot) => {
   color: #303133;
   font-size: 13px;
   font-weight: 600;
+}
+
+.cf-account-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.cf-account-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #dcdfe6;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.cf-account-main {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cf-account-label,
+.cf-ns-label {
+  color: #303133;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cf-account-name {
+  color: #303133;
+}
+
+.cf-account-email {
+  color: #909399;
+  font-size: 12px;
+}
+
+.cf-account-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .text-muted {

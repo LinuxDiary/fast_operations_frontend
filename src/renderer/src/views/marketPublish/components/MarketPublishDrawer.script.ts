@@ -4,21 +4,23 @@ import TagSelector from '@/components/TagSelector/index.vue';
 import ResourcePickerDrawer from '@/components/ResourcePickerDrawer/index.vue';
 import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
 import AmplifyAppsSection from './AmplifyAppsSection.vue';
-import CloudflareDomainsSection from './CloudflareDomainsSection.vue';
-import CreateCustomDomainDialog from './CreateCustomDomainDialog.vue';
+import AppDomainDetailDialog from './AppDomainDetailDialog.vue';
 import CreateDomainDialog from './CreateDomainDialog.vue';
 import DnsGuideDialog from './DnsGuideDialog.vue';
-import { useMarketPublishDrawer, type MarketPublishDrawerEmit, type MarketPublishDrawerProps } from '../composables/useMarketPublishDrawer';
+import {
+  useMarketPublishDrawer,
+  type MarketPublishDrawerEmit,
+  type MarketPublishDrawerProps,
+} from '../composables/useMarketPublishDrawer';
 
 export default defineComponent({
   name: 'MarketPublishDrawer',
   components: {
     AmplifyAppsSection,
-    CloudflareDomainsSection,
+    AppDomainDetailDialog,
     GitLabAuthPanel,
     ResourcePickerDrawer,
     TagSelector,
-    CreateCustomDomainDialog,
     CreateDomainDialog,
     DnsGuideDialog,
     Refresh,

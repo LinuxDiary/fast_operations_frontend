@@ -75,12 +75,45 @@ export const normalizeAmplifyAppSnapshot = (
     : {};
   const customDomainsRaw =
     getFrom(raw, input, 'customDomains') ?? getFrom(raw, input, 'domains') ?? getFrom(raw, input, 'domains_json');
+  const cloudflareDomainsRaw = getFrom(raw, input, 'cloudflare_domains');
   const customDomains = Array.isArray(customDomainsRaw)
     ? customDomainsRaw
         .filter(isRecord)
         .map(domain => ({
           ...domain,
           domainName: toStringOrEmpty(domain.domainName),
+          status: toStringOrUndefined(domain.status),
+          domainStatus: toStringOrUndefined(domain.domainStatus),
+          statusReason: toStringOrUndefined(domain.statusReason),
+          certificateVerificationDNSRecord: toStringOrUndefined(domain.certificateVerificationDNSRecord),
+          certificateVerificationCname: toStringOrUndefined(domain.certificateVerificationCname),
+          createTime: parseEpochMs(domain.createTime),
+          updateTime: parseEpochMs(domain.updateTime),
+          subDomains: Array.isArray(domain.subDomains) ? domain.subDomains : undefined,
+        }))
+        .filter(domain => domain.domainName)
+    : undefined;
+  const cloudflareDomains = Array.isArray(cloudflareDomainsRaw)
+    ? cloudflareDomainsRaw
+        .filter(isRecord)
+        .map(domain => ({
+          ...domain,
+          domainName: toStringOrEmpty(domain.domainName),
+          rootDomain: toStringOrUndefined(domain.rootDomain),
+          cloudflareAccountId:
+            typeof domain.cloudflareAccountId === 'number'
+              ? domain.cloudflareAccountId
+              : typeof domain.cloudflareAccountId === 'string' && domain.cloudflareAccountId.trim()
+                ? Number(domain.cloudflareAccountId)
+                : undefined,
+          cloudflareAccountName: toStringOrUndefined(domain.cloudflareAccountName),
+          cloudflareAccountEmail: toStringOrUndefined(domain.cloudflareAccountEmail),
+          cloudflareZoneId: toStringOrUndefined(domain.cloudflareZoneId),
+          cloudflareStatus: toStringOrUndefined(domain.cloudflareStatus),
+          cloudflareNameServers: Array.isArray(domain.cloudflareNameServers)
+            ? domain.cloudflareNameServers.filter(item => typeof item === 'string')
+            : undefined,
+          dnsRecords: Array.isArray(domain.dnsRecords) ? domain.dnsRecords : undefined,
           status: toStringOrUndefined(domain.status),
           domainStatus: toStringOrUndefined(domain.domainStatus),
           statusReason: toStringOrUndefined(domain.statusReason),
@@ -147,5 +180,6 @@ export const normalizeAmplifyAppSnapshot = (
     createTime,
     updateTime,
     customDomains,
+    cloudflare_domains: cloudflareDomains,
   };
 };
