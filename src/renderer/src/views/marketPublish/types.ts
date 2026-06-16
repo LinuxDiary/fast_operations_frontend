@@ -17,7 +17,14 @@ export interface SlotOperationState {
 export interface AppSlotView {
   key: AppSlotKey;
   title: string;
-  app: AmplifyAppSnapshot | null;
+  count: number;
   creating: boolean;
   operation: SlotOperationState;
+}
+
+export interface AppListRow {
+  rowKey: string;
+  slot: AppSlotKey;
+  slotTitle: string;
+  app: AmplifyAppSnapshot;
 }

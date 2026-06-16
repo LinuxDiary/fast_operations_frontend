@@ -1,7 +1,7 @@
 import { createRouter, createWebHashHistory, RouteRecordRaw } from 'vue-router';
 import { useUserStore } from '@/stores/user';
 // 统一使用别名路径，避免同一文件被以不同 specifier 引入导致的重复模块实例/初始化顺序问题
-import { appRoutes, detailComponentRoutes, getLayoutRoutePaths } from '@/router/appRoutes';
+import { appRoutes, buildAllowedPageSet, detailComponentRoutes, getLayoutRoutePaths } from '@/router/appRoutes';
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -64,9 +64,9 @@ router.beforeEach(async (to, _from, next) => {
 
   // 只对 layout children（appRoutes.ts:51-339）做 pages 权限判断
   if (protectedLayoutPaths.has(to.path)) {
-    const allowed = new Set((userStore.pages || []).map(p => String(p)));
+    const allowed = buildAllowedPageSet(userStore.pages);
     if (!allowed.has(to.path)) {
-      const fallback = (userStore.pages || []).find(p => protectedLayoutPaths.has(String(p))) || '/404';
+      const fallback = Array.from(allowed).find(p => protectedLayoutPaths.has(String(p))) || '/404';
       // 避免重定向到同一路由造成死循环
       if (fallback === to.path) {
         next();

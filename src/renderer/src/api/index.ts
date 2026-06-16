@@ -1264,8 +1264,14 @@ export const amplify = {
   createDomain: (data: any): Promise<any> => request.post('/amplify/domain/create', data),
   createDomainStream: (data: any, onMessage?: SseMessageHandler): Promise<any> =>
     postStream('/amplify/domain/create', { ...data, stream: true }, onMessage),
-  listDomains: (data: { aws_account_id: number; region: string; appId: string }): Promise<any> =>
-    request.post('/amplify/domains/list', data),
+  listDomains: (data: {
+    aws_account_id: number;
+    region: string;
+    appId: string;
+    refresh?: boolean;
+    nextToken?: string;
+    maxResults?: number;
+  }): Promise<any> => request.post('/amplify/domains/list', data),
   domainDetail: (data: { aws_account_id: number; region: string; appId: string; domainName: string }): Promise<any> =>
     request.post('/amplify/domain/detail', data),
   updateDomain: (data: any): Promise<any> => request.post('/amplify/domain/update', data),
@@ -1424,7 +1430,10 @@ export const cloudflareAmplifyProjects = {
     description?: string;
     cloudflare_account_ids: number[];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    amplify_apps?: Record<string, any>[];
+    frontend_app?: Record<string, any>[];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    backend_app?: Record<string, any>[];
+    bind_ip?: string;
     remark?: string;
   }): Promise<unknown> => request.post('/cloudflare-amplify-projects', data),
 
@@ -1443,7 +1452,10 @@ export const cloudflareAmplifyProjects = {
       description?: string;
       cloudflare_account_ids?: number[];
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      amplify_apps?: Record<string, any>[];
+      frontend_app?: Record<string, any>[];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      backend_app?: Record<string, any>[];
+      bind_ip?: string;
       remark?: string;
     }
   ): Promise<unknown> => request.patch(`/cloudflare-amplify-projects/${id}`, data),

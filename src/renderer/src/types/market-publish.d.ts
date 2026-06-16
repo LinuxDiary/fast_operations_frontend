@@ -5,9 +5,21 @@ export interface AmplifyCustomDomainSnapshot {
   domainName: string;
   subdomain?: string;
   status?: string;
+  domainStatus?: string;
+  statusReason?: string;
   autoSubDomain?: string;
   certificateVerificationDNSRecord?: string;
   certificateVerificationCname?: string;
+  createTime?: number;
+  updateTime?: number;
+  subDomains?: Array<{
+    dnsRecord?: string;
+    verified?: boolean;
+    subDomainSetting?: {
+      branchName?: string;
+      prefix?: string;
+    };
+  }>;
 }
 
 export interface AmplifyCustomRule {
@@ -91,8 +103,9 @@ export interface CloudflareAmplifyProjectItem {
   name: string;
   description: string;
   cloudflare_account_ids: number[];
-  frontend_app?: AmplifyAppSnapshot | null;
-  backend_app?: AmplifyAppSnapshot | null;
+  bind_ip?: string;
+  frontend_app?: AmplifyAppSnapshot[] | null;
+  backend_app?: AmplifyAppSnapshot[] | null;
   remark: string;
   create_time: string;
   update_time: string;
@@ -105,8 +118,9 @@ export interface CreateCloudflareAmplifyProjectDto {
   name: string;
   description?: string;
   cloudflare_account_ids: number[];
-  frontend_app?: AmplifyAppSnapshot | null;
-  backend_app?: AmplifyAppSnapshot | null;
+  bind_ip?: string;
+  frontend_app?: AmplifyAppSnapshot[];
+  backend_app?: AmplifyAppSnapshot[];
   remark?: string;
 }
 

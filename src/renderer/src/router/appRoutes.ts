@@ -100,6 +100,17 @@ export const appRoutes: AppRouteRecord[] = [
             },
           },
           {
+            path: '/projectV3',
+            name: 'projectV3',
+            component: () => import('@/views/projectV3/index.vue'),
+            meta: {
+              title: '项目v3',
+              icon: 'project',
+              componentKey: 'project-v3',
+              description: '基于流水线模板的项目管理和执行',
+            },
+          },
+          {
             path: '/cloudBuild',
             name: 'cloudBuild',
             component: () => import('@/views/cloud/builderManager/index.vue'),
@@ -547,15 +558,13 @@ export const appRoutes: AppRouteRecord[] = [
  * - 其它非 layout 路由（/login、/shell 等）不参与 pages 权限判断
  */
 export function buildAuthorizedAppRoutes(pages: string[] | undefined | null): AppRouteRecord[] {
-  const allowed = new Set((pages || []).map(p => String(p)));
-  // 首页永远显示（菜单与默认入口），不受 pages 控制
-  allowed.add('/home');
+  const allowed = buildAllowedPageSet(pages);
   const list = appRoutes as AppRouteRecord[];
 
   const cloneWith = (r: AppRouteRecord, children?: AppRouteRecord[]): AppRouteRecord => {
-    const next: AppRouteRecord = { ...(r as any) };
+    const next: AppRouteRecord = { ...r };
     if (children) next.children = children;
-    else delete (next as any).children;
+    else delete next.children;
     return next;
   };
 
@@ -571,6 +580,15 @@ export function buildAuthorizedAppRoutes(pages: string[] | undefined | null): Ap
     const roots = Array.isArray(r.children) ? (r.children.map(filterNode).filter(Boolean) as AppRouteRecord[]) : [];
     return cloneWith(r, roots);
   });
+}
+
+export function buildAllowedPageSet(pages: string[] | undefined | null): Set<string> {
+  const allowed = new Set((pages || []).map(p => String(p)));
+  // 首页永远显示（菜单与默认入口），不受 pages 控制
+  allowed.add('/home');
+  // 项目 v3 是项目管理 v2 的流水线化入口；后端 pages 未更新前沿用 v2 菜单权限展示。
+  if (allowed.has('/projectV2')) allowed.add('/projectV3');
+  return allowed;
 }
 
 export function getLayoutRoutePaths(routes: AppRouteRecord[] = appRoutes): string[] {

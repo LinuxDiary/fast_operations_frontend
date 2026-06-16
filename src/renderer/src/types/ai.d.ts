@@ -148,6 +148,22 @@ export namespace AiAgent {
     tools: ToolDefinition[];
     frontend_tools?: FrontendToolDefinition[];
     rendered_messages?: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+    debug?: AgentDebug;
+  }
+
+  export interface AgentDebugTrace {
+    llm_requests: Array<Record<string, any>>;
+    llm_responses: Array<Record<string, any>>;
+    tool_calls: Array<Record<string, any>>;
+    tool_results: Array<Record<string, any>>;
+  }
+
+  export interface AgentDebug {
+    prompts: PromptItem[];
+    all_prompts: string;
+    request: Record<string, any>;
+    response: Record<string, any>;
+    trace: AgentDebugTrace;
   }
 
   export interface ModelOption {
@@ -171,5 +187,11 @@ export namespace AiAgent {
     overridden: boolean;
     updatedAt?: string;
     variables?: string[];
+  }
+
+  export interface PromptImportResponse {
+    success: boolean;
+    imported: number;
+    prompts: PromptItem[];
   }
 }

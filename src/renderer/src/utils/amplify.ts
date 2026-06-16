@@ -5,16 +5,11 @@ type UnknownRecord = Record<string, unknown>;
 const isRecord = (value: unknown): value is UnknownRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const getFrom = (
-  primary: UnknownRecord,
-  secondary: UnknownRecord,
-  key: string,
-  altKey?: string,
-): unknown => primary[key] ?? (altKey ? primary[altKey] : undefined) ?? secondary[key] ?? (altKey ? secondary[altKey] : undefined);
+const getFrom = (primary: UnknownRecord, secondary: UnknownRecord, key: string, altKey?: string): unknown =>
+  primary[key] ?? (altKey ? primary[altKey] : undefined) ?? secondary[key] ?? (altKey ? secondary[altKey] : undefined);
 
 const toStringOrEmpty = (value: unknown): string => (typeof value === 'string' ? value : '');
-const toStringOrUndefined = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
+const toStringOrUndefined = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
 
 const parseEpochMs = (value: unknown): number | undefined => {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -34,7 +29,7 @@ const parseEpochMs = (value: unknown): number | undefined => {
 
 export const normalizeAmplifyAppSnapshot = (
   input: unknown,
-  fallback: { aws_account_id: number; region: string },
+  fallback: { aws_account_id: number; region: string }
 ): AmplifyAppSnapshot | null => {
   if (!isRecord(input)) return null;
 
@@ -65,19 +60,38 @@ export const normalizeAmplifyAppSnapshot = (
   const customRules = Array.isArray(customRulesRaw)
     ? customRulesRaw
         .filter(isRecord)
-        .map((r) => ({
+        .map(r => ({
           source: toStringOrEmpty(r.source),
           target: toStringOrEmpty(r.target),
           status: toStringOrUndefined(r.status),
           condition: toStringOrUndefined(r.condition),
         }))
-        .filter((r) => r.source && r.target)
+        .filter(r => r.source && r.target)
     : undefined;
 
   const tagsRaw = getFrom(raw, input, 'tags');
   const tags = isRecord(tagsRaw)
-    ? Object.fromEntries(Object.entries(tagsRaw).filter(([, v]) => typeof v === 'string')) as Record<string, string>
+    ? (Object.fromEntries(Object.entries(tagsRaw).filter(([, v]) => typeof v === 'string')) as Record<string, string>)
     : {};
+  const customDomainsRaw =
+    getFrom(raw, input, 'customDomains') ?? getFrom(raw, input, 'domains') ?? getFrom(raw, input, 'domains_json');
+  const customDomains = Array.isArray(customDomainsRaw)
+    ? customDomainsRaw
+        .filter(isRecord)
+        .map(domain => ({
+          ...domain,
+          domainName: toStringOrEmpty(domain.domainName),
+          status: toStringOrUndefined(domain.status),
+          domainStatus: toStringOrUndefined(domain.domainStatus),
+          statusReason: toStringOrUndefined(domain.statusReason),
+          certificateVerificationDNSRecord: toStringOrUndefined(domain.certificateVerificationDNSRecord),
+          certificateVerificationCname: toStringOrUndefined(domain.certificateVerificationCname),
+          createTime: parseEpochMs(domain.createTime),
+          updateTime: parseEpochMs(domain.updateTime),
+          subDomains: Array.isArray(domain.subDomains) ? domain.subDomains : undefined,
+        }))
+        .filter(domain => domain.domainName)
+    : undefined;
 
   const pbRaw = getFrom(raw, input, 'productionBranch', 'production_branch');
   const productionBranch = isRecord(pbRaw)
@@ -115,18 +129,23 @@ export const normalizeAmplifyAppSnapshot = (
     platform,
     enableBranchAutoBuild: typeof enableBranchAutoBuildRaw === 'boolean' ? enableBranchAutoBuildRaw : undefined,
     enableBasicAuth: typeof enableBasicAuthRaw === 'boolean' ? enableBasicAuthRaw : undefined,
-    enableBranchAutoDeletion: typeof enableBranchAutoDeletionRaw === 'boolean' ? enableBranchAutoDeletionRaw : undefined,
-    enableAutoBranchCreation: typeof enableAutoBranchCreationRaw === 'boolean' ? enableAutoBranchCreationRaw : undefined,
+    enableBranchAutoDeletion:
+      typeof enableBranchAutoDeletionRaw === 'boolean' ? enableBranchAutoDeletionRaw : undefined,
+    enableAutoBranchCreation:
+      typeof enableAutoBranchCreationRaw === 'boolean' ? enableAutoBranchCreationRaw : undefined,
     customRules,
     customHeaders,
-    cacheConfig: isRecord(cacheConfigRaw) && typeof cacheConfigRaw.type === 'string' ? { type: cacheConfigRaw.type } : undefined,
-    jobConfig: isRecord(jobConfigRaw) && typeof jobConfigRaw.buildComputeType === 'string'
-      ? { buildComputeType: jobConfigRaw.buildComputeType }
-      : undefined,
+    cacheConfig:
+      isRecord(cacheConfigRaw) && typeof cacheConfigRaw.type === 'string' ? { type: cacheConfigRaw.type } : undefined,
+    jobConfig:
+      isRecord(jobConfigRaw) && typeof jobConfigRaw.buildComputeType === 'string'
+        ? { buildComputeType: jobConfigRaw.buildComputeType }
+        : undefined,
     tags,
     description,
     productionBranch,
     createTime,
     updateTime,
+    customDomains,
   };
 };

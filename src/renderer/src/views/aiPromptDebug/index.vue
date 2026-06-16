@@ -4,9 +4,32 @@
       <div class="prompt-list-head">
         <div>
           <h2>提示词调试</h2>
-          <p>保存后立即影响后端 AI 助手；调试可临时使用未保存内容。</p>
+          <p>保存后立即影响后端 AI 助手；调试会按完整 Agent 运行。</p>
         </div>
-        <el-button :loading="loading" @click="loadPrompts">刷新</el-button>
+        <div class="prompt-list-actions">
+          <input
+            ref="importInputRef"
+            class="prompt-import-input"
+            type="file"
+            accept=".zip,application/zip"
+            @change="handleImportFile"
+          />
+          <el-tooltip content="导入全部提示词 zip" placement="bottom">
+            <el-button :loading="importing" @click="triggerImport">
+              <el-icon><Upload /></el-icon>
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="导出全部提示词 zip" placement="bottom">
+            <el-button :loading="exporting" @click="exportPrompts">
+              <el-icon><Download /></el-icon>
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="刷新提示词" placement="bottom">
+            <el-button :loading="loading" @click="loadPrompts">
+              <el-icon><Refresh /></el-icon>
+            </el-button>
+          </el-tooltip>
+        </div>
       </div>
 
       <el-scrollbar class="prompt-scroll">
@@ -45,7 +68,7 @@
           </div>
         </div>
         <div class="editor-actions">
-          <el-button @click="debugOpen = true">调试</el-button>
+          <el-button @click="debugOpen = true">调试 Agent</el-button>
           <el-button @click="restoreDefault">恢复默认到编辑器</el-button>
           <el-button :disabled="!activePrompt.overridden" @click="resetPrompt">重置已保存</el-button>
           <el-button type="primary" :loading="saving" :disabled="!activeDirty" @click="savePrompt">保存</el-button>
@@ -67,8 +90,8 @@
       <template v-else>
         <header class="debug-head">
           <div>
-            <h2>调试</h2>
-            <p>{{ activePrompt?.key || '未选择提示词' }}</p>
+            <h2>Agent 调试</h2>
+            <p>使用全部提示词、工具定义和当前上下文发起真实请求</p>
           </div>
           <el-button text @click="debugOpen = false">收起</el-button>
         </header>
@@ -82,14 +105,20 @@
         </div>
 
         <el-tabs v-model="debugTab" class="debug-tabs">
-          <el-tab-pane label="请求" name="request">
-            <pre>{{ formatJson(debugRequest || currentDebugPayload) }}</pre>
+          <el-tab-pane label="全部提示词" name="prompts">
+            <pre>{{ debugAllPrompts }}</pre>
           </el-tab-pane>
-          <el-tab-pane label="提示词" name="messages">
+          <el-tab-pane label="渲染消息" name="messages">
             <pre>{{ formatJson(debugResult?.rendered_messages || []) }}</pre>
           </el-tab-pane>
+          <el-tab-pane label="请求" name="request">
+            <pre>{{ formatJson(debugLlmRequests) }}</pre>
+          </el-tab-pane>
           <el-tab-pane label="返回" name="response">
-            <pre>{{ formatJson(debugResult || {}) }}</pre>
+            <pre>{{ formatJson(debugLlmResponses) }}</pre>
+          </el-tab-pane>
+          <el-tab-pane label="接口参数" name="payload">
+            <pre>{{ formatJson(debugResult?.debug?.request || debugRequest || currentDebugPayload) }}</pre>
           </el-tab-pane>
           <el-tab-pane label="过程" name="trace">
             <pre>{{ formatJson(debugTrace) }}</pre>
@@ -103,21 +132,26 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { Download, Refresh, Upload } from '@element-plus/icons-vue';
 import { aiApi } from '@/api/ai';
 import router from '@/router';
 import codeEdit from '@/components/codeEdit/index.vue';
+import { downloadBinaryFile } from '@/utils';
 import type { AiAgent } from '@/types/ai';
 
 const loading = ref(false);
 const saving = ref(false);
 const debugging = ref(false);
+const exporting = ref(false);
+const importing = ref(false);
 const prompts = ref<AiAgent.PromptItem[]>([]);
 const drafts = reactive<Record<string, string>>({});
+const importInputRef = ref<HTMLInputElement | null>(null);
 const activeKey = ref('');
 const debugMessage = ref('介绍一下快速运维系统里项目管理能做什么');
 const allowTools = ref(true);
 const debugOpen = ref(false);
-const debugTab = ref('messages');
+const debugTab = ref('prompts');
 const debugResult = ref<AiAgent.ChatResponse | null>(null);
 const debugRequest = ref<DebugPayload | null>(null);
 
@@ -158,7 +192,35 @@ const debugTrace = computed(() => ({
   blocks: debugResult.value?.blocks || [],
   tools: debugResult.value?.tools || [],
   frontend_tools: debugResult.value?.frontend_tools || [],
+  tool_calls: debugResult.value?.debug?.trace?.tool_calls || [],
+  tool_results: debugResult.value?.debug?.trace?.tool_results || [],
 }));
+const debugAllPrompts = computed(() => {
+  if (debugResult.value?.debug?.all_prompts) return debugResult.value.debug.all_prompts;
+  return prompts.value
+    .map(prompt =>
+      [
+        `## ${prompt.title} (${prompt.key})`,
+        `分类：${prompt.category}；来源：${prompt.source}；语言：${prompt.language}`,
+        prompt.description ? `说明：${prompt.description}` : '',
+        '内容：',
+        '```',
+        Object.prototype.hasOwnProperty.call(drafts, prompt.key) ? drafts[prompt.key] : prompt.content,
+        '```',
+      ]
+        .filter(Boolean)
+        .join('\n')
+    )
+    .join('\n\n');
+});
+const debugLlmRequests = computed(() => {
+  const trace = debugResult.value?.debug?.trace;
+  return trace?.llm_requests?.length ? trace.llm_requests : debugResult.value?.debug?.request || debugRequest.value || {};
+});
+const debugLlmResponses = computed(() => {
+  const trace = debugResult.value?.debug?.trace;
+  return trace?.llm_responses?.length ? trace.llm_responses : debugResult.value?.debug?.response || debugResult.value || {};
+});
 
 const isDirty = (prompt: AiAgent.PromptItem) => drafts[prompt.key] !== prompt.content;
 const sourceText = (source: AiAgent.PromptSource) =>
@@ -166,18 +228,62 @@ const sourceText = (source: AiAgent.PromptSource) =>
 const sourceTagType = (source: AiAgent.PromptSource) =>
   source === 'generated' ? 'info' : source === 'runtime' ? 'success' : 'primary';
 
+const syncDrafts = () => {
+  const keys = new Set(prompts.value.map(prompt => prompt.key));
+  for (const key of Object.keys(drafts)) {
+    if (!keys.has(key)) delete drafts[key];
+  }
+  for (const prompt of prompts.value) drafts[prompt.key] = prompt.content;
+};
+
 const loadPrompts = async () => {
   loading.value = true;
   try {
     const res = await aiApi.prompts();
     prompts.value = res || [];
-    for (const prompt of prompts.value) drafts[prompt.key] = prompt.content;
+    syncDrafts();
     activeKey.value =
       activeKey.value && prompts.value.some(item => item.key === activeKey.value)
         ? activeKey.value
         : prompts.value[0]?.key || '';
   } finally {
     loading.value = false;
+  }
+};
+
+const exportPrompts = async () => {
+  exporting.value = true;
+  try {
+    const blob = await aiApi.exportPrompts();
+    const filename = `fastops-ai-prompts-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.zip`;
+    downloadBinaryFile(blob, filename, 'application/zip');
+    ElMessage.success('已导出全部提示词');
+  } finally {
+    exporting.value = false;
+  }
+};
+
+const triggerImport = () => {
+  importInputRef.value?.click();
+};
+
+const handleImportFile = async (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  importing.value = true;
+  try {
+    const result = await aiApi.importPrompts(file);
+    prompts.value = result.prompts || [];
+    syncDrafts();
+    activeKey.value = prompts.value.some(item => item.key === activeKey.value)
+      ? activeKey.value
+      : prompts.value[0]?.key || '';
+    debugResult.value = null;
+    ElMessage.success(`已导入 ${result.imported} 条提示词，页面已刷新`);
+  } finally {
+    importing.value = false;
+    input.value = '';
   }
 };
 
@@ -240,7 +346,7 @@ const debugPrompt = async () => {
     const payload = buildDebugPayload();
     debugRequest.value = payload;
     debugResult.value = await aiApi.debugPrompt(payload);
-    debugTab.value = 'messages';
+    debugTab.value = 'prompts';
   } finally {
     debugging.value = false;
   }
@@ -286,6 +392,17 @@ onMounted(loadPrompts);
   gap: 16px;
   padding: 16px;
   border-bottom: 1px solid var(--el-border-color-light);
+}
+
+.prompt-list-actions,
+.editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.prompt-import-input {
+  display: none;
 }
 
 h2,
@@ -355,8 +472,7 @@ p {
   overflow: hidden;
 }
 
-.editor-title-row,
-.editor-actions {
+.editor-title-row {
   display: flex;
   align-items: center;
   gap: 10px;

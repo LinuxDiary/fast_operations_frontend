@@ -47,6 +47,24 @@ export const aiApi = {
     return request.post('/ai/prompts/reset', data);
   },
 
+  exportPrompts(): Promise<Blob> {
+    return request.get('/ai/prompts/export', {
+      responseType: 'blob',
+      timeout: 60 * 1000,
+      headers: {
+        Accept: 'application/zip',
+      },
+    });
+  },
+
+  importPrompts(file: File): Promise<AiAgent.PromptImportResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return request.post('/ai/prompts/import', formData, {
+      timeout: 60 * 1000,
+    });
+  },
+
   debugPrompt(data: {
     message: string;
     context?: AiAgent.PageContext;

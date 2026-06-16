@@ -35,12 +35,18 @@
           <div class="app-pair-cell">
             <div class="app-pair-item">
               <span class="app-pair-label">前端</span>
-              <el-tag v-if="row.frontend_app?.appId" size="small">{{ row.frontend_app.name }}</el-tag>
+              <template v-if="appList(row.frontend_app).length">
+                <el-tag v-for="app in appList(row.frontend_app)" :key="app.appId" size="small">{{ app.name }}</el-tag>
+              </template>
               <span v-else class="text-gray">未配置</span>
             </div>
             <div class="app-pair-item">
               <span class="app-pair-label">后端</span>
-              <el-tag v-if="row.backend_app?.appId" size="small" type="success">{{ row.backend_app.name }}</el-tag>
+              <template v-if="appList(row.backend_app).length">
+                <el-tag v-for="app in appList(row.backend_app)" :key="app.appId" size="small" type="success">{{
+                  app.name
+                }}</el-tag>
+              </template>
               <span v-else class="text-gray">未配置</span>
             </div>
           </div>
@@ -118,7 +124,11 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import type { CloudflareAmplifyProjectItem, ListCloudflareAmplifyProjectDto } from '@/types/market-publish';
+import type {
+  AmplifyAppSnapshot,
+  CloudflareAmplifyProjectItem,
+  ListCloudflareAmplifyProjectDto,
+} from '@/types/market-publish';
 import { cloudflareAmplifyProjects } from '@/api';
 import MarketPublishDrawer from './components/MarketPublishDrawer.vue';
 import AwsRegionTemplateSelector from './components/AwsRegionTemplateSelector.vue';
@@ -136,6 +146,11 @@ const templateState = reactive({
 const searchForm = reactive({
   name: '',
 });
+
+const appList = (value: AmplifyAppSnapshot[] | AmplifyAppSnapshot | null | undefined): AmplifyAppSnapshot[] => {
+  if (Array.isArray(value)) return value;
+  return value ? [value] : [];
+};
 
 const query = reactive<ListCloudflareAmplifyProjectDto>({
   page: 1,

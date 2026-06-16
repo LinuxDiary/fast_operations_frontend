@@ -6,14 +6,21 @@ import { account, cloudflare } from '@/api';
 import type { AppSlotKey, SlotOperationStatus } from '../types';
 
 type CfAccountOption = { id: number; name: string; email: string };
-type CreateDomainBindTarget = '' | AppSlotKey;
+type CreateDomainBindTarget = string;
 type CreateDomainItem = { name: string; bind_target: CreateDomainBindTarget };
 type UpdateSlotOperation = (slot: AppSlotKey, message: string, status?: SlotOperationStatus, progress?: number) => void;
+type BoundAmplifyApp = { slot: AppSlotKey; app: AmplifyAppSnapshot } | null;
 
 interface UseCloudflareDomainsOptions {
-  getAppForSlot: (slot: AppSlotKey) => AmplifyAppSnapshot | null;
+  getAppForBindTarget: (bindTarget: string) => BoundAmplifyApp;
   getBindIp: () => string;
-  createAmplifyCustomDomainForSlot: (slot: AppSlotKey, app: AmplifyAppSnapshot, domainName: string, subdomain: string) => Promise<void>;
+  createAmplifyCustomDomainForSlot: (
+    slot: AppSlotKey,
+    app: AmplifyAppSnapshot,
+    domainName: string,
+    subdomain: string
+  ) => Promise<void>;
+  onAmplifyCustomDomainCreated?: (slot: AppSlotKey, app: AmplifyAppSnapshot) => Promise<void> | void;
   updateSlotOperation: UpdateSlotOperation;
 }
 
@@ -28,7 +35,7 @@ const normalizeDnsRecord = (raw: unknown): DnsRecord => {
   };
   const getStringArray = (key: string): string[] => {
     const v = obj[key];
-    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') as string[] : [];
+    return Array.isArray(v) ? (v.filter(x => typeof x === 'string') as string[]) : [];
   };
   return {
     id: getString('id'),
@@ -59,7 +66,7 @@ export const normalizeCloudflareDomain = (domain: Record<string, unknown>, accou
   };
   const getStringArray = (key: string, altKey?: string): string[] => {
     const value = domain[key] ?? (altKey ? domain[altKey] : undefined);
-    return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
+    return Array.isArray(value) ? value.filter(item => typeof item === 'string') : [];
   };
   const getAnyArray = (key: string, altKey?: string): unknown[] => {
     const value = domain[key] ?? (altKey ? domain[altKey] : undefined);
@@ -87,8 +94,12 @@ const parseCnameVerificationRecord = (record: string): { name: string; content: 
   if (!raw) return null;
   const match = raw.match(/^(.+?)\s+CNAME\s+(.+?)\s*$/i);
   if (!match) return null;
-  const left = String(match[1] || '').trim().replace(/\.$/, '');
-  const right = String(match[2] || '').trim().replace(/\.$/, '');
+  const left = String(match[1] || '')
+    .trim()
+    .replace(/\.$/, '');
+  const right = String(match[2] || '')
+    .trim()
+    .replace(/\.$/, '');
   if (!left || !right) return null;
   return { name: left, content: right };
 };
@@ -100,7 +111,7 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
   const createdDomains = ref<DnsDomain[]>([]);
   const domainLoading = ref(false);
 
-  const selectedCfAccounts = computed(() => cfAccountList.value.filter((a) => selectedCfAccountIds.value.includes(a.id)));
+  const selectedCfAccounts = computed(() => cfAccountList.value.filter(a => selectedCfAccountIds.value.includes(a.id)));
 
   const dnsRecordsVisibleMap = ref<Record<string, boolean>>({});
   const inlineDnsSubmitting = ref(false);
@@ -135,14 +146,14 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
     domainLoading.value = true;
     try {
       const domainGroups = await Promise.all(
-        selectedCfAccountIds.value.map(async (accountId) => {
+        selectedCfAccountIds.value.map(async accountId => {
           const res = await cloudflare.getList({ account_id: accountId, page: 1, size: 999 });
           const list = Array.isArray(res?.list) ? res.list : [];
           return list.map((domain: Record<string, unknown>) => normalizeCloudflareDomain(domain, accountId));
-        }),
+        })
       );
       const domainMap = new Map<string, DnsDomain>();
-      domainGroups.flat().forEach((domain) => {
+      domainGroups.flat().forEach(domain => {
         if (domain.id) domainMap.set(`${domain.account_id}:${domain.id}`, domain);
       });
       createdDomains.value = Array.from(domainMap.values());
@@ -186,9 +197,14 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
   const handleCreateDomain = async () => {
     const accountId = createDomainForm.account_id;
     const items = createDomainForm.domains
-      .map((d) => ({ name: String(d.name || '').trim().replace(/\.$/, ''), bind_target: d.bind_target }))
-      .filter((d) => d.name.length > 0);
-    const uniqueNames = Array.from(new Set(items.map((d) => d.name)));
+      .map(d => ({
+        name: String(d.name || '')
+          .trim()
+          .replace(/\.$/, ''),
+        bind_target: d.bind_target,
+      }))
+      .filter(d => d.name.length > 0);
+    const uniqueNames = Array.from(new Set(items.map(d => d.name)));
     if (!accountId || uniqueNames.length === 0) {
       ElMessage.warning('请填写完整信息');
       return;
@@ -200,21 +216,23 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
         try {
           const res = await cloudflare.createDomain({ account_id: accountId, name: rawName });
           const domain = res && typeof res === 'object' && !Array.isArray(res) ? (res as Record<string, unknown>) : {};
-          const domainRaw = domain.domain && typeof domain.domain === 'object' && !Array.isArray(domain.domain)
-            ? (domain.domain as Record<string, unknown>)
-            : domain;
+          const domainRaw =
+            domain.domain && typeof domain.domain === 'object' && !Array.isArray(domain.domain)
+              ? (domain.domain as Record<string, unknown>)
+              : domain;
           createdDomains.value.push(normalizeCloudflareDomain({ ...domainRaw, name: rawName, records: [] }, accountId));
 
           const bindTarget = items
-            .filter((d) => d.name === rawName && d.bind_target)
-            .map((d) => d.bind_target)
-            .find((x): x is AppSlotKey => x === 'frontend_app' || x === 'backend_app');
+            .filter(d => d.name === rawName && d.bind_target)
+            .map(d => d.bind_target)
+            .find(x => Boolean(x));
           if (bindTarget) {
-            const app = options.getAppForSlot(bindTarget);
-            if (!app) {
+            const target = options.getAppForBindTarget(bindTarget);
+            if (!target) {
               ElMessage.warning(`域名 ${rawName} 已创建，但未选择对应应用，跳过添加自定义域`);
             } else {
-              await options.createAmplifyCustomDomainForSlot(bindTarget, app, rawName, '');
+              await options.createAmplifyCustomDomainForSlot(target.slot, target.app, rawName, '');
+              await options.onAmplifyCustomDomainCreated?.(target.slot, target.app);
             }
           }
         } catch {
@@ -270,7 +288,7 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
       return;
     }
     inlineDnsSubmitting.value = true;
-    const domain = createdDomains.value.find((item) => item.id === inlineDnsRecordForm.zone_id);
+    const domain = createdDomains.value.find(item => item.id === inlineDnsRecordForm.zone_id);
     try {
       await cloudflare.createDnsRecord({
         account_id: inlineDnsRecordForm.account_id,
@@ -295,13 +313,21 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
 
   const handleDeleteDnsRecord = async (domain: DnsDomain, record: DnsRecord) => {
     try {
-      await ElMessageBox.confirm(`确定要删除 DNS 记录 "${record.name}" (${record.type}) 吗？此操作不可撤销。`, '删除确认', {
-        confirmButtonText: '确定删除',
-        cancelButtonText: '取消',
-        type: 'warning',
-        confirmButtonClass: 'el-button--danger',
+      await ElMessageBox.confirm(
+        `确定要删除 DNS 记录 "${record.name}" (${record.type}) 吗？此操作不可撤销。`,
+        '删除确认',
+        {
+          confirmButtonText: '确定删除',
+          cancelButtonText: '取消',
+          type: 'warning',
+          confirmButtonClass: 'el-button--danger',
+        }
+      );
+      await cloudflare.deleteDnsRecord({
+        account_id: Number(domain.account_id),
+        zone_id: domain.id,
+        record_id: record.id,
       });
-      await cloudflare.deleteDnsRecord({ account_id: Number(domain.account_id), zone_id: domain.id, record_id: record.id });
       ElMessage.success('DNS 记录删除成功');
       await loadDomainsBySelectedAccounts();
     } catch (error) {
@@ -310,16 +336,25 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
   };
 
   const findCloudflareDomainForFqdn = (fqdn: string): DnsDomain | null => {
-    const target = String(fqdn || '').trim().replace(/\.$/, '');
+    const target = String(fqdn || '')
+      .trim()
+      .replace(/\.$/, '');
     if (!target) return null;
-    const candidates = createdDomains.value.filter((d) => {
-      const zoneName = String(d.name || '').trim().replace(/\.$/, '');
+    const candidates = createdDomains.value.filter(d => {
+      const zoneName = String(d.name || '')
+        .trim()
+        .replace(/\.$/, '');
       return zoneName && (target === zoneName || target.endsWith(`.${zoneName}`));
     });
     return candidates.sort((a, b) => String(b.name || '').length - String(a.name || '').length)[0] || null;
   };
 
-  const createDnsRecordFromAmplifyVerification = async (fqdn: string, record: string, slot?: AppSlotKey, recordNameOverride?: string) => {
+  const createDnsRecordFromAmplifyVerification = async (
+    fqdn: string,
+    record: string,
+    slot?: AppSlotKey,
+    recordNameOverride?: string
+  ) => {
     const domain = findCloudflareDomainForFqdn(fqdn);
     if (!domain) {
       if (slot) options.updateSlotOperation(slot, `未找到匹配的 Cloudflare 域名：${fqdn}`, 'warning', 88);
@@ -336,7 +371,9 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
       account_id: domain.account_id,
       zone_id: domain.id,
       type: 'CNAME',
-      name: String(recordNameOverride || parsed.name).trim().replace(/\.$/, ''),
+      name: String(recordNameOverride || parsed.name)
+        .trim()
+        .replace(/\.$/, ''),
       content: parsed.content,
       ttl: 300,
       proxied: false,
@@ -359,13 +396,14 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
       ElMessage.success('已自动创建证书验证 DNS 记录');
 
       const resObj = res && typeof res === 'object' && !Array.isArray(res) ? (res as Record<string, unknown>) : {};
-      const recordObj = resObj.result && typeof resObj.result === 'object' && !Array.isArray(resObj.result)
-        ? resObj.result
-        : resObj.record && typeof resObj.record === 'object' && !Array.isArray(resObj.record)
-          ? resObj.record
-          : resObj;
+      const recordObj =
+        resObj.result && typeof resObj.result === 'object' && !Array.isArray(resObj.result)
+          ? resObj.result
+          : resObj.record && typeof resObj.record === 'object' && !Array.isArray(resObj.record)
+            ? resObj.record
+            : resObj;
       const createdRecord = normalizeDnsRecord(recordObj);
-      const idx = createdDomains.value.findIndex((d) => d.id === domain.id);
+      const idx = createdDomains.value.findIndex(d => d.id === domain.id);
       if (idx !== -1 && createdRecord.id) {
         const list = Array.isArray(createdDomains.value[idx].records) ? createdDomains.value[idx].records : [];
         createdDomains.value[idx].records = [...list, createdRecord];
@@ -381,7 +419,9 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
   };
 
   const createApiBindARecord = async (domainName: string, slot?: AppSlotKey) => {
-    const zoneName = String(domainName || '').trim().replace(/\.$/, '');
+    const zoneName = String(domainName || '')
+      .trim()
+      .replace(/\.$/, '');
     const bindIp = options.getBindIp().trim();
     if (!zoneName) return;
     if (!bindIp) {
@@ -413,13 +453,14 @@ export const useCloudflareDomains = (options: UseCloudflareDomainsOptions) => {
       ElMessage.success('已自动创建 api A 记录');
 
       const resObj = res && typeof res === 'object' && !Array.isArray(res) ? (res as Record<string, unknown>) : {};
-      const recordObj = resObj.result && typeof resObj.result === 'object' && !Array.isArray(resObj.result)
-        ? resObj.result
-        : resObj.record && typeof resObj.record === 'object' && !Array.isArray(resObj.record)
-          ? resObj.record
-          : resObj;
+      const recordObj =
+        resObj.result && typeof resObj.result === 'object' && !Array.isArray(resObj.result)
+          ? resObj.result
+          : resObj.record && typeof resObj.record === 'object' && !Array.isArray(resObj.record)
+            ? resObj.record
+            : resObj;
       const createdRecord = normalizeDnsRecord(recordObj);
-      const idx = createdDomains.value.findIndex((item) => item.id === domain.id);
+      const idx = createdDomains.value.findIndex(item => item.id === domain.id);
       if (idx !== -1 && createdRecord.id) {
         const list = Array.isArray(createdDomains.value[idx].records) ? createdDomains.value[idx].records : [];
         createdDomains.value[idx].records = [...list, createdRecord];
