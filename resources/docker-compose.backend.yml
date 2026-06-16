@@ -49,6 +49,7 @@ services:
     image: rustfs/rustfs:latest
     container_name: rustfs
     restart: unless-stopped
+    user: "0:0"
     environment:
       RUSTFS_ACCESS_KEY: rustfsadmin
       RUSTFS_SECRET_KEY: rustfsadmin
@@ -82,6 +83,7 @@ services:
     image: 192.168.3.189:5000/fast_operations_backend
     container_name: fast_operations_backend
     restart: unless-stopped
+    user: "0:0"
     environment:
       NODE_ENV: production
     volumes:
