@@ -126,11 +126,13 @@
     <el-dialog
       v-model="createAppVisible"
       :title="createAppMode === 'create' ? '新建 Amplify 应用程序' : '更新 Amplify 应用程序'"
-      width="660px"
+      width="min(760px, 92vw)"
+      top="6vh"
+      class="market-create-app-dialog"
       :close-on-click-modal="false"
       append-to-body
     >
-      <el-form :model="createAppForm" label-width="130px" size="default">
+      <el-form :model="createAppForm" label-width="130px" size="default" class="create-app-form">
         <el-form-item label="应用名称" required>
           <el-input v-model="createAppForm.name" placeholder="请输入应用名称" />
         </el-form-item>

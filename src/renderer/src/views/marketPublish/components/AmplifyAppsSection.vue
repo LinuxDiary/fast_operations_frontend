@@ -340,6 +340,7 @@ const verificationText = (domain: AmplifyCustomDomainSnapshot) => {
 }
 
 .operation-strip {
+  min-width: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
@@ -348,10 +349,12 @@ const verificationText = (domain: AmplifyCustomDomainSnapshot) => {
 
 .slot-operation {
   min-width: 0;
+  max-width: 100%;
   padding: 10px;
   border: 1px solid #dcdfe6;
   border-radius: 6px;
   background: #fff;
+  overflow: hidden;
 
   &.is-running {
     border-color: #a0cfff;
@@ -397,20 +400,25 @@ const verificationText = (domain: AmplifyCustomDomainSnapshot) => {
 
 .slot-operation-stage,
 .slot-operation-detail {
+  min-width: 0;
   margin-top: 4px;
   color: #606266;
   font-size: 12px;
   line-height: 18px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .slot-operation-events {
+  max-width: 100%;
   margin-top: 8px;
   padding: 8px;
   border-radius: 6px;
   background: rgb(255 255 255 / 70%);
+  overflow: hidden;
 
   &.is-expanded {
-    max-height: 180px;
+    max-height: 260px;
     overflow: auto;
   }
 }
@@ -429,9 +437,26 @@ const verificationText = (domain: AmplifyCustomDomainSnapshot) => {
   flex-direction: column;
   gap: 4px;
   margin-top: 6px;
+  max-width: 100%;
+  max-height: 90px;
+  overflow: auto;
   color: #606266;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
   font-size: 12px;
   line-height: 18px;
+
+  span {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}
+
+.slot-operation-events.is-expanded .slot-operation-events-list {
+  max-height: 220px;
 }
 
 .amplify-app-table {

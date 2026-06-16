@@ -236,7 +236,6 @@
           <el-form-item label="流水线模板" prop="template_id">
             <el-select
               v-model="projectForm.template_id"
-              :disabled="!!editingProjectId"
               filterable
               placeholder="请选择模板"
               @change="handleProjectTemplateChange"
@@ -277,6 +276,7 @@
                 :model-value="getStringParamValue(projectForm.params, step.step_key, 'auth_ref')"
                 :repository="getStringParamValue(projectForm.params, step.step_key, 'repo_url')"
                 @update:model-value="value => setDirectParamValue(projectForm.params, step.step_key, 'auth_ref', value)"
+                @authorized="value => setDirectParamValue(projectForm.params, step.step_key, 'auth_ref', value)"
                 @update:repository="value => setDirectParamValue(projectForm.params, step.step_key, 'repo_url', value)"
               />
               <div v-if="getVisibleStepParams(step).length" class="param-grid">
@@ -301,6 +301,15 @@
                     :placeholder="param.description || '请选择云主机'"
                     style="width: 100%"
                     @update:obj-value="value => setSingleSelectParam(projectForm.params, step.step_key, param, value)"
+                  />
+                  <GitLabBranchSelect
+                    v-else-if="isGitlabBranchParam(step, param.name)"
+                    :model-value="getStringParamValue(projectForm.params, step.step_key, param.name)"
+                    :repository="getStringParamValue(projectForm.params, step.step_key, 'repo_url')"
+                    :token="getStringParamValue(projectForm.params, step.step_key, 'auth_ref')"
+                    fixed-project-v2
+                    :placeholder="param.description || '选择或输入分支名'"
+                    @update:model-value="value => setParamValue(projectForm.params, step.step_key, param, value)"
                   />
                   <el-input
                     v-else-if="param.type === 'object'"
@@ -403,6 +412,7 @@
                   :model-value="getStringParamValue(runForm.params, step.step_key, 'auth_ref')"
                   :repository="getStringParamValue(runForm.params, step.step_key, 'repo_url')"
                   @update:model-value="value => setDirectParamValue(runForm.params, step.step_key, 'auth_ref', value)"
+                  @authorized="value => setDirectParamValue(runForm.params, step.step_key, 'auth_ref', value)"
                   @update:repository="value => setDirectParamValue(runForm.params, step.step_key, 'repo_url', value)"
                 />
                 <div v-if="getVisibleStepParams(step).length" class="param-grid">
@@ -426,6 +436,15 @@
                       :placeholder="param.description || '请选择云主机'"
                       style="width: 100%"
                       @update:obj-value="value => setSingleSelectParam(runForm.params, step.step_key, param, value)"
+                    />
+                    <GitLabBranchSelect
+                      v-else-if="isGitlabBranchParam(step, param.name)"
+                      :model-value="getStringParamValue(runForm.params, step.step_key, param.name)"
+                      :repository="getStringParamValue(runForm.params, step.step_key, 'repo_url')"
+                      :token="getStringParamValue(runForm.params, step.step_key, 'auth_ref')"
+                      fixed-project-v2
+                      :placeholder="param.description || '选择或输入分支名'"
+                      @update:model-value="value => setParamValue(runForm.params, step.step_key, param, value)"
                     />
                     <el-input
                       v-else-if="param.type === 'object'"
@@ -552,6 +571,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import { pipelineProjectApi, pipelineRunApi, pipelineTemplateApi } from '@/api/pipeline';
 import { formatDate } from '@/utils/date';
+import GitLabBranchSelect from '@/components/GitLabBranchSelect/index.vue';
 import GitLabAuthPanel from '@/components/GitLabAuthPanel/index.vue';
 import SelectCloudHost from '@/components/selectCloudHost/index.vue';
 import SelectHost from '@/components/selectHost/index.vue';
@@ -802,7 +822,6 @@ const openEditProject = (row: PipelineProject) => {
 };
 
 const handleProjectTemplateChange = () => {
-  if (editingProjectId.value) return;
   projectForm.params = {};
   clearRecord(projectJsonDrafts);
   prepareJsonDrafts(projectForm.params, projectJsonDrafts, projectFormSteps.value);
@@ -823,6 +842,7 @@ const submitProject = async () => {
       await pipelineProjectApi.update(editingProjectId.value, {
         name: projectForm.name.trim(),
         description: projectForm.description,
+        template_id: projectForm.template_id,
         params,
       });
       ElMessage.success('项目已更新');
@@ -988,6 +1008,9 @@ const getStepTitle = (step: PipelineTemplateStep | PipelineStepRun) => {
 const getStepParams = (step: PipelineTemplateStep) => schemaMap.value.get(step.step_kind)?.params ?? [];
 
 const hasGitlabAuthParams = (step: PipelineTemplateStep) => step.step_kind === 'materialize_gitlab_source_tree';
+
+const isGitlabBranchParam = (step: PipelineTemplateStep, paramName: string) =>
+  hasGitlabAuthParams(step) && paramName === 'branch';
 
 const getVisibleStepParams = (step: PipelineTemplateStep) =>
   getStepParams(step).filter(param => !(hasGitlabAuthParams(step) && GITLAB_AUTH_PARAM_NAMES.has(param.name)));

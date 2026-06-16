@@ -133,6 +133,7 @@ export interface CreatePipelineProjectRequest {
 export interface UpdatePipelineProjectRequest {
   name?: string;
   description?: string;
+  template_id?: number;
   params?: PipelineProjectParams;
 }
 
