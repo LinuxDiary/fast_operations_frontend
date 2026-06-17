@@ -8,6 +8,7 @@ export const aiApi = {
     context?: AiAgent.PageContext;
     allow_tools?: boolean;
     provider?: string;
+    model_config_id?: string;
     model?: string;
   }): Promise<AiAgent.ChatResponse> {
     return request.post('/ai/chat', data);
@@ -33,6 +34,22 @@ export const aiApi = {
 
   tools(): Promise<AiAgent.ToolDefinition[]> {
     return request.get('/ai/tools');
+  },
+
+  modelConfigs(): Promise<AiAgent.ModelConfigState> {
+    return request.get('/ai/model-configs');
+  },
+
+  saveModelConfig(data: Partial<AiAgent.ModelConfigItem>): Promise<AiAgent.ModelConfigState> {
+    return request.post('/ai/model-configs', data);
+  },
+
+  setActiveModelConfig(id: string): Promise<AiAgent.ModelConfigState> {
+    return request.post('/ai/model-configs/active', { id });
+  },
+
+  deleteModelConfig(id: string): Promise<AiAgent.ModelConfigState> {
+    return request.post('/ai/model-configs/delete', { id });
   },
 
   prompts(): Promise<AiAgent.PromptItem[]> {
@@ -70,6 +87,7 @@ export const aiApi = {
     context?: AiAgent.PageContext;
     allow_tools?: boolean;
     provider?: string;
+    model_config_id?: string;
     model?: string;
     prompt_overrides?: Record<string, string>;
   }): Promise<AiAgent.ChatResponse> {

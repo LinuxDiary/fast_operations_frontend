@@ -236,13 +236,33 @@
             @keydown.enter.exact="handleInputEnter"
           />
           <div class="input-actions">
-            <el-popover placement="top-start" trigger="click" width="220">
+            <el-popover placement="top-start" trigger="click" width="320">
               <template #reference>
                 <el-button>设置</el-button>
               </template>
               <div class="settings-menu">
-                <span>调试模式</span>
-                <el-switch :model-value="store.debugMode" @update:model-value="store.setDebugMode(Boolean($event))" />
+                <div class="settings-row">
+                  <span>当前模型</span>
+                  <el-select
+                    :model-value="store.modelConfigState.active_config_id"
+                    size="small"
+                    filterable
+                    placeholder="选择模型"
+                    :loading="store.modelConfigsLoading"
+                    @change="switchModelConfig"
+                  >
+                    <el-option
+                      v-for="item in store.modelConfigState.configs"
+                      :key="item.id"
+                      :label="modelConfigLabel(item)"
+                      :value="item.id"
+                    />
+                  </el-select>
+                </div>
+                <div class="settings-row">
+                  <span>调试模式</span>
+                  <el-switch :model-value="store.debugMode" @update:model-value="store.setDebugMode(Boolean($event))" />
+                </div>
               </div>
             </el-popover>
             <div class="action-buttons">
@@ -261,7 +281,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import { ElMessageBox } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { useAiAssistantStore } from '@/stores/aiAssistant';
 import type { AiAgent } from '@/types/ai';
 
@@ -306,8 +326,17 @@ const visibleMessages = computed(() => {
   return store.currentMessages.filter(message => message.role !== 'tool');
 });
 
+const modelConfigLabel = (item: AiAgent.ModelConfigItem) =>
+  `${item.name || item.model} / ${item.model} (${item.provider})`;
+
 const send = () => {
   store.send(store.input);
+};
+
+const switchModelConfig = async (id: string) => {
+  if (!id) return;
+  await store.setActiveModelConfig(id);
+  ElMessage.success('已切换模型，下一条消息立即生效');
 };
 
 const handleCompositionEnd = () => {
@@ -386,6 +415,7 @@ watch(
 
 onMounted(() => {
   if (windowMode.value) store.showInCurrentWindow();
+  void store.loadModelConfigs();
   handleResize();
   window.addEventListener('resize', handleResize);
 });
@@ -1038,9 +1068,16 @@ const riskTagType = (risk: AiAgent.RiskLevel) => {
 
 .settings-menu {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 10px;
   font-size: 13px;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
 }
 </style>

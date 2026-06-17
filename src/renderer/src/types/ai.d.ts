@@ -6,7 +6,8 @@ export namespace AiAgent {
     | 'anthropic-compatible'
     | 'gemini-compatible'
     | 'qwen-compatible'
-    | 'gemma-compatible';
+    | 'gemma-compatible'
+    | string;
   export type MessageRole = 'user' | 'assistant' | 'tool' | 'system';
   export type MessageStatus = 'thinking' | 'streaming' | 'done' | 'error';
   export type InteractionType = 'confirm' | 'choice' | 'input' | 'form' | 'tool_result';
@@ -170,6 +171,26 @@ export namespace AiAgent {
     provider: Provider;
     model: string;
     label: string;
+  }
+
+  export interface ModelConfigItem {
+    id: string;
+    name: string;
+    provider: Provider;
+    model: string;
+    base_url: string;
+    api_key?: string;
+    options?: Record<string, any>;
+    source?: 'config' | 'runtime';
+    enabled?: boolean;
+    createdAt?: string;
+    updatedAt?: string;
+  }
+
+  export interface ModelConfigState {
+    active_config_id?: string;
+    configs: ModelConfigItem[];
+    active?: ModelConfigItem;
   }
 
   export type PromptSource = 'code' | 'generated' | 'runtime';

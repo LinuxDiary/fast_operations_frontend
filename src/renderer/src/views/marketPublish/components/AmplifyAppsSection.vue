@@ -2,6 +2,12 @@
   <div class="section-block">
     <div class="section-header">
       <span class="section-title">Amplify 应用</span>
+      <div class="section-actions">
+        <el-button size="small" :disabled="!appRows.length || isAllExpanded" @click="expandAllRows">
+          展开全部
+        </el-button>
+        <el-button size="small" :disabled="!expandedRowKeys.length" @click="collapseAllRows">收起全部</el-button>
+      </div>
     </div>
 
     <div class="amplify-toolbar">
@@ -71,6 +77,7 @@
     </div>
 
     <el-table
+      ref="appTableRef"
       :data="appRows"
       class="amplify-app-table"
       stripe
@@ -224,7 +231,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import type { TableInstance } from 'element-plus';
 import { Refresh } from '@element-plus/icons-vue';
 import type { AmplifyAppSnapshot, AmplifyCustomDomainSnapshot } from '@/types/market-publish';
 import type { AppListRow, AppSlotKey, AppSlotView, SlotOperationStatus } from '../types';
@@ -255,6 +263,10 @@ const emit = defineEmits<{
 
 const isActionDisabled = computed(() => !props.ctx.aws_account_id || !props.ctx.region);
 const visibleOperations = computed(() => props.appSlots.filter(slot => slot.operation.visible));
+const appTableRef = ref<TableInstance>();
+const expandedRowKeys = ref<string[]>([]);
+const expandedRowKeySet = computed(() => new Set(expandedRowKeys.value));
+const isAllExpanded = computed(() => props.appRows.length > 0 && expandedRowKeys.value.length === props.appRows.length);
 const awsAccountId = computed({
   get: () => props.ctx.aws_account_id,
   set: (value: string) => emit('aws-region-change', { awsAccountId: value, region: props.ctx.region }),
@@ -304,12 +316,41 @@ const displayedOperationMessages = (slot: AppSlotView) => {
 };
 
 const handleExpandChange = (row: AppListRow, expandedRows: AppListRow[]) => {
+  expandedRowKeys.value = expandedRows.map(item => item.rowKey);
   emit(
     'app-row-expand',
     row,
     expandedRows.some(item => item.rowKey === row.rowKey)
   );
 };
+
+const expandAllRows = async () => {
+  const rows = props.appRows;
+  if (!rows.length) return;
+  await nextTick();
+  rows.forEach(row => {
+    appTableRef.value?.toggleRowExpansion(row, true);
+  });
+  expandedRowKeys.value = rows.map(row => row.rowKey);
+};
+
+const collapseAllRows = async () => {
+  const expandedRows = props.appRows.filter(row => expandedRowKeySet.value.has(row.rowKey));
+  if (!expandedRows.length) return;
+  await nextTick();
+  expandedRows.forEach(row => {
+    appTableRef.value?.toggleRowExpansion(row, false);
+  });
+  expandedRowKeys.value = [];
+};
+
+watch(
+  () => props.appRows.map(row => row.rowKey),
+  rowKeys => {
+    const rowKeySet = new Set(rowKeys);
+    expandedRowKeys.value = expandedRowKeys.value.filter(rowKey => rowKeySet.has(rowKey));
+  }
+);
 
 const domainList = (row: AppListRow) => props.getAppDomains(row);
 
@@ -413,6 +454,13 @@ const dnsStatusTagType = (domain: AmplifyCustomDomainSnapshot): 'info' | 'succes
     .section-title {
       font-size: 16px;
       font-weight: 600;
+    }
+
+    .section-actions {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
   }
 }

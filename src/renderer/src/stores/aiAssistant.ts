@@ -151,6 +151,11 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
     context: loadContext() as AiAgent.PageContext,
     tools: [] as AiAgent.ToolDefinition[],
     frontendTools: frontendToolDefinitions,
+    modelConfigState: {
+      configs: [],
+      active_config_id: '',
+    } as AiAgent.ModelConfigState,
+    modelConfigsLoading: false,
   }),
 
   getters: {
@@ -160,6 +165,14 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
 
     currentMessages(): AiAgent.Message[] {
       return this.activeConversation?.messages || [];
+    },
+
+    activeModelConfig(state): AiAgent.ModelConfigItem | null {
+      return (
+        state.modelConfigState.active ||
+        state.modelConfigState.configs.find(item => item.id === state.modelConfigState.active_config_id) ||
+        null
+      );
     },
   },
 
@@ -175,6 +188,7 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
       }
       this.visible = true;
       if (!this.conversations.length) this.newConversation();
+      void this.loadModelConfigs();
       this.persist();
     },
 
@@ -182,6 +196,7 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
       this.visible = true;
       this.context = context || loadContext();
       if (!this.conversations.length) this.newConversation();
+      void this.loadModelConfigs();
       this.persist();
     },
 
@@ -210,6 +225,11 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
 
     newConversation() {
       const conversation = createConversation();
+      const active = this.activeModelConfig;
+      if (active) {
+        conversation.provider = active.provider;
+        conversation.model = active.model;
+      }
       this.conversations.unshift(conversation);
       this.activeConversationId = conversation.id;
       this.persist();
@@ -243,11 +263,48 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
       };
     },
 
+    async loadModelConfigs(force = false) {
+      if (this.modelConfigsLoading && !force) return this.modelConfigState;
+      this.modelConfigsLoading = true;
+      try {
+        this.modelConfigState = await aiApi.modelConfigs();
+        return this.modelConfigState;
+      } catch (error) {
+        console.warn('[AI Assistant] load model configs failed', error);
+        return this.modelConfigState;
+      } finally {
+        this.modelConfigsLoading = false;
+      }
+    },
+
+    async setActiveModelConfig(id: string) {
+      this.modelConfigState = await aiApi.setActiveModelConfig(id);
+      const active = this.activeModelConfig;
+      const conversation = this.activeConversation;
+      if (active && conversation) {
+        conversation.provider = active.provider;
+        conversation.model = active.model;
+      }
+      this.persist();
+      return this.modelConfigState;
+    },
+
+    async saveModelConfig(config: Partial<AiAgent.ModelConfigItem>) {
+      this.modelConfigState = await aiApi.saveModelConfig(config);
+      return this.modelConfigState;
+    },
+
     async send(message: string) {
       const content = message.trim();
       if (!content || this.loading) return;
       const conversation = this.activeConversation;
       if (!conversation) return;
+      await this.loadModelConfigs(true);
+      const activeModel = this.activeModelConfig;
+      if (activeModel) {
+        conversation.provider = activeModel.provider;
+        conversation.model = activeModel.model;
+      }
       conversation.messages.push({ id: `msg-${Date.now()}-user`, role: 'user', content });
       const assistantMessage: AiAgent.Message = {
         id: `msg-${Date.now()}-assistant`,
@@ -275,8 +332,9 @@ export const useAiAssistantStore = defineStore('aiAssistant', {
             message: content,
             conversation_id: conversation.id,
             context: this.getCurrentContext(),
-            provider: DEFAULT_MODEL.provider,
-            model: DEFAULT_MODEL.model,
+            provider: activeModel?.provider,
+            model_config_id: activeModel?.id,
+            model: activeModel?.model,
             frontend_tools: this.frontendTools,
           }),
         });
